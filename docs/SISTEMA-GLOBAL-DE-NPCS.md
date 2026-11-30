@@ -153,3 +153,25 @@ Blockout técnico pode testar escala, portas e circulação, mas não define ana
 7. Inspecionar visualmente e registrar estados separados: pesquisado, apresentado, aprovado, integrado, testado e aprovado visualmente.
 
 Carvahall é a primeira população local deste processo. Ellesméra, Tronjheim e qualquer lugar habitado no futuro deverão passar pelas mesmas etapas, usando o mesmo runtime e seu próprio dossiê de cânone.
+
+
+## 11. Registro de decisão — base técnica humana (30/11/2026)
+
+O usuário aprovou **Ara 3D Gen como base técnica de corpo humano e rig para NPCs humanos** de ELEA.
+
+Escopo exato da aprovação:
+- Aprova a ferramenta/tecnologia para construir corpos humanos e o esqueleto/skin weights.
+- Não aprova automaticamente rostos específicos, aparência de personagens nomeados, cabelo, roupas, materiais, ferramentas, acessórios, animações específicas ou qualquer design final.
+- Cada população local continua precisando de pesquisa narrativa e comparação visual própria.
+- A decisão não cobre elfos, anões, Urgals, dragões, animais ou quaisquer corpos não humanos; esses exigem soluções próprias.
+
+Referências técnicas atuais:
+- Ara usa a anatomia MakeHuman CC0, com 935 morph targets e 219 controles de detalhe.
+- O rig de jogo tem 65 ossos com nomes Mixamo; também existem as variantes lite de 25 ossos e full MakeHuman de 163 ossos.
+- Exporta GLB/FBX com rig e animações; Three.js carrega GLB diretamente.
+- O nível Low é listado em aproximadamente 25–50 mil triângulos por personagem vestido. A densidade ativa e o custo mobile precisam ser medidos no jogo; não assumir que todos os NPCs podem ficar simultaneamente em detalhe alto.
+- Clones podem compartilhar geometria e texturas; usar esse recurso do runtime somente após teste de variação visual e desempenho.
+
+Fontes: https://ara3dgen.com/docs/characters/ · https://ara3dgen.com/docs/rigging/ · https://ara3dgen.com/docs/engines/ · https://ara3dgen.com/docs/library/
+
+**Estado da decisão:** plataforma de corpo/rig aprovada; trajes, aparência, animações e assets locais ainda passam pelo gate visual individual.
