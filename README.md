@@ -24,3 +24,8 @@ O repositório [CARVAHALL](https://github.com/eitaluis/CARVAHALL) contém a reco
 
 ## Controle de qualidade
 O código e os documentos estão no GitHub. Ainda falta habilitar GitHub Pages e realizar teste visual real em navegador desktop e mobile. Uma gravação não testada não é marcada como concluída.
+
+
+## Pesquisa de atores
+
+Ver docs/PESQUISA-ATORES-CARVAHALL.md para os candidatos iniciais de Eragon e Saphira. Nenhum modelo foi aprovado ou integrado.
