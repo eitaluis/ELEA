@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.2.0",
-  "policy": "A arquitetura original modular de Carvahall foi autorizada pelo usuário e implementada no repositório local. Eragon e Saphira ainda são proxies temporários; nenhum asset externo final foi aprovado ou baixado.",
+  "policy": "A arquitetura original modular de Carvahall foi autorizada pelo usuário e implementada no repositório local. Eragon e Saphira ainda são proxies temporários; nenhum asset externo final foi aprovado ou baixado. A cena local de Carvahall está fixada no commit 1e2ab8e0508222a6030ea5bde6a96393118110d3; pesquisa de ambiente e Saphira registrada, sem assets finais aprovados ou integrados.",
   "approvedAssets": [],
   "technicalProxies": [
     {
@@ -19,7 +19,7 @@
       "id": "carvahall-modular-log-village",
       "role": "procedural-log-houses-interiors-and-palancar-landscape",
       "sourceRepository": "https://github.com/eitaluis/CARVAHALL",
-      "sourceCommit": "d9568b6fdf6401dd0e198d539c68234e7ea7ea7f",
+      "sourceCommit": "1e2ab8e0508222a6030ea5bde6a96393118110d3",
       "status": "first-visual-build-pinned-to-current-city-commit"
     }
   ],
@@ -38,5 +38,340 @@
       "portas e interiores exploráveis",
       "fachadas próprias para forja, taverna e açougue"
     ]
-  }
+  },
+  "researchedCandidates": [
+    {
+      "id": "tevy-norway-spruce",
+      "name": "Norway Spruce",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/norway-spruce",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        9.99,
+        20.59,
+        9.08
+      ],
+      "triangles": 41432,
+      "lods": [
+        41432,
+        14282,
+        2520
+      ],
+      "sizeBytes": 4500000,
+      "status": "researched-previewed-not-approved",
+      "fit": "Árvore-base candidata para bordas de floresta; 20,6 m, ramos pendentes; aparência de árvores ancestrais ainda precisa ser comparada ao texto."
+    },
+    {
+      "id": "tevy-wild-grass-clump",
+      "name": "Wild Grass Clump",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/grass-clump",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        0.93,
+        0.71,
+        0.99
+      ],
+      "triangles": 4916,
+      "lods": [
+        4916,
+        718,
+        72
+      ],
+      "sizeBytes": 862000,
+      "status": "researched-previewed-not-approved",
+      "fit": "Gramíneas mistas, verde a palha e espigas; boa candidata para tufos dispersos."
+    },
+    {
+      "id": "tevy-meadow-grass-patch",
+      "name": "Meadow Grass Patch",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/meadow-grass-patch",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        1.89,
+        0.76,
+        1.95
+      ],
+      "triangles": 11024,
+      "lods": [
+        11024,
+        2030,
+        304
+      ],
+      "sizeBytes": 907000,
+      "status": "researched-previewed-not-approved",
+      "fit": "Patch denso de capim de campo, 40–70 cm, com hastes secas e sementes."
+    },
+    {
+      "id": "tevy-meadow-ground",
+      "name": "Meadow Ground",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/materials/meadow-ground",
+      "license": "CC0-1.0",
+      "format": "KTX2",
+      "tileMeters": 2,
+      "resolutions": [
+        "2K",
+        "1K"
+      ],
+      "sizesBytes": [
+        5700000,
+        1500000
+      ],
+      "maps": [
+        "Color",
+        "Normal(OpenGL)",
+        "ORM"
+      ],
+      "status": "researched-previewed-not-approved",
+      "fit": "Verde/amarelo, palha morta e terra nua; melhor candidata para base de solo no vale."
+    },
+    {
+      "id": "tevy-desert-sand",
+      "name": "Desert Sand",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/materials/desert-sand",
+      "license": "CC0-1.0",
+      "format": "KTX2",
+      "tileMeters": 4,
+      "resolutions": [
+        "2K",
+        "1K"
+      ],
+      "sizesBytes": [
+        5600000,
+        1500000
+      ],
+      "maps": [
+        "Color",
+        "Normal(OpenGL)",
+        "ORM"
+      ],
+      "status": "researched-previewed-not-approved",
+      "fit": "Areia fina quente com ondulações discretas; uso em trechos expostos, não no vale inteiro."
+    },
+    {
+      "id": "tevy-spruce-forest-floor",
+      "name": "Spruce Forest Floor",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/materials/forest-floor",
+      "license": "CC0-1.0",
+      "format": "KTX2",
+      "tileMeters": 2,
+      "resolutions": [
+        "2K",
+        "1K"
+      ],
+      "sizesBytes": [
+        5700000,
+        1500000
+      ],
+      "maps": [
+        "Color",
+        "Normal(OpenGL)",
+        "ORM"
+      ],
+      "status": "researched-previewed-not-approved",
+      "fit": "Humus escuro, agulhas, musgo, galhos e cones; transição para mata/Spine."
+    },
+    {
+      "id": "tevy-granite-rock-face",
+      "name": "Granite Rock Face",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/materials/granite-rock",
+      "license": "CC0-1.0",
+      "format": "KTX2",
+      "tileMeters": 2,
+      "resolutions": [
+        "2K",
+        "1K"
+      ],
+      "sizesBytes": [
+        5300000,
+        1400000
+      ],
+      "maps": [
+        "Color",
+        "Normal(OpenGL)",
+        "ORM"
+      ],
+      "status": "researched-previewed-not-approved",
+      "fit": "Granito cinza, líquen e musgo; candidato para afloramentos e penhascos."
+    },
+    {
+      "id": "tevy-forest-gravel-road",
+      "name": "Forest Gravel Road",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/materials/dirt-road",
+      "license": "CC0-1.0",
+      "format": "KTX2",
+      "tileMeters": 4,
+      "resolutions": [
+        "2K",
+        "1K"
+      ],
+      "sizesBytes": [
+        5700000,
+        1500000
+      ],
+      "maps": [
+        "Color",
+        "Normal(OpenGL)",
+        "ORM"
+      ],
+      "status": "researched-previewed-not-approved",
+      "fit": "Estrada compactada com dois rastros e faixa gramada central; precisa ser validada contra a trilha rural do texto."
+    },
+    {
+      "id": "tevy-forested-mountain-ridge",
+      "name": "Forested Mountain Ridge",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/mountain-ridge",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        4001.48,
+        476.44,
+        1859.61
+      ],
+      "triangles": 39999,
+      "lods": [
+        39999,
+        11999,
+        3000
+      ],
+      "sizeBytes": 1400000,
+      "status": "researched-previewed-not-approved",
+      "fit": "Cordilheira de meia distância, 4 km de extensão, crista rochosa, ravinas e floresta inferior; candidata a horizonte da Espinha."
+    },
+    {
+      "id": "tevy-alpine-mountain-peak",
+      "name": "Alpine Mountain Peak",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/mountain-peak",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        3201.43,
+        747.97,
+        3037.36
+      ],
+      "triangles": 39999,
+      "lods": [
+        39999,
+        12000,
+        3000
+      ],
+      "sizeBytes": 2100000,
+      "status": "researched-previewed-not-approved",
+      "fit": "Pico alpino com cristas, neve e encostas florestadas; candidato distante, sem trazer neve indevida ao povoado."
+    },
+    {
+      "id": "tevy-mountain-horizon-ring",
+      "name": "Mountain Horizon Ring",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/mountain-backdrop",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        4000,
+        477.5,
+        4000
+      ],
+      "triangles": 2304,
+      "lods": [
+        2304,
+        1152,
+        576
+      ],
+      "sizeBytes": 729000,
+      "status": "researched-preview-not-verified",
+      "fit": "Anel 360° com três camadas de montanhas; preview específico falhou, portanto não recomendo aprovação ainda."
+    },
+    {
+      "id": "tevy-scattered-cumulus",
+      "name": "Scattered Cumulus",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/skies/scattered-cumulus",
+      "license": "CC0-1.0",
+      "format": "Ultra HDR JPEG",
+      "resolution": [
+        2048,
+        1024
+      ],
+      "sizesBytes": [
+        126000,
+        42000
+      ],
+      "sunElevationDegrees": 45,
+      "status": "researched-previewed-not-approved",
+      "fit": "Céu azul diurno com cumulus dispersos; HDR leve, compatível com cena clara do capítulo."
+    },
+    {
+      "id": "tevy-clear-noon",
+      "name": "Clear Noon",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/skies/clear-noon",
+      "license": "CC0-1.0",
+      "format": "Ultra HDR JPEG",
+      "resolution": [
+        2048,
+        1024
+      ],
+      "sizesBytes": [
+        41000,
+        16000
+      ],
+      "sunElevationDegrees": 68,
+      "status": "researched-previewed-not-approved",
+      "fit": "Céu de verão sem nuvens, azul profundo e horizonte hazy; opção de fundo extremamente leve."
+    },
+    {
+      "id": "tevy-golden-hour",
+      "name": "Golden Hour",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/skies/golden-hour",
+      "license": "CC0-1.0",
+      "format": "Ultra HDR JPEG",
+      "resolution": [
+        2048,
+        1024
+      ],
+      "sizesBytes": [
+        118000,
+        40000
+      ],
+      "sunElevationDegrees": 5,
+      "status": "researched-preview-not-verified",
+      "fit": "Sol muito baixo e quente; adequado a amanhecer/entardecer, não à vista pouco depois do meio-dia."
+    },
+    {
+      "id": "vinish-fire-dragon",
+      "name": "Fire Dragon",
+      "creator": "Vinish.dev",
+      "source": "https://vinish.dev/free-3d-models/dragons",
+      "license": "CC BY 4.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        7.99,
+        8.18,
+        3.8
+      ],
+      "triangles": 68041,
+      "sizeBytes": 3000000,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Fly",
+        "Roar",
+        "Attack"
+      ],
+      "status": "researched-previewed-not-approved",
+      "fit": "Dragão ocidental quadrúpede rigado. Estrutura mais adequada que o Ice Dragon; cor vermelho/laranja precisa virar azul-safira e escala jovem deve ser ajustada após conferir rig e anatomia."
+    }
+  ]
 }
