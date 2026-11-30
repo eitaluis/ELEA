@@ -1,0 +1,43 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "Teen",
+  "params": {
+    "name": "Eragon · Carvahall period",
+    "gender": 1,
+    "ageYears": 15,
+    "skin": "young_caucasian_male",
+    "eyes": "brown",
+    "hair": "short02",
+    "hairColor": "#3C2C25",
+    "expression": "determined",
+    "top": "tunic",
+    "bottom": "trousers",
+    "shoes": "combat_boots",
+    "accessories": [
+      "belt"
+    ],
+    "weapon": "knife",
+    "garmentStyles": {
+      "tunic": {
+        "pattern": "linen",
+        "color": "#49637C",
+        "color2": "#B5A48B"
+      },
+      "trousers": {
+        "pattern": "linen",
+        "color": "#4A463E"
+      },
+      "belt": {
+        "pattern": "leather",
+        "color": "#503A2B"
+      }
+    },
+    "detail": "medium",
+    "rig": "game",
+    "restPose": "A",
+    "faceBones": true,
+    "animations": true
+  }
+}
