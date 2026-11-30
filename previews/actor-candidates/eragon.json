@@ -21,16 +21,13 @@
     "weapon": "knife",
     "garmentStyles": {
       "tunic": {
-        "pattern": "linen",
         "color": "#49637C",
         "color2": "#B5A48B"
       },
       "trousers": {
-        "pattern": "linen",
         "color": "#4A463E"
       },
       "belt": {
-        "pattern": "leather",
         "color": "#503A2B"
       }
     },
