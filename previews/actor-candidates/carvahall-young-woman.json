@@ -35,6 +35,8 @@
     "rig": "game",
     "restPose": "A",
     "faceBones": false,
-    "animations": true
+    "animations": true,
+    "height": 0.56,
+    "weight": 0.46
   }
 }
