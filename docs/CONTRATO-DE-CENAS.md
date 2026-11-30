@@ -151,3 +151,6 @@ Registre os alvos via ELEA_RUNTIME.interactions.registerMany(targets, sourceId) 
 
 ## Perfil ambiental opcional (ENV V2)
 A localidade pode devolver `environmentProfile` com `fog`, `fallbackSky`, `hemisphere`, `sun`, `exposure`, `hdrFile` (URL, id, tamanho e hash obtidos da fonte aprovada) e intensidades específicas para HDR. O ELEA aplica a luz, carrega HDR via RGBELoader/PMREM e descarta recursos; `assetStatus.hdrEnvironment` informa carregamento ou fallback. A localidade não instancia outro renderer nem outra iluminação global.
+
+## Equipamentos de combate (protótipo)
+Cena pode retornar combatItems: [{id,label,object3D,profile:{damage,reach,windup,recovery},gripOffset?,gripRotation?,visualStatus}]. A localidade é dona da geometria; o ELEA valida alcance, posse e osso da mão, integra E/G, perfil do golpe e descarte. Roster pode fornecer combat:{courage,allies,rightHandBone?}. Gate visual permanece obrigatório.

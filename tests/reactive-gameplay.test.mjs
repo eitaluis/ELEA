@@ -38,7 +38,7 @@ const create=(colliders=[])=>{
  assert.ok(c.registerItem("tool",{root:item,profile:{damage:25,reach:2,windup:.2,recovery:.6}}));
  assert.ok(c.take("eragon","tool"));assert.equal(c.take("npc","tool"),false);
  c.requestAttack("eragon");tick(c,5);assert.equal(c.actors.get("npc").health,75);
- assert.ok(c.drop("eragon"));assert.ok(c.take("npc","tool"));
+ assert.ok(c.drop("eragon"));tick(c,12);assert.ok(c.take("npc","tool"));
 }
 {
  const p=root(50,0),s=root(0,0),ground=(x,z)=>x>18&&x<25?40:0;
@@ -68,4 +68,11 @@ const create=(colliders=[])=>{
  const {c}=create();const a=c.actors.get("eragon");c.damage("eragon",20,"npc");tick(c,3);
  assert.ok(a.root.position.z>.2);assert.equal(a.motion,null);
 }
-console.log("Reactive gameplay: all 9 scenarios passed.");
+{
+ const {c}=create();let calls=0;
+ assert.ok(c.registerItem("locked",{root:root(0,-.5),profile:{damage:25,reach:2,windup:.2,recovery:.6},canTake:()=>false,onTake:()=>{calls++;}}));
+ assert.equal(c.take("eragon","locked"),false);assert.equal(calls,0);
+ assert.ok(c.registerItem("bad",{root:root(0,-.5),profile:{damage:25,reach:2,windup:.2,recovery:.6},onTake:()=>false}));
+ assert.equal(c.take("eragon","bad"),false);assert.equal(c.items.get("bad").owner,null);
+}
+console.log("Reactive gameplay: all 10 scenarios passed.");

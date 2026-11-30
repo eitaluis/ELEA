@@ -1,17 +1,18 @@
 import {createEnvironmentSky} from "./core/environment.js?v=palancar-v2-6fb910f";
 import * as THREE from "three";
-import { CombatSystem } from "./core/combat.js?v=reactive-gameplay-20261130d";
-import { CompanionRecall } from "./core/companion-recall.js?v=reactive-gameplay-20261130d";
-import { InputController } from "./core/input.js?v=reactive-gameplay-20261130d";
+import { bindSceneEquipment } from "./core/equipment.js?v=reactive-gameplay-20261130e";
+import { CombatSystem } from "./core/combat.js?v=reactive-gameplay-20261130e";
+import { CompanionRecall } from "./core/companion-recall.js?v=reactive-gameplay-20261130e";
+import { InputController } from "./core/input.js?v=reactive-gameplay-20261130e";
 import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
-import { VitalsController } from "./core/vitals.js?v=reactive-gameplay-20261130d";
+import { VitalsController } from "./core/vitals.js?v=reactive-gameplay-20261130e";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
 import { EragonActor } from "./player/eragon.js?v=elea-eragon-glb-20261130";
-import { createSaphira } from "./player/saphira.js?v=reactive-gameplay-20261130d";
+import { createSaphira } from "./player/saphira.js?v=reactive-gameplay-20261130e";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-gameplay-20261130d";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-gameplay-20261130e";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@6c067fb3cac88ef594d490b70b30a3dbb6508696/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@302321b8227570a41a623ecc73c0f643e4fa7609/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -101,6 +102,7 @@ let noticeTimer = 0;
 let saphira = null;
 let recall = null;
 let combat = null;
+let equipment = null;
 let started = false;
 let animationRunning = false;
 let animationFrameId = null;
@@ -210,6 +212,7 @@ async function prepareWorld() {
         onHit:(amount,source)=>{if(source?.id==="eragon")showNotice((a.definition.displayName||id)+" · atingido");},
         onDeath:()=>{if(a.label)a.label.visible=false;showNotice((a.definition.displayName||id)+" · caiu");} });
     }
+    equipment = bindSceneEquipment({THREE,combat,interactions,city,notify:showNotice});
     // NPC social interaction reuses the existing contextual interaction contract.
     interactions.replaceSource("npc-social",(npcs?.actors || []).map(a=>({
       id:"npc-greet-"+a.definition.id, action:"talk", label:"Cumprimentar "+a.definition.displayName,
@@ -299,6 +302,8 @@ function animate() {
       combat.requestDodge("eragon",moving?x:Math.sin(cameraYaw),moving?z:Math.cos(cameraYaw));
     }
     if(controls.drop)combat?.drop("eragon");
+    const dropButton=document.getElementById("drop-tap");
+    if(dropButton)dropButton.hidden=!actor?.equipment;
     const guarding=combat?.setGuard("eragon",controls.guard && !eragon.interactionLocked && eragon.grounded);
     if(guarding) {
       controls.sprint=false;controls.jump=false;
@@ -390,6 +395,7 @@ window.ELEA_RUNTIME = {
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   combatDiagnostics: { snapshot: () => combat?.snapshot() || null },
   companionDiagnostics: { snapshot: () => recall?.snapshot() || null },
+  equipmentDiagnostics: { snapshot: () => equipment?.snapshot() || [] },
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus } : null },
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
@@ -422,6 +428,7 @@ window.ELEA_RUNTIME = {
   },
   dispose: () => {
     stopAnimation();
+    equipment?.dispose();equipment=null;
     recall = null;
     combat = null;
     interactions.dispose();

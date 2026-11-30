@@ -31,16 +31,16 @@ export class CombatSystem {
   }
   face(a,b){const p=this.position(a),q=this.position(b);a.root.rotation.y=Math.atan2(p.x-q.x,p.z-q.z);}
   profile(a){if(a.kind==="dragon")return {reach:3.3,damage:32,windup:.45,recovery:1.25};if(a.equipment)return a.equipment.profile;return {reach:1.55,damage:12,windup:.22,recovery:.72};}
-  registerItem(id,{root,profile,available=()=>true,onTake=()=>{},onDrop=()=>{}}){
+  registerItem(id,{root,profile,available=()=>true,canTake=()=>true,onTake=()=>{},onDrop=()=>{}}){
     if(!root||!profile||!(profile.damage>0)||!(profile.reach>0)||!(profile.windup>=.1)||!(profile.recovery>=.2)||this.items.has(id))return false;
-    this.items.set(id,{id,root,profile,available,onTake,onDrop,owner:null});return true;
+    this.items.set(id,{id,root,profile,available,canTake,onTake,onDrop,owner:null});return true;
   }
   take(id,itemId){
     const a=this.actors.get(id),item=this.items.get(itemId);
-    if(this.ended||!this.alive(a)||!item||item.owner||a.equipment||a.pending||!item.available()||this.distance(a,item)>1.8||!this.clear(a,item))return false;
-    item.owner=id;a.equipment=item;item.onTake(a);return true;
+    if(this.ended||!this.alive(a)||!item||item.owner||a.equipment||a.pending||a.motion||a.kind==="dragon"||!item.available()||!item.canTake(a)||this.distance(a,item)>1.8||!this.clear(a,item))return false;
+    if(item.onTake(a)===false)return false;item.owner=id;a.equipment=item;return true;
   }
-  drop(id){const a=this.actors.get(id),item=a?.equipment;if(!item)return false;item.onDrop(a);item.owner=null;a.equipment=null;return true;}
+  drop(id){const a=this.actors.get(id),item=a?.equipment;if(!item)return false;if(this.alive(a)&&(a.pending||a.motion))return false;if(item.onDrop(a)===false)return false;item.owner=null;a.equipment=null;return true;}
   // Small collision-tested displacements, not teleports. The same rules apply to all humanoids.
   displaced(a){return !!a?.motion;}
   moveClear(a,x,z){
