@@ -17,10 +17,10 @@
     },
     {
       "id": "carvahall-modular-log-village",
-      "role": "procedural-log-houses-interiors-palancar-landscape-and-interactions",
+      "role": "procedural-log-houses-interiors-and-palancar-landscape",
       "sourceRepository": "https://github.com/eitaluis/CARVAHALL",
-      "sourceCommit": "7c6b58adf042f7eae95658488a2641f1e3dd79ba",
-      "status": "first-visual-build-integrated-by-pinned-commit"
+      "sourceCommit": "948284cad5c2e2d12f4f26ccb98d2a20ad2e0d96",
+      "status": "first-visual-build-pinned-to-current-city-commit"
     }
   ],
   "excludedLegacySources": [

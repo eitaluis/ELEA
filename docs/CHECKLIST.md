@@ -7,10 +7,10 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Definir arquitetura modular e contrato de cenas.
 - [x] Criar SKILL.md, AGENTS.md e pipeline de aprovação.
 - [x] Criar o primeiro index modular.
-- [x] Criar cenário de teste vazio.
+- [x] Criar cenário de teste vazio (etapa histórica, substituída pela vila visual).
 - [x] Substituir dependências de modelos antigos por silhuetas técnicas neutras.
 - [x] Registrar que os repositórios antigos estão excluídos da nova produção.
-- [ ] Habilitar GitHub Pages.
+- [x] Habilitar GitHub Pages.
 - [ ] Abrir e validar o runtime em desktop.
 - [ ] Abrir e validar o runtime em mobile.
 - [ ] Corrigir erros observados e documentar QA.
@@ -19,19 +19,20 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [ ] Pesquisar e aprovar modelo definitivo de Eragon do zero.
 - [ ] Pesquisar e aprovar modelo definitivo de Saphira do zero.
 - [ ] Verificar proveniência, licença, escala, rig, animações e custo mobile.
-- [ ] Projetar controlador, câmera, colisões e física-base dentro do ELEA.
+- [x] Implementar camera, movimento provisório e colisão básica no runtime ELEA.
+- [ ] Refinar câmera/física e validar em navegador desktop/mobile.
 - [ ] Definir sistemas de montaria e voo após pesquisa e aprovação.
 - [ ] Testar desktop e mobile com os mesmos atores e lógica.
 
 ## Fase 2 — Primeira localidade: Carvahall, do zero
-- [ ] Ler novamente as passagens de *Eragon* e livros subsequentes sobre Carvahall e Palancar.
-- [ ] Criar novo dossiê de cânone com fontes e classificação de certeza.
-- [ ] Pesquisar novas referências oficiais e naturais.
-- [ ] Pesquisar e comparar assets de terreno, vegetação, água e arquitetura.
-- [ ] Obter aprovação de assets antes de baixar/integrar.
-- [ ] Construir terreno, hidrologia, vila, edifícios, objetos e pontos locais do zero.
-- [ ] Implementar colisões, superfícies caminháveis, POIs e spawn.
-- [ ] Testar ambiente isolado em desktop e mobile.
+- [x] Ler e documentar as passagens de *Eragon* e *Eldest* sobre Carvahall e Palancar.
+- [x] Criar dossiê de cânone com fatos textuais e limites de inferência.
+- [x] Pesquisar referência oficial de Palencar Valley e analogias naturais/históricas para casas de toras.
+- [x] Pesquisar e comparar candidatos reais de arquitetura, suas licenças e limitações.
+- [x] Obter aprovação da direção arquitetônica original (sem aprovar automaticamente assets externos).
+- [x] Construir primeira versão visual procedural do vale, Anora, catarata distante, casas de toras, telhados, varandas, forja, taverna, açougue e poço.
+- [x] Implementar colisores básicos, spawn, POIs e interações locais; QA ainda pendente.
+- [ ] Testar ambiente em navegador desktop e mobile; não marcar QA sem abrir e inspecionar a página.
 
 ## Fase 3 — Próximas localidades, cada uma do zero
 - [ ] Criar novo repositório e dossiê para Ellesméra.
@@ -64,25 +65,22 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 ## Fase G — Sistema global de interações
 - [x] Definir e implementar o registro compartilhado de interactables no runtime ELEA.
 - [x] Implementar seleção contextual de alvo, alcance, prioridade, prompt e ação E.
-- [ ] Implementar estados comuns de interação: início, execução, conclusão, cancelamento e restauração do controle.
-- [ ] Implementar portas abrir/fechar, assentos/sentar e camas/deitar como comportamentos reutilizáveis.
+- [ ] Completar estados comuns de interação: início, execução, conclusão, cancelamento e restauração do controle.
+- [x] Implementar abrir portas, sentar/levantar e deitar/levantar como ações reutilizáveis no runtime global; Carvahall não registra ação de fechar porta.
 - [ ] Ligar animações e âncoras específicas de cada personagem/objeto sem duplicar a lógica do runtime.
 - [x] Adaptar a mesma ação lógica para mobile com botão contextual.
 - [ ] Validar persistência do padrão em Carvahall, Ellesméra, Tronjheim e novas localidades.
 - [ ] Garantir descarte de registros/listeners e cancelamento seguro ao trocar de cena.
 
 
-## Atualização — personagens compartilhados e movimentos (30/11/2026)
-- [x] Copiar para ELEA o pack de movimentos aprovado na Casa Brooklin e seus créditos por clipe.
-- [x] Importar o modelo Ara aprovado de Eragon em CARVAHALL sem trocar sua aparência.
-- [x] Conectar corrida livre/equipado, salto ninja, aterrissagem e combo corpo a corpo.
-- [x] Reservar F para ataque e E para ação contextual global; adicionar ataque no mobile.
-- [x] Mapear em Saphira os clipes reais do GLB: Idle, Walk, Fly, Roar e Attack.
-- [x] Criar transições de decolagem e pouso usando Fly e movimento do root.
-- [ ] Inspecionar visualmente as animações de Eragon e Saphira em desktop e mobile.
-- [ ] Confirmar se o clipe Attack de Saphira lê claramente como mordida.
-- [ ] Apresentar e aprovar a direção visual do sopro de fogo antes de criar o efeito.
-- [ ] Implementar futuramente a montaria Eragon–Saphira dentro do sistema global de interações.
+## Estado atual dos atores compartilhados (reconstrução limpa)
+- [x] Remover dos módulos ativos dependências de GLBs e packs de animação dos projetos legados.
+- [x] Manter placeholders neutros de Eragon e Saphira apenas para escala e teste técnico.
+- [ ] Pesquisar, apresentar e aprovar um novo modelo de Eragon para esta produção.
+- [ ] Pesquisar, apresentar e aprovar um novo modelo de Saphira para esta produção.
+- [ ] Verificar licença, origem, escala, rig, animações, eixos, loader e custo mobile de cada candidato.
+- [ ] Integrar e testar os novos atores no runtime compartilhado ELEA.
+- [ ] Inspecionar visualmente os atores em desktop e mobile.
 
 
 ## Fase H — Vida, magia e regeneração dos atores

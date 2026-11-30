@@ -1,7 +1,7 @@
 # Integração ELEA ↔ CARVAHALL
 
 - Localidade: https://github.com/eitaluis/CARVAHALL
-- Commit fixado no runtime: 7c6b58adf042f7eae95658488a2641f1e3dd79ba
+- Commit fixado no runtime: 948284cad5c2e2d12f4f26ccb98d2a20ad2e0d96
 - Módulo: elea/scene.js
 - Materiais procedurais: elea/modules/materials.js
 - Terreno e hidrologia: elea/modules/landscape.js
