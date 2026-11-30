@@ -161,6 +161,8 @@ export class EragonActor {
       this.root.rotation.y += angle * (1 - Math.exp(-10.5 * dt));
     }
 
+    if (controls.jump) this.jump();
+
     if (!this.grounded) {
       this.verticalVelocity -= 9.8 * dt;
       this.root.position.y += this.verticalVelocity * dt;

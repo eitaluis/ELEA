@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { InputController } from "./core/input.js?v=elea-character-actions-20261130a";
-import { InteractionSystem } from "./core/interactions.js?v=elea-global-interactions-20261130a";
+import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
 import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=elea-vitals-hit-reaction-20261130a";
-import { createSaphira } from "./player/saphira.js?v=elea-character-actions-20261130b";
+import { EragonActor } from "./player/eragon.js?v=elea-clean-proxy-20261130b";
+import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@e84c21da445d312548bcdd1d5f11d7191007b2f2/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@b152b04e94eda5dbda6a1adeb0fd939d548ff4bc/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");

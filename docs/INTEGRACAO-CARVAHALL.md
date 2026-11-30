@@ -1,7 +1,7 @@
 # ELEA ↔ CARVAHALL — integração inicial
 
 - Repositório da localidade: https://github.com/eitaluis/CARVAHALL
-- Commit fixado: e84c21da445d312548bcdd1d5f11d7191007b2f2
+- Commit fixado: b152b04e94eda5dbda6a1adeb0fd939d548ff4bc
 - Módulo de entrada: `elea/scene.js`
 - Carregamento: import dinâmico por jsDelivr em URL fixada por commit.
 - Runtime global: `src/core/interactions.js`, `src/core/collision.js`, `src/core/input.js`.
