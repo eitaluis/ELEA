@@ -6,8 +6,9 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
 import { EragonActor } from "./player/eragon.js?v=elea-terrain-follow-20261130a";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npcs-20261130a";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@e02d03b39421ac2520507e228016c578a83add2e/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@209f4c95822e745074e008b827af6ea8ad1365c8/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -67,6 +68,7 @@ const interactions = new InteractionSystem({
 });
 const collisionWorld = new CollisionWorld();
 let city = null;
+let npcs = null;
 let noticeTimer = 0;
 let saphira = null;
 let started = false;
@@ -133,6 +135,15 @@ async function prepareWorld() {
       }
     });
 
+    if (city.npcPopulation?.actors?.length) {
+      npcs = new NpcRuntime(THREE, city.root || scene, city.npcPopulation, {
+        colliders: city.colliders || [],
+        heightAt: city.heightAt,
+        visibleDistance: city.npcPopulation.settings?.visibleDistance,
+        simulationDistance: city.npcPopulation.settings?.simulationDistance
+      });
+    }
+
     interactions.replaceSource("carvahall", city.interactables || []);
     collisionWorld.setColliders(city.colliders || []);
     const spawn = city.spawnPoints?.[0]?.position;
@@ -147,7 +158,7 @@ async function prepareWorld() {
     updateCamera(0.016);
     renderer.render(scene, camera);
 
-    setLoading(100, "CENA E AMBIENTE CARREGADOS", "Carvahall está aberto", "Terreno ondulado de Palancar, materiais PBR, árvores e capim com LOD, além das casas e interiores exploráveis. Eragon e Saphira ainda usam proxies técnicos temporários.");
+    setLoading(100, "CENA, AMBIENTE E POPULAÇÃO CARREGADOS", "Carvahall está aberto", "Terreno ondulado, casas e interiores exploráveis. 12 habitantes autônomos foram ativados; seus corpos cinza são proxies técnicos temporários, não modelos finais.");
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
     loadingMessage.textContent =
@@ -233,6 +244,7 @@ function animate() {
     saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
   }
   city?.update(dt, { player: eragon, camera });
+  npcs?.update(dt, { player: eragon, camera });
   vitals.update(dt);
   vitalsHud.update(vitals.snapshot());
   updateCamera(dt);
@@ -271,9 +283,10 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.3.2-rolling-palancar-e02d03b",
-  activeScene: "carvahall-rolling-palancar-natural-assets",
-  getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null }),
+  version: "0.4.0-autonomous-npcs-20261130",
+  activeScene: "carvahall-first-autonomous-population",
+  getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
+  npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),
@@ -305,6 +318,8 @@ window.ELEA_RUNTIME = {
     vitalsHud.dispose();
     eragon.dispose();
     saphira?.dispose();
+    npcs?.dispose();
+    npcs = null;
     interactions.unregisterSource("carvahall");
     collisionWorld.clear();
     city?.dispose();
