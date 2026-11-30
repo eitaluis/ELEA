@@ -6,6 +6,8 @@ export class InputController {
     this.moveY = 0;
     this.sprintTouch = false;
     this.jumpPulse = false;
+    this.attackPulse = false;
+    this.interactPulse = false;
     this.lookX = 0;
     this.lookY = 0;
     this.mobile = window.matchMedia("(hover: none) and (pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -19,15 +21,23 @@ export class InputController {
   _bindKeyboard() {
     window.addEventListener("keydown", (event) => {
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) event.preventDefault();
-      if (event.code === "Space" && !event.repeat) this.jumpPulse = true;
+      if (!event.repeat) {
+        if (event.code === "Space") this.jumpPulse = true;
+        if (event.code === "KeyF") this.attackPulse = true;
+        if (event.code === "KeyE") this.interactPulse = true;
+      }
       this.keys.add(event.code);
     }, { passive: false });
+
     window.addEventListener("keyup", (event) => this.keys.delete(event.code));
     window.addEventListener("blur", () => {
       this.keys.clear();
       this.sprintTouch = false;
       this.moveX = 0;
       this.moveY = 0;
+      this.jumpPulse = false;
+      this.attackPulse = false;
+      this.interactPulse = false;
     });
   }
 
@@ -46,8 +56,11 @@ export class InputController {
     const look = document.getElementById("look-zone");
     const run = document.getElementById("run-hold");
     const jump = document.getElementById("jump-tap");
+    const attack = document.getElementById("attack-tap");
+    const interact = document.getElementById("interact-tap");
 
     const updatePad = (event) => {
+      if (!pad) return;
       const rect = pad.getBoundingClientRect();
       const dx = event.clientX - (rect.left + rect.width / 2);
       const dy = event.clientY - (rect.top + rect.height / 2);
@@ -60,6 +73,7 @@ export class InputController {
       this.moveY = y / limit;
       if (thumb) thumb.style.transform = "translate(" + x + "px," + y + "px)";
     };
+
     const resetPad = () => {
       this.movePointer = null;
       this.moveX = 0;
@@ -73,11 +87,13 @@ export class InputController {
       pad.setPointerCapture?.(event.pointerId);
       updatePad(event);
     });
+
     pad?.addEventListener("pointermove", (event) => {
       if (event.pointerId !== this.movePointer) return;
       event.preventDefault();
       updatePad(event);
     });
+
     ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => pad?.addEventListener(type, resetPad));
 
     look?.addEventListener("pointerdown", (event) => {
@@ -88,6 +104,7 @@ export class InputController {
       this.lastLookY = event.clientY;
       look.setPointerCapture?.(event.pointerId);
     });
+
     look?.addEventListener("pointermove", (event) => {
       if (event.pointerId !== this.lookPointer) return;
       event.preventDefault();
@@ -96,14 +113,44 @@ export class InputController {
       this.lastLookX = event.clientX;
       this.lastLookY = event.clientY;
     });
+
     ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => look?.addEventListener(type, () => { this.lookPointer = null; }));
 
-    const holdStart = (event) => { event.preventDefault(); this.sprintTouch = true; run?.classList.add("active"); };
-    const holdEnd = (event) => { event.preventDefault(); this.sprintTouch = false; run?.classList.remove("active"); };
+    const holdStart = (event) => {
+      event.preventDefault();
+      this.sprintTouch = true;
+      run?.classList.add("active");
+    };
+    const holdEnd = (event) => {
+      event.preventDefault();
+      this.sprintTouch = false;
+      run?.classList.remove("active");
+    };
     run?.addEventListener("pointerdown", holdStart);
     ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => run?.addEventListener(type, holdEnd));
-    jump?.addEventListener("pointerdown", (event) => { event.preventDefault(); this.jumpPulse = true; jump.classList.add("active"); });
-    ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => jump?.addEventListener(type, () => jump?.classList.remove("active")));
+
+    const pulse = (button, type) => {
+      button?.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        if (type === "jump") this.jumpPulse = true;
+        if (type === "attack") this.attackPulse = true;
+        if (type === "interact") this.interactPulse = true;
+        button.classList.add("active");
+        button.setPointerCapture?.(event.pointerId);
+      });
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach((eventType) => {
+        button?.addEventListener(eventType, () => button.classList.remove("active"));
+      });
+    };
+
+    pulse(jump, "jump");
+    pulse(attack, "attack");
+    pulse(interact, "interact");
+  }
+
+  setInteractionAvailable(available) {
+    const button = document.getElementById("interact-tap");
+    if (button) button.hidden = !available;
   }
 
   requestPointerLock(canvas) {
@@ -118,18 +165,38 @@ export class InputController {
   }
 
   getState() {
-    if (!this.enabled) return { forward: false, backward: false, left: false, right: false, sprint: false, jump: false };
+    if (!this.enabled) {
+      this.jumpPulse = false;
+      this.attackPulse = false;
+      this.interactPulse = false;
+      return {
+        forward: false, backward: false, left: false, right: false,
+        axisX: 0, axisY: 0, sprint: false, jump: false, attack: false, interact: false
+      };
+    }
+
     const down = (...codes) => codes.some((code) => this.keys.has(code));
-    const mobileMoving = Math.abs(this.moveX) > 0.08 || Math.abs(this.moveY) > 0.08;
+    const keyY = Number(down("KeyW", "ArrowUp")) - Number(down("KeyS", "ArrowDown"));
+    const keyX = Number(down("KeyD", "ArrowRight")) - Number(down("KeyA", "ArrowLeft"));
+    const axisY = Math.max(-1, Math.min(1, keyY - this.moveY));
+    const axisX = Math.max(-1, Math.min(1, keyX + this.moveX));
+
     const state = {
-      forward: down("KeyW", "ArrowUp") || (mobileMoving && this.moveY < -0.08),
-      backward: down("KeyS", "ArrowDown") || (mobileMoving && this.moveY > 0.08),
-      left: down("KeyA", "ArrowLeft") || (mobileMoving && this.moveX < -0.08),
-      right: down("KeyD", "ArrowRight") || (mobileMoving && this.moveX > 0.08),
+      forward: axisY > 0.08,
+      backward: axisY < -0.08,
+      left: axisX < -0.08,
+      right: axisX > 0.08,
+      axisX,
+      axisY,
       sprint: down("ShiftLeft", "ShiftRight") || this.sprintTouch,
-      jump: this.jumpPulse
+      jump: this.jumpPulse,
+      attack: this.attackPulse,
+      interact: this.interactPulse
     };
+
     this.jumpPulse = false;
+    this.attackPulse = false;
+    this.interactPulse = false;
     return state;
   }
 }

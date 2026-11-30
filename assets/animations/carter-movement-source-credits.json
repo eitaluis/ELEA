@@ -1,0 +1,111 @@
+{
+  "generatedAt": "2026-11-30T14:53:37.702Z",
+  "bagAsset": {
+    "source": "Innerscene - original model",
+    "url": "https://www.innerscene.com/tools/library/3d-parts/crossbody-bag-42a4ebf2",
+    "license": "CC0-1.0",
+    "file": "assets/models/carter/innerscene-crossbody-bag.glb",
+    "bytes": 3687552
+  },
+  "sourceLibrary": "KinemIQ public animation library; all eight selected clips are Quaternius Universal Animation Library / Universal Animation Library 2",
+  "sourceCreditsPage": "https://kinemiq.app/sources/",
+  "licensingNote": "Each of the eight selected clip pages identifies the motion as CC0 1.0 and names the corresponding Quaternius Universal Animation Library or Universal Animation Library 2. The wider KinemIQ catalogue also contains CC BY 3.0 and CC BY 4.0 motions, but those licences do not apply to these six selected clips. Page-level source and licence are recorded on each clip below.",
+  "clips": [
+    {
+      "id": "sprint_shield_loop",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/sprint_shield_loop.glb",
+      "sourcePage": "https://kinemiq.app/animations/run-sprint-with-a-shield/",
+      "sourceLibrary": "Universal Animation Library 2 by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 119672,
+      "assetExtras": null
+    },
+    {
+      "id": "sprint_loop",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/sprint_loop.glb",
+      "sourcePage": "https://kinemiq.app/animations/run-sprint/",
+      "sourceLibrary": "Universal Animation Library by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 119488,
+      "assetExtras": null
+    },
+    {
+      "id": "ninjajump_start",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/ninjajump_start.glb",
+      "sourcePage": "https://kinemiq.app/animations/?q=jump&a=k%3Aninjajump_start",
+      "sourceLibrary": "Universal Animation Library 2 by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 135364,
+      "assetExtras": null
+    },
+    {
+      "id": "protection_block",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/idle_shield_break.glb",
+      "sourcePage": "https://kinemiq.app/animations/block-with-the-shield/",
+      "sourceLibrary": "Universal Animation Library by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 151232,
+      "assetExtras": null
+    },
+    {
+      "id": "protection_crouch",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/crouch_idle_loop.glb",
+      "sourcePage": "https://kinemiq.app/animations/idle-crouching/",
+      "sourceLibrary": "Universal Animation Library by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 299624,
+      "assetExtras": null
+    },
+    {
+      "id": "jump_land",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/jump_land.glb",
+      "sourcePage": "https://kinemiq.app/animations/jump-landing/",
+      "sourceLibrary": "Universal Animation Library by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 167108,
+      "assetExtras": null
+    },
+    {
+      "id": "melee_combo",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/melee_combo.glb",
+      "sourcePage": "https://kinemiq.app/animations/punch-combo-of-punches-and-kicks/",
+      "sourceLibrary": "Universal Animation Library 2 by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 246768,
+      "assetExtras": null
+    },
+    {
+      "id": "sword_heavy_combo",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/sword_heavy_combo.glb",
+      "sourcePage": "https://kinemiq.app/animations/sword-heavy-combo/",
+      "sourceLibrary": "Universal Animation Library by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 410904,
+      "assetExtras": null
+    }
+  ]
+}

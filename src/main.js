@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { InputController } from "./core/input.js?v=20261130-cleanslate1";
-import { EragonActor } from "./player/eragon.js?v=20261130-cleanslate1";
-import { createSaphira } from "./player/saphira.js?v=20261130-cleanslate1";
+import { InputController } from "./core/input.js?v=elea-character-actions-20261130a";
+import { EragonActor } from "./player/eragon.js?v=elea-character-actions-20261130a";
+import { createSaphira } from "./player/saphira.js?v=elea-character-actions-20261130a";
 import { createEmptyCarvahall } from "./scenes/carvahall/empty.js?v=20261130-cleanslate1";
 
 const canvas = document.getElementById("world");
@@ -19,7 +19,7 @@ const renderer = new THREE.WebGLRenderer({
   alpha: false,
   powerPreference: "high-performance"
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -32,7 +32,7 @@ scene.background = new THREE.Color(0xaab5b1);
 scene.fog = new THREE.Fog(0xaab5b1, 260, 1050);
 
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 2200);
-camera.position.set(0, 4, 8);
+camera.position.set(0, 3.2, 5.4);
 
 scene.add(new THREE.HemisphereLight(0xeaf0ed, 0x77756c, 1.85));
 const sun = new THREE.DirectionalLight(0xffe3bd, 2.25);
@@ -54,7 +54,7 @@ let saphira = null;
 let started = false;
 let cameraYaw = 0;
 let cameraPitch = 0.16;
-const cameraDistance = 11.4;
+const cameraDistance = 4.85;
 const clock = new THREE.Clock();
 
 function setLoading(progress, status, title, message) {
@@ -71,18 +71,25 @@ function showError(message) {
 
 async function prepareWorld() {
   try {
-    setLoading(18, "MONTANDO SILHUETA TÉCNICA · ERAGON", "Preparando o primeiro espaço", "As formas exibidas agora são apenas referências temporárias para escala e controle. Nenhum modelo anterior será importado.");
-    const eragonStats = await eragon.load();
-    setLoading(58, "BLOCKOUT ERAGON · PREPARANDO SAPHIRA", "Os pontos de teste estão chegando", "Os modelos definitivos serão escolhidos em uma etapa própria de pesquisa e aprovação.");
+    setLoading(12, "IMPORTANDO ERAGON · ARA 3D", "Preparando os personagens", "O modelo aprovado de CARVAHALL está sendo importado pelo Ara 3D para receber o mesmo pack de movimentos da Casa Brooklin.");
+
+    const eragonStats = await eragon.load((label, fraction) => {
+      const progress = Number.isFinite(fraction) ? Math.min(58, 12 + Math.round(fraction * 46)) : 20;
+      setLoading(progress, String(label || "PREPARANDO RIG E ANIMAÇÕES").toUpperCase(), "Importando Eragon", "Preservando o modelo e aplicando o pack de animações compartilhado.");
+    });
+
+    setLoading(64, "CARREGANDO SAPHIRA · RIG E CLIPES", "Saphira está chegando", "O modelo azul-safira aprovado será preservado. Decolagem e pouso receberão transições de voo; os clipes existentes serão mapeados para as ações.");
+
     try {
       saphira = await createSaphira(THREE, scene);
-      setLoading(100, "ERAGON + SAPHIRA PRONTOS", "Carvahall está aberto", "O ambiente está deliberadamente vazio: sem vila, terreno detalhado, floresta, rio ou montanhas.");
+      setLoading(100, "ERAGON + SAPHIRA PRONTOS", "Carvahall está aberto", "Cenário ainda vazio. Personagens e movimentos estão conectados ao runtime compartilhado.");
       startButton.disabled = false;
       startButton.textContent = "ENTRAR NO MUNDO";
-      const status = document.getElementById("loading-message");
-      status.textContent = "Silhuetas provisórias de Eragon e Saphira. Nenhum asset final foi selecionado.";
+      loadingMessage.textContent =
+        "Eragon: " + eragonStats.height.toFixed(2) + " m · corrida, salto e ataque. " +
+        "Saphira: " + saphira.stats.boneCount + " ossos · clipes " + saphira.clips.join(", ") + ".";
     } catch (dragonError) {
-      setLoading(100, "ERAGON PRONTO · SAPHIRA INDISPONÍVEL", "Eragon está pronto", "Saphira não carregou nesta tentativa. Você ainda pode entrar e continuar o teste do personagem.");
+      setLoading(100, "ERAGON PRONTO · SAPHIRA INDISPONÍVEL", "Eragon está pronto", "Saphira não carregou nesta tentativa. Você ainda pode entrar e continuar o teste de Eragon.");
       showError("Saphira: " + (dragonError.message || String(dragonError)));
       startButton.disabled = false;
       startButton.textContent = "ENTRAR COM ERAGON";
@@ -102,48 +109,77 @@ startButton.addEventListener("click", () => {
   loading.classList.add("is-hidden");
   input.requestPointerLock(canvas);
 });
+
 canvas.addEventListener("click", () => {
   if (started && !input.mobile && !document.pointerLockElement) input.requestPointerLock(canvas);
 });
 
-function updateCamera() {
-  const target = eragon.root.position.clone().add(new THREE.Vector3(0, 1.12, 0));
-  const distance = cameraDistance;
-  camera.position.set(
-    target.x + Math.sin(cameraYaw) * distance,
-    target.y + 2.15 + cameraPitch * distance,
-    target.z + Math.cos(cameraYaw) * distance
+function updateCamera(dt) {
+  const target = eragon.root.position.clone().add(new THREE.Vector3(0, eragon.height * 0.64, 0));
+  const horizontal = cameraDistance * Math.cos(cameraPitch);
+  const desired = new THREE.Vector3(
+    target.x + Math.sin(cameraYaw) * horizontal,
+    target.y + 0.58 + Math.sin(cameraPitch) * cameraDistance,
+    target.z + Math.cos(cameraYaw) * horizontal
   );
+  camera.position.lerp(desired, 1 - Math.exp(-10.5 * dt));
   camera.lookAt(target);
 }
 
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+
   if (started) {
     const look = input.consumeLook();
     cameraYaw -= look.x * 0.0026;
     cameraPitch = THREE.MathUtils.clamp(cameraPitch - look.y * 0.0021, -0.16, 0.82);
-    eragon.update(dt, input.getState(), cameraYaw);
+
+    const controls = input.getState();
+    eragon.update(dt, controls, cameraYaw);
+
+    if (controls.interact) {
+      // E emite a ação contextual comum; cada localidade registra seus próprios alvos.
+      window.dispatchEvent(new CustomEvent("elea:interact", {
+        detail: { actor: eragon, position: eragon.root.position.clone() }
+      }));
+    }
   }
+
   saphira?.update(dt);
   emptyScene.update(dt);
-  updateCamera();
+  updateCamera(dt);
   renderer.render(scene, camera);
 }
 
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
 window.addEventListener("contextmenu", (event) => event.preventDefault());
+
 window.ELEA_RUNTIME = {
-  version: "0.1.1-clean-slate",
+  version: "0.1.2-character-motion",
   activeScene: "carvahall-empty-blockout",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null }),
+  setInteractionAvailable: (available) => input.setInteractionAvailable(available),
+  actions: {
+    eragon: {
+      attack: () => eragon.attack(),
+      jump: () => eragon.jump(),
+      setSprintArmed: (value) => eragon.setSprintArmed(value)
+    },
+    saphira: {
+      takeoff: () => saphira?.takeoff() || false,
+      land: () => saphira?.land() || false,
+      roar: () => saphira?.roar() || false,
+      bite: () => saphira?.bite() || false,
+      walk: () => saphira?.walk() || false
+    }
+  },
   dispose: () => {
     eragon.dispose();
     saphira?.dispose();

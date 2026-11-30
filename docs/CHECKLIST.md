@@ -70,3 +70,16 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [ ] Adaptar a mesma ação lógica para mobile com botão contextual.
 - [ ] Validar persistência do padrão em Carvahall, Ellesméra, Tronjheim e novas localidades.
 - [ ] Garantir descarte de registros/listeners e cancelamento seguro ao trocar de cena.
+
+
+## Atualização — personagens compartilhados e movimentos (30/11/2026)
+- [x] Copiar para ELEA o pack de movimentos aprovado na Casa Brooklin e seus créditos por clipe.
+- [x] Importar o modelo Ara aprovado de Eragon em CARVAHALL sem trocar sua aparência.
+- [x] Conectar corrida livre/equipado, salto ninja, aterrissagem e combo corpo a corpo.
+- [x] Reservar F para ataque e E para ação contextual global; adicionar ataque no mobile.
+- [x] Mapear em Saphira os clipes reais do GLB: Idle, Walk, Fly, Roar e Attack.
+- [x] Criar transições de decolagem e pouso usando Fly e movimento do root.
+- [ ] Inspecionar visualmente as animações de Eragon e Saphira em desktop e mobile.
+- [ ] Confirmar se o clipe Attack de Saphira lê claramente como mordida.
+- [ ] Apresentar e aprovar a direção visual do sopro de fogo antes de criar o efeito.
+- [ ] Implementar futuramente a montaria Eragon–Saphira dentro do sistema global de interações.

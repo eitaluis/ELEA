@@ -1,20 +1,61 @@
 {
   "schemaVersion": "1.1.0",
-  "policy": "Nenhum asset visual final foi selecionado ou aprovado na nova produção. Não importar assets de repositórios legados.",
-  "approvedAssets": [],
-  "technicalProxies": [
+  "policy": "Personagens e animações são ativos compartilhados do mundo; as localidades não devem duplicar modelos ou controles.",
+  "assets": [
     {
-      "id": "eragon-neutral-blockout",
-      "role": "temporary-player-scale-proxy",
-      "source": "procedural debug geometry in src/player/eragon.js",
-      "status": "technical-only-not-final-art"
+      "id": "eragon-ara-medium",
+      "role": "shared-player-character",
+      "name": "Eragon · Ara 3D",
+      "sourceRepository": "https://github.com/eitaluis/CARVAHALL",
+      "sourceFile": "assets/characters/generated/medium/eragon.glb",
+      "url": "https://raw.githubusercontent.com/eitaluis/CARVAHALL/main/assets/characters/generated/medium/eragon.glb",
+      "sizeBytes": 9651508,
+      "format": "GLB",
+      "generator": "Ara 3D Gen 0.20.0",
+      "characterDataLicense": "CC0 MakeHuman",
+      "animationSource": "CMU Graphics Lab Motion Capture Database plus selected Quaternius CC0 motion pack",
+      "status": "reused-existing-character",
+      "note": "Preserva o modelo aprovado; Ara 3D importa o GLB para aplicar o pack de movimentos."
     },
     {
-      "id": "saphira-neutral-blockout",
-      "role": "temporary-companion-scale-proxy",
-      "source": "procedural debug geometry in src/player/saphira.js",
-      "status": "technical-only-not-final-art"
+      "id": "saphira-fire-dragon",
+      "role": "shared-dragon-character",
+      "name": "Saphira · Fire Dragon recolor",
+      "author": "vinish.dev",
+      "sourceRepository": "https://github.com/eitaluis/CARVAHALL",
+      "sourceFile": "assets/dragons/fire-dragon.glb",
+      "url": "https://raw.githubusercontent.com/eitaluis/CARVAHALL/main/assets/dragons/fire-dragon.glb",
+      "sizeBytes": 3171604,
+      "format": "GLB",
+      "license": "CC BY 4.0",
+      "animationsExpected": [
+        "Idle",
+        "Walk",
+        "Fly",
+        "Roar",
+        "Attack"
+      ],
+      "status": "reused-existing-character",
+      "note": "O GLB não tem clipes dedicados TakeOff, Land ou FireBreath; decolagem e pouso são transições de runtime. Fogo depende de aprovação visual."
+    },
+    {
+      "id": "carter-movement-ara-pack",
+      "role": "shared-player-animation-pack",
+      "name": "Movimentos selecionados para Carter / Eragon",
+      "sourceRepository": "https://github.com/eitaluis/CASABROOKLIN",
+      "sourceFile": "assets/animations/carter-movement.ara-pack.json",
+      "url": "./assets/animations/carter-movement.ara-pack.json",
+      "author": "Quaternius (Universal Animation Library / Universal Animation Library 2), distributed by KinemIQ",
+      "license": "CC0-1.0",
+      "animations": [
+        "sprint_loop",
+        "sprint_shield_loop",
+        "ninjajump_start",
+        "jump_land",
+        "melee_combo"
+      ],
+      "status": "copied-from-approved-motion-pack",
+      "note": "Créditos por clipe em assets/animations/carter-movement-source-credits.json."
     }
-  ],
-  "excludedLegacySources": ["CARVAHALL", "ELLESMÉRA", "TRONJHEIM", "other previous locality builds"]
+  ]
 }
