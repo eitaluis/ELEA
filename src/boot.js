@@ -16,7 +16,7 @@ if (startButton) startButton.disabled = true;
 requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
-      await import("./main.js?v=carvahall-autumn-0896593-camera-20261130b");
+      await import("./main.js?v=reactive-combat-recall-20261130a");
     } catch (error) {
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
       if (loadingMessage) loadingMessage.textContent = "O motor 3D não pôde ser carregado. Verifique a conexão e tente novamente.";
