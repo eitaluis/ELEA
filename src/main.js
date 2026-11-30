@@ -1,3 +1,4 @@
+import {createEnvironmentSky} from "./core/environment.js?v=palancar-v2-6fb910f";
 import * as THREE from "three";
 import { InputController } from "./core/input.js?v=elea-character-actions-20261130a";
 import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
@@ -8,7 +9,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npc-glb-20261130";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@0896593a6d5b8707955647bf4e73757c91065394/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@6fb910f6c4fccbaaf645961ed5e695e67b9abbcd/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -55,9 +56,10 @@ sun.shadow.camera.right = 70;
 sun.shadow.camera.top = 70;
 sun.shadow.camera.bottom = -70;
 scene.add(sun);
+const environmentSky=createEnvironmentSky(THREE,renderer,scene,sun,hemisphere);
 
 // Shared renderer/lighting system; locality declares its own profile.
-function applyEnvironmentProfile(profile) {
+async function applyEnvironmentProfile(profile) {
   if (!profile) return;
   if (profile.fog) scene.fog = new THREE.Fog(profile.fog.color, profile.fog.near, profile.fog.far);
   if (scene.background?.isColor && Number.isInteger(profile.fallbackSky)) scene.background.setHex(profile.fallbackSky);
@@ -75,6 +77,7 @@ function applyEnvironmentProfile(profile) {
     sun.shadow.camera.updateProjectionMatrix();
   }
   if (Number.isFinite(profile.exposure)) renderer.toneMappingExposure = profile.exposure;
+  return await environmentSky.apply(profile);
 }
 
 const input = new InputController();
@@ -169,7 +172,8 @@ async function prepareWorld() {
       await npcs.ready;
     }
 
-    applyEnvironmentProfile(city.environmentProfile);
+    const skyStatus=await applyEnvironmentProfile(city.environmentProfile);
+    if(city.assetStatus){city.assetStatus.sky=skyStatus?.status==="loaded-hdr-pmrem";city.assetStatus.hdrEnvironment=skyStatus;}
     interactions.replaceSource("carvahall", city.interactables || []);
     collisionWorld.setColliders(city.colliders || []);
     const spawn = city.spawnPoints?.[0]?.position;
@@ -310,7 +314,7 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.6.0-carvahall-actor-glb-integration-20261130",
+  version: "0.7.0-palancar-environment-v2",
   activeScene: "carvahall-first-autonomous-population",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
@@ -352,6 +356,7 @@ window.ELEA_RUNTIME = {
     interactions.unregisterSource("carvahall");
     collisionWorld.clear();
     city?.dispose();
+    environmentSky.dispose();
     renderer.dispose();
     window.clearTimeout(noticeTimer);
   }
