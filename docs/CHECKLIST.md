@@ -59,3 +59,14 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [ ] Testado tecnicamente.
 - [ ] Inspecionado visualmente.
 - [ ] Aprovado visualmente.
+
+
+## Fase G — Sistema global de interações
+- [ ] Definir e implementar o registro compartilhado de interactables no runtime ELEA.
+- [ ] Implementar seleção contextual de alvo, alcance, prioridade, prompt e ação E.
+- [ ] Implementar estados comuns de interação: início, execução, conclusão, cancelamento e restauração do controle.
+- [ ] Implementar portas abrir/fechar, assentos/sentar e camas/deitar como comportamentos reutilizáveis.
+- [ ] Ligar animações e âncoras específicas de cada personagem/objeto sem duplicar a lógica do runtime.
+- [ ] Adaptar a mesma ação lógica para mobile com botão contextual.
+- [ ] Validar persistência do padrão em Carvahall, Ellesméra, Tronjheim e novas localidades.
+- [ ] Garantir descarte de registros/listeners e cancelamento seguro ao trocar de cena.

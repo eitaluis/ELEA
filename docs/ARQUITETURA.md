@@ -70,3 +70,10 @@ Teclas projetadas: O para Atlas Global e Tab para mapa local. Controles equivale
 ## 8. Projetos anteriores
 
 Os repositórios antigos podem continuar online, mas ficam fora do grafo de dependências do novo ELEA. Não importar seus modelos, cenas, materiais, mapas, código, medidas, transformações ou aprovações. Qualquer exceção exige reavaliação documentada e aprovação explícita do usuário.
+
+
+## 8. Interações globais reutilizáveis
+
+As interações de gameplay são um sistema compartilhado do ELEA, assim como câmera, input e personagem. O hub define a semântica e o runtime; cada localidade declara os objetos, pontos de ação, âncoras, condições e feedback específicos do lugar. Portas, cadeiras, camas, objetos utilizáveis e criaturas não devem implementar atalhos locais incompatíveis. A mesma ação contextual (E) deve funcionar em todas as cidades e regiões, com suporte equivalente em teclado/mouse e toque.
+
+O runtime global controla prioridade/proximidade do alvo, prompt, validação, início, animação, bloqueio temporário de movimento quando necessário, conclusão, cancelamento e restauração do estado. A cena local apenas registra e atualiza os seus interactables e libera esses registros no descarregamento.
