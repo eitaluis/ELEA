@@ -1,7 +1,7 @@
 export function createSaphira(THREE, scene) {
   const root = new THREE.Group();
   root.name = "Saphira — blockout técnico provisório";
-  root.position.set(-7, 0, -8);
+  root.position.set(-5, 0, -3.5);
   scene.add(root);
   const material = new THREE.MeshStandardMaterial({
     color: 0x777e7a, roughness: 0.9, metalness: 0, side: THREE.DoubleSide
