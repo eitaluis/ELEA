@@ -44,7 +44,7 @@ export class CombatSystem {
   requestAttack(id,targetId=null){
     const a=this.actors.get(id), target=this.actors.get(targetId);
     if(this.ended||!this.alive(a)||a.pending||this.time<a.cooldown||a.canAttack?.()===false||a.mode==="stagger")return false;
-    if(targetId&&(!this.alive(target)||target===a))return false;
+    if(targetId&&(!this.alive(target)||target===a||(a.kind==="dragon"&&target.kind==="player")||(a.kind==="player"&&target.kind==="dragon")))return false;
     const profile=this.profile(a);
     if(target)this.face(a,target);
     a.pending={targetId,at:this.time+profile.windup,profile};
@@ -92,17 +92,25 @@ export class CombatSystem {
       this.threat(a,source,true);
       if(a.kind==="npc"){a.resumeMode=a.mode;a.mode="stagger";a.untilHit=this.time+.38;}
     }
-    if(source)this.witnesses(source,a);
+    if(source){
+      this.witnesses(source,a);
+      // The Rider bond is not limited to the witness perception radius.
+      if(a.kind==="player" && source.kind==="npc" && this.alive(a)) {
+        const companion=this.actors.get("saphira");
+        if(this.alive(companion)) this.threat(companion,source,true);
+      }
+    }
     return applied;
   }
   roar(id){
     const a=this.actors.get(id);
-    if(!this.alive(a)||a.kind!=="dragon"||this.time<(a.roarAt||0))return false;
+    if(this.ended||!this.alive(a)||a.kind!=="dragon"||a.canAttack?.()===false||this.time<(a.roarAt||0))return false;
     a.roarAt=this.time+4;this.emit("roar",a);
     for(const b of this.actors.values())if(b.kind==="npc"&&this.alive(b)&&this.distance(a,b)<13&&this.clear(a,b))this.threat(b,a);
     return true;
   }
   social(id,targetId){
+    if(this.ended)return false;
     const a=this.actors.get(id),b=this.actors.get(targetId);
     if(!this.alive(a)||!this.alive(b)||a===b||b.kind!=="npc"||b.mode!=="routine"||this.distance(a,b)>2.4||!this.clear(a,b))return false;
     b.mode="social";b.target=a.id;b.until=this.time+3;this.face(b,a);
@@ -112,6 +120,7 @@ export class CombatSystem {
   step(dt){
     this.time+=Math.max(0,Math.min(.1,dt||0));if(this.ended)return;
     for(const a of this.actors.values()){
+      if(this.ended)break;
       if(!this.alive(a)){if(a.mode!=="dead"){a.mode="dead";a.onDeath?.();if(a.kind!=="npc")this.ended=true;}continue;}
       if(a.pending&&a.pending.at<=this.time){
         const {targetId,profile}=a.pending;a.pending=null;
@@ -122,7 +131,7 @@ export class CombatSystem {
       if(a.mode==="stagger"&&this.time>=a.untilHit)a.mode=a.resumeMode||"routine";
       if(a.kind!=="player"&&!["routine","dead","stagger"].includes(a.mode)){
         const target=this.actors.get(a.target);
-        if(this.time>=a.until||!this.alive(target)){a.mode="routine";a.target=null;}
+        if(this.time>=a.until||!this.alive(target)){a.mode="routine";a.target=null;a.pending=null;}
       }
       if(a.kind==="dragon"&&a.mode==="defend"){
         const b=this.actors.get(a.target);if(this.alive(b)&&this.distance(a,b)<=this.profile(a).reach+b.radius&&this.clear(a,b))this.requestAttack(a.id,b.id);

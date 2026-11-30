@@ -143,3 +143,13 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Pin de cena, modulepreload e tokens boot/main alinhados.
 - [ ] Geada visível, HDRI real, Anora animado e Igualda em escala adequada.
 - [ ] QA WebGL, desktop/mobile, shaders, performance e aprovação visual.
+
+
+## ENV V2 — Palancar / Carvahall
+- [x] Integrar reconstrução aprovada do terreno, cordilheira, Igualda, Anora e vegetação.
+- [x] Integrar loader dos seis IDs aprovados e processamento HDR/PMREM compartilhado com fallback.
+- [x] Sincronizar pin, modulepreload e boot, preservando câmera próxima e pesquisa de fauna.
+- [x] Testes numéricos de topografia, leito, declive, terraços e escala da catarata.
+- [ ] Validar todos os recursos remotos, CORS, shaders e custos efetivos em WebGL.
+- [ ] PBR completo por bioma, geada física, campos e detalhes adicionais conforme aprovação/QA.
+- [ ] Inspeção visual, interações e performance desktop/mobile; aprovação visual final pendente.

@@ -5,3 +5,7 @@ Branch gameplay/reactive-combat-v1. Não aprovado visualmente. Main preservada.
 - F / ATACAR: ataque de teste, alcance e direção do corpo, dano, reações, vida, morte lógica, reação a testemunhas, saudação contextual E. Sem animações de golpes, defesa/esquiva, poses de morte ou armas físicas equipáveis: dependem de integração e gate visual. Contrato de itens disponível, nenhum item local registrado. Personalidade genérica determinística de teste; perfis nomeados e relações devem vir do roster da localidade. Sem reputação/persistência. Não há controle de voo livre nem caça de NPCs pela Saphira; defesa por alcance e API de mordida/rugido são protótipos.
 - Sem alteração de câmera, cenário, roupas, população, assets finais ou pin de Carvahall. Modelo Saphira permanece proxy.
 - Validação: casos isolados do motor de combate e chamado (alvo em movimento, voo/pouso, espaço bloqueado, caminhada, incapacidade, pouso afastado). QA browser desktop/mobile pendente. Não publicar como entrega final.
+
+## Revisão técnica B
+- Sincronizado com main 1a16de4 (Palancar V2, HDRI/PMREM e pin 6c067fb); câmera e assets mantidos. O vínculo mental avisa Saphira mesmo fora do alcance de testemunha e ela pode iniciar o retorno defensivo. Ataques explícitos entre os aliados bloqueados; ataque de Eragon aponta na direção da câmera. Estado final bloqueia novas interações.
+- O retorno defensivo busca área segura próxima a Eragon, não garante que o inimigo esteja ao alcance da mordida. Personalidade e animações finais ainda pendentes.

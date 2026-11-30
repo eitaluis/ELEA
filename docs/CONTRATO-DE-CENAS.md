@@ -147,3 +147,7 @@ Cada alvo declara:
 Exemplo de porta: action door.toggle, anchor doorPivot, maxDistance 2.2 e setOpen(open, context) que anima a malha local da porta. A localidade não instala tecla E, não implementa seleção de alvo nem cria prompt separado.
 
 Registre os alvos via ELEA_RUNTIME.interactions.registerMany(targets, sourceId) ou replaceSource(sourceId, targets). Ao descarregar a cena, remover os registros com unregisterSource(sourceId). Uma porta, cama, assento ou montaria nunca deve instalar seu próprio controle contextual.
+
+
+## Perfil ambiental opcional (ENV V2)
+A localidade pode devolver `environmentProfile` com `fog`, `fallbackSky`, `hemisphere`, `sun`, `exposure`, `hdrFile` (URL, id, tamanho e hash obtidos da fonte aprovada) e intensidades específicas para HDR. O ELEA aplica a luz, carrega HDR via RGBELoader/PMREM e descarta recursos; `assetStatus.hdrEnvironment` informa carregamento ou fallback. A localidade não instancia outro renderer nem outra iluminação global.

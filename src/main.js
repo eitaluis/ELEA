@@ -1,16 +1,17 @@
+import {createEnvironmentSky} from "./core/environment.js?v=palancar-v2-6fb910f";
 import * as THREE from "three";
-import { CombatSystem } from "./core/combat.js?v=reactive-combat-recall-20261130a";
-import { CompanionRecall } from "./core/companion-recall.js?v=reactive-combat-recall-20261130a";
-import { InputController } from "./core/input.js?v=reactive-combat-recall-20261130a";
+import { CombatSystem } from "./core/combat.js?v=reactive-gameplay-20261130b";
+import { CompanionRecall } from "./core/companion-recall.js?v=reactive-gameplay-20261130b";
+import { InputController } from "./core/input.js?v=reactive-gameplay-20261130b";
 import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
-import { VitalsController } from "./core/vitals.js?v=reactive-combat-recall-20261130a";
+import { VitalsController } from "./core/vitals.js?v=reactive-gameplay-20261130b";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
 import { EragonActor } from "./player/eragon.js?v=elea-eragon-glb-20261130";
-import { createSaphira } from "./player/saphira.js?v=reactive-combat-recall-20261130a";
+import { createSaphira } from "./player/saphira.js?v=reactive-gameplay-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-combat-recall-20261130a";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-gameplay-20261130b";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@0896593a6d5b8707955647bf4e73757c91065394/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@6c067fb3cac88ef594d490b70b30a3dbb6508696/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -57,9 +58,10 @@ sun.shadow.camera.right = 70;
 sun.shadow.camera.top = 70;
 sun.shadow.camera.bottom = -70;
 scene.add(sun);
+const environmentSky=createEnvironmentSky(THREE,renderer,scene,sun,hemisphere);
 
 // Shared renderer/lighting system; locality declares its own profile.
-function applyEnvironmentProfile(profile) {
+async function applyEnvironmentProfile(profile) {
   if (!profile) return;
   if (profile.fog) scene.fog = new THREE.Fog(profile.fog.color, profile.fog.near, profile.fog.far);
   if (scene.background?.isColor && Number.isInteger(profile.fallbackSky)) scene.background.setHex(profile.fallbackSky);
@@ -77,6 +79,7 @@ function applyEnvironmentProfile(profile) {
     sun.shadow.camera.updateProjectionMatrix();
   }
   if (Number.isFinite(profile.exposure)) renderer.toneMappingExposure = profile.exposure;
+  return await environmentSky.apply(profile);
 }
 
 const input = new InputController();
@@ -173,7 +176,8 @@ async function prepareWorld() {
       await npcs.ready;
     }
 
-    applyEnvironmentProfile(city.environmentProfile);
+    const skyStatus=await applyEnvironmentProfile(city.environmentProfile);
+    if(city.assetStatus){city.assetStatus.sky=skyStatus?.status==="loaded-hdr-pmrem";city.assetStatus.hdrEnvironment=skyStatus;}
     interactions.replaceSource("carvahall", city.interactables || []);
     collisionWorld.setColliders(city.colliders || []);
     const spawn = city.spawnPoints?.[0]?.position;
@@ -188,9 +192,10 @@ async function prepareWorld() {
     combat = new CombatSystem({ vitals, colliders: city.colliders || [], notify: showNotice });
     combat.register("eragon", { kind:"player", name:"Eragon", root:eragon.root,
       canAttack: () => !eragon.interactionLocked && eragon.grounded,
+      onAttack:()=>eragon.velocity.set(0,0,0),
       onHit:()=>showNotice("Eragon · ferido") });
     combat.register("saphira", { kind:"dragon", name:"Saphira", root:saphira.root, radius:2,
-      canAttack: () => !recall || ["idle","arrived","blocked"].includes(recall.state),
+      canAttack: () => (!recall || ["idle","arrived","blocked"].includes(recall.state)) && Math.abs(saphira.root.position.y-city.heightAt(saphira.root.position.x,saphira.root.position.z))<.5,
       onHit:()=>showNotice("Saphira · ferida") });
     // Generic test temperament; named profiles must be supplied by each locality.
     for (const a of npcs?.actors || []) {
@@ -295,7 +300,13 @@ function animate() {
     });
 
     if (controls.recall) recall?.request();
-    if (controls.attack && combat?.requestAttack("eragon")) showNotice("Eragon · ataque de teste");
+    if (controls.attack && combat && !eragon.interactionLocked && eragon.grounded) {
+      const actor = combat.actors.get("eragon");
+      if (!actor.pending && combat.time >= actor.cooldown) {
+        eragon.root.rotation.y = cameraYaw;
+        if (combat.requestAttack("eragon")) showNotice("Eragon · ataque de teste");
+      }
+    }
     if (controls.interact) {
       // E emite a ação contextual comum; cada localidade registra seus próprios alvos.
       window.dispatchEvent(new CustomEvent("elea:interact", {
@@ -308,6 +319,11 @@ function animate() {
     saphira?.update(dt);
     recall?.update(dt);
     combat?.step(dt);
+    // Saphira may return to protect Eragon after hearing a witnessed attack.
+    const companion = combat?.actors.get("saphira");
+    const threat = combat?.actors.get(companion?.target);
+    if (companion?.mode === "defend" && threat && combat.distance(companion, threat)>4.5 &&
+        ["idle","arrived","blocked"].includes(recall?.state)) recall?.request();
     city?.update(dt, { player: eragon, camera });
     npcs?.update(dt, { player: eragon, camera, combat });
   }
@@ -327,6 +343,7 @@ window.addEventListener("resize", () => {
 window.addEventListener("contextmenu", (event) => event.preventDefault());
 
 window.addEventListener("elea:interact", (event) => {
+  if (!started || combat?.ended) return;
   const detail = event.detail || {};
   interactions.activate({
     ...detail,
@@ -350,7 +367,7 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.7.0-reactive-combat-recall-prototype",
+  version: "0.7.1-palancar-v2-reactive-prototype",
   activeScene: "carvahall-first-autonomous-population",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
@@ -397,6 +414,7 @@ window.ELEA_RUNTIME = {
     interactions.unregisterSource("carvahall");
     collisionWorld.clear();
     city?.dispose();
+    environmentSky.dispose();
     renderer.dispose();
     window.clearTimeout(noticeTimer);
   }
