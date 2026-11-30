@@ -92,3 +92,28 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [ ] Conectar dano real às colisões, inimigos e eventos de combate conforme forem implementados.
 - [ ] Conectar o consumo de magia a cada feitiço antes de sua execução.
 - [ ] Validar o ritmo de regeneração e a legibilidade do HUD em desktop e mobile.
+
+
+
+## Fase I — Sistema global de NPCs (compartilhado)
+- [x] Definir a regra de população autônoma em toda localidade habitada.
+- [x] Documentar runtime global ELEA versus roster/rotinas locais.
+- [ ] Implementar registro e ciclo de vida compartilhado dos NPCs.
+- [ ] Implementar máquina de estados, agenda, pausas e transições de tarefa.
+- [ ] Implementar navegação sobre rotas/superfícies, respeitando colisores e portas.
+- [ ] Implementar carregamento progressivo, LOD, limites de concorrência, telemetria e descarte.
+- [ ] Definir schema validado de roster e API do runtime.
+- [ ] Pesquisar/aprovar modelos, roupas, props e clipes antes da integração.
+- [ ] Testar a mesma população e lógica em desktop e mobile.
+- [ ] Confirmar ausência de interação direta com Eragon/Saphira sem solicitação.
+
+## Fase J — Primeira população local: Carvahall
+- [x] Registrar pesquisa inicial e separar cânone, inferência e períodos.
+- [ ] Fixar o recorte temporal ativo antes de montar o roster.
+- [ ] Pesquisar e comparar modelos humanos reais compatíveis com a direção visual.
+- [ ] Apresentar prévias reais de homens, mulheres, jovens, idosos e corpos variados.
+- [ ] Aprovar direção visual e vestuário antes de gerar modelos.
+- [ ] Pesquisar/aprovar animações gerais e específicas de ofício.
+- [ ] Definir roster, rotas, horários, estações e entradas/saídas.
+- [ ] Integrar os NPCs ao runtime global, sem lógica paralela na cidade.
+- [ ] Validar tarefas, colisões, densidade, desempenho, desktop e mobile.
