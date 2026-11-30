@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "1.0.0",
+  "policy": "Os assets de personagem são globais e compartilhados; as cenas locais não devem duplicá-los.",
+  "assets": [
+    {
+      "id": "eragon-ara-low",
+      "role": "shared-player-character",
+      "name": "Eragon · Ara 3D",
+      "sourceRepository": "https://github.com/eitaluis/CARVAHALL",
+      "sourceFile": "assets/characters/generated/low/eragon.glb",
+      "url": "https://raw.githubusercontent.com/eitaluis/CARVAHALL/main/assets/characters/generated/low/eragon.glb",
+      "sizeBytes": 1641916,
+      "format": "GLB",
+      "generator": "Ara 3D Gen 0.20.0",
+      "characterDataLicense": "CC0 MakeHuman (as recorded in CARVAHALL generated manifest)",
+      "animationSource": "CMU Graphics Lab Motion Capture Database",
+      "animationsExpected": ["idle", "walk", "run", "jump"],
+      "status": "reused-existing-asset",
+      "note": "O modelo continua armazenado no CARVAHALL. ELEA carrega a versão low remotamente; medium/high não são copiados."
+    },
+    {
+      "id": "saphira-fire-dragon",
+      "role": "shared-companion",
+      "name": "Saphira · Fire Dragon recolor",
+      "author": "vinish.dev",
+      "sourceRepository": "https://github.com/eitaluis/CARVAHALL",
+      "sourceFile": "assets/dragons/fire-dragon.glb",
+      "url": "https://raw.githubusercontent.com/eitaluis/CARVAHALL/main/assets/dragons/fire-dragon.glb",
+      "fallbackUrl": "https://vinish-models.pages.dev/dragons/fire-dragon.glb",
+      "sizeBytes": 3171604,
+      "format": "GLB",
+      "license": "CC BY 4.0",
+      "modifications": [
+        "recoloração procedural azul-safira preservando os mapas do modelo",
+        "orientação baseada nos ossos da cabeça e cauda",
+        "escala de referência adulta com 30.48 m de envergadura-alvo"
+      ],
+      "animationsExpected": ["Idle"],
+      "status": "reused-existing-asset",
+      "note": "O modelo e a licença já estavam documentados no CARVAHALL. O sistema de montaria e voo não foi migrado para este bootstrap."
+    }
+  ]
+}

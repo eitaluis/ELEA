@@ -1,54 +1,67 @@
 # ELEA — mundo explorável de Alagaësia
 
-**ELEA é o projeto central de orquestração do mundo explorável de Christopher Paolini.** Não será um único cenário gigantesco nem um mapa 3D estático. Será uma experiência caminhável, dividida em cidades e regiões mantidas em repositórios próprios.
+**ELEA é o hub de um mundo 3D explorável.** Não é um mapa 3D estático nem um único cenário gigantesco. Cada cidade/região continua no seu próprio repositório; o ELEA centraliza os sistemas compartilhados e carrega a localidade ativa.
 
-## Princípios
+## O que já existe
 
-- **Exploração 3D real:** caminhar, correr, saltar, entrar em edifícios, percorrer trilhas e atravessar ambientes.
-- **Um repositório por cidade/localidade** e repositórios próprios para grandes regiões naturais quando fizer sentido.
-- **ELEA como hub:** controla o carregamento das cenas, personagem compartilhado, mapa global, destinos e transições.
-- **Carregamento sob demanda:** somente a localidade atual e os vizinhos imediatos necessários ficam carregados.
-- **Cânone separado de inferência:** medidas, posições, arquitetura e eventos recebem grau de confiabilidade e fonte.
-- **Pesquisa asset-first:** cada elemento visual tem fonte, licença, dimensões, função, estado e validação próprios.
-- **Desktop e mobile compartilham mundo, personagem, assets e lógica de jogo.** Apenas controles e disposição da interface podem variar.
+- **Bootstrap web:** index.html abre o runtime modular do ELEA.
+- **Cena inicial:** um espaço plano e deliberadamente vazio identificado como Carvahall — ainda sem vila, relevo, rio ou floresta.
+- **Personagens compartilhados:** Eragon e Saphira são carregados dos assets já existentes no repositório CARVAHALL, sem copiar os GLBs para ELEA.
+- **Controle inicial:** terceira pessoa, teclado no desktop e direcional/gestos táteis no mobile.
+- **Separação de responsabilidades:** cenário local, personagens, controles e interface ficam em módulos diferentes.
 
-## Repositórios de referência
+## Como os repositórios se dividem
 
-- [CARVAHALL](https://github.com/eitaluis/CARVAHALL) — primeiro núcleo explorável e fonte atual do Eragon e de Saphira.
-- [CASABROOKLIN](https://github.com/eitaluis/CASABROOKLIN) — referência técnica para o controlador de movimento de Carter; não é dependência visual do mundo.
-- [ELEA](https://github.com/eitaluis/ELEA) — orquestração global, contrato de cenas, manifesto do mundo e mapa/viagem.
+| Repositório | Responsabilidade |
+|---|---|
+| [ELEA](https://github.com/eitaluis/ELEA) | Hub, runtime, personagem compartilhado, câmera, controles, atlas global e carregamento de cenas |
+| [CARVAHALL](https://github.com/eitaluis/CARVAHALL) | Ambiente, geografia, edifícios, trilhas, pontos locais e conteúdo próprio de Carvahall |
+| [ELLESMÉRA](https://github.com/eitaluis/ELLESMERA) | Ambiente e conteúdo próprio de Ellesméra |
+| [TRONJHEIM](https://github.com/eitaluis/TRONJHEIM) | Ambiente e conteúdo próprio de Tronjheim |
+| [CASABROOKLIN](https://github.com/eitaluis/CASABROOKLIN) | Referência técnica de controle/movimento; não é dependência visual de Alagaësia |
 
-## Estrutura prevista
+O protótipo vazio de Carvahall dentro do ELEA **não substitui** o projeto CARVAHALL e ainda não é o adaptador definitivo de integração dele.
 
-```text
-ELEA/
-├── index.html                 # bootstrap fino; sem cena pesada embutida
-├── css/                       # interface global
-├── src/
-│   ├── core/                  # runtime, carregador e ciclo de vida das cenas
-│   ├── player/                # personagem e controlador compartilhados
-│   ├── navigation/            # mapa global, minimapa, portais e viagens
-│   ├── streaming/             # carregamento, descarte, LOD e cache
-│   └── ui/                    # HUD, menus e controles responsivos
-├── data/
-│   ├── world-manifest.json    # regiões, localidades e dependências
-│   ├── destinations.json      # destinos e estado do transporte rápido
-│   └── sources.json           # fontes geográficas e níveis de certeza
-├── docs/
-│   ├── ARQUITETURA.md
-│   ├── CONTRATO-DE-CENAS.md
-│   ├── PIPELINE-DE-CONSTRUCAO.md
-│   └── CHECKLIST.md
-└── tests/
-    └── integration/            # testes de transição e carregamento
-```
+## Estrutura atual
 
-As cidades mantêm seus próprios `index.html` finos, cena, módulos, assets, documentação e checklist. O hub não copia seus modelos ou terrenos.
+    ELEA/
+    ├── index.html
+    ├── css/
+    │   └── app.css
+    ├── src/
+    │   ├── main.js
+    │   ├── core/
+    │   │   └── input.js
+    │   ├── player/
+    │   │   ├── eragon.js
+    │   │   └── saphira.js
+    │   └── scenes/
+    │       └── carvahall/
+    │           └── empty.js
+    ├── data/
+    │   ├── world-manifest.json
+    │   └── assets.json
+    └── docs/
+        ├── ARQUITETURA.md
+        ├── CONTRATO-DE-CENAS.md
+        ├── PIPELINE-DE-CONSTRUCAO.md
+        ├── CHECKLIST.md
+        └── ESTADO-INICIAL.md
+
+### Quem faz o quê
+
+- index.html: ponto de entrada mínimo.
+- src/main.js: inicializa Three.js, câmera, iluminação e ciclo de jogo.
+- src/core/input.js: teclado, pointer lock, joystick e gestos mobile.
+- src/player/eragon.js e saphira.js: atores globais; não pertencem a uma cidade específica.
+- src/scenes/carvahall/empty.js: apenas o piso provisório vazio. A futura cena real virá do CARVAHALL.
 
 ## Primeira área de produção
 
-**Carvahall → Palancar Valley → transição para a Espinha.** A vila existente será auditada e preservada como ponto de partida. A geografia contígua será expandida sem criar uma quebra artificial na paisagem. A Espinha completa poderá receber um módulo/repositório regional próprio quando a área ultrapassar o escopo inicial de Palancar.
+**Carvahall → Palancar Valley → transição para a Espinha.** A geografia e o ambiente serão construídos por fases e asset por asset, com pesquisa de fonte, licença, dimensões e compatibilidade antes da integração.
 
-## Status
+## Estado atual e limites
 
-O repositório começa pela arquitetura e pelo contrato de integração. Nenhum asset visual novo será baixado, alterado ou integrado sem pesquisa e aprovação visual prévia.
+O bootstrap inicial foi criado, mas ainda não equivale à integração completa de Carvahall. Ainda faltam o adaptador definitivo da cena, carregamento/descarte formal, colisões de mundo, atlas global, portais e viagens rápidas. O piso atual é apenas um suporte técnico e não representa uma medida ou configuração canônica. A cena ainda precisa ser aberta e validada visualmente em desktop e mobile antes de marcar a etapa como testada.
+
+Nenhum asset visual novo foi baixado ou incorporado nesta etapa. Foram reutilizados somente os dois modelos já presentes em CARVAHALL.
