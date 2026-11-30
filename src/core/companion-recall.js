@@ -1,0 +1,110 @@
+// Shared telepathic recall; provisional proxy movement, no final dragon rig or animation.
+export class CompanionRecall {
+  constructor({root,playerRoot,heightAt=()=>0,colliders=[],bounds=null,occupied=()=>false,canMove=()=>true,notify=()=>{},radius=5.8,cruiseHeight=20}){
+    Object.assign(this,{root,playerRoot,heightAt,colliders,bounds,occupied,canMove,notify,radius,cruiseHeight});
+    this.state="idle";this.destination=null;this.replan=0;this.elapsed=0;this.lastRequest=-Infinity;
+  }
+  ground(x,z){const y=this.heightAt(x,z);return Number.isFinite(y)?y:0;}
+  dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
+  clear(x,z,occupancy=true){
+    const r=this.radius,b=this.bounds;
+    if(b&&(x-r<b[0]||z-r<b[1]||x+r>b[2]||z+r>b[3]))return false;
+    for(const c of this.colliders){
+      if(!c||c.active===false)continue;
+      if(x>c.minX-r&&x<c.maxX+r&&z>c.minZ-r&&z<c.maxZ+r)return false;
+    }
+    if(occupancy&&this.occupied(x,z,r))return false;
+    const y=this.ground(x,z);
+    for(const [dx,dz] of [[r,0],[-r,0],[0,r],[0,-r]])if(Math.abs(this.ground(x+dx,z+dz)-y)>2)return false;
+    return true;
+  }
+  choose(){
+    const p=this.playerRoot.position,from=this.root.position;
+    let best=null,score=Infinity;
+    for(const d of [7,10,14,19,25,32,40]){
+      for(let i=0;i<24;i++){
+        const angle=i*Math.PI/12;
+        const x=p.x+Math.cos(angle)*d,z=p.z+Math.sin(angle)*d;
+        if(!this.clear(x,z))continue;
+        const cost=d+this.dist(from,{x,z})*.12;
+        if(cost<score){score=cost;best={x,z,y:this.ground(x,z)};}
+      }
+      if(best&&d>score)break;
+    }
+    return best;
+  }
+  lineClear(a,b){
+    const n=Math.max(1,Math.ceil(this.dist(a,b)/.8));
+    for(let i=0;i<=n;i++){const t=i/n;if(!this.clear(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t,false))return false;}
+    return true;
+  }
+  request(){
+    if(!this.canMove()||this.elapsed-this.lastRequest<.7)return false;
+    this.lastRequest=this.elapsed;
+    if(this.state!=="idle"&&this.state!=="arrived"&&this.state!=="blocked"){this.replan=0;return true;}
+    const p=this.root.position,t=this.playerRoot.position;
+    if(this.dist(p,t)<=10&&this.clear(p.x,p.z,false)&&Math.abs(p.y-this.ground(p.x,p.z))<.2){this.state="arrived";this.notify("Saphira já está próxima.");return true;}
+    this.destination=this.choose();
+    if(!this.destination){this.state="blocked";this.notify("Saphira não encontrou espaço seguro para pousar.");return false;}
+    if(!this.clear(p.x,p.z,false)){this.state="blocked";this.notify("Saphira não tem espaço livre para decolar.");return false;}
+    this.replan=.4;
+    this.state=this.dist(p,this.destination)<16&&this.lineClear(p,this.destination)?"walk":"takeoff";
+    this.notify("Saphira ouviu seu chamado.");
+    return true;
+  }
+  turn(dx,dz,dt){
+    if(Math.hypot(dx,dz)<.01)return;
+    // ELEA actor convention -Z. Proxy visual facing is handled by its adapter.
+    const yaw=Math.atan2(-dx,-dz);
+    let delta=yaw-this.root.rotation.y;
+    delta=Math.atan2(Math.sin(delta),Math.cos(delta));
+    this.root.rotation.y+=delta*Math.min(1,dt*5);
+  }
+  move(target,speed,dt){
+    const p=this.root.position,dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz);
+    if(d<.04)return true;
+    const step=Math.min(d,speed*dt);
+    this.turn(dx,dz,dt);p.x+=dx/d*step;p.z+=dz/d*step;
+    return d-step<.04;
+  }
+  altitude(y,speed,dt){const p=this.root.position,delta=y-p.y;p.y+=Math.sign(delta)*Math.min(Math.abs(delta),speed*dt);return Math.abs(y-p.y)<.05;}
+  update(dt){
+    dt=Math.max(0,Math.min(.05,Number(dt)||0));this.elapsed+=dt;
+    if(!this.canMove())return;
+    if(["idle","arrived","blocked"].includes(this.state))return;
+    const p=this.root.position;this.replan-=dt;
+    if(this.replan<=0){
+      this.replan=.5;
+      const t=this.playerRoot.position;
+      if(!this.destination||!this.clear(this.destination.x,this.destination.z)||this.dist(t,this.destination)>14){
+        const next=this.choose();
+        if(next){this.destination=next;if(this.state==="land")this.state="takeoff";}
+        else if(this.state==="walk"){this.state="blocked";this.notify("Saphira aguarda um local livre.");return;}
+        else {this.destination=null;this.state="hold";}
+      }
+    }
+    if(!this.destination){this.altitude(this.ground(p.x,p.z)+this.cruiseHeight,6,dt);return;}
+    const t=this.destination;
+    if(this.state==="hold")this.state="takeoff";
+    if(this.state==="walk"){
+      if(!this.lineClear(p,t)){this.state="takeoff";return;}
+      const arrived=this.move(t,4.4,dt);p.y=this.ground(p.x,p.z);
+      if(arrived)this.arrive();return;
+    }
+    if(this.state==="takeoff"){
+      const cruise=Math.max(this.ground(p.x,p.z),t.y)+this.cruiseHeight;
+      if(this.altitude(cruise,6,dt))this.state="fly";return;
+    }
+    if(this.state==="fly"){
+      const cruise=Math.max(this.ground(p.x,p.z),t.y)+this.cruiseHeight;
+      this.altitude(cruise,8,dt);
+      if(this.move(t,15,dt))this.state="land";return;
+    }
+    if(this.state==="land"){
+      if(!this.clear(t.x,t.z)){this.state="hold";this.destination=null;this.replan=0;return;}
+      if(this.altitude(t.y,4.5,dt))this.arrive();
+    }
+  }
+  arrive(){this.state="arrived";this.notify("Saphira chegou.");}
+  snapshot(){return {state:this.state,destination:this.destination?{...this.destination}:null,distanceToEragon:this.dist(this.root.position,this.playerRoot.position),temporaryProxy:true};}
+}
