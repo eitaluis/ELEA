@@ -1,0 +1,40 @@
+# Checklist — construção do Vale Palancar
+
+**Escopo:** região natural ao redor de Carvahall, no recorte inicial de *Eragon*.  
+**Estado atual:** pesquisa concluída; comparação visual apresentada; aguardando aprovação antes da arte final.
+
+## Preparação
+- [x] Ler a passagem de “Palancar Valley” e o trecho da fazenda de Garrow na amostra editorial oficial.
+- [x] Conferir o mapa editorial da Alagaësia e registrar seus limites como referência não métrica.
+- [x] Separar cânone textual, ilustração oficial, inferência de produção e incógnitas.
+- [x] Registrar a localização relativa de Igualda Falls, Anora, Carvahall, Garrow's Farm, Therinsford, Utgard e The Spine.
+- [x] Pesquisar candidatos reais de montanha, piso e pedras de rio, com previews, licença e dados técnicos.
+- [ ] Usuário aprovar a direção ambiental e os candidatos selecionados.
+
+## Construção
+- [ ] Criar repositório regional próprio para o Vale Palancar, separado do hub ELEA e da cidade de Carvahall.
+- [ ] Medir a borda real da cena Carvahall e definir a transformação regional sem inventar coordenadas canônicas.
+- [ ] Construir relevo irregular e células de streaming.
+- [ ] Construir o Anora com fluxo, curvas, leito, margens e tributários.
+- [ ] Construir Igualda Falls como grande marco vertical; medir a diferença de altitude do mirante à base sem confundir com a altura da queda.
+- [ ] Aplicar materiais de solo distintos: terra tan/arenosa, capim morto, parcelas agrícolas, rocha e lama.
+- [ ] Criar vegetação por zona: margem do rio, campos, árvores/olmos e encostas florestadas.
+- [ ] Integrar a fazenda de Garrow a dez milhas de Carvahall, respeitando a descrição textual.
+- [ ] Construir Therinsford e Utgard, sem adicionar povoados não documentados.
+- [ ] Preparar rotas naturais, trilhas, ravinas e áreas de exploração da Espinha.
+
+## População e gameplay
+- [ ] Pesquisar o roster de Garrow's Farm e Therinsford para o mesmo período.
+- [ ] Apresentar e aprovar modelos, roupas, ferramentas e animações locais antes de integrar.
+- [ ] Usar exclusivamente o runtime global de NPCs e interações do ELEA.
+- [ ] Respeitar colisões, terreno caminhável, água e portas; não permitir atravessar obstáculos.
+- [ ] Garantir paridade desktop/mobile.
+
+## Integração e QA
+- [ ] Alinhar altura, água, terreno, vegetação e coordenadas entre Vale Palancar e Carvahall.
+- [ ] Validar spawn seguro e contrato de cena.
+- [ ] Confirmar streaming, descarte de recursos e custo de memória.
+- [ ] Testar carregamento e percurso em navegador desktop.
+- [ ] Testar carregamento e percurso em mobile landscape.
+- [ ] Inspecionar visualmente os limites e o percurso completo.
+- [ ] Só então habilitar a conexão e a viagem entre cenas.
