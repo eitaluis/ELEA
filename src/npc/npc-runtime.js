@@ -91,7 +91,7 @@ export class NpcRuntime {
     const route = Array.isArray(definition.route) && definition.route.length
       ? definition.route : [{ position: definition.spawn || [0, 0, 0], dwell: 8, mode: "idle" }];
     const start = route[0].position || [0, 0, 0];
-    group.position.set(start[0] || 0, Number(start[1]) || 0, start[2] || 0);
+    group.position.set(start[0] || 0, this.heightAt(start[0] || 0, start[2] || 0) + (route[0].terrain === true ? 0.04 : 0.14), start[2] || 0);
     group.scale.setScalar(definition.scale || 1);
     group.rotation.y = route[0].yaw || 0;
     this.root.add(group);
@@ -173,7 +173,7 @@ export class NpcRuntime {
     } else {
       actor.moving = false; actor.state = node.mode || "idle";
       p.x = target[0]; p.z = target[2];
-      if (Number.isFinite(target[1]) && node.terrain !== true) p.y = target[1];
+      // Indoor floors and outdoor paths both follow the locality heightfield; only the foot offset differs.
       if (Number.isFinite(node.yaw)) {
         let delta = node.yaw - actor.group.rotation.y;
         while (delta > Math.PI) delta -= Math.PI * 2;
@@ -190,7 +190,7 @@ export class NpcRuntime {
     actor.armRight.rotation.x = swing * 0.62 + (actor.state === "work" ? Math.sin(actor.time * 2.8 + 1) * 0.09 : 0);
     actor.torso.position.y = 1.06 + Math.sin(actor.time * 1.5 + actor.phase) * (walk ? 0.018 : 0.01);
     actor.head.rotation.y = Math.sin(actor.time * 0.55 + actor.phase) * 0.08;
-    if (node.terrain === true) p.y = this.heightAt(p.x, p.z) + 0.04;
+    p.y = this.heightAt(p.x, p.z) + (node.terrain === true ? 0.04 : 0.14);
   }
 
   update(dt, context = {}) {
