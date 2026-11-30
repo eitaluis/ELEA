@@ -93,6 +93,23 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 
 
 
+## Integração dos modelos humanos Ara — 30/11/2026
+
+- [x] Gerar cinco GLBs rigados: Eragon e quatro arquétipos de habitantes.
+- [x] Verificar GLB 2.0, rig, materiais embutidos e clipes Idle/Walk/Run.
+- [x] Registrar licença MakeHuman CC0 e proveniência de animações CMU.
+- [x] Integrar Eragon ao ator compartilhado do jogador.
+- [x] Integrar quatro arquétipos ao runtime único de NPCs via SkeletonUtils.clone e AnimationMixer por ator.
+- [x] Atribuir visualKey aos 12 habitantes de Carvahall sem criar lógica paralela por cidade.
+- [x] Usar os mesmos GLBs e a mesma população em desktop e mobile.
+- [ ] Abrir a cena publicada em navegador desktop e inspecionar orientação, escala, materiais e playback.
+- [ ] Inspecionar em mobile landscape e medir FPS/memória/carga de texturas.
+- [ ] Corrigir visual individual de Horst, Sloan, Gertrude, Katrina e demais personagens nomeados após revisão em jogo.
+- [ ] Integrar clipes contextuais de sentar/deitar, ataque, reação a dano e tarefas de ofício.
+- [ ] Integrar um modelo de Saphira adequado ao texto; o modelo atual ainda é placeholder técnico.
+
+**Estado:** GLBs integrados a pedido explícito do usuário; QA visual desktop/mobile ainda pendente. A integração não equivale a aprovação visual final dos personagens nomeados.
+
 ## Fase I — Sistema global de NPCs (compartilhado)
 - [x] Definir a regra de população autônoma em toda localidade habitada.
 - [x] Documentar runtime global ELEA versus roster/rotinas locais.

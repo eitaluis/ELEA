@@ -1,0 +1,32 @@
+{
+  "generator": "Ara 3D Gen CLI 0.9.0",
+  "exportDate": "2026-11-30",
+  "state": "integrated-candidate-models-not-visually-approved",
+  "models": [
+    {
+      "file": "eragon.glb",
+      "bytes": 8042316,
+      "sourceArchive": "Eragon_Carvahall_period_3anims_all.zip"
+    },
+    {
+      "file": "npc-worker-male.glb",
+      "bytes": 10936436,
+      "sourceArchive": "Carvahall_Worker_A_3anims_all.zip"
+    },
+    {
+      "file": "npc-villager-female.glb",
+      "bytes": 6890212,
+      "sourceArchive": "Carvahall_Villager_B_3anims_all.zip"
+    },
+    {
+      "file": "npc-healer-elder.glb",
+      "bytes": 7725560,
+      "sourceArchive": "Carvahall_Healer_C_3anims_all.zip"
+    },
+    {
+      "file": "npc-young-villager.glb",
+      "bytes": 7270272,
+      "sourceArchive": "Carvahall_Young_Villager_D_3anims_all.zip"
+    }
+  ]
+}

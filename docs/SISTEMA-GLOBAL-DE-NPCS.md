@@ -200,3 +200,34 @@ O motor compartilhado foi implementado em `src/npc/npc-runtime.js` e conectado a
 **Validação**
 - Sintaxe dos módulos e integração principal verificadas.
 - QA em navegador, teste visual de percurso, medição de FPS, teste em dispositivos desktop/mobile e inspeção de interseções ainda pendentes. Não marcar como visualmente aprovado até realizar esses testes.
+
+
+## 13. Modelos humanos Ara integrados — 30/11/2026
+
+A pedido explícito do usuário, cinco GLBs do pacote de candidatos Ara foram adicionados ao repositório e conectados ao runtime compartilhado:
+
+- `assets/actors/eragon.glb`: Eragon, 1,71 m medidos no GLB, 42.948 triângulos, rig de 69 juntas, Idle/Walk/Run.
+- `assets/actors/npc-worker-male.glb`: arquétipo masculino adulto, 1,76 m, 41.544 triângulos, rig de 66 juntas.
+- `assets/actors/npc-villager-female.glb`: arquétipo feminino adulto, 1,60 m, 27.664 triângulos, rig de 66 juntas.
+- `assets/actors/npc-healer-elder.glb`: arquétipo feminino idoso, 1,57 m, 27.130 triângulos, rig de 66 juntas.
+- `assets/actors/npc-young-villager.glb`: arquétipo feminino jovem, 1,51 m, 28.708 triângulos, rig de 66 juntas.
+
+Todos os cinco possuem materiais/texturas embutidos e clipes Idle/Walk/Run. Os valores são medições do arquivo, não alturas canônicas. A anatomia base deriva de MakeHuman CC0 1.0; animações derivam da CMU Graphics Lab Motion Capture Database, conforme `assets/actors/LICENSE-Ara-MakeHuman-CMU.txt`.
+
+### Integração técnica
+
+- Eragon é carregado por GLTFLoader no ator global, com AnimationMixer e crossfade Idle/Walk/Run.
+- NPCs são carregados uma vez por arquétipo no runtime global e clonados com SkeletonUtils.clone; cada ator tem seu próprio AnimationMixer e compartilha geometria/material para reduzir memória.
+- As localidades indicam apenas `visualKey`; Carvahall associa os 12 habitantes aos quatro arquétipos. A agenda, rotas, colisores, distância de simulação e diagnóstico permanecem no mesmo runtime.
+- O GLB exporta personagens voltados para +Z; o visualRoot recebe correção de 180° para respeitar o forward -Z do runtime. A posição do chão é normalizada a partir dos bounds do modelo.
+- Desktop e mobile usam os mesmos binários, esqueleto e animações; a qualidade adaptativa futura não troca a população.
+
+### Limitações ainda abertas
+
+- A exportação humana atual não inclui Saphira. O proxy cinza do dragão permanece separado, sem ser disfarçado como modelo final.
+- Eragon só tem Idle/Walk/Run. Sentar/deitar continua registrado no sistema global, mas ainda não tem animações próprias neste GLB. Ataque, salto e reação a dano também aguardam clipes adequados.
+- Os quatro modelos NPC são arquétipos de população; não significam retratos individualizados e visualmente aprovados de Horst, Albriech, Baldor, Sloan, Katrina, Morn, Gertrude, Elain ou Gedric. Em particular, a distribuição dos arquétipos precisa de inspeção visual e variação adicional.
+- A rotina `work` ainda executa Idle; tarefas de ferreiro, açougueiro, curandeira, curtidor e culinária requerem coreografias/props próprios.
+- A integração de GLB foi concluída, mas o QA visual em jogo, mobile, FPS, memória e aquecimento ainda não foi executado; não marcar como visualmente aprovada.
+
+Estado separado: gerado ✓ · proveniência/licença registrada ✓ · integrado ✓ · QA visual em jogo pendente · aprovação visual final pendente.
