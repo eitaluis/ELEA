@@ -55,7 +55,7 @@ let saphira = null;
 let started = false;
 let cameraYaw = 0;
 let cameraPitch = 0.16;
-const cameraDistance = 8.2;
+const cameraDistance = 11.4;
 const clock = new THREE.Clock();
 
 function setLoading(progress, status, title, message) {
@@ -99,8 +99,12 @@ startButton.addEventListener("click", () => {
   if (startButton.disabled) return;
   started = true;
   input.enabled = true;
+  if (input.mobile) document.body.classList.add("playing-mobile");
   loading.classList.add("is-hidden");
   input.requestPointerLock(canvas);
+});
+canvas.addEventListener("click", () => {
+  if (started && !input.mobile && !document.pointerLockElement) input.requestPointerLock(canvas);
 });
 
 function updateCamera() {
