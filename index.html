@@ -17,7 +17,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
       }
     }
   </script>
@@ -52,7 +53,7 @@
     <section class="scene-card" aria-live="polite">
       <div class="eyebrow">PRIMEIRO AMBIENTE</div>
       <h1>Carvahall</h1>
-      <p>Carvahall reúne casas baixas de toras e interiores exploráveis, em um vale de Palancar com relevo irregular, materiais PBR, árvores e capim com níveis de detalhe. Eragon e Saphira ainda usam proxies técnicos temporários.</p>
+      <p>Carvahall reúne casas baixas de toras e interiores exploráveis, em um vale de Palancar com relevo irregular, materiais PBR, árvores e capim com níveis de detalhe. Eragon e os habitantes usam modelos humanos 3D rigados; Saphira aguarda seu modelo próprio.</p>
       <div class="scene-state"><span></span> PRIMEIRA CONSTRUÇÃO · ARTE AMBIENTAL PENDENTE</div>
     </section>
 
@@ -85,8 +86,8 @@
       <div class="loading-card">
         <div class="loading-logo">E</div>
         <div class="eyebrow">UM MUNDO EM CONSTRUÇÃO</div>
-        <h2 id="loading-title">Preparando os personagens</h2>
-        <p id="loading-message">Eragon e Saphira serão representados por proxies neutros enquanto o ambiente e os personagens finais são pesquisados do zero.</p>
+        <h2 id="loading-title">Carregando os personagens</h2>
+        <p id="loading-message">Carregando o modelo 3D de Eragon e a população de Carvahall. Saphira ainda está em desenvolvimento visual.</p>
         <div class="loading-track"><span id="loading-progress"></span></div>
         <div id="loading-status" class="loading-status">INICIALIZANDO CENA</div>
         <button id="start-button" type="button" disabled>ENTRAR NO MUNDO</button>
@@ -95,6 +96,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/boot.js?v=carvahall-final-2f58f94"></script>
+  <script type="module" src="./src/boot.js?v=actor-glb-integration-20261130"></script>
 </body>
 </html>
