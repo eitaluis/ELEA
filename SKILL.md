@@ -137,3 +137,17 @@ A passing automated check is not a visual approval. A successful download is not
 ## 8. Parallel conversation rule
 
 Every conversation should have one clearly bounded owner (for example: Eragon locomotion, Carvahall river, Spine spruce forest, Horst forge). Before editing, read the root ELEA docs, the relevant city repo README/dossier/checklist and the current implementation. Modify only the responsible repository and record dependencies to shared assets/runtime. Do not duplicate or replace the shared player/dragon. Update the local checklist, global checklist and asset manifest consistently.
+
+
+## Mandatory population in inhabited locations
+
+Every city, village, fortress, settlement, camp or other location that the source describes as inhabited must receive a researched population of autonomous NPCs. This is a world-wide ELEA rule, not a city-specific feature.
+
+- The central ELEA runtime owns the shared NPC lifecycle, state machine, schedule, locomotion, pathing, animation playback, streaming, LOD and disposal.
+- Each locality owns only its own roster, identities, occupations, routines, routes, workstations, period, source evidence and approved local assets.
+- Research the exact book and temporal snapshot. Separate explicit canon, official visual references, functional inference and ambient interpretation; never merge incompatible saga periods.
+- Do not copy people, professions, customs or routines from one locality to another without narrative evidence.
+- NPC-to-NPC and NPC-to-environment activity may run autonomously. Direct interactions with Eragon/Saphira (dialogue, quests, commerce, combat, following or reactions) require an explicit request.
+- Models, costumes, tools and animation clips are visible/gameplay-facing assets and must pass the full preview, provenance, licensing and explicit-approval gate above.
+- Desktop and mobile must have the same population and gameplay logic; only technical quality settings and interface/input may differ.
+- See `docs/SISTEMA-GLOBAL-DE-NPCS.md` for the runtime/local-data contract and rollout checklist.
