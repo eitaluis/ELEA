@@ -1,0 +1,44 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Adventurer",
+  "params": {
+    "name": "Carvahall · Villager B",
+    "seed": 5203,
+    "gender": 0,
+    "ageYears": 34,
+    "skin": "middleage_caucasian_female",
+    "eyes": "brown",
+    "hair": "long01",
+    "hairColor": "#6D4735",
+    "expression": "neutral",
+    "top": "long_tunic",
+    "bottom": "wrapper_knee",
+    "shoes": "shoes02",
+    "accessories": [
+      "belt"
+    ],
+    "garmentStyles": {
+      "long_tunic": {
+        "color": "#69725A",
+        "color2": "#C1B49B"
+      },
+      "wrapper_knee": {
+        "color": "#55483C"
+      },
+      "belt": {
+        "color": "#58412F"
+      }
+    },
+    "detail": "low",
+    "rig": "game",
+    "restPose": "A",
+    "faceBones": false,
+    "animations": true,
+    "height": 0.48,
+    "weight": 0.52,
+    "outfit": "none",
+    "hat": "none"
+  }
+}
