@@ -43,6 +43,11 @@ export async function createSaphira(THREE, scene) {
   const wingMesh = add(wing, 0, 0, 0);
   wingMesh.material.side = THREE.DoubleSide;
 
+  // Only the temporary proxy is rotated to match the shared -Z forward axis.
+  const proxyVisual = new THREE.Group();
+  proxyVisual.rotation.y = Math.PI / 2;
+  for (const child of [...root.children]) proxyVisual.add(child);
+  root.add(proxyVisual);
   scene.add(root);
   return {
     root,
