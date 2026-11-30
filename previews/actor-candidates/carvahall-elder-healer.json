@@ -1,0 +1,43 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "Elder",
+  "params": {
+    "name": "Carvahall · Healer C",
+    "seed": 6307,
+    "gender": 0,
+    "ageYears": 62,
+    "skin": "old_caucasian_female",
+    "eyes": "brown",
+    "hair": "short01",
+    "hairColor": "#B1AAA0",
+    "expression": "neutral",
+    "top": "long_tunic",
+    "bottom": "wrapper_long",
+    "shoes": "sandals",
+    "accessories": [
+      "belt"
+    ],
+    "garmentStyles": {
+      "long_tunic": {
+        "pattern": "linen",
+        "color": "#776D55",
+        "color2": "#C9BA9C"
+      },
+      "wrapper_long": {
+        "pattern": "linen",
+        "color": "#514A40"
+      },
+      "belt": {
+        "pattern": "leather",
+        "color": "#594634"
+      }
+    },
+    "detail": "low",
+    "rig": "game",
+    "restPose": "A",
+    "faceBones": false,
+    "animations": true
+  }
+}
