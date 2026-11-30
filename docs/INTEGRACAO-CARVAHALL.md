@@ -1,7 +1,7 @@
 # Integração ELEA ↔ CARVAHALL
 
 - Localidade: https://github.com/eitaluis/CARVAHALL
-- Commit fixado no runtime: 264b0e3a012f07b331ab10c5dfcef3a869b4f65d
+- Commit fixado no runtime: 4f001ac6395ced344a911bf0a5978534a55bbb66
 - Módulo: elea/scene.js
 - Materiais procedurais: elea/modules/materials.js
 - Terreno e hidrologia: elea/modules/landscape.js
@@ -24,3 +24,9 @@ O ELEA fornece Eragon/Saphira (atualmente placeholders neutros), câmera, input,
 - Tábuas da folha alinhadas ao eixo da dobradiça.
 - Simulação estática da passagem central com raio de colisão de 0,34 m passou nos três tipos de porta.
 - Falta QA dentro do navegador com a câmera e a movimentação real.
+
+
+## Correção de porta (2026-11-30)
+- Corrigido o ciclo local para atualizar a animação de todas as folhas de porta.
+- O callback de interação já ativava a abertura, mas a animação não recebia update; por isso a porta não girava e o collider não era liberado.
+- A verificação de código confirmou a chamada `building.door.update(dt)` no update da arquitetura. O teste físico no navegador ainda está pendente.

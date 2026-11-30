@@ -7,7 +7,7 @@ import { EragonActor } from "./player/eragon.js?v=elea-clean-proxy-20261130b";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@264b0e3a012f07b331ab10c5dfcef3a869b4f65d/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@4f001ac6395ced344a911bf0a5978534a55bbb66/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -140,7 +140,7 @@ async function prepareWorld() {
     updateCamera(0.016);
     renderer.render(scene, camera);
 
-    setLoading(100, "CENA E INTERAÇÕES CARREGADAS", "Carvahall está aberto", "Blockout temporário com três residências exploráveis, forja, taverna, açougue, poço e ações contextuais. A arte final ainda não foi selecionada.");
+    setLoading(100, "CENA E INTERAÇÕES CARREGADAS", "Carvahall está aberto", "Primeira construção modular: cinco residências, forja, taverna, açougue, poço e interiores. O vale, a vegetação, o céu e os personagens definitivos ainda precisam de assets pesquisados e aprovados.");
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
     loadingMessage.textContent =
@@ -258,8 +258,8 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.2.1-startup-optimized",
-  activeScene: "carvahall-blockout",
+  version: "0.2.2-door-animation-fix",
+  activeScene: "carvahall-first-visual-build",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null }),
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
