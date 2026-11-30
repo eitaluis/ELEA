@@ -1,6 +1,17 @@
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
+
+const MODEL_URLS = {
+  workerMale: new URL("../../assets/actors/npc-worker-male.glb", import.meta.url).href,
+  adultFemale: new URL("../../assets/actors/npc-villager-female.glb", import.meta.url).href,
+  elderFemale: new URL("../../assets/actors/npc-healer-elder.glb", import.meta.url).href,
+  youngFemale: new URL("../../assets/actors/npc-young-villager.glb", import.meta.url).href
+};
+
 /**
- * Single shared ELEA NPC engine. Localities provide only roster and routes.
- * Grey human-like actors are temporary technical proxies, not final character art.
+ * Single shared ELEA NPC engine. Localities provide only roster, visual keys
+ * and routes. Actor meshes are shared Ara GLB archetypes; each actor gets its
+ * own skeleton clone and AnimationMixer while geometry/materials are shared.
  */
 export class NpcRuntime {
   constructor(THREE, parent, population, options = {}) {
@@ -15,47 +26,51 @@ export class NpcRuntime {
     parent.add(this.root);
     this.disposed = false;
     this.farClock = 0;
-    this.geometries = {
-      torso: new THREE.CapsuleGeometry(0.19, 0.56, 3, 7),
-      head: new THREE.SphereGeometry(0.14, 10, 8),
-      limb: new THREE.CylinderGeometry(0.047, 0.058, 0.62, 7),
-      hand: new THREE.SphereGeometry(0.055, 8, 6),
-      foot: new THREE.BoxGeometry(0.13, 0.08, 0.23)
-    };
-    this.material = new THREE.MeshStandardMaterial({ color: 0x969b97, roughness: 1, metalness: 0 });
+    this.modelLibrary = new Map();
     this.labelResources = [];
-    this.actors = (this.population.actors || []).slice(0, this.population.settings?.maxActors || 24)
+    this.actors = (this.population.actors || [])
+      .slice(0, this.population.settings?.maxActors || 24)
       .map((definition, index) => this._createActor(definition, index));
-    this.stats = { status: "temporary-technical-proxies", periodId: this.population.periodId || "unspecified", total: this.actors.length, visible: 0, moving: 0, blocked: 0, finalModelsIntegrated: false };
-  }
-
-  _mesh(parent, geometry, x, y, z) {
-    const mesh = new this.T.Mesh(geometry, this.material);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    parent.add(mesh);
-    return mesh;
+    this.stats = {
+      status: "loading-integrated-candidate-models",
+      periodId: this.population.periodId || "unspecified",
+      total: this.actors.length,
+      visible: 0,
+      moving: 0,
+      blocked: 0,
+      modelsIntegrated: false,
+      finalModelsIntegrated: false,
+      visualApproval: false
+    };
+    this.ready = this._loadVisuals();
   }
 
   _label(definition) {
     if (typeof document === "undefined") return null;
     const canvas = document.createElement("canvas");
-    canvas.width = 256; canvas.height = 64;
+    canvas.width = 256;
+    canvas.height = 64;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
     ctx.fillStyle = "rgba(25,28,26,.86)";
     ctx.fillRect(2, 2, 252, 60);
     ctx.strokeStyle = "rgba(220,213,190,.75)";
     ctx.strokeRect(3, 3, 250, 58);
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillStyle = "#f3f0e7"; ctx.font = "bold 21px Georgia";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#f3f0e7";
+    ctx.font = "bold 21px Georgia";
     ctx.fillText(definition.displayName || definition.id, 128, 22, 240);
-    ctx.fillStyle = "#d4d8d3"; ctx.font = "13px Arial";
+    ctx.fillStyle = "#d4d8d3";
+    ctx.font = "13px Arial";
     ctx.fillText(definition.profession || "Morador", 128, 44, 240);
     const texture = new this.T.CanvasTexture(canvas);
     texture.colorSpace = this.T.SRGBColorSpace;
-    const material = new this.T.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+    const material = new this.T.SpriteMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false
+    });
     this.labelResources.push(texture, material);
     const sprite = new this.T.Sprite(material);
     sprite.scale.set(1.8, 0.45, 1);
@@ -66,44 +81,118 @@ export class NpcRuntime {
   _createActor(definition, index) {
     const T = this.T;
     const group = new T.Group();
-    group.name = "NPC proxy · " + (definition.displayName || definition.id);
+    group.name = "NPC · " + (definition.displayName || definition.id);
     group.userData.npcId = definition.id;
     group.userData.identityType = definition.identityType || "anonymous";
-    group.userData.visualStatus = "temporary-neutral-technical-proxy";
-
-    const torso = this._mesh(group, this.geometries.torso, 0, 1.06, 0);
-    const head = this._mesh(group, this.geometries.head, 0, 1.56, 0);
-    const armLeft = new T.Group(); armLeft.position.set(-0.23, 1.34, 0); group.add(armLeft);
-    const armRight = new T.Group(); armRight.position.set(0.23, 1.34, 0); group.add(armRight);
-    for (const arm of [armLeft, armRight]) {
-      this._mesh(arm, this.geometries.limb, 0, -0.28, 0);
-      this._mesh(arm, this.geometries.hand, 0, -0.59, 0);
-    }
-    const legLeft = new T.Group(); legLeft.position.set(-0.11, 0.75, 0); group.add(legLeft);
-    const legRight = new T.Group(); legRight.position.set(0.11, 0.75, 0); group.add(legRight);
-    for (const leg of [legLeft, legRight]) {
-      this._mesh(leg, this.geometries.limb, 0, -0.30, 0);
-      this._mesh(leg, this.geometries.foot, 0, -0.62, -0.06);
-    }
-    const label = this._label(definition);
-    if (label) group.add(label);
+    group.userData.visualKey = definition.visualKey || "workerMale";
+    group.userData.visualStatus = "loading-integrated-glb-candidate";
 
     const route = Array.isArray(definition.route) && definition.route.length
-      ? definition.route : [{ position: definition.spawn || [0, 0, 0], dwell: 8, mode: "idle" }];
+      ? definition.route
+      : [{ position: definition.spawn || [0, 0, 0], dwell: 8, mode: "idle", terrain: true }];
     const start = route[0].position || [0, 0, 0];
-    group.position.set(start[0] || 0, this.heightAt(start[0] || 0, start[2] || 0) + (route[0].terrain === true ? 0.04 : 0.14), start[2] || 0);
+    group.position.set(
+      start[0] || 0,
+      this.heightAt(start[0] || 0, start[2] || 0) + (route[0].terrain === true ? 0.04 : 0.14),
+      start[2] || 0
+    );
     group.scale.setScalar(definition.scale || 1);
     group.rotation.y = route[0].yaw || 0;
+
+    const label = this._label(definition);
+    if (label) group.add(label);
     this.root.add(group);
+
     return {
-      definition, group, head, torso, armLeft, armRight, legLeft, legRight, route,
-      routeIndex: 0, state: route[0].mode || "idle",
+      definition,
+      group,
+      label,
+      visual: null,
+      route,
+      routeIndex: 0,
+      state: route[0].mode || "idle",
       dwell: (route[0].dwell || 6) * (0.8 + (index % 5) * 0.07),
       speed: Math.max(0.25, definition.speed || 0.7),
       radius: definition.radius || 0.28,
-      phase: index * 1.73, time: index * 0.39,
-      blockedTime: 0, moving: false, visible: true
+      phase: index * 1.73,
+      time: index * 0.39,
+      blockedTime: 0,
+      moving: false,
+      visible: true,
+      mixer: null,
+      clips: [],
+      actions: new Map(),
+      activeAction: null
     };
+  }
+
+  async _loadVisuals() {
+    const loader = new GLTFLoader();
+    const entries = Object.entries(MODEL_URLS);
+    const loaded = await Promise.all(entries.map(async ([key, url]) => {
+      const gltf = await loader.loadAsync(url);
+      this.modelLibrary.set(key, gltf);
+      return key;
+    }));
+
+    for (const actor of this.actors) {
+      const key = this.modelLibrary.has(actor.definition.visualKey)
+        ? actor.definition.visualKey
+        : "workerMale";
+      const source = this.modelLibrary.get(key);
+      const visual = cloneSkinnedModel(source.scene);
+      visual.name = "NPC model · " + key;
+      visual.updateMatrixWorld(true);
+
+      const bounds = new this.T.Box3().setFromObject(visual);
+      const size = bounds.getSize(new this.T.Vector3());
+      const center = bounds.getCenter(new this.T.Vector3());
+      if (!Number.isFinite(size.y) || size.y < 1.2) {
+        throw new Error("Modelo de NPC inválido: " + key);
+      }
+
+      // Ara models face +Z; the shared ELEA locomotion convention faces -Z.
+      visual.position.set(-center.x, -bounds.min.y, -center.z);
+      visual.traverse((object) => {
+        if (!object.isMesh) return;
+        object.castShadow = true;
+        object.receiveShadow = true;
+      });
+      const facing = new this.T.Group();
+      facing.name = "NPC · facing correction";
+      facing.rotation.y = Math.PI;
+      facing.add(visual);
+      actor.group.add(facing);
+      actor.visual = facing;
+      actor.group.userData.visualStatus = "integrated-candidate-model";
+      actor.group.userData.modelKey = key;
+
+      if (actor.label) actor.label.position.y = Math.max(1.9, size.y + 0.28);
+      actor.mixer = new this.T.AnimationMixer(visual);
+      actor.clips = source.animations || [];
+      for (const clip of actor.clips) {
+        actor.actions.set(clip.name.toLowerCase(), actor.mixer.clipAction(clip));
+      }
+      this._setAnimation(actor, "Idle", 0);
+    }
+
+    this.stats.status = "integrated-candidate-models-not-visually-approved";
+    this.stats.modelsIntegrated = true;
+    this.stats.visualApproval = false;
+    return { loadedVariants: loaded, actorCount: this.actors.length };
+  }
+
+  _setAnimation(actor, name, fadeSeconds = 0.16) {
+    const next = actor.actions.get(String(name || "").toLowerCase());
+    if (!next || next === actor.activeAction) return;
+    if (actor.activeAction) actor.activeAction.fadeOut(fadeSeconds);
+    next.reset();
+    next.enabled = true;
+    next.setEffectiveTimeScale(1);
+    next.setEffectiveWeight(1);
+    next.fadeIn(fadeSeconds);
+    next.play();
+    actor.activeAction = next;
   }
 
   _blocked(actor, x, z) {
@@ -114,7 +203,8 @@ export class NpcRuntime {
     }
     for (const other of this.actors) {
       if (other === actor || !other.visible) continue;
-      const dx = x - other.group.position.x, dz = z - other.group.position.z;
+      const dx = x - other.group.position.x;
+      const dz = z - other.group.position.z;
       const min = r + other.radius + 0.12;
       if (dx * dx + dz * dz < min * min) return true;
     }
@@ -125,15 +215,22 @@ export class NpcRuntime {
     const p = actor.group.position;
     const step = Math.hypot(dx, dz);
     if (step < 0.0001) return false;
-    const x = p.x + dx, z = p.z + dz;
+    const x = p.x + dx;
+    const z = p.z + dz;
     if (!this._blocked(actor, x, z)) {
-      p.x = x; p.z = z; actor.blockedTime = 0; return true;
+      p.x = x;
+      p.z = z;
+      actor.blockedTime = 0;
+      return true;
     }
     const sideX = -dz / step * actor.speed * dt * 0.65;
     const sideZ = dx / step * actor.speed * dt * 0.65;
     for (const sign of [1, -1]) {
       if (!this._blocked(actor, p.x + sideX * sign, p.z + sideZ * sign)) {
-        p.x += sideX * sign; p.z += sideZ * sign; actor.blockedTime += dt; return true;
+        p.x += sideX * sign;
+        p.z += sideZ * sign;
+        actor.blockedTime += dt;
+        return true;
       }
     }
     actor.blockedTime += dt;
@@ -152,12 +249,16 @@ export class NpcRuntime {
     const target = node.position || [0, 0, 0];
     const p = actor.group.position;
     actor.time += dt;
-    const dx = target[0] - p.x, dz = target[2] - p.z;
+    const dx = target[0] - p.x;
+    const dz = target[2] - p.z;
     const distance = Math.hypot(dx, dz);
+
     if (distance > 0.16) {
-      actor.moving = true; actor.state = "walk";
+      actor.moving = true;
+      actor.state = "walk";
       const amount = Math.min(distance, actor.speed * dt);
-      const vx = dx / distance, vz = dz / distance;
+      const vx = dx / distance;
+      const vz = dz / distance;
       const moved = this._move(actor, vx * amount, vz * amount, dt);
       if (moved) {
         const yaw = Math.atan2(-vx, -vz);
@@ -171,9 +272,10 @@ export class NpcRuntime {
         actor.blockedTime = 0;
       }
     } else {
-      actor.moving = false; actor.state = node.mode || "idle";
-      p.x = target[0]; p.z = target[2];
-      // Indoor floors and outdoor paths both follow the locality heightfield; only the foot offset differs.
+      actor.moving = false;
+      actor.state = node.mode || "idle";
+      p.x = target[0];
+      p.z = target[2];
       if (Number.isFinite(node.yaw)) {
         let delta = node.yaw - actor.group.rotation.y;
         while (delta > Math.PI) delta -= Math.PI * 2;
@@ -183,13 +285,9 @@ export class NpcRuntime {
       actor.dwell -= dt;
       if (actor.dwell <= 0) this._next(actor);
     }
-    const walk = actor.moving ? 1 : 0;
-    const swing = Math.sin(actor.time * 7.2 + actor.phase) * 0.43 * walk;
-    actor.legLeft.rotation.x = swing; actor.legRight.rotation.x = -swing;
-    actor.armLeft.rotation.x = -swing * 0.62 + (actor.state === "work" ? Math.sin(actor.time * 2.8) * 0.09 : 0);
-    actor.armRight.rotation.x = swing * 0.62 + (actor.state === "work" ? Math.sin(actor.time * 2.8 + 1) * 0.09 : 0);
-    actor.torso.position.y = 1.06 + Math.sin(actor.time * 1.5 + actor.phase) * (walk ? 0.018 : 0.01);
-    actor.head.rotation.y = Math.sin(actor.time * 0.55 + actor.phase) * 0.08;
+
+    this._setAnimation(actor, actor.moving ? "Walk" : "Idle");
+    actor.mixer?.update(dt);
     p.y = this.heightAt(p.x, p.z) + (node.terrain === true ? 0.04 : 0.14);
   }
 
@@ -206,7 +304,10 @@ export class NpcRuntime {
       playerPos = context.player.position.clone();
       this.root.worldToLocal(playerPos);
     }
-    let visible = 0, moving = 0, blocked = 0;
+
+    let visible = 0;
+    let moving = 0;
+    let blocked = 0;
     for (const actor of this.actors) {
       const distance = playerPos ? actor.group.position.distanceTo(playerPos) : 0;
       actor.visible = distance <= this.visibleDistance;
@@ -227,8 +328,11 @@ export class NpcRuntime {
     return {
       ...this.stats,
       actors: this.actors.map((actor) => ({
-        id: actor.definition.id, name: actor.definition.displayName || actor.definition.id,
-        state: actor.state, visible: actor.visible,
+        id: actor.definition.id,
+        name: actor.definition.displayName || actor.definition.id,
+        visualKey: actor.group.userData.modelKey || actor.definition.visualKey || "workerMale",
+        state: actor.state,
+        visible: actor.visible,
         position: [actor.group.position.x, actor.group.position.y, actor.group.position.z]
       }))
     };
@@ -237,11 +341,32 @@ export class NpcRuntime {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    for (const actor of this.actors) actor.mixer?.stopAllAction();
     this.root.parent?.remove(this.root);
     this.root.clear();
-    Object.values(this.geometries).forEach((geometry) => geometry.dispose());
-    this.material.dispose();
-    this.labelResources.forEach((resource) => resource.dispose());
+    for (const resource of this.labelResources) resource.dispose();
+
+    const geometries = new Set();
+    const materials = new Set();
+    const textures = new Set();
+    for (const gltf of this.modelLibrary.values()) {
+      gltf.scene.traverse((object) => {
+        if (!object.isMesh) return;
+        if (object.geometry) geometries.add(object.geometry);
+        const list = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of list) {
+          if (!material) continue;
+          materials.add(material);
+          for (const value of Object.values(material)) {
+            if (value?.isTexture) textures.add(value);
+          }
+        }
+      });
+    }
+    textures.forEach((texture) => texture.dispose());
+    materials.forEach((material) => material.dispose());
+    geometries.forEach((geometry) => geometry.dispose());
+    this.modelLibrary.clear();
     this.actors.length = 0;
   }
 }
