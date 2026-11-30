@@ -17,8 +17,7 @@
     "bottom": "wrapper_knee",
     "shoes": "shoes02",
     "accessories": [
-      "belt",
-      "apron"
+      "belt"
     ],
     "garmentStyles": {
       "long_tunic": {
@@ -39,6 +38,8 @@
     "rig": "game",
     "restPose": "A",
     "faceBones": false,
-    "animations": true
+    "animations": true,
+    "height": 0.48,
+    "weight": 0.52
   }
 }
