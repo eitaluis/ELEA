@@ -35,15 +35,16 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xc0c6bb);
-scene.fog = new THREE.Fog(0xc0c6bb, 320, 1150);
+// Blue fallback remains visible until the cloud panorama has loaded.
+scene.background = new THREE.Color(0x91b7d0);
+scene.fog = new THREE.Fog(0xb4c9d5, 1350, 5600);
 
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 2200);
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 7200);
 camera.position.set(0, 3.2, 5.4);
 
-scene.add(new THREE.HemisphereLight(0xeaf0ed, 0x77756c, 1.85));
-const sun = new THREE.DirectionalLight(0xffe3bd, 2.25);
-sun.position.set(-80, 120, 70);
+scene.add(new THREE.HemisphereLight(0xa9cce2, 0x5a624b, 1.72));
+const sun = new THREE.DirectionalLight(0xffedcf, 2.5);
+sun.position.set(110, 150, 80);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.near = 1;
@@ -283,10 +284,11 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.4.2-autonomous-npcs-rolling-palancar-20261130",
+  version: "0.5.0-carvahall-atmosphere-pbr-meadow-20261130",
   activeScene: "carvahall-first-autonomous-population",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
+  environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus } : null },
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),
