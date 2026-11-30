@@ -6,7 +6,7 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
 import { EragonActor } from "./player/eragon.js?v=elea-terrain-follow-20261130a";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npcs-20261130a";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npcs-20261130b";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@e02d03b39421ac2520507e228016c578a83add2e/elea/scene.js";
 
@@ -283,7 +283,7 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.4.1-autonomous-npcs-rolling-palancar-20261130",
+  version: "0.4.2-autonomous-npcs-rolling-palancar-20261130",
   activeScene: "carvahall-first-autonomous-population",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
