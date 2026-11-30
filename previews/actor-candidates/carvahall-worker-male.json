@@ -23,16 +23,13 @@
     ],
     "garmentStyles": {
       "tunic": {
-        "pattern": "linen",
         "color": "#687052",
         "color2": "#B3A387"
       },
       "trousers": {
-        "pattern": "linen",
         "color": "#4A4035"
       },
       "belt": {
-        "pattern": "leather",
         "color": "#543C2B"
       }
     },
