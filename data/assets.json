@@ -16,11 +16,11 @@
       "status": "temporary-only-no-final-anatomy-or-scale-claim"
     },
     {
-      "id": "carvahall-interior-greybox",
-      "role": "procedural-log-houses-interiors-landscape-and-interaction-test",
+      "id": "carvahall-modular-log-village",
+      "role": "procedural-log-houses-interiors-palancar-landscape-and-interactions",
       "sourceRepository": "https://github.com/eitaluis/CARVAHALL",
-      "sourceCommit": "38bd32ccc19f9ba4c2252b150d8b2cd935671f48",
-      "status": "original-modular-village-first-visual-build"
+      "sourceCommit": "7c6b58adf042f7eae95658488a2641f1e3dd79ba",
+      "status": "first-visual-build-integrated-by-pinned-commit"
     }
   ],
   "excludedLegacySources": [
