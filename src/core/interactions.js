@@ -1,9 +1,15 @@
 function readPosition(target, scratch = { x: 0, y: 0, z: 0 }) {
   let source = target?.getPosition?.() ?? target?.anchor ?? target?.object3D ?? target?.position;
   if (typeof source === "function") source = source();
-  if (source?.getWorldPosition) {
-    source.getWorldPosition(scratch);
-    return scratch;
+  if (source?.getWorldPosition || source?.matrixWorld) {
+    source.updateWorldMatrix?.(true, false);
+    const elements = source.matrixWorld?.elements;
+    if (elements && elements.length >= 16) {
+      return { x: elements[12], y: elements[13], z: elements[14] };
+    }
+    if (source.position && Number.isFinite(source.position.x) && Number.isFinite(source.position.z)) {
+      return { x: source.position.x, y: Number(source.position.y) || 0, z: source.position.z };
+    }
   }
   if (Array.isArray(source)) return { x: Number(source[0]) || 0, y: Number(source[1]) || 0, z: Number(source[2]) || 0 };
   if (source && Number.isFinite(source.x) && Number.isFinite(source.z)) {
