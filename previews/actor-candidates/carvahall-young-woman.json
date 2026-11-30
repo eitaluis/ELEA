@@ -36,7 +36,9 @@
     "restPose": "A",
     "faceBones": false,
     "animations": true,
-    "height": 0.56,
-    "weight": 0.46
+    "height": 0.68,
+    "weight": 0.46,
+    "outfit": "none",
+    "hat": "none"
   }
 }
