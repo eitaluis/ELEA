@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { MeshoptDecoder } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js";
 import { InputController } from "./core/input.js";
 import { EragonActor } from "./player/eragon.js";
 import { createSaphira } from "./player/saphira.js";
@@ -50,7 +49,7 @@ scene.add(sun);
 
 const emptyScene = createEmptyCarvahall(THREE, scene);
 const input = new InputController();
-const eragon = new EragonActor(THREE, scene, MeshoptDecoder);
+const eragon = new EragonActor(THREE, scene);
 let saphira = null;
 let started = false;
 let cameraYaw = 0;
@@ -72,16 +71,16 @@ function showError(message) {
 
 async function prepareWorld() {
   try {
-    setLoading(18, "CARREGANDO ERAGON · ARA 3D", "Preparando Carvahall", "O cenário permanece vazio nesta primeira etapa. Estamos carregando apenas os dois personagens compartilhados.");
+    setLoading(18, "MONTANDO SILHUETA TÉCNICA · ERAGON", "Preparando o primeiro espaço", "As formas exibidas agora são apenas referências temporárias para escala e controle. Nenhum modelo anterior será importado.");
     const eragonStats = await eragon.load();
-    setLoading(58, "ERAGON PRONTO · CARREGANDO SAPHIRA", "Os personagens estão chegando", "Eragon foi carregado. Agora estamos preparando Saphira na escala adulta já definida no projeto CARVAHALL.");
+    setLoading(58, "BLOCKOUT ERAGON · PREPARANDO SAPHIRA", "Os pontos de teste estão chegando", "Os modelos definitivos serão escolhidos em uma etapa própria de pesquisa e aprovação.");
     try {
       saphira = await createSaphira(THREE, scene);
       setLoading(100, "ERAGON + SAPHIRA PRONTOS", "Carvahall está aberto", "O ambiente está deliberadamente vazio: sem vila, terreno detalhado, floresta, rio ou montanhas.");
       startButton.disabled = false;
       startButton.textContent = "ENTRAR NO MUNDO";
       const status = document.getElementById("loading-message");
-      status.textContent = "Eragon (" + eragonStats.height.toFixed(2) + " m) e Saphira (envergadura de referência: 30,48 m) estão carregados.";
+      status.textContent = "Silhuetas provisórias de Eragon e Saphira. Nenhum asset final foi selecionado.";
     } catch (dragonError) {
       setLoading(100, "ERAGON PRONTO · SAPHIRA INDISPONÍVEL", "Eragon está pronto", "Saphira não carregou nesta tentativa. Você ainda pode entrar e continuar o teste do personagem.");
       showError("Saphira: " + (dragonError.message || String(dragonError)));
@@ -142,8 +141,8 @@ window.addEventListener("resize", () => {
 
 window.addEventListener("contextmenu", (event) => event.preventDefault());
 window.ELEA_RUNTIME = {
-  version: "0.1.0-bootstrap",
-  activeScene: "carvahall-empty",
+  version: "0.1.1-clean-slate",
+  activeScene: "carvahall-empty-blockout",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null }),
   dispose: () => {
     eragon.dispose();

@@ -1,94 +1,70 @@
-import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
-
-const ERAGON_MODEL_URL = "https://raw.githubusercontent.com/eitaluis/CARVAHALL/main/assets/characters/generated/low/eragon.glb";
-
-function normalizeName(value) {
-  return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
 export class EragonActor {
-  constructor(THREE, scene, meshoptDecoder) {
+  constructor(THREE, scene) {
     this.THREE = THREE;
     this.scene = scene;
-    this.meshoptDecoder = meshoptDecoder;
     this.root = new THREE.Group();
-    this.root.name = "Eragon — personagem compartilhado de ELEA";
-    this.root.rotation.y = Math.PI;
+    this.root.name = "Eragon — blockout técnico provisório";
     this.scene.add(this.root);
-    this.mixer = null;
-    this.actions = {};
-    this.currentAction = null;
-    this.model = null;
     this.loaded = false;
     this.grounded = true;
     this.verticalVelocity = 0;
-    this.height = 1.72;
+    this.height = 1.72; // escala de teste, não é especificação final ou canônica
     this.walkSpeed = 1.5;
     this.runSpeed = 3.7;
+    this.limbs = {};
+    this.materials = [];
+    this.geometries = [];
   }
-
+  _material(color) {
+    const material = new this.THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0 });
+    this.materials.push(material);
+    return material;
+  }
+  _capsule(radius, length, material) {
+    const geometry = new this.THREE.CapsuleGeometry(radius, length, 4, 8);
+    this.geometries.push(geometry);
+    return new this.THREE.Mesh(geometry, material);
+  }
   async load() {
-    const loader = new GLTFLoader();
-    loader.setCrossOrigin("anonymous");
-    if (this.meshoptDecoder) loader.setMeshoptDecoder(this.meshoptDecoder);
-    const gltf = await loader.loadAsync(ERAGON_MODEL_URL);
-    if (!gltf?.scene) throw new Error("O arquivo de Eragon não contém uma cena GLB.");
-
-    const model = gltf.scene;
-    model.name = "Eragon · Ara 3D · 15 anos";
-    model.updateMatrixWorld(true);
-    const bounds = new this.THREE.Box3().setFromObject(model);
-    const measuredHeight = bounds.max.y - bounds.min.y;
-    if (!Number.isFinite(measuredHeight) || measuredHeight < 1.1 || measuredHeight > 2.5) {
-      throw new Error("A altura do modelo de Eragon está fora da escala humana: " + measuredHeight);
-    }
-    let meshCount = 0;
-    let triangleCount = 0;
-    model.traverse((object) => {
-      if (!object.isMesh || !object.geometry?.attributes?.position) return;
-      meshCount += 1;
-      triangleCount += object.geometry.index ? object.geometry.index.count / 3 : object.geometry.attributes.position.count / 3;
-      object.castShadow = true;
-      object.receiveShadow = true;
+    const T = this.THREE;
+    const cloth = this._material(0x777e7a);
+    const dark = this._material(0x555d5a);
+    const neutral = this._material(0x979d97);
+    const torso = this._capsule(0.28, 0.56, cloth);
+    torso.position.y = 1.05;
+    this.root.add(torso);
+    const headGeometry = new T.SphereGeometry(0.145, 16, 12);
+    this.geometries.push(headGeometry);
+    const head = new T.Mesh(headGeometry, neutral);
+    head.position.y = 1.57;
+    this.root.add(head);
+    const neck = this._capsule(0.085, 0.08, neutral);
+    neck.position.y = 1.39;
+    this.root.add(neck);
+    [-1, 1].forEach((side) => {
+      const armPivot = new T.Group();
+      armPivot.position.set(side * 0.34, 1.27, 0);
+      const arm = this._capsule(0.075, 0.48, cloth);
+      arm.position.y = -0.25;
+      armPivot.add(arm);
+      this.root.add(armPivot);
+      this.limbs[side < 0 ? "leftArm" : "rightArm"] = armPivot;
+      const legPivot = new T.Group();
+      legPivot.position.set(side * 0.18, 0.68, 0);
+      const leg = this._capsule(0.095, 0.43, dark);
+      leg.position.y = -0.25;
+      legPivot.add(leg);
+      const footGeometry = new T.BoxGeometry(0.15, 0.09, 0.25);
+      this.geometries.push(footGeometry);
+      const foot = new T.Mesh(footGeometry, dark);
+      foot.position.set(0, -0.49, -0.055);
+      legPivot.add(foot);
+      this.root.add(legPivot);
+      this.limbs[side < 0 ? "leftLeg" : "rightLeg"] = legPivot;
     });
-    if (!meshCount) throw new Error("O GLB de Eragon não contém malhas visíveis.");
-
-    model.position.y -= bounds.min.y;
-    this.root.add(model);
-    this.model = model;
-    this.height = measuredHeight;
-    this.root.position.set(0, 0, 0);
-    this.mixer = new this.THREE.AnimationMixer(model);
-
-    const clips = gltf.animations || [];
-    const findClip = (name) => clips.find((clip) => normalizeName(clip.name) === name) ||
-      clips.find((clip) => normalizeName(clip.name).includes(name));
-    const required = ["idle", "walk", "run", "jump"];
-    for (const name of required) {
-      const clip = findClip(name);
-      if (!clip) throw new Error("Animação " + name + " ausente no GLB de Eragon. Encontradas: " + clips.map((c) => c.name).join(", "));
-      this.actions[name] = this.mixer.clipAction(clip);
-    }
-    this.actions.jump.setLoop(this.THREE.LoopOnce, 1);
-    this.actions.jump.clampWhenFinished = true;
-    this._play("idle");
     this.loaded = true;
-    this.stats = { height: measuredHeight, meshes: meshCount, triangles: Math.round(triangleCount), clips: clips.map((clip) => clip.name) };
-    return this.stats;
+    return { proxy: true, height: this.height, note: "silhueta técnica temporária; modelo final ainda não selecionado" };
   }
-
-  _play(name) {
-    const next = this.actions[name];
-    if (!next || this.currentAction === next) return;
-    next.reset();
-    next.enabled = true;
-    next.setEffectiveWeight(1);
-    next.setEffectiveTimeScale(1);
-    next.fadeIn(0.18).play();
-    if (this.currentAction) this.currentAction.fadeOut(0.18);
-    this.currentAction = next;
-  }
-
   update(deltaSeconds, controls, cameraYaw) {
     if (!this.loaded) return;
     const dt = Math.min(deltaSeconds, 0.05);
@@ -96,23 +72,20 @@ export class EragonActor {
     let strafe = Number(controls.right) - Number(controls.left);
     let length = Math.hypot(forward, strafe);
     if (length > 1) { forward /= length; strafe /= length; length = 1; }
-
-    let dx = Math.sin(cameraYaw) * forward + Math.cos(cameraYaw) * strafe;
-    let dz = -Math.cos(cameraYaw) * forward + Math.sin(cameraYaw) * strafe;
-    const directionLength = Math.hypot(dx, dz);
-    if (directionLength > 0.001) {
-      dx /= directionLength;
-      dz /= directionLength;
+    const dx0 = Math.sin(cameraYaw) * forward + Math.cos(cameraYaw) * strafe;
+    const dz0 = -Math.cos(cameraYaw) * forward + Math.sin(cameraYaw) * strafe;
+    const magnitude = Math.hypot(dx0, dz0);
+    if (magnitude > 0.001) {
+      const dx = dx0 / magnitude;
+      const dz = dz0 / magnitude;
       const speed = controls.sprint ? this.runSpeed : this.walkSpeed;
       this.root.position.x += dx * speed * dt;
       this.root.position.z += dz * speed * dt;
       this.root.rotation.y = Math.atan2(dx, dz);
     }
-
     if (controls.jump && this.grounded) {
       this.verticalVelocity = 4.6;
       this.grounded = false;
-      this._play("jump");
     }
     if (!this.grounded) {
       this.verticalVelocity -= 15.5 * dt;
@@ -123,16 +96,16 @@ export class EragonActor {
         this.grounded = true;
       }
     }
-
-    if (this.grounded) {
-      if (length < 0.08) this._play("idle");
-      else this._play(controls.sprint ? "run" : "walk");
-    }
-    this.mixer.update(dt);
+    const moving = length > 0.08 && this.grounded;
+    const swing = moving ? Math.sin(performance.now() * 0.009 * (controls.sprint ? 1.4 : 1)) * 0.42 : 0;
+    this.limbs.leftLeg.rotation.x = swing;
+    this.limbs.rightLeg.rotation.x = -swing;
+    this.limbs.leftArm.rotation.x = -swing * 0.8;
+    this.limbs.rightArm.rotation.x = swing * 0.8;
   }
-
   dispose() {
     this.scene.remove(this.root);
-    this.mixer?.stopAllAction();
+    this.geometries.forEach((geometry) => geometry.dispose());
+    this.materials.forEach((material) => material.dispose());
   }
 }
