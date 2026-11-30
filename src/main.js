@@ -1,15 +1,15 @@
 import {createEnvironmentSky} from "./core/environment.js?v=palancar-v2-6fb910f";
 import * as THREE from "three";
-import { CombatSystem } from "./core/combat.js?v=reactive-gameplay-20261130b";
-import { CompanionRecall } from "./core/companion-recall.js?v=reactive-gameplay-20261130b";
-import { InputController } from "./core/input.js?v=reactive-gameplay-20261130b";
+import { CombatSystem } from "./core/combat.js?v=reactive-gameplay-20261130c";
+import { CompanionRecall } from "./core/companion-recall.js?v=reactive-gameplay-20261130c";
+import { InputController } from "./core/input.js?v=reactive-gameplay-20261130c";
 import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
-import { VitalsController } from "./core/vitals.js?v=reactive-gameplay-20261130b";
+import { VitalsController } from "./core/vitals.js?v=reactive-gameplay-20261130c";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
 import { EragonActor } from "./player/eragon.js?v=elea-eragon-glb-20261130";
-import { createSaphira } from "./player/saphira.js?v=reactive-gameplay-20261130b";
+import { createSaphira } from "./player/saphira.js?v=reactive-gameplay-20261130c";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-gameplay-20261130b";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-gameplay-20261130c";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@6c067fb3cac88ef594d490b70b30a3dbb6508696/elea/scene.js";
 
@@ -288,7 +288,13 @@ function animate() {
     cameraPitch = THREE.MathUtils.clamp(cameraPitch - look.y * 0.0021, -0.16, 0.82);
 
     const controls = input.getState();
+    const guarding=combat?.setGuard("eragon",controls.guard && !eragon.interactionLocked && eragon.grounded);
+    if(guarding) {
+      controls.sprint=false;controls.jump=false;
+      controls.axisX*=.45;controls.axisY*=.45;
+    }
     eragon.update(dt, controls, cameraYaw, city?.heightAt);
+    if(guarding)eragon.root.rotation.y=cameraYaw;
     collisionWorld.resolve(eragon.root.position, 0.34);
     if (eragon.grounded && typeof city?.heightAt === "function") {
       eragon.root.position.y = city.heightAt(eragon.root.position.x, eragon.root.position.z);
@@ -300,7 +306,7 @@ function animate() {
     });
 
     if (controls.recall) recall?.request();
-    if (controls.attack && combat && !eragon.interactionLocked && eragon.grounded) {
+    if (controls.attack && !guarding && combat && !eragon.interactionLocked && eragon.grounded) {
       const actor = combat.actors.get("eragon");
       if (!actor.pending && combat.time >= actor.cooldown) {
         eragon.root.rotation.y = cameraYaw;
@@ -327,7 +333,7 @@ function animate() {
     city?.update(dt, { player: eragon, camera });
     npcs?.update(dt, { player: eragon, camera, combat });
   }
-  vitals.update(dt);
+  if (!combat?.ended) vitals.update(dt);
   vitalsHud.update(vitals.snapshot());
   updateCamera(dt);
   renderer.render(scene, camera);

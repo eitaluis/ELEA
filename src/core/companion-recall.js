@@ -50,7 +50,7 @@ export class CompanionRecall {
     if(!this.destination){this.state="blocked";this.notify("Saphira não encontrou espaço seguro para pousar.");return false;}
     if(!this.clear(p.x,p.z,false)&&Math.abs(p.y-this.ground(p.x,p.z))<1){this.state="blocked";this.notify("Saphira não tem espaço livre para decolar.");return false;}
     this.replan=.4;
-    this.state=this.dist(p,this.destination)<16&&this.lineClear(p,this.destination)?"walk":"takeoff";
+    this.state=Math.abs(p.y-this.ground(p.x,p.z))<.2&&this.dist(p,this.destination)<16&&this.lineClear(p,this.destination)?"walk":"takeoff";
     this.notify("Saphira ouviu seu chamado.");
     return true;
   }
@@ -68,6 +68,12 @@ export class CompanionRecall {
     const step=Math.min(d,speed*dt);
     this.turn(dx,dz,dt);p.x+=dx/d*step;p.z+=dz/d*step;
     return d-step<.04;
+  }
+  cruiseFor(a,b){
+    // Sample the entire ground route; climb before moving instead of crossing a rising ridge at low altitude.
+    const n=Math.max(1,Math.ceil(this.dist(a,b)/3));let y=-Infinity;
+    for(let i=0;i<=n;i++){const t=i/n;y=Math.max(y,this.ground(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t));}
+    return y+this.cruiseHeight;
   }
   altitude(y,speed,dt){const p=this.root.position,delta=y-p.y;p.y+=Math.sign(delta)*Math.min(Math.abs(delta),speed*dt);return Math.abs(y-p.y)<.05;}
   update(dt){
@@ -94,11 +100,12 @@ export class CompanionRecall {
       if(arrived)this.arrive();return;
     }
     if(this.state==="takeoff"){
-      const cruise=Math.max(this.ground(p.x,p.z),t.y)+this.cruiseHeight;
+      const cruise=this.cruiseFor(p,t);
       if(this.altitude(cruise,6,dt))this.state="fly";return;
     }
     if(this.state==="fly"){
-      const cruise=Math.max(this.ground(p.x,p.z),t.y)+this.cruiseHeight;
+      const cruise=this.cruiseFor(p,t);
+      if(p.y<cruise-.1){this.altitude(cruise,8,dt);return;}
       this.altitude(cruise,8,dt);
       if(this.move(t,15,dt))this.state="land";return;
     }

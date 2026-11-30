@@ -9,3 +9,8 @@ Branch gameplay/reactive-combat-v1. Não aprovado visualmente. Main preservada.
 ## Revisão técnica B
 - Sincronizado com main 1a16de4 (Palancar V2, HDRI/PMREM e pin 6c067fb); câmera e assets mantidos. O vínculo mental avisa Saphira mesmo fora do alcance de testemunha e ela pode iniciar o retorno defensivo. Ataques explícitos entre os aliados bloqueados; ataque de Eragon aponta na direção da câmera. Estado final bloqueia novas interações.
 - O retorno defensivo busca área segura próxima a Eragon, não garante que o inimigo esteja ao alcance da mordida. Personalidade e animações finais ainda pendentes.
+
+## Revisão técnica C
+- Ataque F/clique esquerdo sob pointer lock, guarda B/botão direito/botão mobile (reduz dano frontal, sem animação final), golpe fixa orientação no início; nenhuma regeneração após fim de jogo. NPC morto não executa mixer ou rotina. Posição/pose final de morte ainda depende de clipe aprovado.
+- Chamado considera elevação amostrada ao longo da rota aérea; corrige mudança de destino em voo para não cair instantaneamente. Não garante clearance de árvores, edifícios ou água não registrados no contrato.
+- Testes de lógica reproduzíveis em tests/reactive-gameplay.test.mjs; sem acesso à rede do navegador local, QA real pendente.

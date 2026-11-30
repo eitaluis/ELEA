@@ -37,23 +37,27 @@ export class CombatSystem {
   }
   take(id,itemId){
     const a=this.actors.get(id),item=this.items.get(itemId);
-    if(!this.alive(a)||!item||item.owner||a.equipment||!item.available()||this.distance(a,item)>1.8||!this.clear(a,item))return false;
+    if(this.ended||!this.alive(a)||!item||item.owner||a.equipment||a.pending||!item.available()||this.distance(a,item)>1.8||!this.clear(a,item))return false;
     item.owner=id;a.equipment=item;item.onTake(a);return true;
   }
   drop(id){const a=this.actors.get(id),item=a?.equipment;if(!item)return false;item.onDrop(a);item.owner=null;a.equipment=null;return true;}
+  setGuard(id,enabled){
+    const a=this.actors.get(id);if(!this.alive(a))return false;
+    a.guarding=Boolean(enabled)&&!a.pending&&a.mode!=="stagger"&&!this.ended;return a.guarding;
+  }
   requestAttack(id,targetId=null){
     const a=this.actors.get(id), target=this.actors.get(targetId);
-    if(this.ended||!this.alive(a)||a.pending||this.time<a.cooldown||a.canAttack?.()===false||a.mode==="stagger")return false;
+    if(this.ended||!this.alive(a)||a.pending||a.guarding||this.time<a.cooldown||a.canAttack?.()===false||a.mode==="stagger")return false;
     if(targetId&&(!this.alive(target)||target===a||(a.kind==="dragon"&&target.kind==="player")||(a.kind==="player"&&target.kind==="dragon")))return false;
     const profile=this.profile(a);
     if(target)this.face(a,target);
-    a.pending={targetId,at:this.time+profile.windup,profile};
+    a.pending={targetId,at:this.time+profile.windup,profile,yaw:a.root.rotation.y};
     a.cooldown=this.time+profile.windup+profile.recovery;
     a.onAttack?.();this.emit("attack",a,target);return true;
   }
-  inArc(a,b,reach){
+  inArc(a,b,reach,yaw=a.root.rotation.y){
     const p=this.position(a),q=this.position(b),dx=q.x-p.x,dz=q.z-p.z,dist=Math.hypot(dx,dz);
-    return dist<=reach+(b.radius||0)&&this.clear(a,b)&&(dist<.05||(-Math.sin(a.root.rotation.y)*dx-Math.cos(a.root.rotation.y)*dz)/dist>=.45);
+    return dist<=reach+(b.radius||0)&&this.clear(a,b)&&(dist<.05||(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/dist>=.45);
   }
   emit(type,a,b,extra={}){
     const e={type,source:a?.id||null,target:b?.id||null,time:this.time,...extra};this.events.push(e);if(this.events.length>80)this.events.shift();
@@ -61,7 +65,7 @@ export class CombatSystem {
   threat(a,source,direct=false){
     if(!this.alive(a)||a===source)return;
     if(a.kind==="player")return;
-    if(a.kind==="dragon"){a.target=source.id;a.mode="defend";a.until=this.time+12;return;}
+    if(a.kind==="dragon"){a.target=source.id;a.mode="defend";a.until=this.time+45;return;}
     const fear=(source.kind==="dragon"?.55:0)+(1-this.health(a)/a.max)*.8;
     const brave=a.courage>fear+.28;
     a.target=source.id;a.mode=brave?"fight":"flee";a.until=this.time+(direct?14:8);
@@ -79,14 +83,17 @@ export class CombatSystem {
   }
   damage(targetId,amount,sourceId=null){
     const a=this.actors.get(targetId),source=this.actors.get(sourceId);
-    if(!this.alive(a)||!Number.isFinite(amount)||amount<=0)return 0;
+    if(this.ended||!this.alive(a)||!Number.isFinite(amount)||amount<=0)return 0;
     if(a.kind==="dragon")amount*=.55;
+    if(a.guarding&&source&&this.inArc(a,source,3.8)){
+      amount*=.35;this.emit("guard",source,a);
+    }
     const applied=a.kind==="npc"?Math.min(a.health,amount):this.vitals.damage(a.id,amount,sourceId);
     if(a.kind==="npc")a.health-=applied;
     if(applied<=0)return 0;
     a.pending=null;a.onHit?.(applied,source);this.emit("hit",source,a,{amount:applied});
     if(this.health(a)<=0){
-      a.mode="dead";a.target=null;this.drop(a.id);a.onDeath?.();this.emit("death",source,a);
+      a.mode="dead";a.guarding=false;a.target=null;this.drop(a.id);a.onDeath?.();this.emit("death",source,a);
       if(a.kind!=="npc"){this.ended=true;this.notify(a.name+" caiu. Recarregue para reiniciar o teste.");}
     }else if(source&&source!==a){
       this.threat(a,source,true);
@@ -123,9 +130,9 @@ export class CombatSystem {
       if(this.ended)break;
       if(!this.alive(a)){if(a.mode!=="dead"){a.mode="dead";a.onDeath?.();if(a.kind!=="npc")this.ended=true;}continue;}
       if(a.pending&&a.pending.at<=this.time){
-        const {targetId,profile}=a.pending;a.pending=null;
+        const {targetId,profile,yaw}=a.pending;a.pending=null;
         const options=targetId?[this.actors.get(targetId)]:[...this.actors.values()].filter(b=>b!==a&&!(a.kind==="dragon"&&b.kind==="player")&&!(a.kind==="player"&&b.kind==="dragon"));
-        const b=options.filter(b=>this.alive(b)&&b!==a&&this.inArc(a,b,profile.reach)).sort((x,y)=>this.distance(a,x)-this.distance(a,y))[0];
+        const b=options.filter(b=>this.alive(b)&&b!==a&&this.inArc(a,b,profile.reach,yaw)).sort((x,y)=>this.distance(a,x)-this.distance(a,y))[0];
         if(b)this.damage(b.id,profile.damage,a.id);else this.emit("miss",a);
       }
       if(a.mode==="stagger"&&this.time>=a.untilHit)a.mode=a.resumeMode||"routine";
@@ -157,5 +164,5 @@ export class CombatSystem {
     if(a.mode==="flee")return {mode:"flee",dx:(p.x-q.x)/d,dz:(p.z-q.z)/d,speed:3.4};
     return null;
   }
-  snapshot(){return {time:this.time,ended:this.ended,actors:[...this.actors.values()].map(a=>({id:a.id,health:this.health(a),max:a.max,mode:a.mode,target:a.target,equipment:a.equipment?.id||null})),events:this.events.slice()};}
+  snapshot(){return {time:this.time,ended:this.ended,actors:[...this.actors.values()].map(a=>({id:a.id,health:this.health(a),max:a.max,mode:a.mode,guarding:!!a.guarding,target:a.target,equipment:a.equipment?.id||null})),events:this.events.slice()};}
 }

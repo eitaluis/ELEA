@@ -249,6 +249,7 @@ export class NpcRuntime {
     if (intent) {
       actor.state = intent.mode;
       actor.moving = false;
+      if(intent.mode==="dead") {actor.mixer?.stopAllAction();return;}
       if (intent.dx || intent.dz) {
         actor.moving = this._move(actor, intent.dx * intent.speed * dt, intent.dz * intent.speed * dt, dt);
         if (actor.moving) actor.group.rotation.y = Math.atan2(-intent.dx, -intent.dz);
