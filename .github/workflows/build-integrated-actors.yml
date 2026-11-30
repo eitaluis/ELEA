@@ -1,0 +1,178 @@
+name: Build and integrate approved actor GLBs
+
+on:
+  push:
+    branches:
+      - integration/actor-visual-models
+    paths:
+      - "previews/actor-candidates/**"
+      - ".github/workflows/build-integrated-actors.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  ARA3D_VERSION: "0.9.0"
+  ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+
+jobs:
+  export-and-commit:
+    name: Export GLBs and commit actor assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cache Ara character library
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-${{ env.ARA3D_VERSION }}-${{ runner.os }}
+
+      - name: Verify Ara CLI
+        run: npx -y "ara3d@${ARA3D_VERSION}" --version
+
+      - name: Export Eragon
+        run: |
+          npx -y "ara3d@${ARA3D_VERSION}" export \
+            --params previews/actor-candidates/eragon.json \
+            --formats zip --detail medium --animations idle,walk,run \
+            --out build/actors/eragon
+
+      - name: Export Carvahall NPC archetypes
+        run: |
+          npx -y "ara3d@${ARA3D_VERSION}" export \
+            --params previews/actor-candidates/carvahall-worker-male.json \
+            --formats zip --detail low --animations idle,walk,run \
+            --out build/actors/worker
+          npx -y "ara3d@${ARA3D_VERSION}" export \
+            --params previews/actor-candidates/carvahall-villager-female.json \
+            --formats zip --detail low --animations idle,walk,run \
+            --out build/actors/villager
+          npx -y "ara3d@${ARA3D_VERSION}" export \
+            --params previews/actor-candidates/carvahall-elder-healer.json \
+            --formats zip --detail low --animations idle,walk,run \
+            --out build/actors/healer
+          npx -y "ara3d@${ARA3D_VERSION}" export \
+            --params previews/actor-candidates/carvahall-young-woman.json \
+            --formats zip --detail low --animations idle,walk,run \
+            --out build/actors/young-villager
+
+      - name: Extract GLBs and preserve source licences
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/actors
+          python - <<'PY'
+          import glob, os, shutil, zipfile
+          jobs = [
+              ("build/actors/eragon", "eragon.glb"),
+              ("build/actors/worker", "npc-worker-male.glb"),
+              ("build/actors/villager", "npc-villager-female.glb"),
+              ("build/actors/healer", "npc-healer-elder.glb"),
+              ("build/actors/young-villager", "npc-young-villager.glb"),
+          ]
+          source_licence = None
+          manifest = []
+          for folder, target in jobs:
+              archives = glob.glob(os.path.join(folder, "*.zip"))
+              if len(archives) != 1:
+                  raise SystemExit(f"Expected one Ara export ZIP in {folder}; got {archives}")
+              with zipfile.ZipFile(archives[0]) as archive:
+                  glbs = [n for n in archive.namelist() if n.lower().endswith(".glb")]
+                  licences = [n for n in archive.namelist() if n.lower().endswith("license.txt")]
+                  if len(glbs) != 1 or not licences:
+                      raise SystemExit(f"Unexpected export contents in {archives[0]}")
+                  payload = archive.read(glbs[0])
+                  dest = os.path.join("assets/actors", target)
+                  with open(dest, "wb") as out:
+                      out.write(payload)
+                  licence = archive.read(licences[0])
+                  if source_licence is None:
+                      source_licence = licence
+                  elif source_licence != licence:
+                      raise SystemExit("Ara source licence differs between exports")
+                  manifest.append({"file":target,"bytes":len(payload),"sourceArchive":os.path.basename(archives[0])})
+          with open("assets/actors/LICENSE-Ara-MakeHuman-CMU.txt","wb") as out:
+              out.write(source_licence)
+          with open("assets/actors/export-files.json","w",encoding="utf8") as out:
+              import json
+              json.dump({"generator":"Ara 3D Gen CLI 0.9.0","exportDate":"2026-11-30","state":"integrated-candidate-models-not-visually-approved","models":manifest},out,ensure_ascii=False,indent=2)
+          PY
+
+      - name: Add runtime and provenance documentation
+        run: |
+          cat > assets/actors/README.md <<'EOF'
+          # ELEA actor models — Carvahall
+
+          User-requested integration of five Ara 3D Gen human GLB candidates.
+          Each GLB includes a skinned mesh, embedded materials/textures, a game
+          rig and Idle/Walk/Run animation clips. GLBs are Y-up, measured in metres
+          and face local +Z.
+
+          ## Files
+          - eragon.glb — Eragon candidate for the first-book Carvahall period.
+          - npc-worker-male.glb — adult male rural worker archetype.
+          - npc-villager-female.glb — adult female villager archetype.
+          - npc-healer-elder.glb — older female villager archetype.
+          - npc-young-villager.glb — young female villager archetype.
+
+          ## Provenance and licence
+          Source generator: Ara 3D Gen CLI 0.9.0. Character assets derive from
+          MakeHuman CC0 1.0. Animation clips derive from the CMU Graphics Lab
+          Motion Capture Database; the CMU motion data may not be resold on its
+          own. See LICENSE-Ara-MakeHuman-CMU.txt and the original export records.
+
+          ## Status
+          Integrated into the shared runtime by explicit user request. This does
+          not mean visual sign-off: in-game desktop/mobile inspection remains
+          pending. The four NPC files are reusable archetypes only, not claims
+          that named characters have individually accurate final faces or clothes.
+          Saphira is not included and remains on its separate model track.
+          EOF
+
+      - name: Validate committed GLB payloads
+        run: |
+          python - <<'PY'
+          import json, os, struct
+          files = ["eragon.glb","npc-worker-male.glb","npc-villager-female.glb","npc-healer-elder.glb","npc-young-villager.glb"]
+          for name in files:
+              path=os.path.join("assets/actors",name)
+              data=open(path,"rb").read()
+              if len(data)<20 or data[:4]!=b"glTF":
+                  raise SystemExit(f"Invalid GLB: {name}")
+              version,total=struct.unpack_from("<II",data,4)
+              if version!=2 or total!=len(data):
+                  raise SystemExit(f"Invalid GLB header/length: {name}")
+              print(f"validated {name}: {len(data):,} bytes")
+          manifest=json.load(open("assets/actors/export-files.json",encoding="utf8"))
+          if len(manifest["models"]) != 5: raise SystemExit("Expected 5 models")
+          PY
+
+      - name: Commit models to integration branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/actors
+          git diff --cached --quiet && { echo "No actor asset changes."; exit 0; }
+          git commit -m "Integrate Ara human actor GLB candidates"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Upload review bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: elea-integrated-actor-glbs
+          path: assets/actors/
+          retention-days: 14
