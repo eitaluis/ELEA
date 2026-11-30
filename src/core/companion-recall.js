@@ -11,7 +11,8 @@ export class CompanionRecall {
     if(b&&(x-r<b[0]||z-r<b[1]||x+r>b[2]||z+r>b[3]))return false;
     for(const c of this.colliders){
       if(!c||c.active===false)continue;
-      if(x>c.minX-r&&x<c.maxX+r&&z>c.minZ-r&&z<c.maxZ+r)return false;
+      const dx=Math.max(c.minX-x,0,x-c.maxX),dz=Math.max(c.minZ-z,0,z-c.maxZ);
+      if(dx*dx+dz*dz<r*r)return false;
     }
     if(occupancy&&this.occupied(x,z,r))return false;
     const y=this.ground(x,z);
@@ -31,6 +32,7 @@ export class CompanionRecall {
       }
       if(best&&d>score)break;
     }
+    this.playerAtPlan={x:p.x,z:p.z};
     return best;
   }
   lineClear(a,b){
@@ -46,7 +48,7 @@ export class CompanionRecall {
     if(this.dist(p,t)<=10&&this.clear(p.x,p.z,false)&&Math.abs(p.y-this.ground(p.x,p.z))<.2){this.state="arrived";this.notify("Saphira já está próxima.");return true;}
     this.destination=this.choose();
     if(!this.destination){this.state="blocked";this.notify("Saphira não encontrou espaço seguro para pousar.");return false;}
-    if(!this.clear(p.x,p.z,false)){this.state="blocked";this.notify("Saphira não tem espaço livre para decolar.");return false;}
+    if(!this.clear(p.x,p.z,false)&&Math.abs(p.y-this.ground(p.x,p.z))<1){this.state="blocked";this.notify("Saphira não tem espaço livre para decolar.");return false;}
     this.replan=.4;
     this.state=this.dist(p,this.destination)<16&&this.lineClear(p,this.destination)?"walk":"takeoff";
     this.notify("Saphira ouviu seu chamado.");
@@ -76,9 +78,9 @@ export class CompanionRecall {
     if(this.replan<=0){
       this.replan=.5;
       const t=this.playerRoot.position;
-      if(!this.destination||!this.clear(this.destination.x,this.destination.z)||this.dist(t,this.destination)>14){
+      if(!this.destination||!this.clear(this.destination.x,this.destination.z)||!this.playerAtPlan||this.dist(t,this.playerAtPlan)>5){
         const next=this.choose();
-        if(next){this.destination=next;if(this.state==="land")this.state="takeoff";}
+        if(next){const changed=!this.destination||this.dist(this.destination,next)>.5;this.destination=changed?next:this.destination;if(changed&&this.state==="land")this.state="takeoff";}
         else if(this.state==="walk"){this.state="blocked";this.notify("Saphira aguarda um local livre.");return;}
         else {this.destination=null;this.state="hold";}
       }
