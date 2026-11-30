@@ -1,0 +1,137 @@
+---
+name: alagaesia-world-reconstruction
+description: Mandatory research, visual-reference, asset-first, approval and validation workflow for every visible or gameplay-facing element in the interactive ELEA / Alagaësia world.
+---
+
+# SKILL — ALAGAESIA / ELEA
+
+This skill applies to every locality and every visible or player-facing element across ELEA: terrain, mountains, forests, rivers, roads, settlements, houses, interiors, props, surfaces, vegetation, characters, dragons, creatures, clothing, equipment, animations, lighting, VFX, audio, UI representations and interactions.
+
+For a purely technical task with no visible, narrative or gameplay-facing subject (for example a syntax error in a non-visual utility), inspect the affected code and briefly state why a book/art/asset search is not applicable. Do not invent visual research to fill a checklist.
+
+## Absolute approval gate
+
+**Do not download, create, modify, replace, integrate or commit a new visual asset or new visual design until the user has seen the real options and explicitly approved one.**
+
+Required sequence:
+
+1. Read the relevant book passages and official source material.
+2. Separate canon from inference and adaptation.
+3. Research official visual references and appropriate historical/natural analogues.
+4. Search for real 3D models, textures, sounds, animation clips and open-source code.
+5. Verify exact provenance, license and technical suitability.
+6. Present an actual visual comparison in the conversation: reference images, asset previews, viewer links, provenance, license, fit, limitations and recommendation.
+7. Stop and wait for explicit approval.
+8. Only after approval, download/create/adapt/integrate the selected material.
+9. Verify the shared runtime on desktop and mobile, document the result and update the checklist.
+
+A request to research, a discussion, an uploaded reference, silence or approval of an unrelated asset is not approval for a new asset. If no candidate fits, present a referenced original-design proposal and wait for approval before modeling it.
+
+## 1. Scope and source classification
+
+For every element, record:
+
+- **CANON — textual:** explicitly stated in a novel or official text.
+- **CANON — official visual/editorial:** shown in officially commissioned/authorized book art or official author/publisher material. State the edition/artist when known.
+- **HISTORICAL / NATURAL REFERENCE:** real-world architecture, material, terrain, ecology, craft or object used to resolve details not specified by the book.
+- **FAN ART / COMMUNITY REFERENCE:** unofficial interpretation; useful for inspiration, never described as official/canonical.
+- **PRODUCTION INTERPRETATION:** decisions needed to make the experience playable where sources are silent.
+
+For each claim, retain book, chapter and page when available. Read the complete passage and nearby mentions, not only keyword snippets. Search other books when the same place/object changes across time. Do not import the appearance of another character/object into the target by assumption.
+
+## 2. Research order
+
+### Primary sources
+1. The relevant books supplied by the user or otherwise available in the project workspace.
+2. Christopher Paolini's official website, essays, maps, diagrams and official project announcements.
+3. Official publisher editions, illustrated editions, maps and credited illustrator materials.
+
+### Visual and contextual sources
+4. Official illustrators and artists credited for relevant editions.
+5. Reliable historical, archaeological, architectural, geological or ecological references.
+6. Unofficial artists and fan communities, clearly labeled.
+
+For every reference image, say what it supports (silhouette, scale, material, composition, climate, costume, architecture, lighting, movement, etc.) and what it does not establish. Maps are not automatically metric surveys; do not infer exact real-world distances from image pixels without corroboration.
+
+## 3. Asset discovery and verification
+
+Search relevant sources including GitHub, Poly Haven, ambientCG, Tevy, Sketchfab, BlenderKit, Blender/OpenGameArt, official Three.js examples, CC0 repositories and original creator pages.
+
+For every candidate, record:
+
+- Direct original source page and direct preview/viewer/download link when available.
+- Creator and exact license, including attribution/share-alike/non-redistribution obligations.
+- Format, file size, measured dimensions, unit, up-axis, forward axis and origin/pivot.
+- Mesh/triangle count, topology, hierarchy, UVs, material slots and texture resolutions/maps.
+- Rig, skeleton, bone names, clips, clip durations, retargeting needs and root-motion behavior where applicable.
+- Loaders, decoder/transcoder versions, shader/material needs, CORS/runtime availability and local-hosting implications.
+- Desktop and mobile cost: geometry, texture memory, draw calls, animation cost, file size and LOD availability.
+- Fit to textual and visual sources; mismatches and required modifications.
+- Whether the candidate overlaps an existing approved asset in another repository and whether a canonical shared source already exists.
+
+Reject a model even if free when it violates the visual direction, has no suitable license, is too heavy, cannot be inspected or requires an implausible adaptation. A source page's license must be checked directly. A GitHub repository's MIT license does not necessarily cover bundled models, images, fonts or third-party files.
+
+## 4. Visual approval packet
+
+Before integration, present:
+
+- Relevant book-derived description and source citations.
+- A concise canon / non-canon / unknown table.
+- Official references when available, followed by real-world analogues and clearly labeled fan references.
+- Actual preview images of each asset candidate, not only a textual description.
+- Source links, creator, license, file format, dimensions, rig/animation details and compatibility findings.
+- Comparison of silhouette, proportions, materials, style, scale, rig/animation, mobile weight and required modifications.
+- A recommended option and trade-offs.
+- What previously approved parts remain unchanged.
+
+Use image cards/carousels or a compact visual board. Include a 3D viewer link when available. If a model has no inspectable preview, mark it unverified and do not represent a generic image as its preview. Then wait for explicit approval.
+
+## 5. Implementation after approval
+
+- Preserve approved assets and user-approved design details unless the user requests a change.
+- Keep source binaries and modules separate; never embed large binary files in HTML/JS.
+- Use version-pinned URLs for external assets where the source provides them; local hosting is preferred for stable published scenes when the license permits it.
+- Do not hotlink production assets without evaluating provider availability, CORS and caching.
+- Adapt pivot, scale, orientation, materials, UVs, LODs, colliders and attachment points from the model's actual hierarchy.
+- Objects attached to characters must follow the correct bones and remain physically attached during idle, walk, run, turning, jump, combat and hit reactions.
+- Avoid generic block/cylinder placeholders as final visual assets. Greybox may be used only to check scale and circulation and must remain clearly temporary.
+- Use the shared player/controller and the locality scene contract. Do not fork Eragon/Saphira or global controls into city-specific implementations.
+- Desktop and mobile share the same scene and asset set. Optimize only loading/resolution/LOD and input/UI as necessary; do not remove features from mobile arbitrarily.
+- Add exact creator/source/license, file hash/version where useful, dimensions, triangle count, material/texture details and applied modifications to the local asset manifest.
+
+## 6. World continuity and performance
+
+- The hub ELEA owns global runtime/player/map/travel/streaming. Each city or region owns only its local scene content and local data.
+- Keep each city independently runnable while also exposing the shared ELEA scene adapter.
+- Load the active locality and only the necessary nearby region/streaming cells. Do not load every city at startup.
+- Dispose scene-only event listeners, geometry, materials, textures, audio, animations and GPU resources when unloading a scene.
+- Use instancing for repeated vegetation/architecture, LOD and culling for distant content, compressed textures, and async asset loading.
+- A scene boundary must align terrain, water, roads, elevation, vegetation and coordinate transforms or use an explicit transition. Never fake continuity.
+- Global travel is enabled only when the target scene, safe spawn, transform and transition have been integrated and tested.
+
+## 7. Validation and handoff
+
+Inspect the approved asset in the actual gameplay environment:
+
+- Front, rear, sides and three-quarter views as applicable.
+- Correct human/environment scale and relation to nearby objects.
+- Ground contact, colliders, climbing/ramp/door traversal and camera obstruction.
+- No floating, clipping, unwanted props, broken topology or visual discontinuities.
+- Materials, texture scale, lighting, shadows, wind/animation and readability at distance.
+- Desktop and mobile landscape with the same content.
+- Load/network/console errors, FPS, memory, thermal stability and cleanup.
+
+Keep separate states:
+1. researched;
+2. references/previews presented;
+3. user-approved;
+4. integrated;
+5. technically tested;
+6. visually inspected;
+7. visually approved.
+
+A passing automated check is not a visual approval. A successful download is not integration. An integrated asset is not automatically tested.
+
+## 8. Parallel conversation rule
+
+Every conversation should have one clearly bounded owner (for example: Eragon locomotion, Carvahall river, Spine spruce forest, Horst forge). Before editing, read the root ELEA docs, the relevant city repo README/dossier/checklist and the current implementation. Modify only the responsible repository and record dependencies to shared assets/runtime. Do not duplicate or replace the shared player/dragon. Update the local checklist, global checklist and asset manifest consistently.
