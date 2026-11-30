@@ -77,7 +77,8 @@ let animationRunning = false;
 let animationFrameId = null;
 let cameraYaw = 0;
 let cameraPitch = 0.16;
-const cameraDistance = 7.4;
+// Close third-person control calibration; final framing awaits in-game QA.
+const cameraDistance = 3.4;
 const clock = new THREE.Clock();
 
 function setLoading(progress, status, title, message) {
@@ -157,7 +158,7 @@ async function prepareWorld() {
     }
 
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
-    updateCamera(0.016);
+    updateCamera(0.016, true);
     renderer.render(scene, camera);
 
     setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "Eragon e 12 habitantes usam modelos humanos Ara rigados. Saphira continua em proxy temporário; falta o modelo de dragão.");
@@ -187,7 +188,7 @@ canvas.addEventListener("click", () => {
   if (started && !input.mobile && !document.pointerLockElement) input.requestPointerLock(canvas);
 });
 
-function updateCamera(dt) {
+function updateCamera(dt, snap = false) {
   const target = eragon.root.position.clone().add(new THREE.Vector3(0, eragon.height * 0.64, 0));
   const horizontal = cameraDistance * Math.cos(cameraPitch);
   const desired = new THREE.Vector3(
@@ -195,7 +196,8 @@ function updateCamera(dt) {
     target.y + 0.58 + Math.sin(cameraPitch) * cameraDistance,
     target.z + Math.cos(cameraYaw) * horizontal
   );
-  camera.position.lerp(desired, 1 - Math.exp(-10.5 * dt));
+  if (snap) camera.position.copy(desired);
+  else camera.position.lerp(desired, 1 - Math.exp(-10.5 * dt));
   camera.lookAt(target);
 }
 
