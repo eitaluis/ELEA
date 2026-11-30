@@ -142,7 +142,7 @@ export async function createSaphira(THREE, scene) {
 
   const root = new THREE.Group();
   root.name = "Saphira — personagem compartilhado de ELEA";
-  root.position.set(18, 0, -18);
+  root.position.set(10, 0, -14);
   root.add(pivot);
   scene.add(root);
 
