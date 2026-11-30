@@ -1,77 +1,61 @@
-# Checklist geral — ELEA
+# Checklist mestre — ELEA do zero
 
-Este checklist acompanha o avanço entre conversas. Um item só é marcado como concluído depois de implementado e verificado; pesquisa, aprovação e QA visual são estados diferentes.
+Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds antigos conta como concluída aqui.
 
-## Fase A — Arquitetura global
+## Fase 0 — Reinício e fundação
 - [x] Criar o repositório central ELEA.
-- [x] Definir ELEA como hub de mundo, não como pasta de uma única cena monolítica.
-- [x] Definir repositórios independentes por cidade e por região extensa.
-- [x] Definir carregamento sob demanda e descarte de cenas.
-- [x] Definir contrato comum para módulos de localidade.
-- [x] Definir pipeline de pesquisa, proveniência e aprovação de assets.
-- [x] Criar AGENTS.md e SKILL.md para orientar todas as conversas futuras.
-- [ ] Implementar runtime global fino.
-- [ ] Implementar carregador de cenas e ciclo de vida.
-- [ ] Implementar manifesto e validação de versões dos módulos.
-- [ ] Implementar gestão de memória, LOD e pré-carregamento de vizinhos.
+- [x] Definir arquitetura modular e contrato de cenas.
+- [x] Criar SKILL.md, AGENTS.md e pipeline de aprovação.
+- [x] Criar o primeiro index modular.
+- [x] Criar cenário de teste vazio.
+- [x] Substituir dependências de modelos antigos por silhuetas técnicas neutras.
+- [x] Registrar que os repositórios antigos estão excluídos da nova produção.
+- [ ] Habilitar GitHub Pages.
+- [ ] Abrir e validar o runtime em desktop.
+- [ ] Abrir e validar o runtime em mobile.
+- [ ] Corrigir erros observados e documentar QA.
 
-## Fase B — Primeira área: Carvahall e Palancar
-- [x] Localizar e auditar o repositório existente CARVAHALL.
-- [x] Confirmar que CARVAHALL já possui módulos separados para terreno, rio/cataratas, vegetação, arquitetura, pontos/minimapa e personagem.
-- [x] Localizar o personagem Eragon Ara 3D já utilizado.
-- [x] Localizar o módulo atual de Saphira e registrar sua preservação como baseline.
-- [ ] Auditar visualmente a build atual de Carvahall em desktop e mobile.
-- [ ] Conferir os limites geográficos do cenário e a escala do vale.
-- [ ] Revisar o Anora, Cataratas de Igualda, encostas e transição de relevo.
-- [ ] Separar o que pertence ao núcleo de Carvahall do que pertence à região de Palancar.
-- [ ] Criar o adapter `elea/scene.js` no repositório CARVAHALL.
-- [ ] Declarar spawn, limites, POIs, colisores, portais e transformação global.
-- [ ] Validar carregamento e descarte de CARVAHALL a partir do hub ELEA.
+## Fase 1 — Sistemas compartilhados
+- [ ] Pesquisar e aprovar modelo definitivo de Eragon do zero.
+- [ ] Pesquisar e aprovar modelo definitivo de Saphira do zero.
+- [ ] Verificar proveniência, licença, escala, rig, animações e custo mobile.
+- [ ] Projetar controlador, câmera, colisões e física-base dentro do ELEA.
+- [ ] Definir sistemas de montaria e voo após pesquisa e aprovação.
+- [ ] Testar desktop e mobile com os mesmos atores e lógica.
 
-## Fase C — Primeira expansão da Espinha
-- [ ] Pesquisar o percurso e os biomas da Espinha a partir de *Eragon* e materiais oficiais.
-- [ ] Definir limite entre Palancar/Carvahall e a região selvagem.
-- [ ] Criar ficha de terreno, rocha, solo, árvores, sub-bosque, trilhas, água e clima.
-- [ ] Pesquisar e apresentar assets reais de cada grupo antes de integrar.
-- [ ] Definir se o primeiro trecho ficará no repositório CARVAHALL ou em um módulo regional próprio.
-- [ ] Construir a transição caminhável sem emenda visível.
-- [ ] Implementar colisões, navegação e POIs do trecho inicial.
-- [ ] Testar travessia nos dois sentidos em desktop e mobile.
+## Fase 2 — Primeira localidade: Carvahall, do zero
+- [ ] Ler novamente as passagens de *Eragon* e livros subsequentes sobre Carvahall e Palancar.
+- [ ] Criar novo dossiê de cânone com fontes e classificação de certeza.
+- [ ] Pesquisar novas referências oficiais e naturais.
+- [ ] Pesquisar e comparar assets de terreno, vegetação, água e arquitetura.
+- [ ] Obter aprovação de assets antes de baixar/integrar.
+- [ ] Construir terreno, hidrologia, vila, edifícios, objetos e pontos locais do zero.
+- [ ] Implementar colisões, superfícies caminháveis, POIs e spawn.
+- [ ] Testar ambiente isolado em desktop e mobile.
 
-## Fase D — Eragon e Saphira compartilhados
-- [x] Localizar a versão atual do Eragon usada em CARVAHALL.
-- [x] Localizar o controlador de movimento e estudo de animações de Carter no CASABROOKLIN.
-- [ ] Comparar escala, rig, ossos e animações Ara dos dois personagens.
-- [ ] Adaptar a velocidade, aceleração, orientação, câmera e input do Carter para Eragon.
-- [ ] Reaproveitar/retargetar clipes de Carter somente após compatibilidade técnica comprovada.
-- [ ] Manter a aparência e o modelo atual de Eragon.
-- [ ] Preservar Saphira e sua integração atual sem substituição visual.
-- [ ] Validar montar/desmontar, sela, escala adulta, câmera e controles.
-- [ ] Verificar que desktop e mobile usam o mesmo personagem, criatura e física.
+## Fase 3 — Próximas localidades, cada uma do zero
+- [ ] Criar novo repositório e dossiê para Ellesméra.
+- [ ] Pesquisar livros e referências de Ellesméra do zero.
+- [ ] Aprovar e construir todos os assets de Ellesméra.
+- [ ] Criar novo repositório e dossiê para Tronjheim.
+- [ ] Pesquisar livros e referências de Tronjheim do zero.
+- [ ] Aprovar e construir todos os assets de Tronjheim.
+- [ ] Aplicar o mesmo processo às demais cidades/regiões.
 
-## Fase E — Mapa e viagem
-- [ ] Implementar minimapa local padronizado.
-- [ ] Implementar Atlas Global com camadas de regiões, cidades, rotas e relevos.
-- [ ] Implementar lista de destinos centrais.
-- [ ] Marcar separadamente destino planejado, cena existente, cena integrada e cena validada.
-- [ ] Habilitar viagem rápida somente para destinos integrados e com spawn testado.
-- [ ] Preservar M/N para pontos locais durante a primeira migração.
-- [ ] Usar O para abrir o Atlas Global; Tab para o minimapa local.
-- [ ] Criar controles equivalentes no mobile.
-- [ ] Validar coordenadas, distância, destino e chegada sem atravessar objetos/terreno.
+## Fase 4 — Integração global
+- [ ] Fechar contrato técnico de cenas.
+- [ ] Implementar carregador, descarte e streaming.
+- [ ] Construir atlas global com geografia fundamentada.
+- [ ] Implementar portais e destinos após cada cena existir.
+- [ ] Validar continuidade, escala e safe-spawns.
+- [ ] Liberar viagem rápida apenas para destinos integrados e testados.
 
-## Fase F — Expansão por localidades
-- [ ] Criar contrato e checklist para cada novo repositório.
-- [ ] Construir cada cidade/localidade em conversa própria, asset por asset.
-- [ ] Integrar cenas ao grafo geográfico global.
-- [ ] Verificar continuidade de estradas, rios, relevo e distâncias.
-- [ ] Atualizar o Atlas e a lista de destinos sem carregar todas as cenas simultaneamente.
-
-## Fase G — QA geral
-- [ ] Verificar que não há dependências circulares ou duplicação do runtime.
-- [ ] Testar transições entre localidades.
-- [ ] Medir draw calls, triângulos, memória, carregamento e FPS.
-- [ ] Testar desktop, mobile e mudanças de orientação.
-- [ ] Confirmar que assets não aprovados não foram integrados.
-- [ ] Confirmar proveniência, licença e créditos de cada asset.
-- [ ] Atualizar documentação e releases.
+## Estados separados por asset/cena
+- [ ] Pesquisado.
+- [ ] Referências reais apresentadas.
+- [ ] Candidato proposto.
+- [ ] Aprovado pelo usuário.
+- [ ] Integrado.
+- [ ] Testado tecnicamente.
+- [ ] Inspecionado visualmente.
+- [ ] Aprovado visualmente.

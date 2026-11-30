@@ -1,26 +1,28 @@
 # ELEA — mundo explorável de Alagaësia
 
-**ELEA é o hub de um mundo 3D explorável.** Não é um mapa 3D estático nem um único cenário gigantesco. Cada cidade/região continua no seu próprio repositório; o ELEA centraliza os sistemas compartilhados e carrega a localidade ativa.
+**ELEA é uma nova construção do zero.** É o hub de um mundo 3D explorável, não um mapa estático ou um único cenário monolítico.
 
-## O que já existe
+## Regra fundamental: reinício limpo
 
-- **Bootstrap web:** index.html abre o runtime modular do ELEA.
-- **Cena inicial:** um espaço plano e deliberadamente vazio identificado como Carvahall — ainda sem vila, relevo, rio ou floresta.
-- **Personagens compartilhados:** Eragon e Saphira são carregados dos assets já existentes no repositório CARVAHALL, sem copiar os GLBs para ELEA.
-- **Controle inicial:** terceira pessoa, teclado no desktop e direcional/gestos táteis no mobile.
-- **Separação de responsabilidades:** cenário local, personagens, controles e interface ficam em módulos diferentes.
+As construções antigas de CARVAHALL, ELLESMÉRA, TRONJHEIM e outras localidades são consideradas **legado descartado** para este novo ELEA. Elas não são bases de código, referência visual, conteúdo, assets, geometria ou módulos de integração.
 
-## Como os repositórios se dividem
+Os repositórios antigos podem continuar existindo como arquivo histórico, mas nenhuma parte deles deve ser importada, clonada, adaptada ou presumida aprovada. Uma ideia ou asset antigo só poderá voltar se for pesquisado novamente, apresentado e aprovado dentro do pipeline atual.
 
-| Repositório | Responsabilidade |
-|---|---|
-| [ELEA](https://github.com/eitaluis/ELEA) | Hub, runtime, personagem compartilhado, câmera, controles, atlas global e carregamento de cenas |
-| [CARVAHALL](https://github.com/eitaluis/CARVAHALL) | Ambiente, geografia, edifícios, trilhas, pontos locais e conteúdo próprio de Carvahall |
-| [ELLESMÉRA](https://github.com/eitaluis/ELLESMERA) | Ambiente e conteúdo próprio de Ellesméra |
-| [TRONJHEIM](https://github.com/eitaluis/TRONJHEIM) | Ambiente e conteúdo próprio de Tronjheim |
-| [CASABROOKLIN](https://github.com/eitaluis/CASABROOKLIN) | Referência técnica de controle/movimento; não é dependência visual de Alagaësia |
+## Arquitetura
 
-O protótipo vazio de Carvahall dentro do ELEA **não substitui** o projeto CARVAHALL e ainda não é o adaptador definitivo de integração dele.
+- **ELEA:** runtime, personagens compartilhados, câmera, controle, interface, atlas e carregamento de cenas.
+- **Cada localidade:** terá seu próprio repositório e será reconstruída do zero, com documentação, pesquisa, assets, cena e QA próprios.
+- **Regiões naturais extensas:** podem ter repositórios próprios quando o escopo justificar.
+- **Carregamento sob demanda:** somente a cena ativa e os vizinhos necessários permanecem carregados.
+- **Desktop e mobile:** usam o mesmo mundo, modelos, física e gameplay; somente controles e disposição da interface variam.
+
+## Estado atual
+
+O primeiro index e a estrutura modular já existem. A cena inicial identificada como Carvahall é somente um espaço vazio de teste.
+
+Eragon e Saphira aparecem como **silhuetas técnicas temporárias** feitas com geometria básica. Não são modelos finais, não definem anatomia, roupa, cor, proporção ou visual canônico e não reaproveitam nenhum GLB antigo.
+
+Nenhum asset final de personagem, criatura ou cenário foi selecionado ou aprovado.
 
 ## Estrutura atual
 
@@ -46,22 +48,18 @@ O protótipo vazio de Carvahall dentro do ELEA **não substitui** o projeto CARV
         ├── CONTRATO-DE-CENAS.md
         ├── PIPELINE-DE-CONSTRUCAO.md
         ├── CHECKLIST.md
-        └── ESTADO-INICIAL.md
+        ├── ESTADO-INICIAL.md
+        └── REINICIO-LIMPO.md
 
-### Quem faz o quê
+## Próximas etapas
 
-- index.html: ponto de entrada mínimo.
-- src/main.js: inicializa Three.js, câmera, iluminação e ciclo de jogo.
-- src/core/input.js: teclado, pointer lock, joystick e gestos mobile.
-- src/player/eragon.js e saphira.js: atores globais; não pertencem a uma cidade específica.
-- src/scenes/carvahall/empty.js: apenas o piso provisório vazio. A futura cena real virá do CARVAHALL.
+1. Validar o runtime vazio e as silhuetas de escala em desktop e mobile.
+2. Pesquisar do zero a aparência e o modelo definitivo de Eragon e Saphira.
+3. Apresentar candidatos reais, fontes, licenças e previews; aguardar aprovação antes de baixar ou integrar.
+4. Construir Carvahall do zero, sem consultar a implementação antiga como base. Pesquisar os livros e fontes oficiais novamente.
+5. Repetir o mesmo método para Ellesméra, Tronjheim e as demais localidades.
+6. Integrar cada cena pelo contrato comum, sem duplicar personagens ou sistemas globais.
 
-## Primeira área de produção
+## Publicação
 
-**Carvahall → Palancar Valley → transição para a Espinha.** A geografia e o ambiente serão construídos por fases e asset por asset, com pesquisa de fonte, licença, dimensões e compatibilidade antes da integração.
-
-## Estado atual e limites
-
-O bootstrap inicial foi criado, mas ainda não equivale à integração completa de Carvahall. Ainda faltam o adaptador definitivo da cena, carregamento/descarte formal, colisões de mundo, atlas global, portais e viagens rápidas. O piso atual é apenas um suporte técnico e não representa uma medida ou configuração canônica. A cena ainda precisa ser aberta e validada visualmente em desktop e mobile antes de marcar a etapa como testada.
-
-Nenhum asset visual novo foi baixado ou incorporado nesta etapa. Foram reutilizados somente os dois modelos já presentes em CARVAHALL.
+O GitHub Pages ainda precisa ser habilitado para disponibilizar uma versão jogável por URL. A existência dos arquivos no GitHub não equivale a teste visual no navegador.

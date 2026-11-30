@@ -1,50 +1,37 @@
-# Estado inicial — ELEA / Carvahall vazio
+# Estado inicial — ELEA / reinício limpo
 
-## Escopo desta primeira base
+## Decisão de produção
 
-Esta etapa cria somente o ponto de entrada do hub e confirma a separação entre runtime, atores compartilhados e ambiente local.
+As construções anteriores de CARVAHALL, ELLESMÉRA, TRONJHEIM e demais localidades foram descartadas como bases da nova produção. Nenhum conteúdo desses projetos deve ser reaproveitado como ambiente, código, asset ou referência aprovada.
 
-O espaço carvahall-empty contém um piso plano neutro de teste. Ele **não** é uma reconstrução do terreno, da vila nem do vale Palancar. Não há casas, árvores, floresta, estrada, rio, cataratas, montanhas, objetos, POIs ou colisões de cenário.
+## Correção aplicada ao primeiro bootstrap
 
-## Elementos presentes
+A primeira versão do index havia carregado o GLB de Eragon e o GLB Fire Dragon armazenados no repositório antigo CARVAHALL, além de repetir a lógica anterior de recoloração de Saphira. Essa dependência foi removida.
 
-- Eragon: modelo Ara 3D de 15 anos, versão low, carregado do repositório CARVAHALL; idle, walk, run e jump.
-- Saphira: modelo Fire Dragon já utilizado em CARVAHALL, recolorido para azul-safira no runtime; escala adulta de referência com envergadura-alvo de 30,48 m; animação idle.
-- Controle de Eragon: WASD/setas, Shift e Espaço no desktop; direcional, gesto de câmera, correr e pular em tela tátil.
-- Engine: Three.js 0.160.0.
+O runtime atual não solicita arquivos do CARVAHALL nem depende de nenhum dos repositórios antigos. Eragon e Saphira estão representados apenas por blockouts geométricos neutros e temporários, criados para testar câmera, escala de trabalho e controles. Eles não estabelecem aparência, anatomia, proporções finais, cor, vestuário ou visual canônico.
 
-## Separação de responsabilidades
+## O que existe
 
-| Módulo | Responsabilidade |
-|---|---|
-| index.html | Entrada mínima |
-| css/app.css | Interface e controles responsivos |
-| src/main.js | Inicialização do mundo, luzes, câmera e render loop |
-| src/core/input.js | Entrada desktop e mobile |
-| src/player/eragon.js | Modelo, animações e movimento de Eragon |
-| src/player/saphira.js | Modelo, recoloração, escala e idle de Saphira |
-| src/scenes/carvahall/empty.js | Piso vazio provisório |
+- index.html e runtime modular em Three.js 0.160.0.
+- Espaço plano neutro provisório, identificado como Carvahall para marcar a primeira localidade pretendida; não é reconstrução geográfica.
+- Controlador inicial de teclado e tela tátil.
+- Silhueta técnica temporária de Eragon.
+- Silhueta técnica temporária de Saphira.
+- Manifesto de mundo e inventário de assets sem assets finais selecionados.
 
-Personagens pertencem ao hub e permanecem únicos durante futuras trocas de cena. O módulo de Carvahall não cria uma segunda cópia de Eragon, Saphira, câmera ou controles.
+## O que não existe
 
-## Assets e proveniência
+- Nenhum modelo final de personagem ou dragão.
+- Nenhum asset final de cenário.
+- Terreno, relevo, vegetação, rio, construções, interiores ou POIs.
+- Montaria, sela e voo.
+- Atlas global, streaming e viagem rápida.
+- Integração com qualquer build antiga.
 
-Os dois GLBs continuam armazenados no repositório CARVAHALL e são requisitados por URL. Nenhum binário foi duplicado no ELEA.
+## Regra para próximos passos
 
-- Eragon: assets/characters/generated/low/eragon.glb; o manifesto gerado em CARVAHALL registra Ara 3D Gen 0.20.0, dados de personagem CC0 MakeHuman e animações provenientes da CMU Graphics Lab Motion Capture Database.
-- Saphira: assets/dragons/fire-dragon.glb; Fire Dragon de vinish.dev, documentado no CARVAHALL como CC BY 4.0, com recoloração azul-safira.
+Toda construção começa pela leitura das fontes primárias e pela pesquisa nova. Todo asset final precisa de origem, licença, preview real e aprovação explícita antes de download, criação, adaptação ou integração.
 
-A origem e a licença estão registradas em data/assets.json. Qualquer asset futuro para o ambiente seguirá a pesquisa, comparação visual, verificação técnica e aprovação prévia definidas em SKILL.md.
+## QA
 
-## Ainda não implementado
-
-- Adaptador definitivo para carregar a cena real do repositório CARVAHALL.
-- Terreno canônico, floresta, vila, edifícios, Anora e cataratas de Igualda.
-- Colisões de mundo, portas, interações, POIs e minimapa local.
-- Montaria, sela e voo de Saphira no runtime central.
-- Atlas global, portais, streaming entre regiões e viagem rápida.
-- Teste visual e funcional confirmado em navegador desktop e celular.
-
-## Critério de conclusão desta etapa
-
-O commit cria os arquivos e o primeiro runtime. Isso não significa que houve validação visual em navegador. A etapa só deve ser marcada como testada depois de abrir o protótipo, confirmar os dois modelos, movimento, câmera e controles mobile, e registrar eventuais correções.
+Os módulos JavaScript devem passar por checagem de sintaxe e os manifestos por validação JSON. Isso não substitui a abertura em navegador. O protótipo ainda precisa de inspeção e teste real em desktop e mobile.

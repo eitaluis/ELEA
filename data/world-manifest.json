@@ -1,13 +1,20 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "worldId": "elea",
   "name": "Elëa",
-  "status": "bootstrap-prototype",
+  "status": "clean-slate-bootstrap",
+  "legacyPolicy": {
+    "status": "excluded",
+    "note": "Builds antigos de CARVAHALL, ELLESMÉRA, TRONJHEIM e outras localidades não são dependências nem bases de produção."
+  },
   "runtime": {
     "entry": "index.html",
     "engine": "Three.js 0.160.0",
-    "activeScene": "carvahall-empty",
-    "sharedActors": ["src/player/eragon.js", "src/player/saphira.js"],
+    "activeScene": "carvahall-empty-blockout",
+    "sharedActors": [
+      {"id": "eragon", "module": "src/player/eragon.js", "visualStatus": "temporary-neutral-blockout"},
+      {"id": "saphira", "module": "src/player/saphira.js", "visualStatus": "temporary-neutral-blockout"}
+    ],
     "input": "src/core/input.js"
   },
   "coordinateSystem": {
@@ -15,7 +22,7 @@
     "upAxis": "Y",
     "forwardAxis": "-Z",
     "handedness": "right-handed",
-    "note": "Cada localidade deve declarar origem/transformação global. Coordenadas ainda não pesquisadas permanecem null."
+    "note": "Convenção técnica provisória; não determina localização geográfica canônica."
   },
   "loading": {
     "mode": "on-demand",
@@ -26,52 +33,67 @@
   "scenes": [
     {
       "id": "carvahall",
-      "name": "Carvahall / Palancar Valley",
+      "name": "Carvahall — reconstrução nova",
       "type": "settlement-region",
-      "repository": "https://github.com/eitaluis/CARVAHALL",
-      "standaloneUrl": "https://eitaluis.github.io/CARVAHALL/",
+      "repository": null,
       "entryInElea": "src/scenes/carvahall/empty.js",
-      "integrationStatus": "empty-bootstrap-prototype",
+      "integrationStatus": "empty-technical-blockout",
       "globalOriginMeters": null,
       "boundsMeters": null,
-      "assets": {
-        "playerSource": "https://raw.githubusercontent.com/eitaluis/CARVAHALL/main/assets/characters/generated/low/eragon.glb",
-        "dragonSource": "https://raw.githubusercontent.com/eitaluis/CARVAHALL/main/assets/dragons/fire-dragon.glb",
-        "note": "GLBs são reutilizados por URL e permanecem armazenados no repositório CARVAHALL. O adaptador definitivo da cena ainda está pendente."
-      },
-      "initialSpawn": {
-        "positionMeters": [0, 0, 0],
-        "status": "temporary-test-origin-not-canonical"
-      },
+      "initialSpawn": {"positionMeters": [0, 0, 0], "status": "temporary-test-origin-not-canonical"},
       "travelEnabled": false,
-      "connectedScenes": ["the-spine"]
+      "connectedScenes": []
     },
     {
-      "id": "the-spine",
-      "name": "A Espinha",
-      "type": "wilderness-region",
+      "id": "ellesmera",
+      "name": "Ellesméra — reconstrução nova",
+      "type": "settlement-forest",
       "repository": null,
-      "integrationStatus": "planned",
+      "integrationStatus": "planned-from-zero",
       "globalOriginMeters": null,
       "boundsMeters": null,
       "initialSpawn": null,
       "travelEnabled": false,
-      "connectedScenes": ["carvahall"]
+      "connectedScenes": []
+    },
+    {
+      "id": "tronjheim",
+      "name": "Tronjheim — reconstrução nova",
+      "type": "city",
+      "repository": null,
+      "integrationStatus": "planned-from-zero",
+      "globalOriginMeters": null,
+      "boundsMeters": null,
+      "initialSpawn": null,
+      "travelEnabled": false,
+      "connectedScenes": []
+    },
+    {
+      "id": "the-spine",
+      "name": "A Espinha — região a pesquisar",
+      "type": "wilderness-region",
+      "repository": null,
+      "integrationStatus": "planned-from-zero",
+      "globalOriginMeters": null,
+      "boundsMeters": null,
+      "initialSpawn": null,
+      "travelEnabled": false,
+      "connectedScenes": []
     }
   ],
   "destinations": [
-    {"id": "carvahall", "label": "Carvahall", "status": "existing-standalone", "travelEnabled": false},
-    {"id": "teirm", "label": "Teirm", "status": "planned", "travelEnabled": false},
-    {"id": "narda", "label": "Narda", "status": "planned", "travelEnabled": false},
-    {"id": "ellesmera", "label": "Ellesméra", "status": "planned", "travelEnabled": false},
-    {"id": "tronjheim", "label": "Tronjheim", "status": "planned", "travelEnabled": false},
-    {"id": "uru-baen-ilirea", "label": "Urû'baen / Ilirea", "status": "planned", "travelEnabled": false},
-    {"id": "aberon", "label": "Aberon", "status": "planned", "travelEnabled": false}
+    {"id": "carvahall", "label": "Carvahall", "status": "planned-from-zero", "travelEnabled": false},
+    {"id": "teirm", "label": "Teirm", "status": "planned-from-zero", "travelEnabled": false},
+    {"id": "narda", "label": "Narda", "status": "planned-from-zero", "travelEnabled": false},
+    {"id": "ellesmera", "label": "Ellesméra", "status": "planned-from-zero", "travelEnabled": false},
+    {"id": "tronjheim", "label": "Tronjheim", "status": "planned-from-zero", "travelEnabled": false},
+    {"id": "uru-baen-ilirea", "label": "Urû'baen / Ilirea", "status": "planned-from-zero", "travelEnabled": false},
+    {"id": "aberon", "label": "Aberon", "status": "planned-from-zero", "travelEnabled": false}
   ],
   "notes": [
-    "O piso do bootstrap é neutro e não canônico; não deve ser usado para medir ou posicionar a geografia real.",
-    "O primeiro spawn é apenas uma origem de teste local. A origem global de Carvahall permanece null.",
-    "Destinos planejados podem aparecer no Atlas como planejados, nunca como cenas exploráveis.",
-    "A integração de CARVAHALL continua sendo uma etapa separada e não foi substituída por esta cena vazia."
+    "Nenhuma cena antiga foi migrada.",
+    "Nenhum modelo final de personagem/dragão foi selecionado.",
+    "Os blockouts são apenas suporte técnico e não são conteúdo visual aprovado.",
+    "Nenhuma origem, coordenada global, dimensão geográfica ou distância canônica foi definida."
   ]
 }

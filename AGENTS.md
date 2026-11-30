@@ -1,30 +1,42 @@
-# AGENTS — ELEA / ALAGAESIA
+# AGENTS — ELEA / ALAGAËSIA
 
-Before any task in this repository, read `SKILL.md`, `docs/ARQUITETURA.md`, `docs/CONTRATO-DE-CENAS.md`, and the relevant local repository's README, canon dossier and checklist.
+Before any task, read `SKILL.md`, `docs/ARQUITETURA.md`, `docs/CONTRATO-DE-CENAS.md`, `docs/PIPELINE-DE-CONSTRUCAO.md`, and the relevant current source dossier.
 
-## Non-negotiable project rules
+## Critical clean-slate rule
 
-- ELEA is the world hub, not a single monolithic 3D scene. Every city remains in its own repository; large wilderness regions may also have dedicated repositories.
-- Keep `index.html` thin. Put runtime, UI, player, map, region loaders, city modules and assets in separate files/folders. Never embed GLB, textures, audio or large scene definitions as Base64 or huge inline scripts.
-- Load only the active locality and necessary nearby streaming cells. Dispose assets/listeners/geometries/materials/textures when a scene is unloaded. Use measured LOD, instancing, compression and culling.
-- Preserve each city's ability to run standalone. Integrate through the shared ELEA scene contract; do not copy the full city scene into the hub.
-- One canonical shared source for Eragon, Saphira, player controller, camera and input. Do not create different versions of the same shared character in individual regions.
-- Eragon's current approved appearance/model comes from CARVAHALL. Preserve his face, body, age, clothing and rig. The desired movement behavior comes from the Carter controller study in CASABROOKLIN; adapt controller behavior to Eragon only after confirming rig/clip compatibility.
-- Preserve the current Saphira model and implementation from CARVAHALL. Do not replace, recolor, rescale or redesign her without a new explicit user request and visual approval.
-- Desktop and mobile must use the same world geometry, player model, creature, assets, physics and gameplay logic. Only controls and UI layout may differ.
-- Distinguish book canon, official visual/editorial canon, real-world reference, fan art and production interpretation. Never present an inference as a book fact.
-- For every new visual or gameplay-facing element, follow the research and asset approval process in `SKILL.md`. Do not download, modify, create, replace, integrate or commit a new visual asset/design before the user explicitly approves the presented option.
-- Verify original asset source, author, exact license, dimensions, format, topology, UVs, maps, rig/animations, axis/pivot, Three.js compatibility, loaders/decoders, CORS and real mobile cost. A host repository's license does not automatically cover third-party assets inside it.
-- Keep every asset's provenance in its local `assets/manifest.json` and its project research dossier.
-- Never claim a scene, asset or gameplay behavior was browser-tested or visually approved unless it was actually tested/reviewed.
-- Keep global travel disabled for destinations that do not yet have an integrated scene and a validated safe spawn.
-- Preserve scale and global coordinate transforms. Never invent distances/coordinates and label them canonical.
-- In parallel conversations, modify only the assigned repository/element. Check shared-runtime and shared-asset dependencies before editing.
+The previous CARVAHALL, ELLESMÉRA, TRONJHEIM and other locality builds are legacy and are **excluded completely** from the new ELEA production.
 
-## GitHub Pages cache rule
+- Do not import, copy, clone, adapt or use their scene code, terrain, architecture, vegetation, materials, maps, characters, creatures, animations, layouts, screenshots or assets as starting points.
+- Do not treat an earlier approval as approval for the new production.
+- Do not rely on the old repository as evidence of visual quality, dimensions, scale, placement or compatibility.
+- Any element that may be reconsidered must go through fresh source research, exact licensing checks, a new visual comparison and explicit user approval.
+- Existing legacy repositories may remain online as historical archives. Their existence does not make them dependencies of ELEA.
+- Current actor geometry in the bootstrap is only a temporary technical blockout, not an approved character design.
 
-When changing a JavaScript/CSS module, bump the matching version query string in its importer. If the root loader changes, bump the loader version in `index.html` too. Verify the final URLs and cache tokens before reporting the handoff.
+## Architecture rules
 
-## Status language
+- ELEA is a world hub, not a monolithic scene.
+- Every locality is rebuilt from zero in its own repository; large natural regions may also have dedicated repositories.
+- Keep `index.html` thin. Put runtime, UI, player, map, loaders, scene modules and assets in separate files/folders.
+- Load only the active locality and necessary nearby streaming cells. Dispose listeners, geometries, materials and textures when a scene is unloaded.
+- One canonical shared source inside the new ELEA production for player, companions, camera, controller and input.
+- Desktop and mobile use the same world, models, assets, physics and gameplay. Only controls and UI layout may differ.
+- Do not import code from the old projects to create the shared runtime. Write and validate the new systems in ELEA.
+- All localities use a shared scene contract and a common scale/coordinate convention; never invent canonical coordinates or distances.
 
-Always report separate statuses: researched, visual references shown, asset proposed, user-approved, integrated, technically tested, visually inspected and visually approved. Do not collapse these into a generic "done".
+## Visual and source rules
+
+- Distinguish textual canon, official visual/editorial material, real-world reference, fan art and production interpretation.
+- Every visible or gameplay-facing element follows the mandatory research and approval workflow in `SKILL.md`.
+- Do not download, create, modify, replace, integrate or commit final visual assets/designs before the user has seen the actual candidates and explicitly approved one.
+- Verify author, original source, exact license, dimensions, format, topology, UVs, textures, rig, animations, axis/pivot, loader compatibility, CORS and desktop/mobile cost.
+- Keep provenance in `data/assets.json` or the relevant locality's own asset manifest.
+- Temporary technical proxies may be used only for scale/control tests. Label them clearly, avoid presenting them as finished art, and never infer canonical design from their proportions.
+- Never claim browser-tested, visually inspected or visually approved unless that precise QA occurred.
+
+## Runtime and delivery
+
+- Keep global travel disabled until a destination has a new scene, integrated contract and validated safe spawn.
+- Bump cache tokens when changing JS/CSS imported by GitHub Pages.
+- For parallel conversations, modify only the assigned repository/element and verify its dependencies against the clean-slate rules.
+- Report research, preview shown, candidate, approval, integration, technical QA and visual QA as separate states.

@@ -11,7 +11,9 @@ For a purely technical task with no visible, narrative or gameplay-facing subjec
 
 ## Absolute approval gate
 
-**Do not download, create, modify, replace, integrate or commit a new visual asset or new visual design until the user has seen the real options and explicitly approved one.**
+**Do not download, create, modify, replace, integrate or commit a final visual asset or final visual design until the user has seen the real options and explicitly approved one.** Temporary primitive blockouts are permitted only to test scale and controls; they must be visibly documented as non-final and must not establish character anatomy or canonical appearance.
+
+**Clean-slate rule:** previous builds of CARVAHALL, ELLESMÉRA, TRONJHEIM and other localities are discarded legacy. No previous scene code, geometry, textures, materials, environment assets, character/creature models, animations, layouts or visual approvals may be reused as the baseline. Their repositories may remain historical archives only. Any element that may be reconsidered must be researched, licensed, presented and approved anew.
 
 Required sequence:
 
@@ -67,7 +69,7 @@ For every candidate, record:
 - Loaders, decoder/transcoder versions, shader/material needs, CORS/runtime availability and local-hosting implications.
 - Desktop and mobile cost: geometry, texture memory, draw calls, animation cost, file size and LOD availability.
 - Fit to textual and visual sources; mismatches and required modifications.
-- Whether the candidate overlaps an existing approved asset in another repository and whether a canonical shared source already exists.
+- Whether the candidate overlaps an asset from an excluded legacy repository. Such an asset is not an approved source and cannot be reused; it must pass the full workflow again.
 
 Reject a model even if free when it violates the visual direction, has no suitable license, is too heavy, cannot be inspected or requires an implausible adaptation. A source page's license must be checked directly. A GitHub repository's MIT license does not necessarily cover bundled models, images, fonts or third-party files.
 
