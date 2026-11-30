@@ -231,3 +231,13 @@ Todos os cinco possuem materiais/texturas embutidos e clipes Idle/Walk/Run. Os v
 - A integração de GLB foi concluída, mas o QA visual em jogo, mobile, FPS, memória e aquecimento ainda não foi executado; não marcar como visualmente aprovada.
 
 Estado separado: gerado ✓ · proveniência/licença registrada ✓ · integrado ✓ · QA visual em jogo pendente · aprovação visual final pendente.
+
+## Fauna autônoma — regra global (30/11/2026)
+
+A população ambiental também inclui animais domésticos, de trabalho e selvagens onde o livro e o bioma sustentam sua presença, inclusive em regiões naturais sem habitantes humanoides. Cada localidade pesquisa e declara espécies, evidências (livro/capítulo), período, habitat, população, grupos, rotinas, áreas de navegação e assets aprovados. Separar presença textual de extrapolação de período, densidade e comportamento interpretativos; nunca copiar fauna indiscriminadamente entre localidades.
+
+O ELEA deve estender o runtime de NPCs existente com perfis de espécie/locomoção (terrestre, aérea, aquática quando aplicável), tamanho e colisão próprios, orientação/pivot, clipes semânticos específicos (andar, repousar, alimentar-se etc.), grupos e horários coerentes, streaming, LOD, áudio ambiental e descarte. Não criar um motor local nem usar fallback humanoide para animal. A população humana não pode ser reduzida para acomodar a fauna; manter orçamento de renderização e frequência de simulação independentes da quantidade lógica, com paridade de conteúdo desktop/mobile. Evitar rótulos de profissão sobre animais. Sem combate, caça, montaria, domesticação, comércio ou reação direta a Eragon/Saphira até pedido explícito. Saphira continua ator/companheira específica.
+
+O gate visual permanece obrigatório para modelos, rigs, clipes e sons; preferir licenças que permitam publicação dos recursos no pipeline web. Primeiro apresentar candidatos reais e aprovar, depois integrar e testar.
+
+**Estado:** diretriz solicitada pelo usuário; implementação de fauna e assets ainda pendentes. O runtime atual `src/npc/npc-runtime.js` tem catálogo humanoide fixo, fallback workerMale, altura mínima de 1,2 m, correção de orientação Ara e clipes Idle/Walk fixos; esses pressupostos devem ser substituídos por configuração de espécie antes de incluir animais. Não alterar câmera, vestuário nem trabalho humano em andamento nesta tarefa.
