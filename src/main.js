@@ -1,12 +1,14 @@
 import * as THREE from "three";
-import { InputController } from "./core/input.js?v=elea-character-actions-20261130a";
+import { CombatSystem } from "./core/combat.js?v=reactive-combat-recall-20261130a";
+import { CompanionRecall } from "./core/companion-recall.js?v=reactive-combat-recall-20261130a";
+import { InputController } from "./core/input.js?v=reactive-combat-recall-20261130a";
 import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
-import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
+import { VitalsController } from "./core/vitals.js?v=reactive-combat-recall-20261130a";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
 import { EragonActor } from "./player/eragon.js?v=elea-eragon-glb-20261130";
-import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
+import { createSaphira } from "./player/saphira.js?v=reactive-combat-recall-20261130a";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npc-glb-20261130";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-combat-recall-20261130a";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@0896593a6d5b8707955647bf4e73757c91065394/elea/scene.js";
 
@@ -94,6 +96,8 @@ let city = null;
 let npcs = null;
 let noticeTimer = 0;
 let saphira = null;
+let recall = null;
+let combat = null;
 let started = false;
 let animationRunning = false;
 let animationFrameId = null;
@@ -180,6 +184,41 @@ async function prepareWorld() {
       saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
     }
 
+    // Global systems; local scene supplies collision and actor data only.
+    combat = new CombatSystem({ vitals, colliders: city.colliders || [], notify: showNotice });
+    combat.register("eragon", { kind:"player", name:"Eragon", root:eragon.root,
+      canAttack: () => !eragon.interactionLocked && eragon.grounded });
+    combat.register("saphira", { kind:"dragon", name:"Saphira", root:saphira.root, radius:2,
+      canAttack: () => !recall || ["idle","arrived","blocked"].includes(recall.state) });
+    // Provisional behavioural calibration; local identities/relations belong to the roster.
+    const profiles = {
+      horst:{courage:.97,allies:["albriech","baldor","elain"]},
+      albriech:{courage:.8,allies:["horst","baldor","elain"]},
+      baldor:{courage:.72,allies:["horst","albriech","elain"]},
+      sloan:{courage:.78,allies:["katrina"]},
+      katrina:{courage:.24,allies:["sloan"]},
+      gertrude:{courage:.2}, elain:{courage:.35,allies:["horst","albriech","baldor"]}
+    };
+    for (const a of npcs?.actors || []) {
+      const id=a.definition.id;
+      combat.register(id,{ root:a.group, name:a.definition.displayName || id, radius:a.radius,
+        courage:.35, ...(profiles[id] || {}), ...(a.definition.combat || {}),
+        isIdle:()=>!a.moving, onDeath:()=>{if(a.label)a.label.visible=false;} });
+    }
+    // NPC social interaction reuses the existing contextual interaction contract.
+    interactions.replaceSource("npc-social",(npcs?.actors || []).map(a=>({
+      id:"npc-greet-"+a.definition.id, action:"talk", label:"Cumprimentar "+a.definition.displayName,
+      shortLabel:"SAUDAR", getPosition:()=>a.group, maxDistance:2,
+      isAvailable:()=>!combat.ended && combat.actors.get(a.definition.id)?.mode==="routine" &&
+        combat.clear(combat.actors.get("eragon"),combat.actors.get(a.definition.id)),
+      perform:()=>combat.social("eragon",a.definition.id)
+    })));
+    recall = new CompanionRecall({ root:saphira.root, playerRoot:eragon.root,
+      heightAt:city.heightAt, colliders:city.colliders || [],
+      bounds:city.walkableSurfaces?.find(x=>x.type==="terrain")?.bounds || null,
+      occupied:(x,z,r)=>(npcs?.actors || []).some(a=>Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius),
+      canMove:()=>!combat.ended && vitals.snapshot().saphiraHealth.current>0,
+      notify:showNotice });
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
     updateCamera(0.016, true);
     renderer.render(scene, camera);
@@ -241,7 +280,7 @@ function animate() {
   animationFrameId = requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  if (started) {
+  if (started && !combat?.ended) {
     const look = input.consumeLook();
     cameraYaw -= look.x * 0.0026;
     cameraPitch = THREE.MathUtils.clamp(cameraPitch - look.y * 0.0021, -0.16, 0.82);
@@ -258,6 +297,8 @@ function animate() {
       resources: vitals
     });
 
+    if (controls.recall) recall?.request();
+    if (controls.attack && combat?.requestAttack("eragon")) showNotice("Eragon · ataque de teste");
     if (controls.interact) {
       // E emite a ação contextual comum; cada localidade registra seus próprios alvos.
       window.dispatchEvent(new CustomEvent("elea:interact", {
@@ -266,12 +307,13 @@ function animate() {
     }
   }
 
-  saphira?.update(dt);
-  if (saphira?.root && typeof city?.heightAt === "function") {
-    saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
+  if (!combat?.ended) {
+    saphira?.update(dt);
+    recall?.update(dt);
+    combat?.step(dt);
+    city?.update(dt, { player: eragon, camera });
+    npcs?.update(dt, { player: eragon, camera, combat });
   }
-  city?.update(dt, { player: eragon, camera });
-  npcs?.update(dt, { player: eragon, camera });
   vitals.update(dt);
   vitalsHud.update(vitals.snapshot());
   updateCamera(dt);
@@ -300,7 +342,8 @@ window.addEventListener("elea:interact", (event) => {
 const resourceApi = {
   snapshot: () => vitals.snapshot(),
   damage: (entity, amount, source = null, direction = "front") => {
-    const applied = vitals.damage(entity, amount, source);
+    const id = entity === "eragonHealth" ? "eragon" : entity === "saphiraHealth" ? "saphira" : entity;
+    const applied = combat?.actors.has(id) ? combat.damage(id, amount, typeof source === "string" ? source : null) : vitals.damage(entity, amount, source);
     if (applied > 0 && entity === "eragon") eragon.reactToHit(direction);
     return applied;
   },
@@ -314,6 +357,8 @@ window.ELEA_RUNTIME = {
   activeScene: "carvahall-first-autonomous-population",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
+  combatDiagnostics: { snapshot: () => combat?.snapshot() || null },
+  companionDiagnostics: { snapshot: () => recall?.snapshot() || null },
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus } : null },
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
@@ -329,20 +374,23 @@ window.ELEA_RUNTIME = {
   vitals: resourceApi,
   actions: {
     eragon: {
-      attack: () => eragon.attack(),
+      attack: () => combat?.requestAttack('eragon') || false,
       jump: () => eragon.jump(),
       setSprintArmed: (value) => eragon.setSprintArmed(value)
     },
     saphira: {
+      recall: () => recall?.request() || false,
       takeoff: () => saphira?.takeoff() || false,
       land: () => saphira?.land() || false,
-      roar: () => saphira?.roar() || false,
-      bite: () => saphira?.bite() || false,
+      roar: () => combat?.roar('saphira') || false,
+      bite: () => combat?.requestAttack('saphira') || false,
       walk: () => saphira?.walk() || false
     }
   },
   dispose: () => {
     stopAnimation();
+    recall = null;
+    combat = null;
     interactions.dispose();
     vitalsHud.dispose();
     eragon.dispose();
