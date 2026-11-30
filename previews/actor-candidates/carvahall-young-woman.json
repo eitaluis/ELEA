@@ -1,0 +1,43 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "Teen",
+  "params": {
+    "name": "Carvahall · Young Villager D",
+    "seed": 7409,
+    "gender": 0,
+    "ageYears": 16,
+    "skin": "young_caucasian_female",
+    "eyes": "brown",
+    "hair": "ponytail01",
+    "hairColor": "#A34D2F",
+    "expression": "neutral",
+    "top": "long_tunic",
+    "bottom": "wrapper_knee",
+    "shoes": "shoes02",
+    "accessories": [
+      "belt"
+    ],
+    "garmentStyles": {
+      "long_tunic": {
+        "pattern": "linen",
+        "color": "#8B6449",
+        "color2": "#D5C6A3"
+      },
+      "wrapper_knee": {
+        "pattern": "linen",
+        "color": "#4D5144"
+      },
+      "belt": {
+        "pattern": "leather",
+        "color": "#503A2B"
+      }
+    },
+    "detail": "low",
+    "rig": "game",
+    "restPose": "A",
+    "faceBones": false,
+    "animations": true
+  }
+}
