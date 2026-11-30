@@ -14,3 +14,7 @@ Branch gameplay/reactive-combat-v1. Não aprovado visualmente. Main preservada.
 - Ataque F/clique esquerdo sob pointer lock, guarda B/botão direito/botão mobile (reduz dano frontal, sem animação final), golpe fixa orientação no início; nenhuma regeneração após fim de jogo. NPC morto não executa mixer ou rotina. Posição/pose final de morte ainda depende de clipe aprovado.
 - Chamado considera elevação amostrada ao longo da rota aérea; corrige mudança de destino em voo para não cair instantaneamente. Não garante clearance de árvores, edifícios ou água não registrados no contrato.
 - Testes de lógica reproduzíveis em tests/reactive-gameplay.test.mjs; sem acesso à rede do navegador local, QA real pendente.
+
+## Revisão técnica D
+- C / ESQUIVAR: impulso curto na direção do movimento, ou recuo quando parado, com cooldown. Sem invulnerabilidade artificial: evasão depende do deslocamento. Golpes causam pequeno recuo físico testado contra colisores e atores. Movimento é interrompido durante preparação do golpe. G / SOLTAR reservado para itens registrados; botão oculto enquanto não houver equipamento.
+- Nenhuma animação nova ou asset final integrado; o movimento atual é teste de controle, não uma animação aprovada. Clipes candidatos: Quaternius Universal Animation Library (CC0, https://quaternius.com/packs/universalanimationlibrary.html), CMU (https://mocap.cs.cmu.edu/). Retarget, pesos e clips exatos pendentes.

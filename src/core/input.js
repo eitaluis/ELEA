@@ -10,6 +10,8 @@ export class InputController {
     this.jumpPulse = false;
     this.attackPulse = false;
     this.recallPulse = false;
+    this.dodgePulse = false;
+    this.dropPulse = false;
     this.interactPulse = false;
     this.lookX = 0;
     this.lookY = 0;
@@ -28,6 +30,8 @@ export class InputController {
         if (event.code === "Space") this.jumpPulse = true;
         if (event.code === "KeyF") this.attackPulse = true;
         if (event.code === "KeyQ") this.recallPulse = true;
+        if (event.code === "KeyC") this.dodgePulse = true;
+        if (event.code === "KeyG") this.dropPulse = true;
         if (event.code === "KeyE") this.interactPulse = true;
       }
       this.keys.add(event.code);
@@ -44,6 +48,8 @@ export class InputController {
       this.jumpPulse = false;
       this.attackPulse = false;
       this.recallPulse = false;
+    this.dodgePulse = false;
+    this.dropPulse = false;
       this.interactPulse = false;
     });
   }
@@ -72,6 +78,8 @@ export class InputController {
     const jump = document.getElementById("jump-tap");
     const attack = document.getElementById("attack-tap");
     const recall = document.getElementById("recall-tap");
+    const dodge = document.getElementById("dodge-tap");
+    const drop = document.getElementById("drop-tap");
     const guard = document.getElementById("guard-hold");
     guard?.addEventListener("pointerdown",event=>{event.preventDefault();this.guardTouch=true;guard.setPointerCapture?.(event.pointerId);guard.classList.add("active");});
     for(const type of ["pointerup","pointercancel","lostpointercapture"])guard?.addEventListener(type,()=>{this.guardTouch=false;guard.classList.remove("active");});
@@ -153,6 +161,8 @@ export class InputController {
         if (type === "jump") this.jumpPulse = true;
         if (type === "attack") this.attackPulse = true;
         if (type === "recall") this.recallPulse = true;
+        if (type === "dodge") this.dodgePulse = true;
+        if (type === "drop") this.dropPulse = true;
         if (type === "interact") this.interactPulse = true;
         button.classList.add("active");
         button.setPointerCapture?.(event.pointerId);
@@ -165,6 +175,8 @@ export class InputController {
     pulse(jump, "jump");
     pulse(attack, "attack");
     pulse(recall, "recall");
+    pulse(dodge, "dodge");
+    pulse(drop, "drop");
     pulse(interact, "interact");
   }
 
@@ -189,10 +201,12 @@ export class InputController {
       this.jumpPulse = false;
       this.attackPulse = false;
       this.recallPulse = false;
+    this.dodgePulse = false;
+    this.dropPulse = false;
       this.interactPulse = false;
       return {
         forward: false, backward: false, left: false, right: false,
-        axisX: 0, axisY: 0, sprint: false, jump: false, attack: false, guard: false, recall: false, interact: false
+        axisX: 0, axisY: 0, sprint: false, jump: false, attack: false, guard: false, recall: false, dodge: false, drop: false, interact: false
       };
     }
 
@@ -214,12 +228,16 @@ export class InputController {
       attack: this.attackPulse,
       guard: down("KeyB") || this.guardTouch || this.guardMouse,
       recall: this.recallPulse,
+      dodge: this.dodgePulse,
+      drop: this.dropPulse,
       interact: this.interactPulse
     };
 
     this.jumpPulse = false;
     this.attackPulse = false;
     this.recallPulse = false;
+    this.dodgePulse = false;
+    this.dropPulse = false;
     this.interactPulse = false;
     return state;
   }

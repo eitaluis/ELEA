@@ -55,4 +55,17 @@ const create=(colliders=[])=>{
  assert.ok(r.request());for(let i=0;i<2400&&r.state!=="arrived";i++)r.update(.05);
  assert.equal(r.state,"arrived");assert.ok(r.clear(r.destination.x,r.destination.z));
 }
-console.log("Reactive gameplay: all 6 scenarios passed.");
+{
+ const {c}=create();const a=c.actors.get("eragon");assert.ok(c.requestDodge("eragon",1,0));
+ assert.equal(c.requestDodge("eragon",1,0),false);assert.equal(c.requestAttack("eragon"),false);
+ tick(c,6);assert.ok(a.root.position.x>1.3&&a.root.position.x<1.5);
+}
+{
+ const {c}=create([{minX:.6,maxX:.8,minZ:-1,maxZ:1}]);assert.ok(c.requestDodge("eragon",1,0));tick(c,8);
+ assert.ok(c.actors.get("eragon").root.position.x<=.27);
+}
+{
+ const {c}=create();const a=c.actors.get("eragon");c.damage("eragon",20,"npc");tick(c,3);
+ assert.ok(a.root.position.z>.2);assert.equal(a.motion,null);
+}
+console.log("Reactive gameplay: all 9 scenarios passed.");

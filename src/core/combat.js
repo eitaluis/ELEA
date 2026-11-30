@@ -41,13 +41,56 @@ export class CombatSystem {
     item.owner=id;a.equipment=item;item.onTake(a);return true;
   }
   drop(id){const a=this.actors.get(id),item=a?.equipment;if(!item)return false;item.onDrop(a);item.owner=null;a.equipment=null;return true;}
+  // Small collision-tested displacements, not teleports. The same rules apply to all humanoids.
+  displaced(a){return !!a?.motion;}
+  moveClear(a,x,z){
+    const p=this.position(a),r=a.radius||.34;
+    for(const b of this.colliders){
+      if(!b||b.active===false)continue;
+      const dx=Math.max(b.minX-x,0,x-b.maxX),dz=Math.max(b.minZ-z,0,z-b.maxZ);
+      if(dx*dx+dz*dz<r*r)return false;
+    }
+    for(const other of this.actors.values()){
+      if(other===a||!this.alive(other)||Math.abs(other.root.position.y-p.y)>1.4)continue;
+      const q=this.position(other),min=r+(other.radius||.34);
+      const before=Math.hypot(p.x-q.x,p.z-q.z),after=Math.hypot(x-q.x,z-q.z);
+      if(after<min&&after<before)return false;
+    }
+    return true;
+  }
+  requestDodge(id,dx,dz){
+    const a=this.actors.get(id),length=Math.hypot(dx,dz);
+    if(this.ended||!this.alive(a)||a.kind==="dragon"||a.pending||a.motion||a.mode==="stagger"||this.time<(a.dodgeAt||0)||a.canAttack?.()===false||!Number.isFinite(length)||length<.01)return false;
+    a.guarding=false;a.dodgeAt=this.time+1.15;
+    a.motion={kind:"dodge",dx:dx/length,dz:dz/length,remaining:.28,speed:5.2};
+    a.onMotion?.("dodge");this.emit("dodge",a);return true;
+  }
+  knockback(a,source,amount){
+    if(!source||a.kind==="dragon"||!this.alive(a)||amount<3)return;
+    const p=this.position(a),q=this.position(source),dx=p.x-q.x,dz=p.z-q.z,len=Math.hypot(dx,dz);
+    if(len<.01)return;
+    a.motion={kind:"hit",dx:dx/len,dz:dz/len,remaining:.14,speed:Math.min(2.8,amount*.12)};
+    a.onMotion?.("hit");
+  }
+  advanceMotion(a,dt){
+    const m=a.motion;if(!m)return;
+    const p=this.position(a),duration=Math.min(dt,m.remaining),distance=m.speed*duration;
+    const steps=Math.max(1,Math.ceil(distance/.09));
+    for(let i=0;i<steps;i++){
+      const x=p.x+m.dx*distance/steps,z=p.z+m.dz*distance/steps;
+      if(!this.moveClear(a,x,z)){a.motion=null;return;}
+      p.x=x;p.z=z;
+      if(a.heightAt)p.y=a.heightAt(x,z)+(a.groundOffset||0);
+    }
+    m.remaining-=duration;if(m.remaining<=1e-6)a.motion=null;
+  }
   setGuard(id,enabled){
     const a=this.actors.get(id);if(!this.alive(a))return false;
-    a.guarding=Boolean(enabled)&&!a.pending&&a.mode!=="stagger"&&!this.ended;return a.guarding;
+    a.guarding=Boolean(enabled)&&!a.pending&&!a.motion&&a.mode!=="stagger"&&!this.ended;return a.guarding;
   }
   requestAttack(id,targetId=null){
     const a=this.actors.get(id), target=this.actors.get(targetId);
-    if(this.ended||!this.alive(a)||a.pending||a.guarding||this.time<a.cooldown||a.canAttack?.()===false||a.mode==="stagger")return false;
+    if(this.ended||!this.alive(a)||a.pending||a.motion||a.guarding||this.time<a.cooldown||a.canAttack?.()===false||a.mode==="stagger")return false;
     if(targetId&&(!this.alive(target)||target===a||(a.kind==="dragon"&&target.kind==="player")||(a.kind==="player"&&target.kind==="dragon")))return false;
     const profile=this.profile(a);
     if(target)this.face(a,target);
@@ -93,10 +136,11 @@ export class CombatSystem {
     if(applied<=0)return 0;
     a.pending=null;a.onHit?.(applied,source);this.emit("hit",source,a,{amount:applied});
     if(this.health(a)<=0){
-      a.mode="dead";a.guarding=false;a.target=null;this.drop(a.id);a.onDeath?.();this.emit("death",source,a);
+      a.mode="dead";a.guarding=false;a.motion=null;a.target=null;this.drop(a.id);a.onDeath?.();this.emit("death",source,a);
       if(a.kind!=="npc"){this.ended=true;this.notify(a.name+" caiu. Recarregue para reiniciar o teste.");}
     }else if(source&&source!==a){
       this.threat(a,source,true);
+      if(!a.guarding&&a.canMove?.()!==false)this.knockback(a,source,applied);
       if(a.kind==="npc"){a.resumeMode=a.mode;a.mode="stagger";a.untilHit=this.time+.38;}
     }
     if(source){
@@ -129,6 +173,7 @@ export class CombatSystem {
     for(const a of this.actors.values()){
       if(this.ended)break;
       if(!this.alive(a)){if(a.mode!=="dead"){a.mode="dead";a.onDeath?.();if(a.kind!=="npc")this.ended=true;}continue;}
+      this.advanceMotion(a,Math.max(0,Math.min(.1,dt||0)));
       if(a.pending&&a.pending.at<=this.time){
         const {targetId,profile,yaw}=a.pending;a.pending=null;
         const options=targetId?[this.actors.get(targetId)]:[...this.actors.values()].filter(b=>b!==a&&!(a.kind==="dragon"&&b.kind==="player")&&!(a.kind==="player"&&b.kind==="dragon"));
@@ -152,7 +197,9 @@ export class CombatSystem {
   }
   npcIntent(id){
     const a=this.actors.get(id);
-    if(!a||a.mode==="routine")return null;
+    if(!a)return null;
+    if(a.motion)return {mode:a.motion.kind,dx:0,dz:0};
+    if(a.mode==="routine")return null;
     if(["dead","stagger","social"].includes(a.mode)||a.pending)return {mode:a.mode==="fight"?"attack":a.mode,dx:0,dz:0};
     const b=this.actors.get(a.target);if(!this.alive(b))return null;
     const p=this.position(a),q=this.position(b),d=this.distance(a,b)||.001;
@@ -164,5 +211,5 @@ export class CombatSystem {
     if(a.mode==="flee")return {mode:"flee",dx:(p.x-q.x)/d,dz:(p.z-q.z)/d,speed:3.4};
     return null;
   }
-  snapshot(){return {time:this.time,ended:this.ended,actors:[...this.actors.values()].map(a=>({id:a.id,health:this.health(a),max:a.max,mode:a.mode,guarding:!!a.guarding,target:a.target,equipment:a.equipment?.id||null})),events:this.events.slice()};}
+  snapshot(){return {time:this.time,ended:this.ended,actors:[...this.actors.values()].map(a=>({id:a.id,health:this.health(a),max:a.max,mode:a.mode,motion:a.motion?.kind||null,guarding:!!a.guarding,target:a.target,equipment:a.equipment?.id||null})),events:this.events.slice()};}
 }
