@@ -21,16 +21,13 @@
     ],
     "garmentStyles": {
       "long_tunic": {
-        "pattern": "linen",
         "color": "#776D55",
         "color2": "#C9BA9C"
       },
       "wrapper_long": {
-        "pattern": "linen",
         "color": "#514A40"
       },
       "belt": {
-        "pattern": "leather",
         "color": "#594634"
       }
     },
