@@ -38,6 +38,8 @@
     "animations": true,
     "height": 0.82,
     "muscle": 0.44,
-    "weight": 0.48
+    "weight": 0.48,
+    "outfit": "none",
+    "hat": "none"
   }
 }
