@@ -6,7 +6,14 @@
   <meta name="theme-color" content="#111a1e">
   <meta name="description" content="ELEA — mundo explorável de Alagaësia. Protótipo inicial em Carvahall.">
   <title>ELEA · Carvahall</title>
-  <link rel="stylesheet" href="./css/app.css?v=carvahall-interior-blockout-20261130b">
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@b152b04e94eda5dbda6a1adeb0fd939d548ff4bc/elea/scene.js" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="./css/app.css?v=elea-startup-optimized-20261130a">
   <script type="importmap">
     {
       "imports": {
@@ -88,6 +95,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/main.js?v=carvahall-interior-blockout-20261130b"></script>
+  <script type="module" src="./src/boot.js?v=elea-startup-optimized-20261130a"></script>
 </body>
 </html>
