@@ -9,6 +9,7 @@ Este checklist acompanha o avanço entre conversas. Um item só é marcado como 
 - [x] Definir carregamento sob demanda e descarte de cenas.
 - [x] Definir contrato comum para módulos de localidade.
 - [x] Definir pipeline de pesquisa, proveniência e aprovação de assets.
+- [x] Criar AGENTS.md e SKILL.md para orientar todas as conversas futuras.
 - [ ] Implementar runtime global fino.
 - [ ] Implementar carregador de cenas e ciclo de vida.
 - [ ] Implementar manifesto e validação de versões dos módulos.
