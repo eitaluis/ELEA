@@ -1,0 +1,152 @@
+// Global reactive combat simulation. No final visual assets; timings are provisional gameplay calibration.
+export class CombatSystem {
+  constructor({vitals, colliders=[], notify=()=>{}, rng=Math.random}={}) {
+    this.vitals=vitals; this.colliders=colliders; this.notify=notify; this.rng=rng;
+    this.actors=new Map(); this.items=new Map(); this.time=0; this.events=[]; this.ended=false;
+  }
+  register(id, config) {
+    if(this.actors.has(id)) throw Error("duplicate combat actor "+id);
+    const a={id, kind:"npc", health:100, max:100, courage:.45, allies:[], radius:.34, mode:"routine", until:0, cooldown:0, target:null, pending:null, equipment:null, ...config};
+    this.actors.set(id,a); return a;
+  }
+  health(a) { return a.kind==="npc"?a.health:this.vitals.snapshot()[a.id+"Health"].current; }
+  alive(a) {return !!a && this.health(a)>0 && a.mode!=="dead";}
+  position(a){return a.root.position;}
+  distance(a,b){const p=this.position(a),q=this.position(b);return Math.hypot(p.x-q.x,p.z-q.z);}
+  clear(a,b){
+    const p=this.position(a),q=this.position(b);
+    if(Math.abs(p.y-q.y)>2.4) return false;
+    for(const box of this.colliders){
+      if(!box || box.active===false)continue;
+      let lo=0,hi=1;
+      for(const [axis,min,max] of [["x",box.minX,box.maxX],["z",box.minZ,box.maxZ]]){
+        const d=q[axis]-p[axis];
+        if(Math.abs(d)<1e-8){if(p[axis]<=min||p[axis]>=max){lo=2;break;}continue;}
+        const x=(min-p[axis])/d,y=(max-p[axis])/d;
+        lo=Math.max(lo,Math.min(x,y));hi=Math.min(hi,Math.max(x,y));
+      }
+      if(lo<=hi&&hi>.02&&lo<.98)return false;
+    }
+    return true;
+  }
+  face(a,b){const p=this.position(a),q=this.position(b);a.root.rotation.y=Math.atan2(p.x-q.x,p.z-q.z);}
+  profile(a){if(a.kind==="dragon")return {reach:3.3,damage:32,windup:.45,recovery:1.25};if(a.equipment)return a.equipment.profile;return {reach:1.55,damage:12,windup:.22,recovery:.72};}
+  registerItem(id,{root,profile,available=()=>true,onTake=()=>{},onDrop=()=>{}}){
+    if(!root||!profile||!(profile.damage>0)||!(profile.reach>0)||!(profile.windup>=.1)||!(profile.recovery>=.2)||this.items.has(id))return false;
+    this.items.set(id,{id,root,profile,available,onTake,onDrop,owner:null});return true;
+  }
+  take(id,itemId){
+    const a=this.actors.get(id),item=this.items.get(itemId);
+    if(!this.alive(a)||!item||item.owner||a.equipment||!item.available()||this.distance(a,item)>1.8||!this.clear(a,item))return false;
+    item.owner=id;a.equipment=item;item.onTake(a);return true;
+  }
+  drop(id){const a=this.actors.get(id),item=a?.equipment;if(!item)return false;item.onDrop(a);item.owner=null;a.equipment=null;return true;}
+  requestAttack(id,targetId=null){
+    const a=this.actors.get(id), target=this.actors.get(targetId);
+    if(this.ended||!this.alive(a)||a.pending||this.time<a.cooldown||a.canAttack?.()===false||a.mode==="stagger")return false;
+    if(targetId&&(!this.alive(target)||target===a))return false;
+    const profile=this.profile(a);
+    if(target)this.face(a,target);
+    a.pending={targetId,at:this.time+profile.windup,profile};
+    a.cooldown=this.time+profile.windup+profile.recovery;
+    a.onAttack?.();this.emit("attack",a,target);return true;
+  }
+  inArc(a,b,reach){
+    const p=this.position(a),q=this.position(b),dx=q.x-p.x,dz=q.z-p.z,dist=Math.hypot(dx,dz);
+    return dist<=reach+(b.radius||0)&&this.clear(a,b)&&(dist<.05||(-Math.sin(a.root.rotation.y)*dx-Math.cos(a.root.rotation.y)*dz)/dist>=.45);
+  }
+  emit(type,a,b,extra={}){
+    const e={type,source:a?.id||null,target:b?.id||null,time:this.time,...extra};this.events.push(e);if(this.events.length>80)this.events.shift();
+  }
+  threat(a,source,direct=false){
+    if(!this.alive(a)||a===source)return;
+    if(a.kind==="player")return;
+    if(a.kind==="dragon"){a.target=source.id;a.mode="defend";a.until=this.time+12;return;}
+    const fear=(source.kind==="dragon"?.55:0)+(1-this.health(a)/a.max)*.8;
+    const brave=a.courage>fear+.28;
+    a.target=source.id;a.mode=brave?"fight":"flee";a.until=this.time+(direct?14:8);
+    if(brave&&!a.equipment)for(const item of this.items.values()){if(this.take(a.id,item.id))break;}
+  }
+  witnesses(source,victim){
+    for(const a of this.actors.values()){
+      if(a===source||a===victim||!this.alive(a)||a.kind==="player"||this.distance(a,victim)>12||!this.clear(a,victim))continue;
+      if(a.mode==="fight"||a.mode==="flee"||a.mode==="stagger")continue;
+      if(a.kind==="dragon"&&victim.kind!=="player")continue;
+      if(a.kind==="npc"&&(a.allies.includes(source.id)||source.kind==="npc"&&victim.kind==="dragon"))continue;
+      if(a.kind==="dragon"||a.allies.includes(victim.id)||a.courage>.75)this.threat(a,source);
+      else {a.target=source.id;a.mode="flee";a.until=this.time+8;}
+    }
+  }
+  damage(targetId,amount,sourceId=null){
+    const a=this.actors.get(targetId),source=this.actors.get(sourceId);
+    if(!this.alive(a)||!Number.isFinite(amount)||amount<=0)return 0;
+    if(a.kind==="dragon")amount*=.55;
+    const applied=a.kind==="npc"?Math.min(a.health,amount):this.vitals.damage(a.id,amount,sourceId);
+    if(a.kind==="npc")a.health-=applied;
+    if(applied<=0)return 0;
+    a.pending=null;a.onHit?.(applied,source);this.emit("hit",source,a,{amount:applied});
+    if(this.health(a)<=0){
+      a.mode="dead";a.target=null;this.drop(a.id);a.onDeath?.();this.emit("death",source,a);
+      if(a.kind!=="npc"){this.ended=true;this.notify(a.name+" caiu. Recarregue para reiniciar o teste.");}
+    }else if(source&&source!==a){
+      this.threat(a,source,true);
+      if(a.kind==="npc"){a.resumeMode=a.mode;a.mode="stagger";a.untilHit=this.time+.38;}
+    }
+    if(source)this.witnesses(source,a);
+    return applied;
+  }
+  roar(id){
+    const a=this.actors.get(id);
+    if(!this.alive(a)||a.kind!=="dragon"||this.time<(a.roarAt||0))return false;
+    a.roarAt=this.time+4;this.emit("roar",a);
+    for(const b of this.actors.values())if(b.kind==="npc"&&this.alive(b)&&this.distance(a,b)<13&&this.clear(a,b))this.threat(b,a);
+    return true;
+  }
+  social(id,targetId){
+    const a=this.actors.get(id),b=this.actors.get(targetId);
+    if(!this.alive(a)||!this.alive(b)||a===b||b.kind!=="npc"||b.mode!=="routine"||this.distance(a,b)>2.4||!this.clear(a,b))return false;
+    b.mode="social";b.target=a.id;b.until=this.time+3;this.face(b,a);
+    if(a.kind==="npc"&&a.mode==="routine"){a.mode="social";a.target=b.id;a.until=b.until;this.face(a,b);}
+    this.emit("social",a,b);if(a.kind==="player")this.notify(b.name+" cumprimenta Eragon.");return true;
+  }
+  step(dt){
+    this.time+=Math.max(0,Math.min(.1,dt||0));if(this.ended)return;
+    for(const a of this.actors.values()){
+      if(!this.alive(a)){if(a.mode!=="dead"){a.mode="dead";a.onDeath?.();if(a.kind!=="npc")this.ended=true;}continue;}
+      if(a.pending&&a.pending.at<=this.time){
+        const {targetId,profile}=a.pending;a.pending=null;
+        const options=targetId?[this.actors.get(targetId)]:[...this.actors.values()].filter(b=>b!==a&&!(a.kind==="dragon"&&b.kind==="player")&&!(a.kind==="player"&&b.kind==="dragon"));
+        const b=options.filter(b=>this.alive(b)&&b!==a&&this.inArc(a,b,profile.reach)).sort((x,y)=>this.distance(a,x)-this.distance(a,y))[0];
+        if(b)this.damage(b.id,profile.damage,a.id);else this.emit("miss",a);
+      }
+      if(a.mode==="stagger"&&this.time>=a.untilHit)a.mode=a.resumeMode||"routine";
+      if(a.kind!=="player"&&!["routine","dead","stagger"].includes(a.mode)){
+        const target=this.actors.get(a.target);
+        if(this.time>=a.until||!this.alive(target)){a.mode="routine";a.target=null;}
+      }
+      if(a.kind==="dragon"&&a.mode==="defend"){
+        const b=this.actors.get(a.target);if(this.alive(b)&&this.distance(a,b)<=this.profile(a).reach+b.radius&&this.clear(a,b))this.requestAttack(a.id,b.id);
+      }
+    }
+    if(this.time>=(this.nextSocial||0)){
+      this.nextSocial=this.time+5;
+      const idle=[...this.actors.values()].filter(a=>a.kind==="npc"&&a.mode==="routine"&&a.isIdle?.());
+      for(const a of idle){const b=idle.find(b=>a!==b&&b.mode==="routine"&&this.distance(a,b)<2.2&&this.clear(a,b));if(b&&this.rng()<.45){this.social(a.id,b.id);break;}}
+    }
+  }
+  npcIntent(id){
+    const a=this.actors.get(id);
+    if(!a||a.mode==="routine")return null;
+    if(["dead","stagger","social"].includes(a.mode)||a.pending)return {mode:a.mode==="fight"?"attack":a.mode,dx:0,dz:0};
+    const b=this.actors.get(a.target);if(!this.alive(b))return null;
+    const p=this.position(a),q=this.position(b),d=this.distance(a,b)||.001;
+    if(a.mode==="fight"){
+      const reach=this.profile(a).reach+b.radius;
+      if(d<=reach&&this.clear(a,b)){this.face(a,b);this.requestAttack(id,b.id);return {mode:"fight",dx:0,dz:0};}
+      return {mode:"fight",dx:(q.x-p.x)/d,dz:(q.z-p.z)/d,speed:2.5};
+    }
+    if(a.mode==="flee")return {mode:"flee",dx:(p.x-q.x)/d,dz:(p.z-q.z)/d,speed:3.4};
+    return null;
+  }
+  snapshot(){return {time:this.time,ended:this.ended,actors:[...this.actors.values()].map(a=>({id:a.id,health:this.health(a),max:a.max,mode:a.mode,target:a.target,equipment:a.equipment?.id||null})),events:this.events.slice()};}
+}
