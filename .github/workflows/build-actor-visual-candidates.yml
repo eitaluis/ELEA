@@ -1,0 +1,86 @@
+name: Build ELEA actor visual candidates
+
+on:
+  push:
+    branches:
+      - preview/actor-visual-candidates
+    paths:
+      - "previews/actor-candidates/**"
+      - ".github/workflows/build-actor-visual-candidates.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ARA3D_VERSION: "0.9.0"
+  ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+
+jobs:
+  build:
+    name: Export preview-only GLB candidates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout isolated preview branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Restore Ara character data cache
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-${{ env.ARA3D_VERSION }}-${{ runner.os }}
+
+      - name: Verify Ara CLI
+        run: npx -y "ara3d@${ARA3D_VERSION}" --version
+
+      - name: Export Eragon candidate (medium detail)
+        run: |
+          npx -y "ara3d@${ARA3D_VERSION}" export \
+            --params previews/actor-candidates/eragon.json \
+            --formats zip --detail medium --animations idle,walk,run \
+            --out build/actor-candidates/eragon
+
+      - name: Export Carvahall worker candidates (low detail)
+        run: |
+          npx -y "ara3d@${ARA3D_VERSION}" export \
+            --params previews/actor-candidates/carvahall-worker-male.json \
+            --formats zip --detail low --animations idle,walk,run \
+            --out build/actor-candidates/worker-male
+          npx -y "ara3d@${ARA3D_VERSION}" export \
+            --params previews/actor-candidates/carvahall-villager-female.json \
+            --formats zip --detail low --animations idle,walk,run \
+            --out build/actor-candidates/villager-female
+          npx -y "ara3d@${ARA3D_VERSION}" export \
+            --params previews/actor-candidates/carvahall-elder-healer.json \
+            --formats zip --detail low --animations idle,walk,run \
+            --out build/actor-candidates/elder-healer
+          npx -y "ara3d@${ARA3D_VERSION}" export \
+            --params previews/actor-candidates/carvahall-young-woman.json \
+            --formats zip --detail low --animations idle,walk,run \
+            --out build/actor-candidates/young-woman
+
+      - name: Record preview-only build metadata
+        run: |
+          cat > build/actor-candidates/PREVIEW-ONLY.txt <<'EOF'
+          ELEA ACTOR CANDIDATES — NOT APPROVED FOR PRODUCTION
+          Source: Ara 3D Gen CLI 0.9.0
+          Eragon: medium detail; inhabitants: low detail
+          All models use the game rig and idle/walk/run clips.
+          These files are isolated candidates, not integrated into ELEA.
+          Do not merge or deploy these models without explicit user approval.
+          EOF
+
+      - name: Upload review bundles
+        uses: actions/upload-artifact@v4
+        with:
+          name: elea-actor-visual-candidates
+          path: build/actor-candidates/
+          if-no-files-found: error
+          retention-days: 7
