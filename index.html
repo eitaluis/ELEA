@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111a1e">
+  <meta name="description" content="ELEA — mundo explorável de Alagaësia. Protótipo inicial em Carvahall.">
+  <title>ELEA · Carvahall</title>
+  <link rel="stylesheet" href="./css/app.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="app">
+    <canvas id="world" aria-label="Mundo 3D de ELEA"></canvas>
+
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="ELEA início">
+        <span class="brand-mark">E</span>
+        <span><strong>ELEA</strong><small>ALAGAËSIA · MUNDO EXPLORÁVEL</small></span>
+      </a>
+      <div class="location-tag"><span class="live-dot"></span> CARVAHALL <i>·</i> ÁREA VAZIA</div>
+    </header>
+
+    <section class="scene-card" aria-live="polite">
+      <div class="eyebrow">PRIMEIRO AMBIENTE</div>
+      <h1>Carvahall</h1>
+      <p>O espaço está reservado. A vila, a paisagem e os pontos de interesse ainda não foram construídos.</p>
+      <div class="scene-state"><span></span> PERSONAGENS CARREGADOS À PARTE DO CENÁRIO</div>
+    </section>
+
+    <div class="bottom-hint">
+      <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span>
+      <span class="hint-copy">mover</span><span class="hint-separator">·</span>
+      <span class="key wide">SHIFT</span><span class="hint-copy">correr</span>
+      <span class="hint-separator">·</span><span class="key wide">SPACE</span><span class="hint-copy">pular</span>
+      <span class="hint-separator">·</span><span class="hint-copy">arraste o mouse para olhar</span>
+    </div>
+
+    <div id="mobile-controls" aria-label="Controles móveis">
+      <div id="look-zone" aria-label="Arraste para olhar"></div>
+      <div id="move-pad" class="move-pad" aria-label="Direcional de movimento">
+        <div class="move-ring"><div id="move-thumb" class="move-thumb"></div></div>
+        <span>MOVER</span>
+      </div>
+      <div class="touch-actions">
+        <button id="run-hold" type="button">CORRER</button>
+        <button id="jump-tap" type="button">PULAR</button>
+      </div>
+    </div>
+
+    <div id="loading" class="loading-screen">
+      <div class="loading-card">
+        <div class="loading-logo">E</div>
+        <div class="eyebrow">UM MUNDO EM CONSTRUÇÃO</div>
+        <h2 id="loading-title">Preparando Carvahall</h2>
+        <p id="loading-message">Carregando Eragon e Saphira a partir dos assets já existentes no projeto CARVAHALL.</p>
+        <div class="loading-track"><span id="loading-progress"></span></div>
+        <div id="loading-status" class="loading-status">INICIALIZANDO CENA VAZIA</div>
+        <button id="start-button" type="button" disabled>ENTRAR NO MUNDO</button>
+      </div>
+    </div>
+
+    <div id="error-message" role="status" aria-live="polite"></div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
