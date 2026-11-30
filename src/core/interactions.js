@@ -1,5 +1,5 @@
 function readPosition(target, scratch = { x: 0, y: 0, z: 0 }) {
-  let source = target?.getPosition?.() ?? target?.anchor ?? target?.object3D ?? target?.position;
+  let source = target?.getPosition?.() ?? target?.position ?? target?.object3D ?? target?.anchor;
   if (typeof source === "function") source = source();
   if (source?.getWorldPosition || source?.matrixWorld) {
     source.updateWorldMatrix?.(true, false);
@@ -45,6 +45,14 @@ export class InteractionSystem {
     this.actions = new Map();
     this.currentTarget = null;
     this.available = false;
+    this.poseState = null;
+    this.poseExitTarget = {
+      id: "__elea-pose-exit",
+      label: "Levantar",
+      shortLabel: "LEVANTAR",
+      prompt: "Levantar · E",
+      action: "__pose-exit"
+    };
 
     this.registerAction("door.toggle", (target, context) => {
       const nextOpen = !Boolean(target.isOpen);
@@ -75,7 +83,9 @@ export class InteractionSystem {
       return invokeLocal(target, context);
     });
 
-    for (const name of ["sit", "lie-down", "mount", "dismount", "inspect", "talk", "take", "use"]) {
+    this.registerAction("sit", (target, context) => this._enterPose(target, "sit", context));
+    this.registerAction("lie-down", (target, context) => this._enterPose(target, "lieDown", context));
+    for (const name of ["mount", "dismount", "inspect", "talk", "take", "use"]) {
       this.registerAction(name, delegated(name));
     }
   }
@@ -84,6 +94,44 @@ export class InteractionSystem {
     if (!name || typeof handler !== "function") throw new TypeError("Ação de interação inválida.");
     this.actions.set(String(name), handler);
     return () => this.actions.delete(String(name));
+  }
+
+
+  _enterPose(target, pose, context = {}) {
+    const actor = context.actor;
+    const position = readPosition(target);
+    if (!actor?.root || !position || this.poseState) return false;
+
+    const anchor = target.anchor || target.object3D || null;
+    this.poseState = {
+      actor,
+      position: actor.root.position.clone(),
+      yaw: actor.root.rotation.y,
+      pose: actor.pose || null,
+      targetId: target.id
+    };
+
+    actor.velocity?.set?.(0, 0, 0);
+    actor.root.position.set(position.x, position.y || 0, position.z);
+    if (Number.isFinite(anchor?.rotation?.y)) actor.root.rotation.y = anchor.rotation.y;
+    else if (Number.isFinite(target.yaw)) actor.root.rotation.y = target.yaw;
+    actor.setInteractionPose?.(pose);
+    actor.interactionLocked = true;
+    this._setCurrent(this.poseExitTarget);
+    return true;
+  }
+
+  _exitPose() {
+    if (!this.poseState) return false;
+    const { actor, position, yaw, pose } = this.poseState;
+    actor.root.position.copy(position);
+    actor.root.rotation.y = yaw;
+    actor.setInteractionPose?.(pose);
+    actor.interactionLocked = false;
+    actor.velocity?.set?.(0, 0, 0);
+    this.poseState = null;
+    this._setCurrent(null);
+    return true;
   }
 
   registerTarget(target, sourceId = "global") {
@@ -154,6 +202,10 @@ export class InteractionSystem {
   }
 
   update(playerPosition, context = {}) {
+    if (this.poseState) {
+      this._setCurrent(this.poseExitTarget);
+      return this.poseExitTarget;
+    }
     if (!playerPosition || !Number.isFinite(playerPosition.x) || !Number.isFinite(playerPosition.z)) {
       this._setCurrent(null);
       return null;
@@ -180,6 +232,7 @@ export class InteractionSystem {
   }
 
   activate(context = {}) {
+    if (this.poseState) return this._exitPose();
     const target = this.currentTarget;
     if (!target) return false;
     const action = this.actions.get(target.action);
@@ -196,6 +249,7 @@ export class InteractionSystem {
   }
 
   dispose() {
+    this._exitPose();
     this.entries.clear();
     this.sources.clear();
     this.actions.clear();

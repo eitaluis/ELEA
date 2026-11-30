@@ -1,181 +1,127 @@
-import { createCharacter as createAraCharacter } from "ara3d";
-
-const ERAGON_MODEL_URL = "https://raw.githubusercontent.com/eitaluis/CARVAHALL/main/assets/characters/generated/medium/eragon.glb";
-const ERAGON_MOTION_PACK_URL = new URL("../../assets/animations/carter-movement.ara-pack.json?v=20261130-elea-shared-motions1", import.meta.url).href;
-
-const CLIPS = Object.freeze({
-  sprintFree: "carter-moves/sprint_loop",
-  sprintArmed: "carter-moves/sprint_shield_loop",
-  ninjaJump: "carter-moves/ninjajump_start",
-  jumpLand: "carter-moves/jump_land",
-  meleeCombo: "carter-moves/melee_combo"
-});
-
+// Neutral mannequin proxy. It is temporary technical geometry, not Eragon's final design.
 export class EragonActor {
   constructor(THREE, scene) {
     this.THREE = THREE;
     this.scene = scene;
     this.root = new THREE.Group();
-    this.root.name = "Eragon — personagem compartilhado de ELEA";
+    this.root.name = "Player scale proxy · temporary";
+    this.root.position.set(0, 0, 43);
     this.scene.add(this.root);
-    this.hero = null;
-    this.model = null;
-    this.mixer = null;
-    this.locomotion = null;
-    this.currentAction = null;
-    this.currentActionName = null;
+
     this.loaded = false;
-    this.grounded = true;
-    this.verticalVelocity = 0;
-    this.height = 1.5;
+    this.interactionLocked = false;
+    this.pose = null;
+    this.height = 1.78; // Temporary scale reference only; not a canonical character measurement.
     this.walkSpeed = 1.5;
     this.runSpeed = 3.7;
     this.sprintArmed = false;
+    this.grounded = true;
+    this.verticalVelocity = 0;
     this.velocity = new THREE.Vector3();
-    this._finishedHandler = (event) => this._onAnimationFinished(event);
-    this.stats = null;
+    this.geometries = [];
+    this.material = new THREE.MeshStandardMaterial({
+      color: 0x8d9591,
+      roughness: 1,
+      metalness: 0
+    });
+
+    this.poses = {
+      stand: this._buildPose("stand"),
+      sit: this._buildPose("sit"),
+      lieDown: this._buildPose("lieDown")
+    };
+    this.root.add(this.poses.stand, this.poses.sit, this.poses.lieDown);
+    this.setInteractionPose(null);
+  }
+
+  _mesh(group, geometry, position, rotation = null) {
+    this.geometries.push(geometry);
+    const mesh = new this.THREE.Mesh(geometry, this.material);
+    mesh.position.copy(position);
+    if (rotation) mesh.rotation.set(rotation.x, rotation.y, rotation.z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  }
+
+  _buildPose(name) {
+    const T = this.THREE;
+    const group = new T.Group();
+    group.name = "Neutral proxy pose · " + name;
+    const v = (x, y, z) => new T.Vector3(x, y, z);
+    const cylinder = (x, y, z, length, radius = 0.105, rz = 0) =>
+      this._mesh(group, new T.CylinderGeometry(radius, radius, length, 8), v(x, y, z), v(0, 0, rz));
+    const sphere = (x, y, z, radius) =>
+      this._mesh(group, new T.SphereGeometry(radius, 10, 8), v(x, y, z));
+
+    if (name === "stand") {
+      cylinder(0, 1.04, 0, 0.76, 0.24);
+      sphere(0, 1.62, 0, 0.20);
+      cylinder(-0.13, 0.39, 0, 0.72, 0.10, -0.025);
+      cylinder(0.13, 0.39, 0, 0.72, 0.10, 0.025);
+      cylinder(-0.34, 1.05, 0, 0.68, 0.075, -0.12);
+      cylinder(0.34, 1.05, 0, 0.68, 0.075, 0.12);
+    } else if (name === "sit") {
+      cylinder(0, 0.98, 0.08, 0.66, 0.23);
+      sphere(0, 1.48, 0.08, 0.20);
+      this._mesh(group, new T.BoxGeometry(0.22, 0.18, 0.52), v(-0.13, 0.49, -0.26));
+      this._mesh(group, new T.BoxGeometry(0.22, 0.18, 0.52), v(0.13, 0.49, -0.26));
+      cylinder(-0.13, 0.25, -0.48, 0.46, 0.09);
+      cylinder(0.13, 0.25, -0.48, 0.46, 0.09);
+      cylinder(-0.31, 0.94, 0.02, 0.60, 0.075, -0.08);
+      cylinder(0.31, 0.94, 0.02, 0.60, 0.075, 0.08);
+    } else {
+      this._mesh(group, new T.BoxGeometry(0.52, 0.34, 1.45), v(0, 0.66, 0.02));
+      sphere(0, 0.72, -0.79, 0.20);
+      this._mesh(group, new T.BoxGeometry(0.17, 0.15, 0.68), v(-0.31, 0.66, -0.08));
+      this._mesh(group, new T.BoxGeometry(0.17, 0.15, 0.68), v(0.31, 0.66, -0.08));
+      this._mesh(group, new T.BoxGeometry(0.21, 0.15, 0.72), v(-0.14, 0.44, 0.86));
+      this._mesh(group, new T.BoxGeometry(0.21, 0.15, 0.72), v(0.14, 0.44, 0.86));
+    }
+    return group;
   }
 
   async load(onProgress = null) {
-    const hero = await createAraCharacter({ model: ERAGON_MODEL_URL }, {
-      rootMotion: false,
-      packs: [ERAGON_MOTION_PACK_URL],
-      animations: [
-        "idle", "walk", "run",
-        CLIPS.sprintFree, CLIPS.sprintArmed,
-        CLIPS.ninjaJump, CLIPS.jumpLand, CLIPS.meleeCombo
-      ],
-      detail: "low",
-      onProgress: (label, fraction) => {
-        if (typeof onProgress === "function") onProgress(label, fraction);
-      }
-    });
-
-    if (!hero?.scene || typeof hero.clip !== "function") {
-      hero?.dispose?.();
-      throw new Error("Ara 3D não conseguiu importar o GLB aprovado de Eragon.");
-    }
-
-    const required = [
-      "idle", "walk", CLIPS.sprintFree, CLIPS.sprintArmed,
-      CLIPS.ninjaJump, CLIPS.jumpLand, CLIPS.meleeCombo
-    ];
-    const missing = required.filter((id) => !hero.clip(id));
-    if (missing.length) {
-      hero.dispose?.();
-      throw new Error("O pack de animações de Eragon está incompleto: " + missing.join(", "));
-    }
-
-    this.hero = hero;
-    this.model = hero.scene;
-    this.model.name = "Eragon · Ara 3D · modelo aprovado em CARVAHALL";
-    this.model.rotation.y = Math.PI;
-    this.root.add(this.model);
-    this.height = Number.isFinite(hero.height) ? hero.height : 1.5;
-    const scale = this.height / 1.75;
-    this.walkSpeed = 1.5 * scale;
-    this.runSpeed = 3.7 * scale;
-    this.mixer = new this.THREE.AnimationMixer(this.model);
-    this.mixer.addEventListener("finished", this._finishedHandler);
-    this._createLocomotion();
-
     this.loaded = true;
-    this.stats = {
+    if (typeof onProgress === "function") onProgress("PROXY TÉCNICO PRONTO", 1);
+    return {
       height: this.height,
-      importedModel: ERAGON_MODEL_URL,
-      pack: ERAGON_MOTION_PACK_URL,
-      animations: required,
-      notes: hero.notes || null
+      status: "temporary-neutral-proxy",
+      finalAsset: false
     };
-    return this.stats;
   }
 
-  _createLocomotion() {
-    if (!this.hero || !this.mixer) return;
-    this.locomotion?.stop?.();
-    const runClip = this.sprintArmed ? CLIPS.sprintArmed : CLIPS.sprintFree;
-    this.locomotion = this.hero.locomotion(this.mixer, {
-      run: runClip,
-      smoothing: 0.18
-    });
-    this.locomotion.speed = this.velocity.length();
-    this.currentAction = null;
-    this.currentActionName = null;
-  }
-
-  _playOneShot(clipId, actionName, fade = 0.14) {
-    const clip = this.hero?.clip(clipId);
-    if (!clip || !this.mixer) return false;
-
-    this.locomotion?.stop?.();
-    this.locomotion = null;
-
-    const next = this.mixer.clipAction(clip);
-    next.reset();
-    next.enabled = true;
-    next.setEffectiveWeight(1);
-    next.setEffectiveTimeScale(1);
-    next.setLoop(this.THREE.LoopOnce, 1);
-    next.clampWhenFinished = true;
-    next.fadeIn(fade).play();
-
-    if (this.currentAction && this.currentAction !== next) this.currentAction.fadeOut(fade);
-    this.currentAction = next;
-    this.currentActionName = actionName;
-    return true;
-  }
-
-  _onAnimationFinished(event) {
-    if (event.action !== this.currentAction) return;
-    if (this.currentActionName === "ninja-jump") return;
-    if (this.currentActionName === "attack" || this.currentActionName === "jump-land" || this.currentActionName === "hit") {
-      this.currentAction.fadeOut(0.08);
-      this.currentAction = null;
-      this.currentActionName = null;
-      if (this.grounded) this._createLocomotion();
+  setInteractionPose(pose) {
+    const key = pose === "sit" ? "sit" : pose === "lieDown" ? "lieDown" : "stand";
+    this.pose = key === "stand" ? null : key;
+    for (const [name, group] of Object.entries(this.poses)) {
+      group.visible = name === key;
     }
   }
 
   attack() {
-    if (!this.loaded || !this.grounded || this.currentActionName === "attack" || this.currentActionName === "hit") return false;
-    return this._playOneShot(CLIPS.meleeCombo, "attack", 0.12);
+    return false; // Final combat animation awaits its own research and approval.
   }
 
-  reactToHit(direction = "front") {
-    if (!this.loaded || !this.grounded) return false;
-    const side = ["front", "back", "left", "right"].includes(String(direction)) ? String(direction) : "front";
-    const clipId = "hit_" + side;
-    if (!this.hero?.clip(clipId)) return false;
-    return this._playOneShot(clipId, "hit", 0.10);
+  reactToHit() {
+    return false;
   }
 
   jump() {
-    if (!this.loaded || !this.grounded || this.currentActionName === "attack") return false;
-    if (!this._playOneShot(CLIPS.ninjaJump, "ninja-jump", 0.16)) return false;
+    if (!this.loaded || !this.grounded || this.interactionLocked) return false;
     this.grounded = false;
-    this.verticalVelocity = 4.6;
+    this.verticalVelocity = 4.3;
     return true;
   }
 
-  land() {
-    if (!this.loaded || this.grounded) return false;
-    this.grounded = true;
-    this.verticalVelocity = 0;
-    this.root.position.y = 0;
-    return this._playOneShot(CLIPS.jumpLand, "jump-land", 0.10);
-  }
-
   setSprintArmed(value) {
-    const next = Boolean(value);
-    if (next === this.sprintArmed) return;
-    this.sprintArmed = next;
-    if (this.grounded && !this.currentActionName) this._createLocomotion();
+    this.sprintArmed = Boolean(value);
   }
 
-  update(deltaSeconds, controls, cameraYaw) {
-    if (!this.loaded) return;
+  update(deltaSeconds, controls = {}, cameraYaw = 0) {
+    if (!this.loaded || this.interactionLocked) return;
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.05);
-
     const forwardInput = Number.isFinite(controls.axisY)
       ? controls.axisY
       : Number(controls.forward) - Number(controls.backward);
@@ -183,43 +129,31 @@ export class EragonActor {
       ? controls.axisX
       : Number(controls.right) - Number(controls.left);
 
-    // O eixo frontal acompanha a direção para a qual a câmera olha:
-    // W avança para longe da câmera e S recua em direção a ela.
     const forwardX = -Math.sin(cameraYaw);
     const forwardZ = -Math.cos(cameraYaw);
     const rightX = Math.cos(cameraYaw);
     const rightZ = -Math.sin(cameraYaw);
-
     let dirX = forwardX * forwardInput + rightX * strafeInput;
     let dirZ = forwardZ * forwardInput + rightZ * strafeInput;
-    const inputLength = Math.hypot(dirX, dirZ);
-    const inputMagnitude = Math.min(1, inputLength);
-    if (inputLength > 1) {
-      dirX /= inputLength;
-      dirZ /= inputLength;
+    const magnitudeRaw = Math.hypot(dirX, dirZ);
+    const magnitude = Math.min(1, magnitudeRaw);
+    if (magnitudeRaw > 1) {
+      dirX /= magnitudeRaw;
+      dirZ /= magnitudeRaw;
     }
 
-    const moving = inputMagnitude > 0.025;
-    const targetSpeed = controls.sprint ? this.runSpeed : this.walkSpeed;
-    const targetVX = moving ? dirX * targetSpeed * inputMagnitude : 0;
-    const targetVZ = moving ? dirZ * targetSpeed * inputMagnitude : 0;
-    const response = moving ? 8.2 : 5.4;
-    const blend = 1 - Math.exp(-response * dt);
-
-    // Aceleração e desaceleração graduais evitam o corte brusco ao soltar A/D.
-    this.velocity.x += (targetVX - this.velocity.x) * blend;
-    this.velocity.z += (targetVZ - this.velocity.z) * blend;
-
-    if (!moving && this.velocity.length() < 0.025) {
-      this.velocity.x = 0;
-      this.velocity.z = 0;
-    }
+    const moving = magnitude > 0.025;
+    const speed = controls.sprint ? this.runSpeed : this.walkSpeed;
+    const blend = 1 - Math.exp(-(moving ? 8.2 : 5.4) * dt);
+    this.velocity.x += ((moving ? dirX * speed * magnitude : 0) - this.velocity.x) * blend;
+    this.velocity.z += ((moving ? dirZ * speed * magnitude : 0) - this.velocity.z) * blend;
+    if (!moving && this.velocity.length() < 0.025) this.velocity.set(0, 0, 0);
 
     this.root.position.x += this.velocity.x * dt;
     this.root.position.z += this.velocity.z * dt;
-    const actualSpeed = Math.hypot(this.velocity.x, this.velocity.z);
 
-    if (actualSpeed > 0.10) {
+    const horizontalSpeed = Math.hypot(this.velocity.x, this.velocity.z);
+    if (horizontalSpeed > 0.1) {
       const desiredYaw = Math.atan2(-this.velocity.x, -this.velocity.z);
       let angle = desiredYaw - this.root.rotation.y;
       while (angle > Math.PI) angle -= Math.PI * 2;
@@ -227,25 +161,20 @@ export class EragonActor {
       this.root.rotation.y += angle * (1 - Math.exp(-10.5 * dt));
     }
 
-    if (controls.attack) this.attack();
-    if (controls.jump) this.jump();
-
     if (!this.grounded) {
       this.verticalVelocity -= 9.8 * dt;
       this.root.position.y += this.verticalVelocity * dt;
-      if (this.root.position.y <= 0) this.land();
+      if (this.root.position.y <= 0) {
+        this.root.position.y = 0;
+        this.verticalVelocity = 0;
+        this.grounded = true;
+      }
     }
-
-    if (this.locomotion) this.locomotion.speed = actualSpeed;
-    this.mixer.update(dt);
-    this.hero.update(dt);
   }
 
   dispose() {
-    this.mixer?.removeEventListener("finished", this._finishedHandler);
-    this.mixer?.stopAllAction();
-    this.locomotion?.stop?.();
-    this.hero?.dispose?.();
     this.scene.remove(this.root);
+    for (const geometry of this.geometries) geometry.dispose();
+    this.material.dispose();
   }
 }

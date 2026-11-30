@@ -150,3 +150,28 @@ body { background: #a7b2ae; color: var(--ink); font-family: "DM Sans", sans-seri
   .vital-track { height: 4px; }
   .interaction-prompt { bottom: 162px; max-width: calc(100vw - 36px); padding: 9px 12px; font-size: 9px; }
 }
+
+
+.world-notice {
+  position: fixed;
+  z-index: 10;
+  left: 50%;
+  bottom: 118px;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100vw - 30px));
+  padding: 11px 16px;
+  border: 1px solid rgba(226,220,199,.28);
+  background: rgba(13,21,24,.9);
+  color: #eeeadd;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.55;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+  backdrop-filter: blur(10px);
+}
+.world-notice.visible { opacity: 1; }
+@media (hover: none) and (pointer: coarse), (max-width: 760px) {
+  .world-notice { bottom: 186px; font-size: 10px; }
+}

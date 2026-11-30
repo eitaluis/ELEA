@@ -1,61 +1,32 @@
 {
-  "schemaVersion": "1.1.0",
-  "policy": "Personagens e animações são ativos compartilhados do mundo; as localidades não devem duplicar modelos ou controles.",
-  "assets": [
+  "schemaVersion": "1.2.0",
+  "policy": "Nenhum asset visual final foi aprovado ou integrado. Todas as formas visíveis de personagens e localidade são proxies geométricos temporários.",
+  "approvedAssets": [],
+  "technicalProxies": [
     {
-      "id": "eragon-ara-medium",
-      "role": "shared-player-character",
-      "name": "Eragon · Ara 3D",
-      "sourceRepository": "https://github.com/eitaluis/CARVAHALL",
-      "sourceFile": "assets/characters/generated/medium/eragon.glb",
-      "url": "https://raw.githubusercontent.com/eitaluis/CARVAHALL/main/assets/characters/generated/medium/eragon.glb",
-      "sizeBytes": 9651508,
-      "format": "GLB",
-      "generator": "Ara 3D Gen 0.20.0",
-      "characterDataLicense": "CC0 MakeHuman",
-      "animationSource": "CMU Graphics Lab Motion Capture Database plus selected Quaternius CC0 motion pack",
-      "status": "reused-existing-character",
-      "note": "Preserva o modelo aprovado; Ara 3D importa o GLB para aplicar o pack de movimentos."
+      "id": "eragon-neutral-mannequin",
+      "role": "player-collision-scale-and-interaction-pose-tests",
+      "source": "src/player/eragon.js",
+      "status": "temporary-only-no-final-art-or-legacy-dependency"
     },
     {
-      "id": "saphira-fire-dragon",
-      "role": "shared-dragon-character",
-      "name": "Saphira · Fire Dragon recolor",
-      "author": "vinish.dev",
-      "sourceRepository": "https://github.com/eitaluis/CARVAHALL",
-      "sourceFile": "assets/dragons/fire-dragon.glb",
-      "url": "https://raw.githubusercontent.com/eitaluis/CARVAHALL/main/assets/dragons/fire-dragon.glb",
-      "sizeBytes": 3171604,
-      "format": "GLB",
-      "license": "CC BY 4.0",
-      "animationsExpected": [
-        "Idle",
-        "Walk",
-        "Fly",
-        "Roar",
-        "Attack"
-      ],
-      "status": "reused-existing-character",
-      "note": "O GLB não tem clipes dedicados TakeOff, Land ou FireBreath; decolagem e pouso são transições de runtime. Fogo depende de aprovação visual."
+      "id": "saphira-neutral-marker",
+      "role": "companion-presence-marker",
+      "source": "src/player/saphira.js",
+      "status": "temporary-only-no-final-anatomy-or-scale-claim"
     },
     {
-      "id": "carter-movement-ara-pack",
-      "role": "shared-player-animation-pack",
-      "name": "Movimentos selecionados para Carter / Eragon",
-      "sourceRepository": "https://github.com/eitaluis/CASABROOKLIN",
-      "sourceFile": "assets/animations/carter-movement.ara-pack.json",
-      "url": "./assets/animations/carter-movement.ara-pack.json",
-      "author": "Quaternius (Universal Animation Library / Universal Animation Library 2), distributed by KinemIQ",
-      "license": "CC0-1.0",
-      "animations": [
-        "sprint_loop",
-        "sprint_shield_loop",
-        "ninjajump_start",
-        "jump_land",
-        "melee_combo"
-      ],
-      "status": "copied-from-approved-motion-pack",
-      "note": "Créditos por clipe em assets/animations/carter-movement-source-credits.json."
+      "id": "carvahall-interior-greybox",
+      "role": "exploration-door-collision-and-interaction-tests",
+      "sourceRepository": "https://github.com/eitaluis/CARVAHALL",
+      "sourceCommit": "e84c21da445d312548bcdd1d5f11d7191007b2f2",
+      "status": "temporary-only-no-final-environment-art"
     }
+  ],
+  "excludedLegacySources": [
+    "CARVAHALL legacy-archive",
+    "previous ELLESMERA construction",
+    "previous TRONJHEIM construction",
+    "all earlier locality scenes, code, geometry, assets and visual decisions"
   ]
 }
