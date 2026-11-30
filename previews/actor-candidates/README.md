@@ -12,7 +12,7 @@ A cena publicada ainda usa proxies cinza para Eragon, Saphira e habitantes. Esta
 
 **Interpretação deste candidato:** cabelo castanho escuro, tom de pele, túnica azul de linho, calças e botas são escolhas de prévia, não fatos canônicos confirmados no trecho. O candidato usa uma faca genérica Ara apenas para inspeção de proporção; ela não representa ainda a faca de cabo de osso. O arco, o tubo de buckskin e a mochila de armação ainda precisam de modelagem/seleção própria.
 
-Arquivo de parâmetros: `eragon.json`. Exportação: detalhe médio, rig game de 65 ossos, idle/walk/run.
+Arquivo de parâmetros: `eragon.json`. Exportação: detalhe médio, rig game Ara (66 juntas nos quatro arquétipos de NPC e 69 em Eragon; confirmado nos GLBs exportados), idle/walk/run.
 
 ## População de Carvahall — arquétipos, não personagens finais
 
@@ -43,3 +43,20 @@ Nenhum candidato desta pasta pode ser copiado para o jogo até:
 4. só então integrar e testar o mesmo modelo no runtime compartilhado desktop/mobile.
 
 Apenas a base tecnológica Ara foi aprovada. Esta branch existe para fornecer material real para a próxima revisão, sem mexer no jogo publicado.
+
+
+## Exportação concluída — 30/11/2026
+
+Workflow: https://github.com/eitaluis/ELEA/actions/runs/46519995772
+
+Pacote revisado: `elea-actor-visual-candidates`. Foram exportados cinco GLBs com materiais e clips Idle/Walk/Run. Medições extraídas diretamente dos GLBs:
+
+| Candidato | Altura no GLB | Triângulos | Juntas | Materiais |
+|---|---:|---:|---:|---:|
+| Eragon | 1,73 m | 42.948 | 69 | 19 |
+| Worker A | 1,77 m | 41.544 | 66 | 16 |
+| Villager B | 1,61 m | 27.664 | 66 | 17 |
+| Healer C | 1,59 m | 27.130 | 66 | 18 |
+| Young Villager D | 1,52 m | 28.708 | 66 | 17 |
+
+Essas medições são técnicas, não afirmações canônicas. Os GLBs foram exportados e estruturados; ainda falta inspeção visual em tempo real, teste dos clips no runtime ELEA e revisão das roupas/rostos. Saphira não está incluída.
