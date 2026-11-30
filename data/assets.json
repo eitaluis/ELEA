@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.2.0",
-  "policy": "Nenhum asset visual final foi aprovado ou integrado. Todas as formas visíveis de personagens e localidade são proxies geométricos temporários.",
+  "policy": "A arquitetura original modular de Carvahall foi autorizada pelo usuário e implementada no repositório local. Eragon e Saphira ainda são proxies temporários; nenhum asset externo final foi aprovado ou baixado.",
   "approvedAssets": [],
   "technicalProxies": [
     {
@@ -17,10 +17,10 @@
     },
     {
       "id": "carvahall-interior-greybox",
-      "role": "exploration-door-collision-and-interaction-tests",
+      "role": "procedural-log-houses-interiors-landscape-and-interaction-test",
       "sourceRepository": "https://github.com/eitaluis/CARVAHALL",
-      "sourceCommit": "b152b04e94eda5dbda6a1adeb0fd939d548ff4bc",
-      "status": "temporary-only-no-final-environment-art"
+      "sourceCommit": "38bd32ccc19f9ba4c2252b150d8b2cd935671f48",
+      "status": "original-modular-village-first-visual-build"
     }
   ],
   "excludedLegacySources": [
@@ -28,5 +28,15 @@
     "previous ELLESMERA construction",
     "previous TRONJHEIM construction",
     "all earlier locality scenes, code, geometry, assets and visual decisions"
-  ]
+  ],
+  "approvedArchitectureDirection": {
+    "approvedOn": "2026-11-30",
+    "features": [
+      "casas baixas de toras",
+      "telhados de palha e shingles",
+      "varandas largas",
+      "portas e interiores exploráveis",
+      "fachadas próprias para forja, taverna e açougue"
+    ]
+  }
 }
