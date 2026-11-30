@@ -128,7 +128,7 @@ export class EragonActor {
   _onAnimationFinished(event) {
     if (event.action !== this.currentAction) return;
     if (this.currentActionName === "ninja-jump") return;
-    if (this.currentActionName === "attack" || this.currentActionName === "jump-land") {
+    if (this.currentActionName === "attack" || this.currentActionName === "jump-land" || this.currentActionName === "hit") {
       this.currentAction.fadeOut(0.08);
       this.currentAction = null;
       this.currentActionName = null;
@@ -137,8 +137,16 @@ export class EragonActor {
   }
 
   attack() {
-    if (!this.loaded || !this.grounded || this.currentActionName === "attack") return false;
+    if (!this.loaded || !this.grounded || this.currentActionName === "attack" || this.currentActionName === "hit") return false;
     return this._playOneShot(CLIPS.meleeCombo, "attack", 0.12);
+  }
+
+  reactToHit(direction = "front") {
+    if (!this.loaded || !this.grounded) return false;
+    const side = ["front", "back", "left", "right"].includes(String(direction)) ? String(direction) : "front";
+    const clipId = "hit_" + side;
+    if (!this.hero?.clip(clipId)) return false;
+    return this._playOneShot(clipId, "hit", 0.10);
   }
 
   jump() {

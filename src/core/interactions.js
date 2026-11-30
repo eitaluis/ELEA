@@ -1,0 +1,198 @@
+function readPosition(target, scratch = { x: 0, y: 0, z: 0 }) {
+  let source = target?.getPosition?.() ?? target?.anchor ?? target?.object3D ?? target?.position;
+  if (typeof source === "function") source = source();
+  if (source?.getWorldPosition) {
+    source.getWorldPosition(scratch);
+    return scratch;
+  }
+  if (Array.isArray(source)) return { x: Number(source[0]) || 0, y: Number(source[1]) || 0, z: Number(source[2]) || 0 };
+  if (source && Number.isFinite(source.x) && Number.isFinite(source.z)) {
+    return { x: source.x, y: Number(source.y) || 0, z: source.z };
+  }
+  return null;
+}
+
+function invokeLocal(target, context) {
+  if (typeof target.perform === "function") return target.perform(context);
+  if (typeof target.onInteract === "function") return target.onInteract(context);
+  return false;
+}
+
+function delegated(actionName) {
+  return (target, context) => {
+    const action = context.playerActions?.[actionName];
+    if (typeof action === "function") {
+      const result = action(target, context);
+      if (result !== false && result !== undefined) return result;
+    }
+    return invokeLocal(target, context);
+  };
+}
+
+export class InteractionSystem {
+  constructor({ promptElement = null, onAvailabilityChange = null, defaultDistance = 2.4 } = {}) {
+    this.promptElement = promptElement;
+    this.onAvailabilityChange = onAvailabilityChange;
+    this.defaultDistance = Math.max(0.1, defaultDistance);
+    this.entries = new Map();
+    this.sources = new Map();
+    this.actions = new Map();
+    this.currentTarget = null;
+    this.available = false;
+
+    this.registerAction("door.toggle", (target, context) => {
+      const nextOpen = !Boolean(target.isOpen);
+      let result;
+      if (typeof target.setOpen === "function") result = target.setOpen(nextOpen, context);
+      else if (typeof target.toggle === "function") result = target.toggle(context);
+      else return invokeLocal(target, context);
+      if (result === false) return false;
+      target.isOpen = nextOpen;
+      return result === undefined ? true : result;
+    });
+    this.registerAction("door.open", (target, context) => {
+      if (typeof target.setOpen === "function") {
+        const result = target.setOpen(true, context);
+        if (result === false) return false;
+        target.isOpen = true;
+        return true;
+      }
+      return invokeLocal(target, context);
+    });
+    this.registerAction("door.close", (target, context) => {
+      if (typeof target.setOpen === "function") {
+        const result = target.setOpen(false, context);
+        if (result === false) return false;
+        target.isOpen = false;
+        return true;
+      }
+      return invokeLocal(target, context);
+    });
+
+    for (const name of ["sit", "lie-down", "mount", "dismount", "inspect", "talk", "take", "use"]) {
+      this.registerAction(name, delegated(name));
+    }
+  }
+
+  registerAction(name, handler) {
+    if (!name || typeof handler !== "function") throw new TypeError("Ação de interação inválida.");
+    this.actions.set(String(name), handler);
+    return () => this.actions.delete(String(name));
+  }
+
+  registerTarget(target, sourceId = "global") {
+    if (!target || !target.id || !target.action) {
+      throw new TypeError("Todo interactable precisa de id e action.");
+    }
+    const source = String(sourceId || "global");
+    const key = source + "::" + String(target.id);
+    this.entries.set(key, { target, sourceId: source });
+    if (!this.sources.has(source)) this.sources.set(source, new Set());
+    this.sources.get(source).add(key);
+    return () => this.unregisterTarget(target.id, source);
+  }
+
+  registerMany(targets = [], sourceId = "global") {
+    return (Array.isArray(targets) ? targets : []).map((target) => this.registerTarget(target, sourceId));
+  }
+
+  replaceSource(sourceId, targets = []) {
+    const source = String(sourceId || "global");
+    const previous = this.sources.get(source);
+    if (previous) {
+      for (const key of previous) this.entries.delete(key);
+      this.sources.delete(source);
+    }
+    this.registerMany(targets, source);
+    this._setCurrent(null);
+  }
+
+  unregisterTarget(id, sourceId = "global") {
+    const source = String(sourceId || "global");
+    const key = source + "::" + String(id);
+    const removed = this.entries.delete(key);
+    const sourceEntries = this.sources.get(source);
+    sourceEntries?.delete(key);
+    if (sourceEntries && sourceEntries.size === 0) this.sources.delete(source);
+    if (this.currentTarget?.id === id) this._setCurrent(null);
+    return removed;
+  }
+
+  unregisterSource(sourceId) {
+    const source = String(sourceId || "global");
+    const previous = this.sources.get(source);
+    if (!previous) return false;
+    for (const key of previous) this.entries.delete(key);
+    this.sources.delete(source);
+    this._setCurrent(null);
+    return true;
+  }
+
+  _setCurrent(target) {
+    const changed = this.currentTarget?.id !== target?.id || this.currentTarget !== target;
+    this.currentTarget = target || null;
+    const available = Boolean(target);
+    const availabilityChanged = this.available !== available;
+    if (availabilityChanged) {
+      this.available = available;
+      this.onAvailabilityChange?.(available, this.currentTarget);
+    } else if (changed && available) {
+      this.onAvailabilityChange?.(true, target);
+    }
+    if (this.promptElement) {
+      this.promptElement.textContent = target
+        ? (typeof target.prompt === "function" ? target.prompt() : target.prompt || ((target.label || "Interagir") + " · E"))
+        : "";
+      this.promptElement.classList.toggle("visible", available);
+    }
+  }
+
+  update(playerPosition, context = {}) {
+    if (!playerPosition || !Number.isFinite(playerPosition.x) || !Number.isFinite(playerPosition.z)) {
+      this._setCurrent(null);
+      return null;
+    }
+    const candidates = [];
+    for (const entry of this.entries.values()) {
+      const target = entry.target;
+      if (target.enabled === false) continue;
+      const targetContext = { ...context, playerPosition, target };
+      if (typeof target.isAvailable === "function" && !target.isAvailable(targetContext)) continue;
+      const position = readPosition(target);
+      if (!position) continue;
+      const dx = position.x - playerPosition.x;
+      const dy = (position.y || 0) - (playerPosition.y || 0);
+      const dz = position.z - playerPosition.z;
+      const distance = Math.hypot(dx, dy, dz);
+      const maxDistance = Number.isFinite(target.maxDistance) ? target.maxDistance : this.defaultDistance;
+      if (distance > maxDistance) continue;
+      candidates.push({ target, distance, priority: Number(target.priority) || 0 });
+    }
+    candidates.sort((a, b) => b.priority - a.priority || a.distance - b.distance);
+    this._setCurrent(candidates[0]?.target || null);
+    return this.currentTarget;
+  }
+
+  activate(context = {}) {
+    const target = this.currentTarget;
+    if (!target) return false;
+    const action = this.actions.get(target.action);
+    const actionContext = { ...context, target, interaction: target.action };
+    const result = action ? action(target, actionContext) : invokeLocal(target, actionContext);
+    if (result && typeof result.then === "function") {
+      result.catch((error) => console.error("Falha na interação " + target.id + ":", error));
+    }
+    return result === undefined ? true : result;
+  }
+
+  getCurrentTarget() {
+    return this.currentTarget;
+  }
+
+  dispose() {
+    this.entries.clear();
+    this.sources.clear();
+    this.actions.clear();
+    this._setCurrent(null);
+  }
+}

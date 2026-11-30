@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import { InputController } from "./core/input.js?v=elea-character-actions-20261130a";
-import { EragonActor } from "./player/eragon.js?v=elea-character-actions-20261130a";
+import { InteractionSystem } from "./core/interactions.js?v=elea-global-interactions-20261130a";
+import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
+import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
+import { EragonActor } from "./player/eragon.js?v=elea-vitals-hit-reaction-20261130a";
 import { createSaphira } from "./player/saphira.js?v=elea-character-actions-20261130b";
 import { createEmptyCarvahall } from "./scenes/carvahall/empty.js?v=20261130-cleanslate1";
 
@@ -50,6 +53,17 @@ scene.add(sun);
 const emptyScene = createEmptyCarvahall(THREE, scene);
 const input = new InputController();
 const eragon = new EragonActor(THREE, scene);
+const vitals = new VitalsController();
+const vitalsHud = new VitalsHud(document.getElementById("vitals-hud"));
+const interactions = new InteractionSystem({
+  promptElement: document.getElementById("interaction-prompt"),
+  onAvailabilityChange: (available, target) => {
+    input.setInteractionAvailable(available);
+    const button = document.getElementById("interact-tap");
+    if (button) button.textContent = available ? (target?.shortLabel || "INTERAGIR") : "INTERAGIR";
+  }
+});
+interactions.replaceSource("carvahall-bootstrap", emptyScene.interactables || emptyScene.getInteractables?.() || []);
 let saphira = null;
 let started = false;
 let cameraYaw = 0;
@@ -137,6 +151,11 @@ function animate() {
 
     const controls = input.getState();
     eragon.update(dt, controls, cameraYaw);
+    interactions.update(eragon.root.position, {
+      actor: eragon,
+      actors: { eragon, saphira },
+      resources: vitals
+    });
 
     if (controls.interact) {
       // E emite a ação contextual comum; cada localidade registra seus próprios alvos.
@@ -148,6 +167,8 @@ function animate() {
 
   saphira?.update(dt);
   emptyScene.update(dt);
+  vitals.update(dt);
+  vitalsHud.update(vitals.snapshot());
   updateCamera(dt);
   renderer.render(scene, camera);
 }
@@ -161,11 +182,43 @@ window.addEventListener("resize", () => {
 
 window.addEventListener("contextmenu", (event) => event.preventDefault());
 
+window.addEventListener("elea:interact", (event) => {
+  const detail = event.detail || {};
+  interactions.activate({
+    ...detail,
+    actor: detail.actor || eragon,
+    actors: { eragon, saphira },
+    resources: vitals
+  });
+});
+
+const resourceApi = {
+  snapshot: () => vitals.snapshot(),
+  damage: (entity, amount, source = null, direction = "front") => {
+    const applied = vitals.damage(entity, amount, source);
+    if (applied > 0 && entity === "eragon") eragon.reactToHit(direction);
+    return applied;
+  },
+  heal: (entity, amount, source = null) => vitals.heal(entity, amount, source),
+  spendMagic: (amount, source = null) => vitals.spendMagic(amount, source),
+  restoreMagic: (amount, source = null) => vitals.restoreMagic(amount, source)
+};
+
 window.ELEA_RUNTIME = {
-  version: "0.1.2-character-motion",
+  version: "0.2.0-global-interactions-vitals",
   activeScene: "carvahall-empty-blockout",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null }),
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
+  interactions: {
+    register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),
+    registerMany: (targets, sourceId = "global") => interactions.registerMany(targets, sourceId),
+    replaceSource: (sourceId, targets) => interactions.replaceSource(sourceId, targets),
+    unregister: (id, sourceId = "global") => interactions.unregisterTarget(id, sourceId),
+    unregisterSource: (sourceId) => interactions.unregisterSource(sourceId),
+    registerAction: (name, handler) => interactions.registerAction(name, handler),
+    getCurrent: () => interactions.getCurrentTarget()
+  },
+  vitals: resourceApi,
   actions: {
     eragon: {
       attack: () => eragon.attack(),
@@ -181,6 +234,8 @@ window.ELEA_RUNTIME = {
     }
   },
   dispose: () => {
+    interactions.dispose();
+    vitalsHud.dispose();
     eragon.dispose();
     saphira?.dispose();
     emptyScene.dispose();

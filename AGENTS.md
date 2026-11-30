@@ -40,3 +40,15 @@ The previous CARVAHALL, ELLESMÉRA, TRONJHEIM and other locality builds are lega
 - Bump cache tokens when changing JS/CSS imported by GitHub Pages.
 - For parallel conversations, modify only the assigned repository/element and verify its dependencies against the clean-slate rules.
 - Report research, preview shown, candidate, approval, integration, technical QA and visual QA as separate states.
+
+
+## Interações globais de gameplay e recursos
+
+- Toda interação aprovada pertence ao runtime compartilhado, nunca a um handler de teclado exclusivo de uma cidade.
+- A ação contextual padrão é E no desktop e o botão contextual no mobile; ambos acionam o mesmo fluxo elea:interact.
+- Cada localidade registra seus interactables pela API global. Cada alvo declara id estável, action, posição/âncora, alcance, prompt/rótulo, condição de disponibilidade e callback local de execução.
+- Identificadores comuns incluem door.toggle, door.open, door.close, sit, lie-down, mount, dismount, inspect, talk, take e use.
+- Abrir/fechar portas, sentar, deitar/descansar e montar/desmontar mantêm o mesmo contrato e semântica em Carvahall, Ellesméra, Tronjheim e qualquer localidade futura.
+- A localidade fornece a geometria e o callback específico do objeto; o runtime global escolhe o alvo, valida alcance/condições, apresenta o prompt, recebe E/toque e coordena a ação.
+- O runtime também é a fonte única dos recursos: vida de Eragon, vida de Saphira e magia de Eragon. Dano, cura e consumo de magia chamam a API global; regeneração, valores e HUD não são recriados por cidade.
+- Desktop e mobile compartilham alvos, estado, física, regras e recursos. Somente o meio de entrada e o layout diferem.

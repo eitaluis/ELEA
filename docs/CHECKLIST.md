@@ -62,12 +62,12 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 
 
 ## Fase G — Sistema global de interações
-- [ ] Definir e implementar o registro compartilhado de interactables no runtime ELEA.
-- [ ] Implementar seleção contextual de alvo, alcance, prioridade, prompt e ação E.
+- [x] Definir e implementar o registro compartilhado de interactables no runtime ELEA.
+- [x] Implementar seleção contextual de alvo, alcance, prioridade, prompt e ação E.
 - [ ] Implementar estados comuns de interação: início, execução, conclusão, cancelamento e restauração do controle.
 - [ ] Implementar portas abrir/fechar, assentos/sentar e camas/deitar como comportamentos reutilizáveis.
 - [ ] Ligar animações e âncoras específicas de cada personagem/objeto sem duplicar a lógica do runtime.
-- [ ] Adaptar a mesma ação lógica para mobile com botão contextual.
+- [x] Adaptar a mesma ação lógica para mobile com botão contextual.
 - [ ] Validar persistência do padrão em Carvahall, Ellesméra, Tronjheim e novas localidades.
 - [ ] Garantir descarte de registros/listeners e cancelamento seguro ao trocar de cena.
 
@@ -83,3 +83,12 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [ ] Confirmar se o clipe Attack de Saphira lê claramente como mordida.
 - [ ] Apresentar e aprovar a direção visual do sopro de fogo antes de criar o efeito.
 - [ ] Implementar futuramente a montaria Eragon–Saphira dentro do sistema global de interações.
+
+
+## Fase H — Vida, magia e regeneração dos atores
+- [x] Criar fonte global para a vida de Eragon, a vida de Saphira e a magia de Eragon.
+- [x] Exibir os três indicadores no HUD compartilhado, com paridade desktop/mobile.
+- [x] Implementar dano, cura, consumo de magia e regeneração gradual parametrizável.
+- [ ] Conectar dano real às colisões, inimigos e eventos de combate conforme forem implementados.
+- [ ] Conectar o consumo de magia a cada feitiço antes de sua execução.
+- [ ] Validar o ritmo de regeneração e a legibilidade do HUD em desktop e mobile.

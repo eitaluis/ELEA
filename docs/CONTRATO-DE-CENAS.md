@@ -17,6 +17,7 @@ export async function createEleaScene(context) {
     walkableSurfaces,
     pointsOfInterest,
     portals,
+    interactables,
     update(deltaSeconds) {},
     dispose() {}
   };
@@ -129,3 +130,20 @@ Um arquivo hospedado no GitHub de terceiros não herda automaticamente licença 
 - [ ] Desktop e mobile exibem a mesma cena e o mesmo personagem.
 - [ ] Teste de integração confirma carregamento, transição e retorno.
 - [ ] Inspeção visual humana foi feita antes de marcar como aprovada.
+
+
+## 9. Interactables — contrato global
+
+Uma localidade devolve a lista interactables com dados e callbacks próprios dos objetos. O runtime comum mantém a tecla E, o botão contextual mobile, a seleção do alvo disponível mais próximo, alcance, prioridade, condições e execução.
+
+Cada alvo declara:
+- id estável;
+- action comum, como door.toggle, door.open, door.close, sit, lie-down, mount, dismount, inspect, talk, take ou use;
+- anchor (Object3D) ou position (vetor/array);
+- label/prompt, maxDistance e prioridade;
+- isAvailable(context), quando houver restrições;
+- setOpen, perform ou onInteract para a operação específica do objeto.
+
+Exemplo de porta: action door.toggle, anchor doorPivot, maxDistance 2.2 e setOpen(open, context) que anima a malha local da porta. A localidade não instala tecla E, não implementa seleção de alvo nem cria prompt separado.
+
+Registre os alvos via ELEA_RUNTIME.interactions.registerMany(targets, sourceId) ou replaceSource(sourceId, targets). Ao descarregar a cena, remover os registros com unregisterSource(sourceId). Uma porta, cama, assento ou montaria nunca deve instalar seu próprio controle contextual.

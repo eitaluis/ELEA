@@ -14,6 +14,8 @@ Mantém exclusivamente os sistemas compartilhados novos:
 - estado global do mundo e do jogador;
 - personagem principal e companheiros definitivos, depois de pesquisa/aprovação;
 - câmera, input, física-base e interações comuns;
+- registro global de interactables e ações contextuais reutilizáveis;
+- recursos globais dos atores (vida de Eragon, vida de Saphira e magia de Eragon), regeneração e HUD;
 - atlas global, destinos e portais;
 - streaming, descarte, LOD, telemetria e manifestos.
 
@@ -70,3 +72,12 @@ Teclas projetadas: O para Atlas Global e Tab para mapa local. Controles equivale
 ## 8. Projetos anteriores
 
 Os repositórios antigos podem continuar online, mas ficam fora do grafo de dependências do novo ELEA. Não importar seus modelos, cenas, materiais, mapas, código, medidas, transformações ou aprovações. Qualquer exceção exige reavaliação documentada e aprovação explícita do usuário.
+
+
+## 9. Interações e recursos globais
+
+As localidades fornecem somente pontos de interação e callbacks próprios dos objetos. O hub ELEA seleciona o alvo disponível mais próximo, verifica alcance e prioridade, apresenta o prompt, recebe E/toque e coordena a execução. O sistema central suporta door.toggle, door.open, door.close, sit, lie-down, mount, dismount, inspect, talk, take e use.
+
+A lógica local de uma porta pode mover sua malha; porém seleção, alcance, comando, prompt, disponibilidade e ciclo de interação permanecem globais. Camas, assentos e pontos de montaria seguem o mesmo padrão. Ao trocar de localidade, os registros anteriores são descartados e os da nova cena são registrados no mesmo sistema.
+
+O hub mantém uma única fonte de verdade para os recursos dos personagens: vida de Eragon, vida de Saphira e magia de Eragon. Dano, cura e consumo de magia são enviados pelo recurso compartilhado; indicadores e regeneração não são implementados separadamente por cidade.

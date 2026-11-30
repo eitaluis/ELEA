@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111a1e">
   <meta name="description" content="ELEA — mundo explorável de Alagaësia. Protótipo inicial em Carvahall.">
   <title>ELEA · Carvahall</title>
-  <link rel="stylesheet" href="./css/app.css?v=elea-character-actions-20261130a">
+  <link rel="stylesheet" href="./css/app.css?v=elea-vitals-hud-20261130a">
   <script type="importmap">
     {
       "imports": {
@@ -27,6 +27,21 @@
       </a>
       <div class="location-tag"><span class="live-dot"></span> CARVAHALL <i>·</i> ÁREA VAZIA</div>
     </header>
+
+    <section id="vitals-hud" class="vitals-hud" aria-label="Vida e magia dos personagens">
+      <div class="vital-row">
+        <div class="vital-heading"><span>ERAGON · VIDA</span><span data-vital-value="eragonHealth">100 / 100</span></div>
+        <div class="vital-track"><span class="vital-fill eragon-health" data-vital-fill="eragonHealth" role="progressbar" aria-label="Vida de Eragon" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></span></div>
+      </div>
+      <div class="vital-row">
+        <div class="vital-heading"><span>SAPHIRA · VIDA</span><span data-vital-value="saphiraHealth">100 / 100</span></div>
+        <div class="vital-track"><span class="vital-fill saphira-health" data-vital-fill="saphiraHealth" role="progressbar" aria-label="Vida de Saphira" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></span></div>
+      </div>
+      <div class="vital-row">
+        <div class="vital-heading"><span>ERAGON · MAGIA</span><span data-vital-value="eragonMagic">100 / 100</span></div>
+        <div class="vital-track"><span class="vital-fill eragon-magic" data-vital-fill="eragonMagic" role="progressbar" aria-label="Energia mágica de Eragon" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></span></div>
+      </div>
+    </section>
 
     <section class="scene-card" aria-live="polite">
       <div class="eyebrow">PRIMEIRO AMBIENTE</div>
@@ -59,6 +74,8 @@
       </div>
     </div>
 
+    <div id="interaction-prompt" class="interaction-prompt" role="status" aria-live="polite"></div>
+
     <div id="loading" class="loading-screen">
       <div class="loading-card">
         <div class="loading-logo">E</div>
@@ -73,6 +90,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/main.js?v=elea-character-actions-20261130b"></script>
+  <script type="module" src="./src/main.js?v=elea-global-interactions-vitals-20261130a"></script>
 </body>
 </html>
