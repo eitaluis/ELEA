@@ -1,0 +1,51 @@
+name: Wardrobe - Blender source inspection
+on:
+  push:
+    branches: [wardrobe/eragon-fitting]
+    paths:
+      - 'wardrobe-input/red-ilya-male-*.zip'
+      - 'tools/wardrobe/inspect.py'
+      - '.github/workflows/wardrobe-inspection.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify approved source archives
+        id: input
+        shell: bash
+        run: |
+          if [[ ! -f wardrobe-input/red-ilya-male-a.zip || ! -f wardrobe-input/red-ilya-male-b.zip ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Waiting for both prepared source archives. No Blender processing performed."
+            exit 0
+          fi
+          cd wardrobe-input
+          sha256sum -c <<'HASHES'
+          fdf82281b2a0aa292afdaae89794e56676c89a0e7c311b40ea4710d68068463a  red-ilya-male-a.zip
+          a9480463730447ecc8b3da0bbc98beb3e857e2a76d53f1e6f7ebf6b0778c54a2  red-ilya-male-b.zip
+          HASHES
+          mkdir -p ../wardrobe-source
+          unzip -q red-ilya-male-a.zip -d ../wardrobe-source
+          unzip -q red-ilya-male-b.zip -d ../wardrobe-source
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Install Blender
+        if: steps.input.outputs.ready == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+      - name: Inspect existing actors and approved outfit
+        if: steps.input.outputs.ready == 'true'
+        run: blender -b --python-exit-code 1 --python tools/wardrobe/inspect.py
+      - name: Preserve review evidence
+        if: always() && steps.input.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wardrobe-source-review
+          path: wardrobe-review/
+          if-no-files-found: warn
+          retention-days: 7
