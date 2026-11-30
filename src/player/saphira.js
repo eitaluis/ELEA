@@ -223,7 +223,7 @@ export async function createSaphira(THREE, scene) {
     flightState = "takeoff";
     flightElapsed = 0;
     transitionStartY = root.position.y;
-    transitionTargetY = groundY + Math.max(5.2, ADULT_WINGSPAN_METERS * 0.18);
+    transitionTargetY = groundY + Math.max(8.0, ADULT_WINGSPAN_METERS * 0.45);
     play("fly", true, 0.16);
     return true;
   }
