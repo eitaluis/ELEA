@@ -22,20 +22,16 @@
     ],
     "garmentStyles": {
       "long_tunic": {
-        "pattern": "linen",
         "color": "#69725A",
         "color2": "#C1B49B"
       },
       "wrapper_knee": {
-        "pattern": "linen",
         "color": "#55483C"
       },
       "belt": {
-        "pattern": "leather",
         "color": "#58412F"
       },
       "apron": {
-        "pattern": "linen",
         "color": "#A99A7E"
       }
     },
