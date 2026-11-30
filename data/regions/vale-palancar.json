@@ -1,0 +1,159 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "palancar-valley",
+  "name": "Vale Palancar",
+  "type": "natural-region",
+  "repository": null,
+  "productionStatus": "research-complete-awaiting-visual-approval",
+  "sourceSnapshot": "Eragon — início do Livro 1, antes da crise dos Ra'zac",
+  "sourceDossier": "docs/PESQUISA-VALE-PALANCAR.md",
+  "coordinateSystem": {
+    "unit": "meter",
+    "upAxis": "Y",
+    "forwardAxis": "-Z",
+    "handedness": "right-handed",
+    "globalOriginMeters": null,
+    "boundsMeters": null,
+    "note": "Convenção técnica do ELEA; coordenadas e dimensões canônicas ainda não foram estabelecidas."
+  },
+  "travelEnabled": false,
+  "neighboringLocalities": [
+    {
+      "id": "carvahall",
+      "relation": "próximo às Cataratas Igualda, no extremo norte do vale",
+      "integrationStatus": "boundary-not-surveyed"
+    },
+    {
+      "id": "therinsford",
+      "relation": "povoado distante no percurso do Anora, na direção sul do vale",
+      "integrationStatus": "planned"
+    }
+  ],
+  "pointsOfInterest": [
+    {
+      "id": "igualda-falls",
+      "name": "Cataratas Igualda",
+      "canonStatus": "textual",
+      "relativePosition": "extremo norte do vale",
+      "coordinatesMeters": null
+    },
+    {
+      "id": "anora-river",
+      "name": "Rio Anora",
+      "canonStatus": "textual",
+      "relativePosition": "desce das montanhas/cataratas e serpenteia para o sul do vale",
+      "coordinatesMeters": null
+    },
+    {
+      "id": "carvahall",
+      "name": "Carvahall",
+      "canonStatus": "textual",
+      "relativePosition": "próximo das Cataratas Igualda",
+      "coordinatesMeters": null
+    },
+    {
+      "id": "farmland",
+      "name": "Parcelas agrícolas",
+      "canonStatus": "textual",
+      "relativePosition": "espalhadas pelo vale",
+      "coordinatesMeters": null
+    },
+    {
+      "id": "garrows-farm",
+      "name": "Fazenda de Garrow",
+      "canonStatus": "textual",
+      "distanceFromCarvahall": "10 miles",
+      "distanceMetersApprox": 16093,
+      "coordinatesMeters": null
+    },
+    {
+      "id": "therinsford",
+      "name": "Therinsford",
+      "canonStatus": "textual",
+      "relativePosition": "povoado distante pelo qual o Anora passa",
+      "coordinatesMeters": null
+    },
+    {
+      "id": "utgard",
+      "name": "Utgard",
+      "canonStatus": "textual",
+      "relativePosition": "montanha solitária próxima da região de Therinsford",
+      "coordinatesMeters": null
+    },
+    {
+      "id": "the-spine",
+      "name": "A Espinha",
+      "canonStatus": "textual-and-official-map",
+      "relativePosition": "região montanhosa e florestada a oeste no mapa editorial",
+      "coordinatesMeters": null
+    }
+  ],
+  "buildCells": [
+    {
+      "id": "north-falls",
+      "focus": [
+        "Igualda Falls",
+        "rocha de ardósia",
+        "penhascos úmidos",
+        "névoa e tributários"
+      ],
+      "status": "planned"
+    },
+    {
+      "id": "north-valley-floor",
+      "focus": [
+        "Carvahall como localidade vizinha",
+        "campos e solo seco"
+      ],
+      "status": "planned"
+    },
+    {
+      "id": "anora-corridor",
+      "focus": [
+        "rio sinuoso",
+        "margens rochosas",
+        "vegetação ribeirinha"
+      ],
+      "status": "planned"
+    },
+    {
+      "id": "garrow-farm",
+      "focus": [
+        "casa",
+        "celeiro",
+        "campos",
+        "olmos",
+        "animais",
+        "trilha"
+      ],
+      "status": "planned"
+    },
+    {
+      "id": "south-valley",
+      "focus": [
+        "Therinsford",
+        "Utgard"
+      ],
+      "status": "planned"
+    },
+    {
+      "id": "spine-foothills",
+      "focus": [
+        "floresta alta",
+        "ravinas",
+        "riachos",
+        "trilhas naturais"
+      ],
+      "status": "planned"
+    }
+  ],
+  "constraints": [
+    "Não inventar coordenadas, cotas ou distâncias métricas além das dez milhas textuais entre Carvahall e a fazenda de Garrow.",
+    "Não interpretar a diferença de altitude do mirante à base como altura exata da queda das Cataratas Igualda.",
+    "Não criar povoados adicionais: Carvahall e Therinsford são os únicos vilarejos do vale no recorte pesquisado.",
+    "Não usar gramado verde uniforme: o vale inclui terreno tan/arenoso, capim morto, parcelas agrícolas e corredor ripário.",
+    "Não copiar cena, assets, código, screenshots, layouts ou medidas de reconstruções legadas.",
+    "Desktop e mobile compartilham a mesma geometria, população e gameplay.",
+    "Viagem e integração ficam desabilitadas até a continuidade com Carvahall ser medida e validada."
+  ]
+}
