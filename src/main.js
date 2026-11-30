@@ -3,12 +3,12 @@ import { InputController } from "./core/input.js?v=elea-character-actions-202611
 import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
 import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=elea-terrain-follow-20261130a";
+import { EragonActor } from "./player/eragon.js?v=elea-eragon-glb-20261130";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npcs-20261130b";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npc-glb-20261130";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@2f58f94536828bb9122140b084163898cac32874/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@cdf4766fa061eface0924e46c0a35e208b71be52/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -108,17 +108,17 @@ async function prepareWorld() {
       (error) => ({ error })
     );
 
-    setLoading(10, "PREPARANDO ATORES DE TESTE", "Preparando Carvahall", "Eragon e Saphira aparecem apenas como proxies geométricos neutros. Nenhum modelo, textura ou animação de projetos antigos é carregado.");
+    setLoading(10, "CARREGANDO MODELOS 3D", "Preparando Carvahall", "Carregando Eragon com rig e animações. Saphira segue temporariamente em proxy enquanto seu modelo próprio é desenvolvido.");
     const [eragonStats, companion] = await Promise.all([
       eragon.load((label, fraction) => {
         const progress = Number.isFinite(fraction) ? Math.min(30, 10 + Math.round(fraction * 20)) : 20;
-        setLoading(progress, String(label || "PROXY TÉCNICO").toUpperCase(), "Preparando Carvahall", "Personagens finais ainda serão pesquisados e aprovados do zero.");
+        setLoading(progress, String(label || "MODELO 3D").toUpperCase(), "Preparando Carvahall", "Modelo de Eragon com malha, materiais, rig e clipes Idle/Walk/Run.");
       }),
       createSaphira(THREE, scene)
     ]);
     saphira = companion;
 
-    setLoading(36, "ATORES TÉCNICOS PRONTOS", "Carregando o cenário", "A forma neutra de Saphira é apenas uma referência temporária, sem anatomia ou proporções definitivas.");
+    setLoading(36, "ERAGON 3D PRONTO", "Carregando o cenário", "Eragon usa modelo humano rigado. Saphira ainda aguarda seu modelo de dragão próprio.");
 
     setLoading(55, "CARREGANDO CENA INDEPENDENTE", "Montando o povoado", "Carvahall está em um repositório próprio e é carregado por uma versão fixada do módulo da cidade.");
     const localityResult = await cityModulePromise;
@@ -143,6 +143,7 @@ async function prepareWorld() {
         visibleDistance: city.npcPopulation.settings?.visibleDistance,
         simulationDistance: city.npcPopulation.settings?.simulationDistance
       });
+      await npcs.ready;
     }
 
     interactions.replaceSource("carvahall", city.interactables || []);
@@ -159,14 +160,14 @@ async function prepareWorld() {
     updateCamera(0.016);
     renderer.render(scene, camera);
 
-    setLoading(100, "CENA, AMBIENTE E POPULAÇÃO CARREGADOS", "Carvahall está aberto", "Terreno ondulado, casas e interiores exploráveis. 12 habitantes autônomos foram ativados; seus corpos cinza são proxies técnicos temporários, não modelos finais.");
+    setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "Eragon e 12 habitantes usam modelos humanos Ara rigados. Saphira continua em proxy temporário; falta o modelo de dragão.");
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
     loadingMessage.textContent =
-      "Ator técnico: " + eragonStats.height.toFixed(2) + " m (escala provisória). " +
+      "Eragon 3D: " + eragonStats.height.toFixed(2) + " m · Idle/Walk/Run. " +
       "Use WASD e E para abrir portas, sentar, deitar e interagir com objetos.";
   } catch (error) {
-    setLoading(100, "NÃO FOI POSSÍVEL CARREGAR", "Falha ao preparar Carvahall", "Verifique a conexão e recarregue a página. Os assets finais não foram baixados nem integrados.");
+    setLoading(100, "NÃO FOI POSSÍVEL CARREGAR", "Falha ao preparar Carvahall", "Verifique a conexão e recarregue a página. Não foi possível carregar um dos modelos GLB locais.");
     showError(error?.message || String(error));
     startButton.disabled = true;
   }
@@ -284,10 +285,11 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.5.2-carvahall-environment-finish-20261130",
+  version: "0.6.0-carvahall-actor-glb-integration-20261130",
   activeScene: "carvahall-first-autonomous-population",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
+  actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus } : null },
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
