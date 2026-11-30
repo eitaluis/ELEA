@@ -81,3 +81,11 @@ As localidades fornecem somente pontos de interação e callbacks próprios dos 
 A lógica local de uma porta pode mover sua malha; porém seleção, alcance, comando, prompt, disponibilidade e ciclo de interação permanecem globais. Camas, assentos e pontos de montaria seguem o mesmo padrão. Ao trocar de localidade, os registros anteriores são descartados e os da nova cena são registrados no mesmo sistema.
 
 O hub mantém uma única fonte de verdade para os recursos dos personagens: vida de Eragon, vida de Saphira e magia de Eragon. Dano, cura e consumo de magia são enviados pelo recurso compartilhado; indicadores e regeneração não são implementados separadamente por cidade.
+
+
+
+## 10. População autônoma em todas as localidades habitadas
+
+Toda localidade que o livro apresenta como habitada recebe NPCs ativos. ELEA mantém um único runtime global de população (criação/descarte, estados, agenda, navegação, animação, streaming e desempenho); cada cidade ou região fornece seu próprio roster, profissões, tarefas, rotas, pontos de trabalho, recorte temporal e evidências narrativas. Não duplicar o runtime nas cidades nem transferir automaticamente o elenco/costumes de Carvahall.
+
+O contrato e as regras estão em [Sistema global de NPCs](SISTEMA-GLOBAL-DE-NPCS.md). A pesquisa separa cânone, inferência e ambientação, sem misturar períodos. Interação direta com Eragon/Saphira não é comportamento padrão. Modelos, roupas, ferramentas e animações seguem o gate visual da SKILL antes de qualquer integração.
