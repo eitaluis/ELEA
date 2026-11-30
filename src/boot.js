@@ -16,7 +16,7 @@ if (startButton) startButton.disabled = true;
 requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
-      await import("./main.js?v=elea-main-0a444976");
+      await import("./main.js?v=elea-main-76577f1d");
     } catch (error) {
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
       if (loadingMessage) loadingMessage.textContent = "O motor 3D não pôde ser carregado. Verifique a conexão e tente novamente.";
