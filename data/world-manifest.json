@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "1.0.0",
+  "worldId": "elea",
+  "name": "Elëa",
+  "status": "architecture",
+  "coordinateSystem": {
+    "unit": "meter",
+    "upAxis": "Y",
+    "forwardAxis": "-Z",
+    "handedness": "right-handed",
+    "note": "Cada localidade deve declarar origem/transformação global. Coordenadas ainda não pesquisadas permanecem null."
+  },
+  "loading": {
+    "mode": "on-demand",
+    "maxFullyLoadedScenes": 1,
+    "preloadAdjacentScenesOnly": true,
+    "disposeInactiveSceneResources": true
+  },
+  "scenes": [
+    {
+      "id": "carvahall",
+      "name": "Carvahall / Palancar Valley",
+      "type": "settlement-region",
+      "repository": "https://github.com/eitaluis/CARVAHALL",
+      "standaloneUrl": "https://eitaluis.github.io/CARVAHALL/",
+      "integrationStatus": "standalone-existing-adapter-pending",
+      "globalOriginMeters": null,
+      "boundsMeters": null,
+      "assets": {
+        "playerSource": "CARVAHALL/assets/characters/generated/low/eragon.glb",
+        "dragonSource": "CARVAHALL/assets/dragons/fire-dragon.glb",
+        "note": "Manter estas versões como fontes de referência atuais; não duplicar nem substituir sem plano de assets compartilhados."
+      },
+      "initialSpawn": "a-definir-apos-auditoria-e-validacao",
+      "travelEnabled": false,
+      "connectedScenes": [
+        "the-spine"
+      ]
+    },
+    {
+      "id": "the-spine",
+      "name": "A Espinha",
+      "type": "wilderness-region",
+      "repository": null,
+      "integrationStatus": "planned",
+      "globalOriginMeters": null,
+      "boundsMeters": null,
+      "initialSpawn": null,
+      "travelEnabled": false,
+      "connectedScenes": [
+        "carvahall"
+      ]
+    }
+  ],
+  "destinations": [
+    {
+      "id": "carvahall",
+      "label": "Carvahall",
+      "status": "existing-standalone",
+      "travelEnabled": false
+    },
+    {
+      "id": "teirm",
+      "label": "Teirm",
+      "status": "planned",
+      "travelEnabled": false
+    },
+    {
+      "id": "narda",
+      "label": "Narda",
+      "status": "planned",
+      "travelEnabled": false
+    },
+    {
+      "id": "ellesmera",
+      "label": "Ellesméra",
+      "status": "planned",
+      "travelEnabled": false
+    },
+    {
+      "id": "tronjheim",
+      "label": "Tronjheim",
+      "status": "planned",
+      "travelEnabled": false
+    },
+    {
+      "id": "uru-baen-ilirea",
+      "label": "Urû'baen / Ilirea",
+      "status": "planned",
+      "travelEnabled": false
+    },
+    {
+      "id": "aberon",
+      "label": "Aberon",
+      "status": "planned",
+      "travelEnabled": false
+    }
+  ],
+  "notes": [
+    "O manifesto é um cadastro técnico, não uma planta canônica.",
+    "Não adicionar coordenadas globais, distâncias ou spawns sem fonte e classificação de certeza.",
+    "Destinos planejados podem aparecer no Atlas como planejados, nunca como cenas exploráveis.",
+    "A lista inicial de destinos é provisória e será revista na pesquisa geográfica e histórica."
+  ]
+}
