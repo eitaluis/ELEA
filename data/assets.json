@@ -19,7 +19,7 @@
       "id": "carvahall-interior-greybox",
       "role": "exploration-door-collision-and-interaction-tests",
       "sourceRepository": "https://github.com/eitaluis/CARVAHALL",
-      "sourceCommit": "e84c21da445d312548bcdd1d5f11d7191007b2f2",
+      "sourceCommit": "b152b04e94eda5dbda6a1adeb0fd939d548ff4bc",
       "status": "temporary-only-no-final-environment-art"
     }
   ],
