@@ -8,7 +8,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npcs-20261130b";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@6f9f087c3722224ed6b5addf8907c0f30054b5d0/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@928b582da983cdbb09d741df5373fe3271d5df07/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -284,7 +284,7 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.5.0-carvahall-atmosphere-pbr-meadow-20261130",
+  version: "0.5.1-carvahall-meadow-sky-horizon-20261130",
   activeScene: "carvahall-first-autonomous-population",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
