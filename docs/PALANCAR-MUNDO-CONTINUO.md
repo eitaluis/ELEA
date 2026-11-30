@@ -1,0 +1,21 @@
+# Vale Palancar — mundo contínuo em ELEA
+
+Decisão do usuário (30/11/2026): o vale deve ser criado dentro do mundo ativo de ELEA, conectado fisicamente a Carvahall. Não criar jogo, viewer obrigatório, destino separado ou exigir novo repositório para esta etapa. A separação técnica de módulos/repos existentes não implica separação do mundo jogável.
+
+## Baseline verificado
+- ELEA `1a16de414b78815004344d5ae753135bb8b3c010`: import e modulepreload apontam para CARVAHALL `6c067fb3cac88ef594d490b70b30a3dbb6508696`; tokens boot/main sincronizados. Preservar mudanças concorrentes.
+- CARVAHALL ENV V2: `elea/modules/topography.js`, `landscape.js`, `water.js`, `settlement.js`, `elea/scene.js`. Uma malha regional de X/Z ±3600 m, norte -Z, Carvahall na origem, cachoeira com parâmetro de 805 m. Estrada renderizada apenas de Z -130 a +134 m; rio amostrado de -2200 a +2200 m; contrato de superfície caminhável ainda declara limites locais ±140/160 m. Não confundir extensão da malha com região completa ou QA de navegação.
+- O pacote independente v0.1 anterior não é baseline de integração e não deve substituir ENV V2.
+
+## Direção de implementação
+ELEA mantém jogador/companheiro/câmera/input/colisão/interações/NPC/fauna e streaming. CARVAHALL mantém o conteúdo já ativo enquanto o terreno regional é ampliado por módulos, com uma única fonte de altura e hidrografia. Sem segundo player, troca de página, teleporte entre vila e arredores ou terreno sobreposto. Não alterar a câmera, os NPCs ou o trabalho ambiental paralelo sem necessidade. Antes de modificar qualquer arquivo, verificar o HEAD atual de ambos os repositórios.
+
+## Sequência e critérios de aceite
+1. Conectar visual e fisicamente a estrada existente ao campo ao sul; reconciliar limites caminháveis, relevo, água e colisões; evitar caminhada para fora de malha ou sobre paredes íngremes. Testar ida e volta em WASD/toque.
+2. Planejar escala regional a partir da distância textual Carvahall–Garrow (~10 milhas), sem tratar os 7,2 km atuais como dimensão canônica. Não comprimir distâncias sem explicitar a decisão; adotar células/LOD, sem eliminar conteúdo mobile.
+3. Expandir Anora, Igualda, florestas, campos, trilhas e fauna de acordo com o recorte de fim de outono anterior aos Ra'zac; depois Garrow, Therinsford, Utgard/Edoc'sil e passagem sul. Usar a direção Lauterbrunnen/Yosemite aprovada; candidatos de assets específicos continuam sujeitos ao gate de SKILL.md. Não usar legado.
+4. Validar em ELEA: uma sessão contínua, mesma instância de Eragon e estado, NPCs/portas/interiores preservados, sem costuras ou buracos de terreno, sem erros de carregamento, paridade desktop/mobile e medição de FPS/memória. Registrar pins, preload e cache após cada atualização.
+
+Fontes: Eragon, Palancar Valley, Discovery, Dragon Tales, Therinsford; Eldest, Roran. A cachoeira tem aproximadamente meia milha ou mais de altura e Garrow vive a dez milhas de Carvahall; largura e comprimento totais do vale permanecem desconhecidos. Dimensões de implementação são interpretação de produção.
+
+Estado: decisão arquitetural registrada; ENV V2 existente integrado conforme código, QA visual não confirmado; expansão integral e continuidade testada ainda pendentes.
