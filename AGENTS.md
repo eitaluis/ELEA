@@ -52,3 +52,15 @@ The previous CARVAHALL, ELLESMÉRA, TRONJHEIM and other locality builds are lega
 - A localidade fornece a geometria e o callback específico do objeto; o runtime global escolhe o alvo, valida alcance/condições, apresenta o prompt, recebe E/toque e coordena a ação.
 - O runtime também é a fonte única dos recursos: vida de Eragon, vida de Saphira e magia de Eragon. Dano, cura e consumo de magia chamam a API global; regeneração, valores e HUD não são recriados por cidade.
 - Desktop e mobile compartilham alvos, estado, física, regras e recursos. Somente o meio de entrada e o layout diferem.
+
+## NPCs em todas as localidades habitadas
+
+- Todo lugar habitado pelo livro deve receber NPCs com rotinas autônomas; habitantes não são apenas decoração estática.
+- ELEA mantém o único runtime global de NPCs: criação/descarte, estados, agenda, movimento, navegação, animações, streaming, LOD e diagnóstico.
+- Cada repositório de localidade fornece seu próprio roster, período, profissões, tarefas, rotas, estações, evidências narrativas e assets locais. Não duplicar o motor nas cidades.
+- Pesquisar o livro e o período específico. Separar cânone textual, referência visual oficial, inferência funcional e ambientação interpretativa. Nunca misturar épocas incompatíveis.
+- Não transportar profissões, costumes, população ou rotinas de Carvahall para Ellesméra, Tronjheim ou qualquer outra cidade sem evidência própria.
+- NPCs podem usar o lugar e interagir entre si conforme a fonte. Não adicionar diálogo, missões, comércio controlado, combate, seguir ou reações a Eragon/Saphira sem solicitação explícita.
+- Modelos, roupas, ferramentas e animações obedecem ao gate visual de `SKILL.md`: prévias reais e aprovação explícita antes de gerar/integrar.
+- Desktop e mobile compartilham população e lógica; diferenças são apenas técnicas/de apresentação.
+- Referência: `docs/SISTEMA-GLOBAL-DE-NPCS.md`.
