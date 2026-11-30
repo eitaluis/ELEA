@@ -175,3 +175,28 @@ Referências técnicas atuais:
 Fontes: https://ara3dgen.com/docs/characters/ · https://ara3dgen.com/docs/rigging/ · https://ara3dgen.com/docs/engines/ · https://ara3dgen.com/docs/library/
 
 **Estado da decisão:** plataforma de corpo/rig aprovada; trajes, aparência, animações e assets locais ainda passam pelo gate visual individual.
+
+
+## 12. Primeira entrega técnica — runtime e Carvahall (30/11/2026)
+
+O motor compartilhado foi implementado em `src/npc/npc-runtime.js` e conectado ao loop central de `src/main.js`. A primeira população local foi integrada em `CARVAHALL/elea/npc-population.js`, exposta pela cena da cidade no campo `npcPopulation`.
+
+**Capacidades disponíveis nesta entrega**
+- Criação/descarte centralizado dos atores, estados e atualização por frame.
+- Rotas locais com pausas, caminhada, orientação, movimento corporal procedural e estados ambientais `idle`/`work`.
+- Bloqueio por colisores AABB já fornecidos pela localidade, tentativa de desvio lateral e espaçamento simples entre NPCs.
+- Visibilidade por distância e redução da frequência de simulação dos atores mais afastados.
+- Diagnóstico consultável via `window.ELEA_RUNTIME.npcDiagnostics.snapshot()`.
+- Desktop e mobile usam o mesmo roster e o mesmo comportamento; não há interação direta com Eragon/Saphira.
+
+**Limites explícitos**
+- A navegação ainda segue pontos de rota configurados, não um navmesh/A* universal.
+- Não há streaming de NPCs por células nem LOD de personagem final.
+- Os atores atuais são proxies cinza articulados com etiquetas de identificação. Não são os modelos finais aprovados.
+- O estado de trabalho é apenas uma postura/movimento sutil genérico. Não simula fielmente tarefas de ofício.
+- Rotas não incluem entrada/saída genérica de casas. O runtime não abre portas por conta própria.
+- O curtume de Gedric ainda precisa de espaço/estação local.
+
+**Validação**
+- Sintaxe dos módulos e integração principal verificadas.
+- QA em navegador, teste visual de percurso, medição de FPS, teste em dispositivos desktop/mobile e inspeção de interseções ainda pendentes. Não marcar como visualmente aprovado até realizar esses testes.
