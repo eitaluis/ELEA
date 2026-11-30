@@ -202,7 +202,7 @@ export class NpcRuntime {
       if (x > box.minX - r && x < box.maxX + r && z > box.minZ - r && z < box.maxZ + r) return true;
     }
     for (const other of this.actors) {
-      if (other === actor || !other.visible) continue;
+      if (other === actor) continue;
       const dx = x - other.group.position.x;
       const dz = z - other.group.position.z;
       const min = r + other.radius + 0.12;
@@ -244,7 +244,20 @@ export class NpcRuntime {
     actor.dwell = Math.max(0.5, node.dwell || 6);
   }
 
-  _tickActor(actor, dt) {
+  _tickActor(actor, dt, combat = null) {
+    const intent = combat?.npcIntent(actor.definition.id);
+    if (intent) {
+      actor.state = intent.mode;
+      actor.moving = false;
+      if (intent.dx || intent.dz) {
+        actor.moving = this._move(actor, intent.dx * intent.speed * dt, intent.dz * intent.speed * dt, dt);
+        if (actor.moving) actor.group.rotation.y = Math.atan2(-intent.dx, -intent.dz);
+      }
+      actor.group.position.y = this.heightAt(actor.group.position.x, actor.group.position.z) + .04;
+      this._setAnimation(actor, actor.moving ? (actor.actions.has("run") ? "Run" : "Walk") : "Idle");
+      actor.mixer?.update(dt);
+      return;
+    }
     const node = actor.route[actor.routeIndex];
     const target = node.position || [0, 0, 0];
     const p = actor.group.position;
@@ -312,11 +325,12 @@ export class NpcRuntime {
       const distance = playerPos ? actor.group.position.distanceTo(playerPos) : 0;
       actor.visible = distance <= this.visibleDistance;
       actor.group.visible = actor.visible;
-      if (!actor.visible) continue;
-      visible++;
+      if (actor.visible) visible++;
       if (actor.blockedTime > 0) blocked++;
-      if (distance <= this.simulationDistance || this.farClock >= 0.16) {
-        this._tickActor(actor, distance > this.simulationDistance ? Math.min(this.farClock, 0.16) : dt);
+      if (context.combat?.actors.get(actor.definition.id)?.mode !== undefined && context.combat.actors.get(actor.definition.id).mode !== 'routine') {
+        this._tickActor(actor, dt, context.combat);
+      } else if (distance <= this.simulationDistance || this.farClock >= 0.16) {
+        this._tickActor(actor, distance > this.simulationDistance ? Math.min(this.farClock, 0.16) : dt, context.combat);
       }
       if (actor.moving) moving++;
     }
