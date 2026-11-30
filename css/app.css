@@ -110,6 +110,7 @@ body { background: #a7b2ae; color: var(--ink); font-family: "DM Sans", sans-seri
   .touch-actions button { min-width: 76px; padding: 13px 10px; border: 1px solid rgba(230,226,211,.38); border-radius: 7px; background: rgba(13,22,25,.55); color: #f0eee5; font: 700 9px "DM Sans", sans-serif; letter-spacing: .12em; backdrop-filter: blur(8px); touch-action: none; }
   .touch-actions button.active { background: rgba(198,168,121,.34); border-color: var(--gold); }
   .loading-card { padding: 28px 22px 24px; }
+  body.playing-mobile .scene-card { display: none; }
 }
 @media (orientation: portrait) and (hover: none) {
   .scene-card { bottom: 150px; }
