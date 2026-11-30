@@ -70,6 +70,8 @@ let city = null;
 let noticeTimer = 0;
 let saphira = null;
 let started = false;
+let animationRunning = false;
+let animationFrameId = null;
 let cameraYaw = 0;
 let cameraPitch = 0.16;
 const cameraDistance = 7.4;
@@ -97,17 +99,28 @@ function showNotice(message) {
 
 async function prepareWorld() {
   try {
-    setLoading(10, "PREPARANDO ATORES DE TESTE", "Preparando Carvahall", "Eragon e Saphira aparecem apenas como proxies geométricos neutros. Nenhum modelo, textura ou animação de projetos antigos é carregado.");
-    const eragonStats = await eragon.load((label, fraction) => {
-      const progress = Number.isFinite(fraction) ? Math.min(30, 10 + Math.round(fraction * 20)) : 20;
-      setLoading(progress, String(label || "PROXY TÉCNICO").toUpperCase(), "Preparando Carvahall", "Personagens finais ainda serão pesquisados e aprovados do zero.");
-    });
+    // Start the remote locality request while the local actors are being prepared.
+    const cityModulePromise = import(CARVAHALL_SCENE_URL).then(
+      (module) => ({ module }),
+      (error) => ({ error })
+    );
 
-    setLoading(36, "PREPARANDO MARCADOR DA COMPANHEIRA", "Carregando o cenário", "A forma neutra de Saphira é apenas uma referência temporária, sem anatomia ou proporções definitivas.");
-    saphira = await createSaphira(THREE, scene);
+    setLoading(10, "PREPARANDO ATORES DE TESTE", "Preparando Carvahall", "Eragon e Saphira aparecem apenas como proxies geométricos neutros. Nenhum modelo, textura ou animação de projetos antigos é carregado.");
+    const [eragonStats, companion] = await Promise.all([
+      eragon.load((label, fraction) => {
+        const progress = Number.isFinite(fraction) ? Math.min(30, 10 + Math.round(fraction * 20)) : 20;
+        setLoading(progress, String(label || "PROXY TÉCNICO").toUpperCase(), "Preparando Carvahall", "Personagens finais ainda serão pesquisados e aprovados do zero.");
+      }),
+      createSaphira(THREE, scene)
+    ]);
+    saphira = companion;
+
+    setLoading(36, "ATORES TÉCNICOS PRONTOS", "Carregando o cenário", "A forma neutra de Saphira é apenas uma referência temporária, sem anatomia ou proporções definitivas.");
 
     setLoading(55, "CARREGANDO CENA INDEPENDENTE", "Montando o povoado", "Carvahall está em um repositório próprio e é carregado por uma versão fixada do módulo da cidade.");
-    const locality = await import(CARVAHALL_SCENE_URL);
+    const localityResult = await cityModulePromise;
+    if (localityResult.error) throw localityResult.error;
+    const locality = localityResult.module;
     city = await locality.createEleaScene({
       THREE,
       worldRoot: scene,
@@ -122,6 +135,10 @@ async function prepareWorld() {
     if (Array.isArray(spawn) && spawn.length >= 3) {
       eragon.root.position.set(Number(spawn[0]) || 0, Number(spawn[1]) || 0, Number(spawn[2]) || 0);
     }
+
+    // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
+    updateCamera(0.016);
+    renderer.render(scene, camera);
 
     setLoading(100, "CENA E INTERAÇÕES CARREGADAS", "Carvahall está aberto", "Blockout temporário com três residências exploráveis, forja, taverna, açougue, poço e ações contextuais. A arte final ainda não foi selecionada.");
     startButton.disabled = false;
@@ -141,6 +158,7 @@ startButton.addEventListener("click", () => {
   started = true;
   input.enabled = true;
   if (input.mobile) document.body.classList.add("playing-mobile");
+  startAnimation();
   loading.classList.add("is-hidden");
   input.requestPointerLock(canvas);
 });
@@ -161,8 +179,21 @@ function updateCamera(dt) {
   camera.lookAt(target);
 }
 
+function startAnimation() {
+  if (animationRunning) return;
+  animationRunning = true;
+  animationFrameId = requestAnimationFrame(animate);
+}
+
+function stopAnimation() {
+  animationRunning = false;
+  if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
+  animationFrameId = null;
+}
+
 function animate() {
-  requestAnimationFrame(animate);
+  if (!animationRunning) return;
+  animationFrameId = requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
 
   if (started) {
@@ -227,7 +258,7 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.2.0-global-interactions-vitals",
+  version: "0.2.1-startup-optimized",
   activeScene: "carvahall-blockout",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null }),
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
@@ -256,6 +287,7 @@ window.ELEA_RUNTIME = {
     }
   },
   dispose: () => {
+    stopAnimation();
     interactions.dispose();
     vitalsHud.dispose();
     eragon.dispose();
@@ -269,4 +301,3 @@ window.ELEA_RUNTIME = {
 };
 
 prepareWorld();
-animate();
