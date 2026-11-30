@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Adventurer",
+  "params": {
+    "name": "Carvahall · Worker A",
+    "seed": 4101,
+    "gender": 1,
+    "ageYears": 42,
+    "skin": "middleage_caucasian_male",
+    "eyes": "brown",
+    "hair": "short03",
+    "hairColor": "#554332",
+    "facialHair": "short_beard",
+    "beardColor": "#594638",
+    "expression": "neutral",
+    "top": "tunic",
+    "bottom": "trousers",
+    "shoes": "combat_boots",
+    "accessories": [
+      "belt"
+    ],
+    "garmentStyles": {
+      "tunic": {
+        "pattern": "linen",
+        "color": "#687052",
+        "color2": "#B3A387"
+      },
+      "trousers": {
+        "pattern": "linen",
+        "color": "#4A4035"
+      },
+      "belt": {
+        "pattern": "leather",
+        "color": "#543C2B"
+      }
+    },
+    "detail": "low",
+    "rig": "game",
+    "restPose": "A",
+    "faceBones": false,
+    "animations": true
+  }
+}
