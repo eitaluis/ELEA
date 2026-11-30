@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { InputController } from "./core/input.js";
-import { EragonActor } from "./player/eragon.js";
-import { createSaphira } from "./player/saphira.js";
-import { createEmptyCarvahall } from "./scenes/carvahall/empty.js";
+import { InputController } from "./core/input.js?v=20261130-cleanslate1";
+import { EragonActor } from "./player/eragon.js?v=20261130-cleanslate1";
+import { createSaphira } from "./player/saphira.js?v=20261130-cleanslate1";
+import { createEmptyCarvahall } from "./scenes/carvahall/empty.js?v=20261130-cleanslate1";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
