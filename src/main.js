@@ -187,23 +187,20 @@ async function prepareWorld() {
     // Global systems; local scene supplies collision and actor data only.
     combat = new CombatSystem({ vitals, colliders: city.colliders || [], notify: showNotice });
     combat.register("eragon", { kind:"player", name:"Eragon", root:eragon.root,
-      canAttack: () => !eragon.interactionLocked && eragon.grounded });
+      canAttack: () => !eragon.interactionLocked && eragon.grounded,
+      onHit:()=>showNotice("Eragon · ferido") });
     combat.register("saphira", { kind:"dragon", name:"Saphira", root:saphira.root, radius:2,
-      canAttack: () => !recall || ["idle","arrived","blocked"].includes(recall.state) });
-    // Provisional behavioural calibration; local identities/relations belong to the roster.
-    const profiles = {
-      horst:{courage:.97,allies:["albriech","baldor","elain"]},
-      albriech:{courage:.8,allies:["horst","baldor","elain"]},
-      baldor:{courage:.72,allies:["horst","albriech","elain"]},
-      sloan:{courage:.78,allies:["katrina"]},
-      katrina:{courage:.24,allies:["sloan"]},
-      gertrude:{courage:.2}, elain:{courage:.35,allies:["horst","albriech","baldor"]}
-    };
+      canAttack: () => !recall || ["idle","arrived","blocked"].includes(recall.state),
+      onHit:()=>showNotice("Saphira · ferida") });
+    // Generic test temperament; named profiles must be supplied by each locality.
     for (const a of npcs?.actors || []) {
       const id=a.definition.id;
+      const seed=Array.from(id).reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,7);
       combat.register(id,{ root:a.group, name:a.definition.displayName || id, radius:a.radius,
-        courage:.35, ...(profiles[id] || {}), ...(a.definition.combat || {}),
-        isIdle:()=>!a.moving, onDeath:()=>{if(a.label)a.label.visible=false;} });
+        courage:.25+(seed%70)/100, ...(a.definition.combat || {}),
+        isIdle:()=>!a.moving,
+        onHit:(amount,source)=>{if(source?.id==="eragon")showNotice((a.definition.displayName||id)+" · atingido");},
+        onDeath:()=>{if(a.label)a.label.visible=false;showNotice((a.definition.displayName||id)+" · caiu");} });
     }
     // NPC social interaction reuses the existing contextual interaction contract.
     interactions.replaceSource("npc-social",(npcs?.actors || []).map(a=>({
@@ -353,7 +350,7 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.6.0-carvahall-actor-glb-integration-20261130",
+  version: "0.7.0-reactive-combat-recall-prototype",
   activeScene: "carvahall-first-autonomous-population",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
