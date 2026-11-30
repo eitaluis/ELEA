@@ -96,22 +96,25 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 ## Fase I — Sistema global de NPCs (compartilhado)
 - [x] Definir a regra de população autônoma em toda localidade habitada.
 - [x] Documentar runtime global ELEA versus roster/rotinas locais.
-- [ ] Implementar registro e ciclo de vida compartilhado dos NPCs.
-- [ ] Implementar máquina de estados, agenda, pausas e transições de tarefa.
-- [ ] Implementar navegação sobre rotas/superfícies, respeitando colisores e portas.
-- [ ] Implementar carregamento progressivo, LOD, limites de concorrência, telemetria e descarte.
-- [ ] Definir schema validado de roster e API do runtime.
-- [ ] Pesquisar/aprovar modelos, roupas, props e clipes antes da integração.
-- [ ] Testar a mesma população e lógica em desktop e mobile.
-- [ ] Confirmar ausência de interação direta com Eragon/Saphira sem solicitação.
+- [x] Implementar o registro, criação e descarte compartilhados dos NPCs.
+- [x] Implementar estados ambientais iniciais: caminhada, pausa, idle e permanência em estação.
+- [x] Implementar seguimento de rotas explícitas com verificação dos colisores AABB e separação básica entre atores; navmesh/A* ainda não implementado.
+- [x] Implementar visibilidade por distância, atualização reduzida para atores distantes, telemetria e descarte.
+- [ ] Implementar navmesh/pathfinding geral, streaming por células e LOD de modelos finais.
+- [x] Definir o formato inicial do roster local e expor diagnóstico do runtime.
+- [ ] Pesquisar/aprovar modelos, roupas, props e clipes finais antes da integração.
+- [x] Usar a mesma população e lógica em desktop e mobile.
+- [ ] Testar a população em navegador desktop e mobile, incluindo FPS, colisões e estabilidade.
+- [x] Confirmar ausência de interação direta com Eragon/Saphira nesta etapa.
 
 ## Fase J — Primeira população local: Carvahall
 - [x] Registrar pesquisa inicial e separar cânone, inferência e períodos.
-- [ ] Fixar o recorte temporal ativo antes de montar o roster.
-- [ ] Pesquisar e comparar modelos humanos reais compatíveis com a direção visual.
-- [ ] Apresentar prévias reais de homens, mulheres, jovens, idosos e corpos variados.
-- [ ] Aprovar direção visual e vestuário antes de gerar modelos.
-- [ ] Pesquisar/aprovar animações gerais e específicas de ofício.
-- [ ] Definir roster, rotas, horários, estações e entradas/saídas.
-- [ ] Integrar os NPCs ao runtime global, sem lógica paralela na cidade.
-- [ ] Validar tarefas, colisões, densidade, desempenho, desktop e mobile.
+- [x] Fixar o recorte temporal ativo: cotidiano de *Eragon*, antes da crise dos Ra'zac.
+- [ ] Finalizar e aprovar os modelos, roupas, rostos, ferramentas e props dos personagens.
+- [ ] Apresentar/aprovar prévias finais dos personagens humanos e diversidade visual.
+- [x] Definir roster inicial de 12 habitantes, rotas, pausas e pontos de atividade.
+- [x] Integrar os NPCs ao runtime global, sem lógica paralela na cidade.
+- [ ] Construir o curtume de Gedric e ligar suas ações a uma estação real.
+- [ ] Integrar animações específicas de ferreiro, açougueiro, curtidor e culinária.
+- [ ] Implementar entrada/saída de edifícios pela navegação global de NPCs.
+- [ ] Validar tarefas, colisões, densidade, desempenho, desktop e mobile por teste visual.
