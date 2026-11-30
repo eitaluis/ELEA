@@ -119,9 +119,16 @@ export class EragonActor {
     this.sprintArmed = Boolean(value);
   }
 
-  update(deltaSeconds, controls = {}, cameraYaw = 0) {
+  update(deltaSeconds, controls = {}, cameraYaw = 0, groundHeightAt = null) {
     if (!this.loaded || this.interactionLocked) return;
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.05);
+    const readGroundHeight = () => {
+      const height = typeof groundHeightAt === "function"
+        ? groundHeightAt(this.root.position.x, this.root.position.z)
+        : 0;
+      return Number.isFinite(height) ? height : 0;
+    };
+    if (this.grounded) this.root.position.y = readGroundHeight();
     const forwardInput = Number.isFinite(controls.axisY)
       ? controls.axisY
       : Number(controls.forward) - Number(controls.backward);
@@ -151,6 +158,7 @@ export class EragonActor {
 
     this.root.position.x += this.velocity.x * dt;
     this.root.position.z += this.velocity.z * dt;
+    if (this.grounded) this.root.position.y = readGroundHeight();
 
     const horizontalSpeed = Math.hypot(this.velocity.x, this.velocity.z);
     if (horizontalSpeed > 0.1) {
@@ -166,8 +174,9 @@ export class EragonActor {
     if (!this.grounded) {
       this.verticalVelocity -= 9.8 * dt;
       this.root.position.y += this.verticalVelocity * dt;
-      if (this.root.position.y <= 0) {
-        this.root.position.y = 0;
+      const groundY = readGroundHeight();
+      if (this.root.position.y <= groundY) {
+        this.root.position.y = groundY;
         this.verticalVelocity = 0;
         this.grounded = true;
       }
