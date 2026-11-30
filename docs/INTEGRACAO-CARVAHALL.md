@@ -1,14 +1,14 @@
 # Integração ELEA ↔ CARVAHALL
 
 - Localidade: https://github.com/eitaluis/CARVAHALL
-- Commit fixado no runtime: 948284cad5c2e2d12f4f26ccb98d2a20ad2e0d96
+- Commit fixado no runtime: cfc66ad072dc5a9166eb75179111f11bad26c922
 - Módulo: elea/scene.js
 - Materiais procedurais: elea/modules/materials.js
 - Terreno e hidrologia: elea/modules/landscape.js
 - Casas, fachadas, interiores e objetos: elea/modules/architecture.js
 - Orquestração: elea/modules/settlement.js
 
-O ELEA fornece Eragon/Saphira, câmera, input, colisão, interações, HUD e ciclo de vida. A cena CARVAHALL fornece apenas o conteúdo da localidade.
+O ELEA fornece Eragon/Saphira (atualmente placeholders neutros), câmera, input, colisão, interações, HUD e ciclo de vida. A cena CARVAHALL fornece apenas o conteúdo da localidade. O açougue mantém uma passagem caminhável para o cômodo dos fundos.
 
 ## QA
 - [x] Módulos verificados estaticamente.
