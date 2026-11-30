@@ -3,11 +3,11 @@ import { InputController } from "./core/input.js?v=elea-character-actions-202611
 import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
 import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=elea-clean-proxy-20261130b";
+import { EragonActor } from "./player/eragon.js?v=elea-terrain-follow-20261130a";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@1e2ab8e0508222a6030ea5bde6a96393118110d3/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@75d240c5bc5462ab6a0697dcee2ded3c58f987ac/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -271,8 +271,8 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.2.5-current-carvahall-1e2ab8e",
-  activeScene: "carvahall-first-visual-build",
+  version: "0.3.0-rolling-palancar-75d240c",
+  activeScene: "carvahall-rolling-palancar-natural-assets",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null }),
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
