@@ -1,14 +1,8 @@
 {
-  "schemaVersion": "1.2.0",
-  "policy": "A arquitetura original modular de Carvahall foi autorizada pelo usuário e implementada no repositório local. Eragon e Saphira ainda são proxies temporários; nenhum asset externo final foi aprovado ou baixado. A cena local de Carvahall está fixada no commit 1e2ab8e0508222a6030ea5bde6a96393118110d3; pesquisa de ambiente e Saphira registrada, sem assets finais aprovados ou integrados.",
+  "schemaVersion": "1.3.0",
+  "policy": "Eragon e quatro arquétipos humanos de Carvahall usam GLBs Ara 3D Gen integrados por solicitação explícita do usuário. Esses modelos são candidatos visuais integrados, ainda sem QA visual em jogo; Saphira permanece em proxy técnico até existir modelo de dragão adequado. Nenhum asset de build legado é carregado.",
   "approvedAssets": [],
   "technicalProxies": [
-    {
-      "id": "eragon-neutral-mannequin",
-      "role": "player-collision-scale-and-interaction-pose-tests",
-      "source": "src/player/eragon.js",
-      "status": "temporary-only-no-final-art-or-legacy-dependency"
-    },
     {
       "id": "saphira-neutral-marker",
       "role": "companion-presence-marker",
@@ -372,6 +366,120 @@
       ],
       "status": "researched-previewed-not-approved",
       "fit": "Dragão ocidental quadrúpede rigado. Estrutura mais adequada que o Ice Dragon; cor vermelho/laranja precisa virar azul-safira e escala jovem deve ser ajustada após conferir rig e anatomia."
+    }
+  ],
+  "integratedCandidates": [
+    {
+      "id": "eragon-carvahall-period",
+      "file": "assets/actors/eragon.glb",
+      "generator": "Ara 3D Gen CLI 0.9.0",
+      "sourceGeometry": "MakeHuman CC0 1.0",
+      "animationSource": "CMU Graphics Lab Motion Capture Database",
+      "license": "CC0 1.0 body; CMU animation data usable in products, motion data may not be resold alone",
+      "format": "GLB 2.0",
+      "heightMeters": 1.71,
+      "triangles": 42948,
+      "bones": 69,
+      "materials": 19,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run"
+      ],
+      "status": "integrated-candidate-awaiting-in-game-visual-QA",
+      "userRequestedIntegration": true,
+      "limitations": [
+        "height/body proportions are production interpretation, not canonical measurement",
+        "generic knife is not confirmed as the bone-handled hunting knife",
+        "bow, buckskin case and wooden-frame pack are not included",
+        "no sit/lie, jump, attack or hit-reaction clip in current export"
+      ]
+    },
+    {
+      "id": "carvahall-worker-male",
+      "file": "assets/actors/npc-worker-male.glb",
+      "generator": "Ara 3D Gen CLI 0.9.0",
+      "sourceGeometry": "MakeHuman CC0 1.0",
+      "animationSource": "CMU Graphics Lab Motion Capture Database",
+      "license": "CC0 1.0 body; CMU animation data usable in products, motion data may not be resold alone",
+      "format": "GLB 2.0",
+      "heightMeters": 1.76,
+      "triangles": 41544,
+      "bones": 66,
+      "materials": 16,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run"
+      ],
+      "status": "integrated-candidate-awaiting-in-game-visual-QA",
+      "userRequestedIntegration": true
+    },
+    {
+      "id": "carvahall-villager-female",
+      "file": "assets/actors/npc-villager-female.glb",
+      "generator": "Ara 3D Gen CLI 0.9.0",
+      "sourceGeometry": "MakeHuman CC0 1.0",
+      "animationSource": "CMU Graphics Lab Motion Capture Database",
+      "license": "CC0 1.0 body; CMU animation data usable in products, motion data may not be resold alone",
+      "format": "GLB 2.0",
+      "heightMeters": 1.6,
+      "triangles": 27664,
+      "bones": 66,
+      "materials": 17,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run"
+      ],
+      "status": "integrated-candidate-awaiting-in-game-visual-QA",
+      "userRequestedIntegration": true
+    },
+    {
+      "id": "carvahall-healer-elder",
+      "file": "assets/actors/npc-healer-elder.glb",
+      "generator": "Ara 3D Gen CLI 0.9.0",
+      "sourceGeometry": "MakeHuman CC0 1.0",
+      "animationSource": "CMU Graphics Lab Motion Capture Database",
+      "license": "CC0 1.0 body; CMU animation data usable in products, motion data may not be resold alone",
+      "format": "GLB 2.0",
+      "heightMeters": 1.57,
+      "triangles": 27130,
+      "bones": 66,
+      "materials": 18,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run"
+      ],
+      "status": "integrated-candidate-awaiting-in-game-visual-QA",
+      "userRequestedIntegration": true,
+      "limitations": [
+        "generic older female archetype; not approved as Gertrude's final individual design"
+      ]
+    },
+    {
+      "id": "carvahall-young-villager",
+      "file": "assets/actors/npc-young-villager.glb",
+      "generator": "Ara 3D Gen CLI 0.9.0",
+      "sourceGeometry": "MakeHuman CC0 1.0",
+      "animationSource": "CMU Graphics Lab Motion Capture Database",
+      "license": "CC0 1.0 body; CMU animation data usable in products, motion data may not be resold alone",
+      "format": "GLB 2.0",
+      "heightMeters": 1.51,
+      "triangles": 28708,
+      "bones": 66,
+      "materials": 17,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run"
+      ],
+      "status": "integrated-candidate-awaiting-in-game-visual-QA",
+      "userRequestedIntegration": true,
+      "limitations": [
+        "generic young female archetype; not approved as Katrina's final individual design"
+      ]
     }
   ]
 }
