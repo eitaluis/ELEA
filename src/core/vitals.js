@@ -49,7 +49,7 @@ export class VitalsController {
     const key = this._key(entity);
     const resource = key && this.resources[key];
     const value = Number(amount);
-    if (!resource || key === "magic" || !Number.isFinite(value) || value <= 0) return 0;
+    if (!resource || key === "magic" || resource.current <= 0 || !Number.isFinite(value) || value <= 0) return 0;
     const restored = Math.min(resource.max - resource.current, value);
     resource.current = clamp(resource.current + restored, 0, resource.max);
     resource.lastSource = source;
@@ -79,8 +79,8 @@ export class VitalsController {
   update(deltaSeconds) {
     const dt = clamp(Number(deltaSeconds) || 0, 0, 0.1);
     this.elapsed += dt;
-    for (const resource of Object.values(this.resources)) {
-      if (resource.current >= resource.max) continue;
+    for (const [key, resource] of Object.entries(this.resources)) {
+      if (resource.current >= resource.max || (key !== 'magic' && resource.current <= 0)) continue;
       if (this.elapsed - resource.lastUseAt < resource.regenerationDelay) continue;
       resource.current = Math.min(
         resource.max,
