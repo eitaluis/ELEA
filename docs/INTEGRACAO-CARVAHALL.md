@@ -1,7 +1,7 @@
 # Integração ELEA ↔ CARVAHALL
 
 - Localidade: https://github.com/eitaluis/CARVAHALL
-- Commit fixado no runtime: c0e1cbeda93c2d480d4cd8cea6310b6ec0ab8d64
+- Commit fixado no runtime: 264b0e3a012f07b331ab10c5dfcef3a869b4f65d
 - Módulo: elea/scene.js
 - Materiais procedurais: elea/modules/materials.js
 - Terreno e hidrologia: elea/modules/landscape.js
@@ -17,3 +17,10 @@ O ELEA fornece Eragon/Saphira (atualmente placeholders neutros), câmera, input,
 - [ ] QA visual no navegador desktop e mobile.
 - [ ] Testar colisões e passagem pelas portas.
 - [ ] Testar sentar/deitar em cada cômodo.
+
+
+## Correção técnica — portas (2026-11-30)
+- Portas residenciais ampliadas para 1,50 m e portas dos três comércios para 1,55 m.
+- Tábuas da folha alinhadas ao eixo da dobradiça.
+- Simulação estática da passagem central com raio de colisão de 0,34 m passou nos três tipos de porta.
+- Falta QA dentro do navegador com a câmera e a movimentação real.

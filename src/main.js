@@ -7,7 +7,7 @@ import { EragonActor } from "./player/eragon.js?v=elea-clean-proxy-20261130b";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c0e1cbeda93c2d480d4cd8cea6310b6ec0ab8d64/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@264b0e3a012f07b331ab10c5dfcef3a869b4f65d/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
