@@ -126,7 +126,11 @@ async function prepareWorld() {
       worldRoot: scene,
       player: eragon,
       renderer,
-      notify: showNotice
+      notify: showNotice,
+      onProgress: (label, fraction) => {
+        const progress = 55 + Math.round(Math.max(0, Math.min(1, Number(fraction) || 0)) * 38);
+        setLoading(progress, String(label || "CARREGANDO AMBIENTE").toUpperCase(), "Montando Carvahall", "Preparando terreno irregular, materiais PBR e vegetação com níveis de detalhe para desktop e mobile.");
+      }
     });
 
     interactions.replaceSource("carvahall", city.interactables || []);
@@ -135,12 +139,15 @@ async function prepareWorld() {
     if (Array.isArray(spawn) && spawn.length >= 3) {
       eragon.root.position.set(Number(spawn[0]) || 0, Number(spawn[1]) || 0, Number(spawn[2]) || 0);
     }
+    if (saphira?.root && typeof city.heightAt === "function") {
+      saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
+    }
 
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
     updateCamera(0.016);
     renderer.render(scene, camera);
 
-    setLoading(100, "CENA E INTERAÇÕES CARREGADAS", "Carvahall está aberto", "Primeira construção modular: cinco residências, forja, taverna, açougue, poço e interiores. O vale, a vegetação, o céu e os personagens definitivos ainda precisam de assets pesquisados e aprovados.");
+    setLoading(100, "CENA E AMBIENTE CARREGADOS", "Carvahall está aberto", "Terreno ondulado de Palancar, materiais PBR, árvores e capim com LOD, além das casas e interiores exploráveis. Eragon e Saphira ainda usam proxies técnicos temporários.");
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
     loadingMessage.textContent =
@@ -202,8 +209,11 @@ function animate() {
     cameraPitch = THREE.MathUtils.clamp(cameraPitch - look.y * 0.0021, -0.16, 0.82);
 
     const controls = input.getState();
-    eragon.update(dt, controls, cameraYaw);
+    eragon.update(dt, controls, cameraYaw, city?.heightAt);
     collisionWorld.resolve(eragon.root.position, 0.34);
+    if (eragon.grounded && typeof city?.heightAt === "function") {
+      eragon.root.position.y = city.heightAt(eragon.root.position.x, eragon.root.position.z);
+    }
     interactions.update(eragon.root.position, {
       actor: eragon,
       actors: { eragon, saphira },
@@ -219,6 +229,9 @@ function animate() {
   }
 
   saphira?.update(dt);
+  if (saphira?.root && typeof city?.heightAt === "function") {
+    saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
+  }
   city?.update(dt, { player: eragon, camera });
   vitals.update(dt);
   vitalsHud.update(vitals.snapshot());
