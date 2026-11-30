@@ -7,6 +7,7 @@ export class InputController {
     this.sprintTouch = false;
     this.jumpPulse = false;
     this.attackPulse = false;
+    this.recallPulse = false;
     this.interactPulse = false;
     this.lookX = 0;
     this.lookY = 0;
@@ -24,6 +25,7 @@ export class InputController {
       if (!event.repeat) {
         if (event.code === "Space") this.jumpPulse = true;
         if (event.code === "KeyF") this.attackPulse = true;
+        if (event.code === "KeyQ") this.recallPulse = true;
         if (event.code === "KeyE") this.interactPulse = true;
       }
       this.keys.add(event.code);
@@ -37,6 +39,7 @@ export class InputController {
       this.moveY = 0;
       this.jumpPulse = false;
       this.attackPulse = false;
+    this.recallPulse = false;
       this.interactPulse = false;
     });
   }
@@ -57,6 +60,7 @@ export class InputController {
     const run = document.getElementById("run-hold");
     const jump = document.getElementById("jump-tap");
     const attack = document.getElementById("attack-tap");
+    const recall = document.getElementById("recall-tap");
     const interact = document.getElementById("interact-tap");
 
     const updatePad = (event) => {
@@ -134,6 +138,7 @@ export class InputController {
         event.preventDefault();
         if (type === "jump") this.jumpPulse = true;
         if (type === "attack") this.attackPulse = true;
+        if (type === "recall") this.recallPulse = true;
         if (type === "interact") this.interactPulse = true;
         button.classList.add("active");
         button.setPointerCapture?.(event.pointerId);
@@ -145,6 +150,7 @@ export class InputController {
 
     pulse(jump, "jump");
     pulse(attack, "attack");
+    pulse(recall, "recall");
     pulse(interact, "interact");
   }
 
@@ -168,10 +174,11 @@ export class InputController {
     if (!this.enabled) {
       this.jumpPulse = false;
       this.attackPulse = false;
+    this.recallPulse = false;
       this.interactPulse = false;
       return {
         forward: false, backward: false, left: false, right: false,
-        axisX: 0, axisY: 0, sprint: false, jump: false, attack: false, interact: false
+        axisX: 0, axisY: 0, sprint: false, jump: false, attack: false, recall: false, interact: false
       };
     }
 
@@ -191,11 +198,13 @@ export class InputController {
       sprint: down("ShiftLeft", "ShiftRight") || this.sprintTouch,
       jump: this.jumpPulse,
       attack: this.attackPulse,
+      recall: this.recallPulse,
       interact: this.interactPulse
     };
 
     this.jumpPulse = false;
     this.attackPulse = false;
+    this.recallPulse = false;
     this.interactPulse = false;
     return state;
   }
