@@ -8,7 +8,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npc-glb-20261130";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@67008e8115f07956e393d682bd56e81a873ff597/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@0896593a6d5b8707955647bf4e73757c91065394/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -42,7 +42,8 @@ scene.fog = new THREE.Fog(0xb4c9d5, 1350, 5600);
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 7200);
 camera.position.set(0, 3.2, 5.4);
 
-scene.add(new THREE.HemisphereLight(0xa9cce2, 0x5a624b, 1.72));
+const hemisphere = new THREE.HemisphereLight(0xa9cce2, 0x5a624b, 1.72);
+scene.add(hemisphere);
 const sun = new THREE.DirectionalLight(0xffedcf, 2.5);
 sun.position.set(110, 150, 80);
 sun.castShadow = true;
@@ -54,6 +55,27 @@ sun.shadow.camera.right = 70;
 sun.shadow.camera.top = 70;
 sun.shadow.camera.bottom = -70;
 scene.add(sun);
+
+// Shared renderer/lighting system; locality declares its own profile.
+function applyEnvironmentProfile(profile) {
+  if (!profile) return;
+  if (profile.fog) scene.fog = new THREE.Fog(profile.fog.color, profile.fog.near, profile.fog.far);
+  if (scene.background?.isColor && Number.isInteger(profile.fallbackSky)) scene.background.setHex(profile.fallbackSky);
+  if (profile.hemisphere) {
+    hemisphere.color.setHex(profile.hemisphere.sky);
+    hemisphere.groundColor.setHex(profile.hemisphere.ground);
+    hemisphere.intensity = profile.hemisphere.intensity;
+  }
+  if (profile.sun) {
+    sun.color.setHex(profile.sun.color);
+    sun.intensity = profile.sun.intensity;
+    sun.position.fromArray(profile.sun.position);
+    // Cover the settlement around the origin with the lower-angle light.
+    sun.shadow.camera.far = Math.max(260, sun.position.length() + 120);
+    sun.shadow.camera.updateProjectionMatrix();
+  }
+  if (Number.isFinite(profile.exposure)) renderer.toneMappingExposure = profile.exposure;
+}
 
 const input = new InputController();
 const eragon = new EragonActor(THREE, scene);
@@ -146,6 +168,7 @@ async function prepareWorld() {
       await npcs.ready;
     }
 
+    applyEnvironmentProfile(city.environmentProfile);
     interactions.replaceSource("carvahall", city.interactables || []);
     collisionWorld.setColliders(city.colliders || []);
     const spawn = city.spawnPoints?.[0]?.position;

@@ -135,3 +135,11 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [ ] Integrar animações específicas de ferreiro, açougueiro, curtidor e culinária.
 - [ ] Implementar entrada/saída de edifícios pela navegação global de NPCs.
 - [ ] Validar tarefas, colisões, densidade, desempenho, desktop e mobile por teste visual.
+
+
+## Acabamento ambiental de Carvahall — outono tardio
+- [x] Recorte canônico confirmado em Eragon, Palancar Valley e Dragon Tales.
+- [x] Perfil ambiental local e recoloração dos assets existentes integrados no código.
+- [x] Pin de cena, modulepreload e tokens boot/main alinhados.
+- [ ] Geada visível, HDRI real, Anora animado e Igualda em escala adequada.
+- [ ] QA WebGL, desktop/mobile, shaders, performance e aprovação visual.

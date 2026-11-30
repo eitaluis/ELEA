@@ -1,11 +1,10 @@
 # Integração ELEA ↔ CARVAHALL
 
 - Repositório da localidade: https://github.com/eitaluis/CARVAHALL
-- Commit fixado no runtime: 1e2ab8e0508222a6030ea5bde6a96393118110d3
-- Cena: elea/scene.js
-- A localidade fornece arquitetura, interiores, materiais e paisagem. O runtime global controla Eragon, Saphira, câmera, input, colisão e interações.
-- Portas: update chamado por frame; folha configurada para abrir para dentro e liberar seu colisor durante a rotação.
-- Pesquisa visual: CARVAHALL/docs/PESQUISA-AMBIENTE-ETAPA-02.md.
-- Candidatos ambientais e dragão permanecem pesquisados, sem aprovação ou integração.
-- Eragon e Saphira no runtime continuam placeholders técnicos até aprovação de modelos.
-- QA visual e físico no browser desktop/mobile ainda precisa ser realizado.
+- Commit fixado no runtime e preload: 0896593a6d5b8707955647bf4e73757c91065394
+- Cena: elea/scene.js; token de boot/main: carvahall-autumn-0896593.
+- A localidade fornece arquitetura, interiores, materiais, paisagem, roster e perfil ambiental; ELEA aplica o perfil ao renderer, luzes e névoa compartilhados e controla atores, câmera, input, colisão e interações.
+- Portas de Carvahall abrem uma vez e ficam abertas.
+- Materiais/vegetação existentes receberam recoloração de outono; nenhum novo asset externo foi incluído nesta etapa. Céu JPEG permanece; geada, HDRI, Anora e Igualda pendentes.
+- Eragon e NPCs utilizam GLBs humanos rigados integrados anteriormente; Saphira permanece proxy temporário. Nenhuma alteração nos atores nesta rodada.
+- QA visual e físico desktop/mobile permanece pendente.
