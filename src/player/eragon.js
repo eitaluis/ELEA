@@ -1,107 +1,122 @@
-// Neutral mannequin proxy. It is temporary technical geometry, not Eragon's final design.
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb", import.meta.url).href;
+
 export class EragonActor {
   constructor(THREE, scene) {
     this.THREE = THREE;
     this.scene = scene;
     this.root = new THREE.Group();
-    this.root.name = "Player scale proxy · temporary";
+    this.root.name = "Eragon · Ara GLB candidate";
     this.root.position.set(0, 0, 43);
     this.scene.add(this.root);
 
     this.loaded = false;
+    this.loading = false;
     this.interactionLocked = false;
     this.pose = null;
-    this.height = 1.78; // Temporary scale reference only; not a canonical character measurement.
+    this.height = 1.71;
     this.walkSpeed = 1.5;
     this.runSpeed = 3.7;
     this.sprintArmed = false;
     this.grounded = true;
     this.verticalVelocity = 0;
     this.velocity = new THREE.Vector3();
-    this.geometries = [];
-    this.material = new THREE.MeshStandardMaterial({
-      color: 0x8d9591,
-      roughness: 1,
-      metalness: 0
-    });
-
-    this.poses = {
-      stand: this._buildPose("stand"),
-      sit: this._buildPose("sit"),
-      lieDown: this._buildPose("lieDown")
-    };
-    this.root.add(this.poses.stand, this.poses.sit, this.poses.lieDown);
-    this.setInteractionPose(null);
-  }
-
-  _mesh(group, geometry, position, rotation = null) {
-    this.geometries.push(geometry);
-    const mesh = new this.THREE.Mesh(geometry, this.material);
-    mesh.position.copy(position);
-    if (rotation) mesh.rotation.set(rotation.x, rotation.y, rotation.z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-    return mesh;
-  }
-
-  _buildPose(name) {
-    const T = this.THREE;
-    const group = new T.Group();
-    group.name = "Neutral proxy pose · " + name;
-    const v = (x, y, z) => new T.Vector3(x, y, z);
-    const cylinder = (x, y, z, length, radius = 0.105, rz = 0) =>
-      this._mesh(group, new T.CylinderGeometry(radius, radius, length, 8), v(x, y, z), v(0, 0, rz));
-    const sphere = (x, y, z, radius) =>
-      this._mesh(group, new T.SphereGeometry(radius, 10, 8), v(x, y, z));
-
-    if (name === "stand") {
-      cylinder(0, 1.04, 0, 0.76, 0.24);
-      sphere(0, 1.62, 0, 0.20);
-      cylinder(-0.13, 0.39, 0, 0.72, 0.10, -0.025);
-      cylinder(0.13, 0.39, 0, 0.72, 0.10, 0.025);
-      cylinder(-0.34, 1.05, 0, 0.68, 0.075, -0.12);
-      cylinder(0.34, 1.05, 0, 0.68, 0.075, 0.12);
-    } else if (name === "sit") {
-      cylinder(0, 0.98, 0.08, 0.66, 0.23);
-      sphere(0, 1.48, 0.08, 0.20);
-      this._mesh(group, new T.BoxGeometry(0.22, 0.18, 0.52), v(-0.13, 0.49, -0.26));
-      this._mesh(group, new T.BoxGeometry(0.22, 0.18, 0.52), v(0.13, 0.49, -0.26));
-      cylinder(-0.13, 0.25, -0.48, 0.46, 0.09);
-      cylinder(0.13, 0.25, -0.48, 0.46, 0.09);
-      cylinder(-0.31, 0.94, 0.02, 0.60, 0.075, -0.08);
-      cylinder(0.31, 0.94, 0.02, 0.60, 0.075, 0.08);
-    } else {
-      this._mesh(group, new T.BoxGeometry(0.52, 0.34, 1.45), v(0, 0.66, 0.02));
-      sphere(0, 0.72, -0.79, 0.20);
-      this._mesh(group, new T.BoxGeometry(0.17, 0.15, 0.68), v(-0.31, 0.66, -0.08));
-      this._mesh(group, new T.BoxGeometry(0.17, 0.15, 0.68), v(0.31, 0.66, -0.08));
-      this._mesh(group, new T.BoxGeometry(0.21, 0.15, 0.72), v(-0.14, 0.44, 0.86));
-      this._mesh(group, new T.BoxGeometry(0.21, 0.15, 0.72), v(0.14, 0.44, 0.86));
-    }
-    return group;
+    this.model = null;
+    this.visualRoot = null;
+    this.mixer = null;
+    this.clips = [];
+    this.actions = new Map();
+    this.activeAction = null;
+    this.loadPromise = null;
   }
 
   async load(onProgress = null) {
-    this.loaded = true;
-    if (typeof onProgress === "function") onProgress("PROXY TÉCNICO PRONTO", 1);
-    return {
-      height: this.height,
-      status: "temporary-neutral-proxy",
-      finalAsset: false
-    };
+    if (this.loadPromise) return this.loadPromise;
+    this.loading = true;
+    this.loadPromise = (async () => {
+      if (typeof onProgress === "function") onProgress("CARREGANDO MODELO 3D DE ERAGON", 0.15);
+      const loader = new GLTFLoader();
+      const gltf = await loader.loadAsync(ERAGON_MODEL_URL);
+      const model = gltf.scene;
+      model.name = "Eragon_Carvahall_period";
+      model.updateMatrixWorld(true);
+
+      const bounds = new this.THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new this.THREE.Vector3());
+      const center = bounds.getCenter(new this.THREE.Vector3());
+      if (!Number.isFinite(size.y) || size.y < 1.2) {
+        throw new Error("O GLB de Eragon foi carregado, mas sua altura é inválida.");
+      }
+
+      // Ara exports face local +Z; ELEA's actor controller faces local -Z.
+      // Keep locomotion in the shared root and rotate only the visual model.
+      model.position.set(-center.x, -bounds.min.y, -center.z);
+      model.traverse((object) => {
+        if (!object.isMesh) return;
+        object.castShadow = true;
+        object.receiveShadow = true;
+        if (object.material) {
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          for (const material of materials) material.needsUpdate = true;
+        }
+      });
+
+      const visualRoot = new this.THREE.Group();
+      visualRoot.name = "Eragon · visual facing correction";
+      visualRoot.rotation.y = Math.PI;
+      visualRoot.add(model);
+      this.root.add(visualRoot);
+
+      this.model = model;
+      this.visualRoot = visualRoot;
+      this.height = size.y;
+      this.mixer = new this.THREE.AnimationMixer(model);
+      this.clips = gltf.animations || [];
+      for (const clip of this.clips) this.actions.set(clip.name.toLowerCase(), this.mixer.clipAction(clip));
+      this._setAnimation("Idle", 0);
+      this.loaded = true;
+      this.loading = false;
+      if (typeof onProgress === "function") onProgress("MODELO 3D DE ERAGON PRONTO", 1);
+      return {
+        height: this.height,
+        triangleCount: 42948,
+        status: "integrated-candidate-model",
+        finalAsset: false,
+        visualApproval: false,
+        animations: this.clips.map((clip) => clip.name)
+      };
+    })().catch((error) => {
+      this.loading = false;
+      this.loadPromise = null;
+      throw error;
+    });
+    return this.loadPromise;
+  }
+
+  _setAnimation(name, fadeSeconds = 0.18) {
+    if (!this.mixer) return;
+    const next = this.actions.get(String(name || "").toLowerCase());
+    if (!next || next === this.activeAction) return;
+    if (this.activeAction) this.activeAction.fadeOut(fadeSeconds);
+    next.reset();
+    next.enabled = true;
+    next.setEffectiveTimeScale(1);
+    next.setEffectiveWeight(1);
+    next.fadeIn(fadeSeconds);
+    next.play();
+    this.activeAction = next;
   }
 
   setInteractionPose(pose) {
-    const key = pose === "sit" ? "sit" : pose === "lieDown" ? "lieDown" : "stand";
-    this.pose = key === "stand" ? null : key;
-    for (const [name, group] of Object.entries(this.poses)) {
-      group.visible = name === key;
-    }
+    // This export contains Idle/Walk/Run only. Sitting and lying poses remain
+    // tracked by the global interaction system but need dedicated clips later.
+    this.pose = pose === "sit" ? "sit" : pose === "lieDown" ? "lieDown" : null;
+    if (this.pose) this._setAnimation("Idle");
   }
 
   attack() {
-    return false; // Final combat animation awaits its own research and approval.
+    return false;
   }
 
   reactToHit() {
@@ -129,6 +144,7 @@ export class EragonActor {
       return Number.isFinite(height) ? height : 0;
     };
     if (this.grounded) this.root.position.y = readGroundHeight();
+
     const forwardInput = Number.isFinite(controls.axisY)
       ? controls.axisY
       : Number(controls.forward) - Number(controls.backward);
@@ -181,11 +197,35 @@ export class EragonActor {
         this.grounded = true;
       }
     }
+
+    if (this.pose) {
+      this._setAnimation("Idle");
+    } else if (horizontalSpeed > 0.1) {
+      this._setAnimation(controls.sprint ? "Run" : "Walk");
+    } else {
+      this._setAnimation("Idle");
+    }
+    this.mixer?.update(dt);
   }
 
   dispose() {
     this.scene.remove(this.root);
-    for (const geometry of this.geometries) geometry.dispose();
-    this.material.dispose();
+    this.mixer?.stopAllAction();
+    this.root.traverse((object) => {
+      if (!object.isMesh) return;
+      object.geometry?.dispose();
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        if (!material) continue;
+        for (const value of Object.values(material)) {
+          if (value?.isTexture) value.dispose();
+        }
+        material.dispose();
+      }
+    });
+    this.actions.clear();
+    this.clips.length = 0;
+    this.model = null;
+    this.visualRoot = null;
   }
 }
