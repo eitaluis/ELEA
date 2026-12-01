@@ -1,0 +1,72 @@
+{
+  "license": "CC-BY-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "author": "vinish.dev",
+  "models": [
+    {
+      "species": "hen",
+      "file": "hen.glb",
+      "lodFile": "hen-lod.glb",
+      "source": "https://vinish-models.pages.dev/chickens-ducks-and-geese/hen.glb",
+      "sourcePage": "https://vinish.dev/free-3d-models/chickens-ducks-and-geese",
+      "triangles": 54562,
+      "dimensionsMeters": [
+        0.95,
+        0.5,
+        0.47
+      ]
+    },
+    {
+      "species": "rooster",
+      "file": "rooster.glb",
+      "lodFile": "rooster-lod.glb",
+      "source": "https://vinish-models.pages.dev/chickens-ducks-and-geese/rooster.glb",
+      "sourcePage": "https://vinish.dev/free-3d-models/chickens-ducks-and-geese",
+      "triangles": 55506,
+      "dimensionsMeters": [
+        1.09,
+        0.66,
+        0.57
+      ]
+    },
+    {
+      "species": "eagle",
+      "file": "eagle.glb",
+      "lodFile": "eagle-lod.glb",
+      "source": "https://vinish-models.pages.dev/eagles-hawks-and-owls/golden-eagle.glb",
+      "sourcePage": "https://vinish.dev/free-3d-models/eagles-hawks-and-owls",
+      "triangles": 62095,
+      "dimensionsMeters": [
+        2.13,
+        0.68,
+        0.7
+      ]
+    },
+    {
+      "species": "owl",
+      "file": "owl.glb",
+      "lodFile": "owl-lod.glb",
+      "source": "https://vinish-models.pages.dev/eagles-hawks-and-owls/great-horned-owl.glb",
+      "sourcePage": "https://vinish.dev/free-3d-models/eagles-hawks-and-owls",
+      "triangles": 53079,
+      "dimensionsMeters": [
+        1.07,
+        0.24,
+        0.45
+      ]
+    },
+    {
+      "species": "songbird",
+      "file": "songbird.glb",
+      "lodFile": "songbird-lod.glb",
+      "source": "https://vinish-models.pages.dev/birds/robin.glb",
+      "sourcePage": "https://vinish.dev/free-3d-models/birds",
+      "triangles": 47278,
+      "dimensionsMeters": [
+        0.21,
+        0.13,
+        0.12
+      ]
+    }
+  ]
+}
