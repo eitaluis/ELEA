@@ -14,7 +14,7 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel}){
       content.append(line(s.owned?"Arma: Zar’roc · "+(s.equipped?"na mão":"na bainha"):"Nenhum item adquirido. Eragon começa desarmado."));
       content.append(line("Modo de teste: a entrega por Brom ainda não está implementada. O equipamento de teste não altera a história."));
       if(!s.owned)content.append(button(s.busy?"Carregando…":"Adicionar Zar’roc para teste",async()=>{notice="";const p=inventory.grantTest();draw();try{if(!await p)notice="Não foi possível adicionar o item.";}catch(e){notice=e.message;}if(!disposed&&dialog.open&&active==="inventory")draw();},s.busy));
-      else {content.append(button(s.equipped?"Guardar espada":"Sacar espada",()=>{inventory.setEquipped(!s.equipped);draw();}),button("Remover item de teste",()=>{inventory.clearTest();draw();}));}
+      else {content.append(button(s.equipped?"Guardar espada":"Sacar espada",()=>{notice=inventory.setEquipped(!s.equipped)?"":"Não é possível trocar durante a ação ou nesta sessão.";draw();}),button("Remover item de teste",()=>{notice=inventory.clearTest()?"":"Aguarde o fim da ação.";draw();}));}
       if(notice)content.append(line(notice));
     }else if(active==="places"){
       title.textContent="Locais";content.append(line("Atalhos de desenvolvimento · não são viagens rápidas narrativas."));
@@ -34,7 +34,7 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel}){
       if(!regions.size)content.append(line("Nenhum destino seguro disponível."));
     }else{
       title.textContent="Controles";
-      content.append(line("WASD — mover · Shift — correr · Espaço — saltar · E — interagir"),line("I — inventário · O — locais · H — controles · 1–9 / Shift+1–9 — destinos · O abre a lista completa · Esc — fechar painel / liberar mouse"),line("No celular: use os botões e o direcional. O combate completo permanece na branch de desenvolvimento."));
+      content.append(line("WASD — mover · Shift — correr · Espaço — saltar · E — interagir"),line("I — inventário · O — locais · H — controles · 1–9 / Shift+1–9 — destinos · O abre a lista completa · Esc — fechar painel / liberar mouse"),line("F — atacar (piloto solo de Eragon). No celular: botão ATAQUE. Defesa, esquiva e chamado de Saphira ainda em integração."));
       const credits=document.getElementById("environment-credits");if(credits)content.append(credits.content.cloneNode(true));
     }
   }
