@@ -23,3 +23,9 @@
 - Pin ativo: 40d1587c7fd31ee0d646427fc53646eb2ebb5fe7; boot/main: cinematic-slate-40d1587-camera-look2.
 - A atualização de segurança anterior tornou o compositor opt-in. Substituído por alvo HDR linear e passagem única (grade, luz quente/sombra fria, AO de contato aproximado e difusão curta de highlights desktop), padrão em GPUs compatíveis; `?render=direct` mantém bypass explícito.
 - Fallback direto com grade CSS apenas no canvas em caso de indisponibilidade de HDR/FBO; diagnóstico registra status, motivo e postRendered. Sem QA visual. Controle vertical recente, mobile e corredor Garrow preservados.
+
+
+## Ambiente por assets — 01/12/2026
+- Pin ativo: c43e11b0ecba83592964a737b5a5d21c46807d70; boot/main: palancar-assets-c43e11b. Preservados interiores, câmera, Zarroc e menu de testes existentes.
+- Floresta determinística de 6.286 posições, células de 160m; composição Tevy com validação de dimensões e triângulos no carregamento. Status em environmentDiagnostics.
+- Integração parcial: Terrain001, Mountainside e Foam001 requerem preparação offline. Binários externos e WebGL não validados nesta sessão. Terreno físico anterior permanece.

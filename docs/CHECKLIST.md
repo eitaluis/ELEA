@@ -193,3 +193,10 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Contraste tonal, separação quente/fria, AO aproximado e sombra mais concentrada.
 - [x] Refinamento geológico/água, altura e posição de Igualda preservadas.
 - [ ] Validar shaders, primeiro frame, HDR remoto e aparência/performance desktop/mobile. Difusão de highlights não é bloom completo; sem FXAA nesta revisão.
+
+
+## Ambiente orientado por assets
+- [x] Candidatos aprovados registrados, floresta por células, composição Tevy e materiais conectados ao runtime.
+- [x] Pin/preload/boot atualizados preservando commits de interiores e inventário.
+- [ ] Validar downloads, binários, CORS, GLSL, FPS e composição visual desktop/mobile.
+- [ ] Preparar EXR Terrain001, decimar Mountainside e extrair Foam001; substituir o relevo físico e integrar nova água livre após validação.
