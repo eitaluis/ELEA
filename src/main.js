@@ -1,5 +1,5 @@
-import {createEnvironmentSky} from "./core/environment.js?v=water-cinematic-v1";
-import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=mobile-wide-v1";
+import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
+import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
 import { InteractionSystem } from "./core/interactions.js?v=mobile-wide-v1";
@@ -10,7 +10,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npc-glb-20261130";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@3816b7ce8aa5091887ac7a59f30d38ef17074812/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@40d1587c7fd31ee0d646427fc53646eb2ebb5fe7/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");

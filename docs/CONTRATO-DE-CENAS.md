@@ -155,3 +155,6 @@ A localidade pode devolver `environmentProfile` com `fog`, `fallbackSky`, `hemis
 
 ### Perfil cinematográfico opcional
 `environmentProfile.cinematic` declara contraste, saturação, vinheta, intensidade de AO e bloom. ELEA implementa a aplicação, resize, adaptação de resolução e descarte. Localidades não criam compositores próprios. Conteúdo e gameplay são idênticos entre perfis de qualidade.
+
+
+Cinematic V2 usa um alvo linear HDR, grade fullscreen e conversão tonal/de cor uma vez. `cinematic.splitTone` controla separação quente/fria. `renderDiagnostics.snapshot()` registra fallback e postRendered; `?render=direct` desativa a passagem. Substitui o compositor de dois alvos.

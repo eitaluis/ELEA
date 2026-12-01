@@ -186,3 +186,10 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Mouse/arrasto para cima olha para cima; para baixo olha para baixo. Yaw preservado.
 - [x] Olhar até 88° acima do horizonte e ampliar visão para baixo. Limitar somente os polos para estabilidade; desacoplar elevação do olhar e órbita baixa para não afundar a câmera ao olhar o céu.
 - [ ] QA em jogo: mouse e toque, transição contínua entre órbita e olhar livre, retorno ao enquadramento de Eragon e obstruções em terreno/interiores.
+
+
+## Revisão Cinematic V2
+- [x] Substituir compositor opt-in por passagem única padrão com fallback e bypass direto.
+- [x] Contraste tonal, separação quente/fria, AO aproximado e sombra mais concentrada.
+- [x] Refinamento geológico/água, altura e posição de Igualda preservadas.
+- [ ] Validar shaders, primeiro frame, HDR remoto e aparência/performance desktop/mobile. Difusão de highlights não é bloom completo; sem FXAA nesta revisão.

@@ -15,13 +15,7 @@ export function createEnvironmentSky(THREE,renderer,scene,sun,hemisphere){
     const pending=new RGBELoader().setDataType(THREE.HalfFloatType).loadAsync(profile.hdrFile.url).then(t=>{if(expired){t.dispose();throw Error("late HDR discarded");}return t;});
     hdr=await Promise.race([pending,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("HDR download timeout")),24000);})]);
     clearTimeout(timer);hdr.mapping=THREE.EquirectangularReflectionMapping;
-    // Approximate the photographed sun direction from the brightest upper-sky sample.
-    const {data,width,height}=hdr.image||{};
-    if(data&&width&&height&&THREE.DataUtils?.fromHalfFloat){
-     let max=-1,bx=0,by=0;const step=Math.max(1,Math.floor(width/1024));
-     for(let y=0;y<height*.5;y+=step)for(let x=0;x<width;x+=step){const i=(y*width+x)*4;const lum=.2126*THREE.DataUtils.fromHalfFloat(data[i])+.7152*THREE.DataUtils.fromHalfFloat(data[i+1])+.0722*THREE.DataUtils.fromHalfFloat(data[i+2]);if(Number.isFinite(lum)&&lum>max){max=lum;bx=x;by=y;}}
-     if(max>0){const theta=(by+.5)/height*Math.PI,phi=((bx+.5)/width-.5)*Math.PI*2;sun.position.set(Math.sin(theta)*Math.cos(phi),Math.cos(theta),Math.sin(theta)*Math.sin(phi)).multiplyScalar(160);sun.shadow.camera.far=300;sun.shadow.camera.updateProjectionMatrix();}
-    }
+    // Keep the locality's key light direction; HDR provides ambient sky and reflections.
     const generator=new THREE.PMREMGenerator(renderer);
     try{generator.compileEquirectangularShader();pmremTarget=generator.fromEquirectangular(hdr);}finally{generator.dispose();}
     scene.background=hdr;scene.environment=pmremTarget.texture;scene.backgroundIntensity=.90;
