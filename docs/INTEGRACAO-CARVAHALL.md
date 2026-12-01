@@ -36,3 +36,9 @@
 - 13 candidatos preparados no commit imutável e8ce041dca89748067d77d335e0c68c3292b2926; Terrain001 STL→heightmap uint16, Mountainside decimado, Foam001 e Tevy. 26 arquivos / 25.223.598 bytes.
 - CI da localidade 46574578365: sucesso, hashes de 26 arquivos, 12.050 pontos protegidos, 416 pontos externos modificados e testes de layout. Não equivale a renderização WebGL validada.
 - Os loaders usam o pacote fixo; aplicação de relevo exterior norte, modelos e máscara de espuma integrada. Queda livre definitiva, aparência e performance continuam sujeitas a QA visual.
+
+
+## Igualda superior — 01/12/2026
+- Pin 252f6e4c1f1ee44610fc18570d8817602f583fa0; boot/main igualda-upper-252f6e4. Preservada integração de interiores Garrow.
+- Destinos técnicos 7 (crista) e 8 (clareira), 9 (voo guiado com proxy). Voo global apenas para teste de escala/continuidade; sem animação, controles livres, colisão aérea de props ou montagem final. Sem mudança de fauna, combate ou sobrevivência.
+- Coordenadas locais são interpretação. A região ao norte não equivale à saída oeste para Teirm.

@@ -208,3 +208,7 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] CI com binário real: 12.050 pontos protegidos, 416 pontos externos modificados, 26 hashes verificados, layout e sintaxe aprovados.
 - [x] Sincronizar pin e cache preservando fauna/sobrevivência.
 - [ ] Inspecionar WebGL, carregamento CDN, composição da catarata e desempenho desktop/mobile; aprovação visual não realizada.
+
+## Igualda superior
+- [x] Correção de ancoragem das rochas, queda desprendida e área superior técnica; destinos 7/8, percurso de voo guiado 9.
+- [ ] Validar WebGL, rochas e água visualmente, trilha física de subida, arbustos canônicos e voo livre com Saphira aprovada.

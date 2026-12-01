@@ -1,3 +1,4 @@
+import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
@@ -14,7 +15,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@1a2ee0b2d9f5b32db9ce896bff197a5ba2cbd5c8/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@252f6e4c1f1ee44610fc18570d8817602f583fa0/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -137,6 +138,7 @@ let frameStage = 'prepare', renderedFrames = 0, frameError = null;
 let animationRunning = false;
 let animationFrameId = null;
 let pendingTestJump=null;
+const guidedFlight=createGuidedFlight();
 const jumpSelect=document.getElementById('test-destination');
 const jumpPanel=document.getElementById('test-travel');
 const inventory=new RiderInventory({THREE,eragon});
@@ -177,16 +179,18 @@ function showNotice(message) {
 }
 
 function listTestDestinations(){
- return (city?.testDestinations||[]).filter(d=>Number.isInteger(d.key)&&d.key>=1&&d.key<=9&&safeTestPoint(city,collisionWorld,d.position));
+ const destinations=[...(city?.testDestinations||[])];
+ if(city?.flightTestRoute?.technical){const [x,,z]=city.flightTestRoute.points[0];destinations.push({key:9,id:"guided-flight",label:"Voo técnico · Igualda (proxy)",position:[x,city.heightAt(x,z),z]});}
+ return destinations.filter(d=>Number.isInteger(d.key)&&d.key>=1&&d.key<=9&&safeTestPoint(city,collisionWorld,d.position));
 }
 function registerTestDestinations(){
  if(!jumpSelect)return;
- jumpSelect.replaceChildren(new Option("Destinos de teste · 1–6",""));
+ jumpSelect.replaceChildren(new Option("Destinos de teste · 1–9",""));
  for(const d of listTestDestinations())jumpSelect.add(new Option(d.key+" · "+d.label,String(d.key)));
  quickMenu.refresh();
 }
 function requestTestJump(key){
- if(!started||!input.enabled||!animationRunning||quickMenu.open())return false;
+ if(!started||!input.enabled||!animationRunning||quickMenu.open()||guidedFlight.active)return false;
  if(!listTestDestinations().some(d=>d.key===Number(key)))return false;
  if(eragon.interactionLocked||interactions.poseState){showNotice("Levante-se antes de saltar para outro lugar.");return false;}
  pendingTestJump=Number(key);return true;
@@ -201,6 +205,13 @@ function performTestJump(){
  const d=listTestDestinations().find(v=>v.key===key);
  if(!d||eragon.interactionLocked||interactions.poseState)return;
  const target=safeTestPoint(city,collisionWorld,d.position);if(!target)return;
+ if(key===9){
+  const route=city.flightTestRoute;if(!route||!saphira?.root||!safeTestPoint(city,collisionWorld,route.landing))return;
+  if(!guidedFlight.start(route))return;
+  input.reset();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=false;
+  const p=route.points[0];saphira.root.position.set(...p);eragon.root.position.set(p[0],p[1]+2,p[2]);
+  showNotice("Voo guiado de teste · proxy de Saphira, sem montaria final");return;
+ }
  input.reset();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=true;
  eragon.root.position.set(target.x,target.y,target.z);
  cameraYaw=Number.isFinite(d.yaw)?d.yaw:0;cameraPitch=.16;eragon.root.rotation.y=cameraYaw;
@@ -318,6 +329,7 @@ canvas.addEventListener("click", () => {
 });
 
 function updateCamera(dt, snap = false) {
+  if(guidedFlight.active){const p=eragon.root.position,h=guidedFlight.snapshot().heading;setIndoorCameraMode("outside");camera.position.set(p.x-h[0]*14,p.y+7,p.z-h[1]*14);camera.lookAt(p.x+h[0]*15,p.y-1,p.z+h[1]*15);return;}
   const zones=city?.interiorZones||[],p=eragon.root.position,room=roomAt(zones,p);
   const changed=room?.id!==activeInterior?.id;
   activeInterior=room;
@@ -390,8 +402,18 @@ function animate() {
   meleeCooldown=Math.max(0,meleeCooldown-dt);
   frameStage = 'player/input';
 
-  if (started && !quickMenu.open()) {
+  if(guidedFlight.active){
+    const sample=guidedFlight.update(dt);
+    if(sample){
+      const [x,y,z]=sample.position,[dx,dz]=sample.heading;
+      saphira.root.position.set(x,y,z);saphira.root.rotation.y=Math.atan2(-dz,dx);
+      eragon.root.position.set(x,y+2,z);eragon.root.rotation.y=Math.atan2(-dx,-dz);
+      eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;
+      if(sample.done){const [lx,ly,lz]=sample.landing;eragon.root.position.set(lx,ly,lz);eragon.grounded=true;saphira.root.position.set(lx+7,city.heightAt(lx+7,lz),lz);cameraYaw=0;cameraPitch=.16;input.reset();updateCamera(.016,true);showNotice("Travessia técnica concluída · clareira superior");}
+    }
+  }else if (started && !quickMenu.open()) {
     performTestJump();
+    if(!guidedFlight.active){
     const look = input.consumeLook();
     cameraYaw -= look.x * 0.0026;
     cameraPitch = THREE.MathUtils.clamp(cameraPitch + look.y * 0.0021, CAMERA_MIN_PITCH, CAMERA_MAX_PITCH);
@@ -429,11 +451,12 @@ function animate() {
         detail: { actor: eragon, position: eragon.root.position.clone() }
       }));
     }
+    }
   }
 
   frameStage = 'saphira';
   saphira?.update(dt);
-  if (saphira?.root && typeof city?.heightAt === "function") {
+  if (!guidedFlight.active && saphira?.root && typeof city?.heightAt === "function") {
     saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
   }
   frameStage = 'locality';
@@ -530,6 +553,7 @@ window.ELEA_RUNTIME = {
   activeScene: "carvahall-first-autonomous-population",
   interiorDiagnostics:{snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus}))})},
   inventory:{snapshot:()=>inventory.snapshot()},
+  flightDiagnostics:{snapshot:()=>guidedFlight.snapshot()},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
@@ -565,7 +589,7 @@ window.ELEA_RUNTIME = {
   dispose: () => {
     stopAnimation();
     quickMenu.dispose();inventory.dispose();
-    pendingTestJump=null;
+    pendingTestJump=null;guidedFlight.cancel();
     window.removeEventListener('keydown',handleTestKey);
     jumpSelect?.removeEventListener('change',handleTestSelect);
     if(jumpPanel)jumpPanel.hidden=true;
