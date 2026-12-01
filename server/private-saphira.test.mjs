@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {createApi} from "./index.mjs";
+import {privateAssetConfig,createPrivateSaphira} from "./private-saphira.mjs";
+const invites=["a".repeat(43),"b".repeat(43),"c".repeat(43)];
+const config={repo:"owner/private-assets",ref:"a".repeat(40),token:"test-only",slots:[1,2,3]};
+const bytes=Buffer.alloc(20);bytes.writeUInt32LE(0x46546c67,0);bytes.writeUInt32LE(2,4);bytes.writeUInt32LE(bytes.length,8);
+const meta={file:"fixture.glb",size:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};
+test("private source is disabled until configured explicitly",()=>{assert.equal(privateAssetConfig({}),null);assert.equal(privateAssetConfig({ELEA_SAPHIRA_PRIVATE_ENABLED:"1"}),null);});
+test("authenticated model endpoint verifies hash, caches source and rejects unauthorized requests",async t=>{
+ let calls=0;
+ const privateSaphira=createPrivateSaphira({invites,config,manifest:{desktop:meta,mobile:meta},fetcher:async(url,options)=>{calls++;assert.match(url,/^https:\/\/api.github.com\/repos\/owner\/private-assets\/contents\/fixture.glb\?ref=/);assert.equal(options.headers.Authorization,"Bearer test-only");return new Response(bytes);}});
+ const api=createApi({invites,origins:["http://localhost:8787"],privateSaphira});
+ await new Promise(r=>api.listen(0,"127.0.0.1",r));t.after(()=>new Promise(r=>api.close(r)));
+ const base="http://127.0.0.1:"+api.address().port;
+ const post=(body)=>fetch(base+"/api/private-assets/saphira",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ assert.equal((await (await fetch(base+"/health")).json()).privateSaphira,true);
+ assert.equal((await fetch(base+"/api/private-assets/saphira")).status,404);
+ assert.equal((await post({invite:"invalid",quality:"desktop"})).status,403);
+ assert.equal(calls,0);
+ for(const invite of [invites[0],invites[1]]){
+  const r=await post({invite,quality:"desktop"});assert.equal(r.status,200);assert.match(r.headers.get("cache-control"),/no-store/);assert.deepEqual(Buffer.from(await r.arrayBuffer()),bytes);
+ }
+ assert.equal(calls,1);
+ assert.equal((await post({invite:invites[2],quality:"bogus"})).status,400);
+});
+test("mismatched model never returned",async()=>{const s=createPrivateSaphira({invites,config,manifest:{desktop:{...meta,sha256:"0".repeat(64)}},fetcher:async()=>new Response(bytes)});await assert.rejects(s.load({invite:invites[0],quality:"desktop"}),{status:503});});
+test("non-authorized invitation slots are rejected",()=>{const s=createPrivateSaphira({invites,config:{...config,slots:[1]}});assert.equal(s.authorize(invites[0]),0);assert.throws(()=>s.authorize(invites[1]),{status:403});});
