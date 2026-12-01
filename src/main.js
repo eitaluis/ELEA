@@ -7,14 +7,14 @@ import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=crossplay-sync-v1";
 import {createLobby} from "./multiplayer/lobby.mjs?v=crossplay-sync-v1";
 import { RiderInventory } from "./core/rider-inventory.js?v=zarroc-hud-20261201a";
-import { bindQuickMenu } from "./ui/quick-menu.js?v=palancar-south-0965e35";
+import { bindQuickMenu } from "./ui/quick-menu.js?v=regional-hud-20261201";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
 import { WorldAudio } from "./core/world-audio.js?v=ambient-banks-20261201d";
 import { InteractionSystem } from "./core/interactions.js?v=garrow-bedroom-56dcd85";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
-import { VitalsHud } from "./ui/vitals-hud.js?v=injury-recovery-20261201";
+import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=injury-recovery-20261201";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
@@ -281,7 +281,7 @@ function performTestJump(){
  updateCamera(.016,true);
  // The normal frame immediately updates region cells, population and shadows before render.
  showNotice("Salto de teste · "+d.label);
- const label=document.getElementById("active-location");if(label)label.textContent=d.label.toUpperCase();
+ // The regional title stays stable; the world notice identifies the test destination.
 }
 async function prepareWorld() {
   try {

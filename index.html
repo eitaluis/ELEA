@@ -13,7 +13,7 @@
   <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@74c7dc91b83c44b0ced8114cada754d2ff12d47e/elea/scene.js" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./css/app.css?v=injury-recovery-20261201">
+  <link rel="stylesheet" href="./css/app.css?v=regional-hud-20261201">
   <script type="importmap">
     {
       "imports": {
@@ -28,13 +28,7 @@
     <canvas id="world" aria-label="Mundo 3D de ELEA"></canvas>
     <div id="injury-edge" aria-hidden="true"></div>
 
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="ELEA início">
-        <span class="brand-mark">E</span>
-        <span><strong>ELEA</strong><small>ALAGAËSIA · MUNDO EXPLORÁVEL</small></span>
-      </a>
-      <div class="location-tag"><span class="live-dot"></span> <span id="active-location">CARVAHALL</span> <i>·</i><span class="location-detail"> PRIMEIRA CONSTRUÇÃO</span></div>
-    </header>
+    <header class="topbar" aria-label="Região atual"><div class="region-heading"><span class="region-kicker">ALAGAËSIA</span><h1 id="active-location">Vale Palancar</h1><span class="region-rule"></span></div></header>
 
     <section id="vitals-hud" class="vitals-hud" aria-label="Vida e magia dos personagens">
       <div class="vital-row">
@@ -51,22 +45,7 @@
       </div>
     </section>
 
-    <section class="scene-card" aria-live="polite">
-      <div class="eyebrow">PRIMEIRO AMBIENTE</div>
-      <h1>Carvahall</h1>
-      <p>Carvahall reúne casas baixas de toras e interiores exploráveis, em um vale de Palancar com relevo irregular, materiais PBR, árvores e capim com níveis de detalhe. Eragon e os habitantes usam modelos humanos 3D rigados; Saphira aguarda seu modelo próprio.</p>
-      <div class="scene-state"><span></span> AMBIENTE POR ASSETS · QA VISUAL PENDENTE</div>
-      <p><small>Recursos ambientais: <a href="https://polyhaven.com/" target="_blank" rel="noopener noreferrer">Powered by Poly Haven</a> · Tevy (CC0) · <a href="https://vinish.dev/free-3d-models/broadleaf-trees" target="_blank" rel="noopener noreferrer">Elm Tree by vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> (recoloured).</small></p>
-    </section>
-
-    <div class="bottom-hint">
-      <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span>
-      <span class="hint-copy">mover</span><span class="hint-separator">·</span>
-      <span class="key wide">SHIFT</span><span class="hint-copy">correr</span><span class="hint-separator">·</span>
-      <span class="key wide">SPACE</span><span class="hint-copy">pular</span><span class="hint-separator">·</span>
-      <span class="key">E</span><span class="hint-copy">interagir</span>
-      <span class="hint-separator">·</span><span class="hint-copy">arraste o mouse para olhar</span>
-    </div>
+    <template id="environment-credits"><p><small>Recursos ambientais: <a href="https://polyhaven.com/" target="_blank" rel="noopener noreferrer">Powered by Poly Haven</a> · Tevy (CC0) · <a href="https://vinish.dev/free-3d-models/broadleaf-trees" target="_blank" rel="noopener noreferrer">Elm Tree by vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> (recoloured).</small></p></template>
 
     <div id="test-travel" class="test-travel" hidden><label for="test-destination">ATALHOS DE TESTE</label><select id="test-destination" aria-label="Saltar para um ponto do Vale Palancar"><option value="">Destinos de teste</option></select></div>
 
@@ -76,7 +55,7 @@
         <button data-quick="inventory" type="button">Inventário <kbd>I</kbd></button>
         <button data-quick="controls" type="button">Controles <kbd>H</kbd></button>
       </div>
-      <div id="quick-destinations" class="quick-destinations" aria-label="Destinos de teste"></div>
+      <div class="local-shortcuts"><span class="shortcut-caption">ATALHOS DE EXPLORAÇÃO</span><div id="quick-destinations" class="quick-destinations" aria-label="Destinos de teste"></div></div>
     </nav>
     <dialog id="quick-dialog" class="quick-dialog" aria-labelledby="quick-title">
       <div class="quick-heading"><h2 id="quick-title">Inventário</h2><button id="quick-close" type="button" aria-label="Fechar">Fechar · Esc</button></div>
@@ -104,7 +83,7 @@
 
     <div id="loading" class="loading-screen">
       <div class="loading-card">
-        <div class="loading-logo">E</div>
+        <div class="loading-logo">E</div><div class="loading-brand">ELEA</div>
         <div class="eyebrow">UM MUNDO EM CONSTRUÇÃO</div>
         <h2 id="loading-title">Carregando os personagens</h2>
         <p id="loading-message">Carregando o modelo 3D de Eragon e a população de Carvahall. Saphira ainda está em desenvolvimento visual.</p>
@@ -116,6 +95,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/boot.js?v=ambient-banks-20261201d"></script>
+  <script type="module" src="./src/boot.js?v=regional-hud-20261201"></script>
 </body>
 </html>

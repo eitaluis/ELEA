@@ -6,6 +6,7 @@ export class VitalsHud {
     this.injuryEdge=injuryEdge;this.previousHealth=null;this.pulse=0;
     this.motionPreference=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
     this.root = root;
+    this.fullTime=0;
     this.rows = new Map();
     if (!root) return;
     for (const key of KEYS) {
@@ -25,6 +26,9 @@ export class VitalsHud {
       this.injuryEdge.style.opacity=injuryEnabled?cue.opacity.toFixed(3):'0';
     }
     if (!this.root) return;
+    const full=KEYS.every(key=>Number(snapshot[key]?.ratio)>=1);
+    this.fullTime=full?Math.min(3,this.fullTime+Math.max(0,dt)):0;
+    this.root.classList.toggle("vitals-resting",this.fullTime>=3);
     for (const key of KEYS) {
       const resource = snapshot[key];
       const row = this.rows.get(key);

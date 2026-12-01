@@ -252,3 +252,36 @@ body.mobile-portrait #multiplayer-status { display:none; }
 
 /* Technical preview: peripheral injury cue, below HUD and touch controls. */
 #injury-edge{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 47%,rgba(100,12,17,.28) 74%,rgba(115,6,14,.86) 100%);}
+
+/* Regional HUD — shared desktop and mobile, no world or gameplay changes. */
+.loading-brand{font:36px Marcellus,serif;letter-spacing:.22em;color:#f2eee3;margin:4px 0 10px}
+#app:not(:has(#loading.is-hidden)) :is(.topbar,.quick-menu,.vitals-hud){visibility:hidden}
+.topbar,body.input-mobile .topbar{inset:calc(env(safe-area-inset-top,0px) + 20px) auto auto calc(env(safe-area-inset-left,0px) + 24px);display:block}
+.region-heading{color:#f2eee3;text-shadow:0 2px 9px #101719,0 1px 2px #101719}
+.region-kicker{font:600 11px "DM Sans",sans-serif;letter-spacing:.24em;color:#e7d3a5}
+.region-heading h1{font:400 36px/1.15 Marcellus,serif;margin:4px 0 8px}
+.region-rule{display:block;width:110px;height:1px;background:linear-gradient(90deg,#d5b67a,transparent)}
+.quick-menu,body.input-mobile .quick-menu{inset:calc(env(safe-area-inset-top,0px) + 20px) calc(env(safe-area-inset-right,0px) + 24px) auto calc(env(safe-area-inset-left,0px) + 24px);width:auto;transform:none;display:block;pointer-events:none}
+.quick-menu[hidden],.local-shortcuts[hidden]{display:none}
+.quick-actions{justify-content:flex-end;flex-wrap:nowrap;overflow:visible;gap:8px;pointer-events:none}
+.quick-actions button,.quick-destinations button{pointer-events:auto;min-height:40px;font-size:13px;padding:9px 13px;border-radius:5px;background:rgba(17,26,29,.89);border-color:rgba(221,195,145,.32);white-space:nowrap}
+.quick-actions button[data-quick="controls"]{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);left:calc(env(safe-area-inset-left,0px) + 24px)}
+.local-shortcuts{position:absolute;top:82px;left:0;max-width:100%;pointer-events:none}
+.shortcut-caption{display:block;color:#f0dfbd;font-size:10px;letter-spacing:.13em;margin-bottom:7px;text-shadow:0 1px 5px #000}
+.quick-destinations{justify-content:flex-start;flex-wrap:wrap;overflow:visible;gap:6px}
+.quick-destinations button{min-height:36px;font-size:12px;padding:7px 11px}
+.vitals-hud,body.input-mobile .vitals-hud{top:calc(env(safe-area-inset-top,0px) + 76px);right:calc(env(safe-area-inset-right,0px) + 24px);width:200px;transition:opacity .25s ease;pointer-events:none}
+.vitals-hud.vitals-resting{opacity:0}
+.quick-dialog{border-radius:8px;padding:24px;box-shadow:0 12px 60px #0007}
+.quick-dialog.places-panel{position:fixed;inset:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 12px) auto;margin:0;width:min(430px,calc(100vw - 24px));max-height:none}
+.quick-dialog button{min-height:44px;font-size:14px}
+.region-group{border:1px solid rgba(221,195,145,.25);border-radius:5px;padding:12px}
+.region-group summary{cursor:pointer;font:21px Marcellus,serif;color:#e7d3a5;padding:5px}
+.region-items{display:grid;gap:6px;margin-top:10px}
+.region-items button{text-align:left}
+#quick-content a{color:#e7d3a5}
+#multiplayer-status{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);left:auto;right:calc(env(safe-area-inset-right,0px) + 24px);transform:none}
+@media(max-width:900px){.topbar,body.input-mobile .topbar{inset:calc(env(safe-area-inset-top,0px) + 8px) auto auto calc(env(safe-area-inset-left,0px) + 12px)}.region-heading h1{font-size:24px;margin:2px 0 5px}.region-kicker{font-size:9px}.quick-menu,body.input-mobile .quick-menu{inset:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 12px) auto calc(env(safe-area-inset-left,0px) + 12px)}.local-shortcuts{top:53px}.quick-destinations [data-featured="4"],.quick-destinations [data-featured="5"]{display:none}.quick-actions button,.quick-destinations button,body.input-mobile .quick-menu button{min-height:44px;font-size:12px;padding:7px 10px}.shortcut-caption{display:none}.quick-actions button[data-quick="controls"]{position:static}.quick-actions{gap:4px}.vitals-hud,body.input-mobile .vitals-hud{top:calc(env(safe-area-inset-top,0px) + 58px);right:calc(env(safe-area-inset-right,0px) + 12px);width:150px}.quick-dialog{padding:15px}.quick-dialog.places-panel{width:min(390px,calc(100vw - 24px))}body.input-mobile #multiplayer-status{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 5px);left:50%;right:auto;transform:translateX(-50%)}body.input-mobile .world-notice{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 58px)}}
+@media(max-width:560px){.quick-actions button[data-quick="controls"]{font-size:11px}.region-heading h1{font-size:22px}.quick-actions{gap:3px}.quick-actions button{padding-inline:6px}.region-kicker{letter-spacing:.1em}}
+body.mobile-portrait .quick-menu,body.mobile-portrait .topbar,body.mobile-portrait .vitals-hud{display:none}
+@media(prefers-reduced-motion:reduce){.vitals-hud{transition:none}}
