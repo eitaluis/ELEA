@@ -1,0 +1,39 @@
+import {chromium} from "playwright";
+import fs from "node:fs/promises";
+await fs.mkdir("qa-output",{recursive:true});
+const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage","--no-sandbox"]});
+const report={commit:process.env.GITHUB_SHA,renderer:"Chromium / SwiftShader (software WebGL)",profiles:[]};
+for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mobile",{viewport:{width:844,height:390},isMobile:true,hasTouch:true}]]){
+ const context=await browser.newContext(options),page=await context.newPage();
+ const result={name,errors:[],shaderErrors:[],network:[],checks:{}};report.profiles.push(result);
+ page.on("pageerror",e=>result.errors.push(e.message));
+ page.on("console",m=>{if(/Shader Error|VALIDATE_STATUS|shader.*compile|shader.*link/i.test(m.text()))result.shaderErrors.push(m.text().slice(0,12000));});
+ page.on("requestfailed",r=>result.network.push({url:r.url(),error:r.failure()?.errorText}));
+ page.on("response",r=>{if(r.status()>=400)result.network.push({url:r.url(),status:r.status()});});
+ try{
+  await page.goto("http://127.0.0.1:8765/",{waitUntil:"domcontentloaded",timeout:45000});
+  await page.waitForFunction(()=>!document.querySelector("#start-button")?.disabled||document.querySelector("#error-message")?.classList.contains("visible"),null,{timeout:180000});
+  result.boot=await page.evaluate(()=>({disabled:document.querySelector("#start-button").disabled,status:document.querySelector("#loading-status").textContent,error:document.querySelector("#error-message").textContent}));
+  if(result.boot.disabled)throw Error("Boot failed");
+  await page.locator("#start-button").click();
+  await page.waitForFunction(()=>window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=3,null,{timeout:90000});
+  const snapshot=()=>page.evaluate(()=>({render:window.ELEA_RUNTIME.renderDiagnostics.snapshot(),env:window.ELEA_RUNTIME.environmentDiagnostics.snapshot(),destinations:window.ELEA_RUNTIME.testTravel.destinations()}));
+  result.initial=await snapshot();const {render,env,destinations}=result.initial;
+  Object.assign(result.checks,{frames:render.renderedFrames>=3&&!render.contextLost&&!render.frameError,meadowPBR:env?.meadowGround===true,meadowGLB:env?.meadowGrass===true,meadowCount:env?.meadowInstances>=2500,cinematic:render.postRendered===true});
+  await page.screenshot({path:"qa-output/"+name+"-village.png",timeout:45000});
+  const target=destinations.find(d=>d.key===4);
+  if(target&&await page.evaluate(()=>window.ELEA_RUNTIME.testTravel.jump(4))){
+   await page.waitForFunction(p=>{const a=window.ELEA_RUNTIME.renderDiagnostics.snapshot().player;return Math.hypot(a[0]-p[0],a[2]-p[2])<5;},target.position,{timeout:45000});
+   await page.screenshot({path:"qa-output/"+name+"-river.png",timeout:45000});
+   result.river=await snapshot();
+  }
+  result.checks.shaders=result.shaderErrors.length===0;result.checks.pageErrors=result.errors.length===0;
+ }catch(e){result.failure=String(e.message||e);try{await page.screenshot({path:"qa-output/"+name+"-failure.png",timeout:15000});}catch{}}
+ finally{console.log("QA_PROFILE "+JSON.stringify(result));await fs.writeFile("qa-output/report.json",JSON.stringify(report,null,2));await context.close();}
+}
+await browser.close();
+const counts=report.profiles.map(p=>p.initial?.env?.meadowInstances);
+report.samePopulation=counts.length===2&&counts.every(n=>Number.isInteger(n)&&n===counts[0]);
+await fs.writeFile("qa-output/report.json",JSON.stringify(report,null,2));
+console.log("QA_SUMMARY "+JSON.stringify({samePopulation:report.samePopulation,profiles:report.profiles.map(p=>({name:p.name,checks:p.checks,failure:p.failure,render:p.initial?.render?.status,meadowInstances:p.initial?.env?.meadowInstances}))}));
+if(!report.samePopulation||report.profiles.some(p=>p.failure||Object.values(p.checks).some(v=>!v)))process.exitCode=1;

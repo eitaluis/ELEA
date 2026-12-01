@@ -1,0 +1,34 @@
+name: Browser QA - Carvahall ground
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/browser-qa-ground.yml"
+      - "tools/browser-qa-ground.mjs"
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install QA browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Check WebGL and capture actual scene
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/elea-qa-server.log 2>&1 &
+          node tools/browser-qa-ground.mjs
+      - name: Save captures and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: elea-carvahall-ground-qa
+          path: qa-output/
+          if-no-files-found: warn
