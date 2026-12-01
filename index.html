@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@40d1587c7fd31ee0d646427fc53646eb2ebb5fe7/elea/scene.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@99963cd9e6724613c70d4502c1a31711a287b7c3/elea/scene.js" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./css/app.css?v=mobile-wide-v1">
+  <link rel="stylesheet" href="./css/app.css?v=garrow-jumps-99963cd">
   <script type="importmap">
     {
       "imports": {
@@ -32,7 +32,7 @@
         <span class="brand-mark">E</span>
         <span><strong>ELEA</strong><small>ALAGAËSIA · MUNDO EXPLORÁVEL</small></span>
       </a>
-      <div class="location-tag"><span class="live-dot"></span> CARVAHALL <i>·</i><span class="location-detail"> PRIMEIRA CONSTRUÇÃO</span></div>
+      <div class="location-tag"><span class="live-dot"></span> <span id="active-location">CARVAHALL</span> <i>·</i><span class="location-detail"> PRIMEIRA CONSTRUÇÃO</span></div>
     </header>
 
     <section id="vitals-hud" class="vitals-hud" aria-label="Vida e magia dos personagens">
@@ -55,7 +55,7 @@
       <h1>Carvahall</h1>
       <p>Carvahall reúne casas baixas de toras e interiores exploráveis, em um vale de Palancar com relevo irregular, materiais PBR, árvores e capim com níveis de detalhe. Eragon e os habitantes usam modelos humanos 3D rigados; Saphira aguarda seu modelo próprio.</p>
       <div class="scene-state"><span></span> CINEMATIC V2 · QA VISUAL PENDENTE</div>
-      <p><small>Recursos ambientais: <a href="https://polyhaven.com/" target="_blank" rel="noopener noreferrer">Powered by Poly Haven</a> · Tevy (CC0).</small></p>
+      <p><small>Recursos ambientais: <a href="https://polyhaven.com/" target="_blank" rel="noopener noreferrer">Powered by Poly Haven</a> · Tevy (CC0) · <a href="https://vinish.dev/free-3d-models/broadleaf-trees" target="_blank" rel="noopener noreferrer">Elm Tree by vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> (recoloured).</small></p>
     </section>
 
     <div class="bottom-hint">
@@ -66,6 +66,8 @@
       <span class="key">E</span><span class="hint-copy">interagir</span>
       <span class="hint-separator">·</span><span class="hint-copy">arraste o mouse para olhar</span>
     </div>
+
+    <div id="test-travel" class="test-travel" hidden><label for="test-destination">ATALHOS DE TESTE</label><select id="test-destination" aria-label="Saltar para um ponto do Vale Palancar"><option value="">Destinos de teste · 1–6</option></select></div>
 
     <div id="mobile-controls" aria-label="Controles móveis">
       <div id="look-zone" aria-label="Arraste para olhar"></div>
@@ -99,6 +101,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/boot.js?v=cinematic-slate-40d1587-camera-look2"></script>
+  <script type="module" src="./src/boot.js?v=garrow-jumps-99963cd"></script>
 </body>
 </html>

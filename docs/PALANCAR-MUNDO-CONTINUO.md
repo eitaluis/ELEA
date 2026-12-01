@@ -31,3 +31,7 @@ CARVAHALL `22f124b57460033f554ab39878eed0c2f8817237`: vegetação regional por c
 
 ## Garrow — preparação arquitetônica
 CARVAHALL `3816b7ce8aa5091887ac7a59f30d38ef17074812`: prévia técnica opcional via `?garrowBlockout=1`, apenas próxima da propriedade, sem novos assets finais ou colisões. Dimensões provisórias da casa, varanda, celeiro e reserva do poço; 73 verificações numéricas. Dossiê de referências e candidatos em `docs/GARROW-ARQUITETURA.md`. Gate visual permanece para arte final; QA WebGL pendente.
+
+
+## Garrow e saltos de teste
+CARVAHALL `99963cd9e6724613c70d4502c1a31711a287b7c3`: casa, varanda, celeiro, poço estático, interiores iniciais e portas de abertura única. Terreno local nivelado; 739 condições numéricas verificadas. Carregamento sob demanda dos materiais aprovados e olmos; CORS/binários e QA WebGL pendentes. Os números 1–6 e seletor touch permitem saltar dentro da cena contínua: Carvahall, Igualda (mirante inferior), campos, Anora, Garrow, vale sul em construção. São atalhos técnicos, não viagem rápida narrativa nem encurtamento do mundo. Não habilitar Therinsford/Utgard até construção de destinos seguros. Preserva estado e instância do jogador; reposiciona câmera e Saphira, reseta movimento, verifica bounds, colisões e alturas. Testes em navegador pendentes.

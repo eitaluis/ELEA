@@ -158,3 +158,7 @@ A localidade pode devolver `environmentProfile` com `fog`, `fallbackSky`, `hemis
 
 
 Cinematic V2 usa um alvo linear HDR, grade fullscreen e conversão tonal/de cor uma vez. `cinematic.splitTone` controla separação quente/fria. `renderDiagnostics.snapshot()` registra fallback e postRendered; `?render=direct` desativa a passagem. Substitui o compositor de dois alvos.
+
+
+## Destinos opcionais de teste
+`testDestinations` contém `{key,id,label,position:[x,y,z],yaw}`. A localidade só declara os pontos; ELEA valida limites, terreno e colisões e executa os saltos por teclado/seleção touch. Exclusivos para QA de locais existentes, sem viagem rápida narrativa ou alteração de escala. Não saltar enquanto o jogador estiver preso a uma interação. A cena continua a mesma, e o ciclo normal atualiza streaming antes de renderizar.

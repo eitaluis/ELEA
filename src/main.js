@@ -1,6 +1,7 @@
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
+import {safeTestPoint,testKey} from "./core/test-travel.js?v=garrow-jumps-99963cd";
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
 import { InteractionSystem } from "./core/interactions.js?v=mobile-wide-v1";
 import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
@@ -10,7 +11,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npc-glb-20261130";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@40d1587c7fd31ee0d646427fc53646eb2ebb5fe7/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@99963cd9e6724613c70d4502c1a31711a287b7c3/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -108,6 +109,9 @@ let started = false;
 let frameStage = 'prepare', renderedFrames = 0, frameError = null;
 let animationRunning = false;
 let animationFrameId = null;
+let pendingTestJump=null;
+const jumpSelect=document.getElementById('test-destination');
+const jumpPanel=document.getElementById('test-travel');
 let cameraYaw = 0;
 let cameraPitch = 0.16;
 // Negative pitch looks up; positive pitch looks down. Avoid the exact vertical pole.
@@ -140,6 +144,41 @@ function showNotice(message) {
   noticeTimer = window.setTimeout(() => worldNotice.classList.remove("visible"), 3400);
 }
 
+function listTestDestinations(){
+ return (city?.testDestinations||[]).filter(d=>Number.isInteger(d.key)&&d.key>=1&&d.key<=9&&safeTestPoint(city,collisionWorld,d.position));
+}
+function registerTestDestinations(){
+ if(!jumpSelect)return;
+ jumpSelect.replaceChildren(new Option("Destinos de teste · 1–6",""));
+ for(const d of listTestDestinations())jumpSelect.add(new Option(d.key+" · "+d.label,String(d.key)));
+}
+function requestTestJump(key){
+ if(!started||!input.enabled||!animationRunning)return false;
+ if(!listTestDestinations().some(d=>d.key===Number(key)))return false;
+ if(eragon.interactionLocked||interactions.poseState){showNotice("Levante-se antes de saltar para outro lugar.");return false;}
+ pendingTestJump=Number(key);return true;
+}
+function handleTestKey(event){const key=testKey(event);if(key!==null&&requestTestJump(key))event.preventDefault();}
+function handleTestSelect(){const key=Number(jumpSelect.value);jumpSelect.value="";if(key)requestTestJump(key);}
+window.addEventListener("keydown",handleTestKey);
+jumpSelect?.addEventListener("change",handleTestSelect);
+function performTestJump(){
+ if(pendingTestJump===null)return;
+ const key=pendingTestJump;pendingTestJump=null;
+ const d=listTestDestinations().find(v=>v.key===key);
+ if(!d||eragon.interactionLocked||interactions.poseState)return;
+ const target=safeTestPoint(city,collisionWorld,d.position);if(!target)return;
+ input.reset();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=true;
+ eragon.root.position.set(target.x,target.y,target.z);
+ cameraYaw=Number.isFinite(d.yaw)?d.yaw:0;cameraPitch=.16;eragon.root.rotation.y=cameraYaw;
+ // Move the companion with the player without changing health, roster or world state.
+ if(saphira?.root){let companion=null;for(const [dx,dz] of [[8,8],[8,-8],[-8,8],[-8,-8],[5,0],[0,5]]){const x=target.x+dx,z=target.z+dz;const candidate=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.8);if(candidate&&Math.abs(candidate.y-target.y)<3){companion=candidate;break;}}
+ if(companion)saphira.root.position.set(companion.x,companion.y,companion.z);else saphira.root.position.set(target.x,target.y,target.z+1.5);}
+ updateCamera(.016,true);
+ // The normal frame immediately updates region cells, population and shadows before render.
+ showNotice("Salto de teste · "+d.label);
+ const label=document.getElementById("active-location");if(label)label.textContent=d.label.toUpperCase();
+}
 async function prepareWorld() {
   try {
     // Start the remote locality request while the local actors are being prepared.
@@ -196,6 +235,7 @@ async function prepareWorld() {
     if(city.assetStatus){city.assetStatus.sky=skyStatus?.status==="loaded-hdr-pmrem";city.assetStatus.hdrEnvironment=skyStatus;}
     interactions.replaceSource("carvahall", city.interactables || []);
     collisionWorld.setColliders(city.colliders || []);
+    registerTestDestinations();
     const spawn = city.spawnPoints?.[0]?.position;
     if (Array.isArray(spawn) && spawn.length >= 3) {
       eragon.root.position.set(Number(spawn[0]) || 0, Number(spawn[1]) || 0, Number(spawn[2]) || 0);
@@ -234,6 +274,7 @@ startButton.addEventListener("click", () => {
   animate();
   if (!animationRunning || !renderedFrames) return;
   loading.classList.add("is-hidden");
+  if(jumpPanel)jumpPanel.hidden=false;
   syncOrientation();
   input.requestPointerLock(canvas);
 });
@@ -292,6 +333,7 @@ function animate() {
   frameStage = 'player/input';
 
   if (started) {
+    performTestJump();
     const look = input.consumeLook();
     cameraYaw -= look.x * 0.0026;
     cameraPitch = THREE.MathUtils.clamp(cameraPitch + look.y * 0.0021, CAMERA_MIN_PITCH, CAMERA_MAX_PITCH);
@@ -420,6 +462,7 @@ const resourceApi = {
 window.ELEA_RUNTIME = {
   version: "0.8.1-mobile-landscape",
   activeScene: "carvahall-first-autonomous-population",
+  testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
@@ -452,6 +495,10 @@ window.ELEA_RUNTIME = {
   },
   dispose: () => {
     stopAnimation();
+    pendingTestJump=null;
+    window.removeEventListener('keydown',handleTestKey);
+    jumpSelect?.removeEventListener('change',handleTestSelect);
+    if(jumpPanel)jumpPanel.hidden=true;
     interactions.dispose();
     vitalsHud.dispose();
     eragon.dispose();
