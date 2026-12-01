@@ -481,5 +481,21 @@
         "generic young female archetype; not approved as Katrina's final individual design"
       ]
     }
-  ]
+  ],
+  "eragonLocomotion": {
+    "source": "Quaternius UAL1 and UAL2 Standard, CC0-1.0; Carter source credits",
+    "clips": [
+      "Walk_Loop",
+      "Sprint_Loop",
+      "NinjaJump_Start",
+      "NinjaJump_Idle_Loop",
+      "Jump_Land"
+    ],
+    "file": "assets/animations/locomotion/eragon.json.gz",
+    "bytes": 68950,
+    "gitBlobSha": "c415dc39da8cc03d66e0dcaf8845d5952afe855b",
+    "targetBlobSha": "0624a38d782f76fc080f31b9f85869a0c3e20970",
+    "status": "integrated-numerical-retarget-QA-browser-pending",
+    "sourceApproval": "Quaternius both packages approved; user requested Carter motion specifically"
+  }
 }
