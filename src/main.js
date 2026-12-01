@@ -1,5 +1,5 @@
 import {createEnvironmentSky} from "./core/environment.js?v=water-cinematic-v1";
-import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=water-cinematic-v1";
+import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=depth-attachments-v2";
 import * as THREE from "three";
 import { InputController } from "./core/input.js?v=elea-character-actions-20261130a";
 import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";

@@ -2,6 +2,9 @@
 export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
  let composer=null,passes=[],grade=null,bloom=null,fxaa=null,scale=mobile?.78:1,profile={},status="direct-render",reason=null,lastFrame=0,averageMs=0,slowFrames=0,sampleCount=0,renderMs=0,drawCalls=0,triangles=0,disposed=false;
  const size=new T.Vector2();
+ let validateGpu=true;
+ const directRequested=new URLSearchParams(window.location.search).get('render')==='direct';
+ function makeDepth(){const depth=new T.DepthTexture(1,1,T.UnsignedIntType);depth.minFilter=T.NearestFilter;depth.magFilter=T.NearestFilter;return depth;}
  function free(){
   for(const p of passes)p.dispose?.();passes=[];composer?.dispose();composer=null;grade=bloom=fxaa=null;
  }
@@ -9,7 +12,7 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
   if(!composer)return;
   renderer.getSize(size);
   const ratio=Math.min(renderer.getPixelRatio(),mobile?1:1.25)*scale;
-  composer.setPixelRatio(ratio);composer.setSize(size.x,size.y);
+  composer.setPixelRatio(ratio);composer.setSize(size.x,size.y);validateGpu=true;
   if(grade)grade.uniforms.uPixel.value.set(1/(size.x*ratio),1/(size.y*ratio));
   if(fxaa)fxaa.uniforms.resolution.value.set(1/(size.x*ratio),1/(size.y*ratio));
  }
@@ -20,14 +23,19 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
  }
  async function initialize(p={}){
   free();if(disposed)return;reason=null;
+  if(directRequested){status='direct-render-diagnostic';reason='Requested with ?render=direct';return;}
   if(!renderer.capabilities.isWebGL2||!renderer.extensions.has("EXT_color_buffer_float")){reason="HDR render targets unsupported";status="direct-render-fallback";return;}
   try{
    const [{EffectComposer},{RenderPass},{ShaderPass},{OutputPass},{UnrealBloomPass},{FXAAShader}]=await Promise.all([
     import("three/addons/postprocessing/EffectComposer.js"),import("three/addons/postprocessing/RenderPass.js"),import("three/addons/postprocessing/ShaderPass.js"),import("three/addons/postprocessing/OutputPass.js"),import("three/addons/postprocessing/UnrealBloomPass.js"),import("three/addons/shaders/FXAAShader.js")]);
    if(disposed)return;
    const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true,stencilBuffer:false});
-   target.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);target.depthTexture.minFilter=T.NearestFilter;target.depthTexture.magFilter=T.NearestFilter;
+   target.depthTexture=makeDepth();
    composer=new EffectComposer(renderer,target);
+   // r160 clones DepthTexture with the same Source; WebGLTextures then aliases the GPU texture.
+   // Separate attachments so grade never samples the depth texture of its output framebuffer.
+   composer.renderTarget2.depthTexture=makeDepth();
+   if(composer.renderTarget1.depthTexture.source===composer.renderTarget2.depthTexture.source)throw Error('Composer depth attachments are aliased');
    const rp=new RenderPass(scene,camera);
    grade=new ShaderPass({
     uniforms:{tDiffuse:{value:null},uDepth:{value:null},uPixel:{value:new T.Vector2(1,1)},uNear:{value:camera.near},uFar:{value:camera.far},uContrast:{value:1.04},uSaturation:{value:1.03},uVignette:{value:.04},uAO:{value:.20},uSamples:{value:mobile?4:8}},
@@ -51,10 +59,11 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
       gl_FragColor=vec4(c,1.);
      }`
    });
+   grade.material.depthTest=false;grade.material.depthWrite=false;
    const renderGrade=grade.render.bind(grade);
    grade.render=(r,w,b,dt,mask)=>{grade.uniforms.uDepth.value=b.depthTexture;grade.uniforms.uNear.value=camera.near;grade.uniforms.uFar.value=camera.far;renderGrade(r,w,b,dt,mask);};
    bloom=new UnrealBloomPass(new T.Vector2(1,1),.10,.25,1.35);bloom.enabled=!mobile;
-   fxaa=new ShaderPass(FXAAShader);
+   fxaa=new ShaderPass(FXAAShader);fxaa.material.depthTest=false;fxaa.material.depthWrite=false;
    const output=new OutputPass();
    passes=[rp,grade,bloom,fxaa,output];for(const p of passes)composer.addPass(p);
    configure(p);resize();status=mobile?"cinematic-mobile":"cinematic-desktop";
@@ -67,8 +76,11 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
   const previous=renderer.info.autoReset;renderer.info.autoReset=false;renderer.info.reset();
   try{if(composer){
     const previousTarget=renderer.getRenderTarget();
-    // A thrown pass failure falls back to a normal scene render.
-    try{composer.render(dt);}catch(e){reason=String(e.message||e);status="direct-render-fallback";renderer.setRenderTarget(previousTarget);free();renderer.render(scene,camera);console.warn("ELEA cinematic rendering fallback",e);}
+    // WebGL errors often do not throw. Check after warm-up and render-target resize only.
+    try{
+     composer.render(dt);
+     if(validateGpu){validateGpu=false;const gl=renderer.getContext();const error=gl.getError();if(error!==gl.NO_ERROR)throw Error('WebGL error after cinematic render: 0x'+error.toString(16));}
+    }catch(e){reason=String(e.message||e);status="direct-render-fallback";renderer.setRenderTarget(previousTarget);free();renderer.setRenderTarget(null);renderer.render(scene,camera);console.warn("ELEA cinematic rendering fallback",e);}
    }else renderer.render(scene,camera);
   }finally{renderMs=performance.now()-now;drawCalls=renderer.info.render.calls;triangles=renderer.info.render.triangles;renderer.info.autoReset=previous;}
  }

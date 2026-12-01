@@ -161,3 +161,10 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Sombra direcional acompanha ator sem alterar a direção solar.
 - [ ] Confirmar compilação GLSL, assets HDR/PBR remotos, FPS, GPU, memória e inspeção visual desktop/mobile.
 - [ ] Reflexos geométricos da cena (não apenas ambiente) e PBR completo de todos os biomas ainda pendentes.
+
+
+## Correção técnica — tela preta ao entrar (30/11/2026)
+- [x] Separar as texturas de profundidade dos dois render targets do EffectComposer r160 (o clone compartilhava Source).
+- [x] Verificar erro WebGL após warm-up/resize e usar render direto quando o pós-processamento falhar; modo de diagnóstico `?render=direct`.
+- [x] Atualizar tokens de pipeline, main e boot mantendo o pin rural de Carvahall.
+- [ ] Reproduzir e confirmar correção em navegador desktop/mobile; validar efeitos e console. Causa do sintoma ainda não confirmada em GPU real.
