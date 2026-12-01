@@ -1,7 +1,10 @@
+import {injuryCue} from "../core/injury-feedback.js?v=injury-recovery-20261201";
 const KEYS = Object.freeze(["eragonHealth", "saphiraHealth", "eragonMagic"]);
 
 export class VitalsHud {
-  constructor(root) {
+  constructor(root,injuryEdge=null) {
+    this.injuryEdge=injuryEdge;this.previousHealth=null;this.pulse=0;
+    this.motionPreference=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
     this.root = root;
     this.rows = new Map();
     if (!root) return;
@@ -13,8 +16,15 @@ export class VitalsHud {
     }
   }
 
-  update(snapshot) {
-    if (!this.root || !snapshot) return;
+  update(snapshot,dt=.016,injuryEnabled=true) {
+    if (!snapshot) return;
+    if(this.injuryEdge){
+      const ratio=injuryEnabled?snapshot.eragonHealth?.ratio:1;
+      const cue=injuryCue(this.previousHealth,ratio,this.pulse,dt,this.motionPreference?.matches===true);
+      this.previousHealth=ratio;this.pulse=injuryEnabled?cue.pulse:0;
+      this.injuryEdge.style.opacity=injuryEnabled?cue.opacity.toFixed(3):'0';
+    }
+    if (!this.root) return;
     for (const key of KEYS) {
       const resource = snapshot[key];
       const row = this.rows.get(key);
@@ -32,6 +42,7 @@ export class VitalsHud {
   }
 
   dispose() {
-    this.rows.clear();
+    if(this.injuryEdge)this.injuryEdge.style.opacity='0';
+    this.injuryEdge=null;this.rows.clear();
   }
 }

@@ -1,5 +1,5 @@
 const DEFAULTS = Object.freeze({
-  eragon: { max: 100, initial: 100, regenerationPerSecond: 2.2, regenerationDelay: 2.4 },
+  eragon: { max: 100, initial: 100, regenerationPerSecond: 1.5, regenerationDelay: 5 },
   saphira: { max: 100, initial: 100, regenerationPerSecond: 1.5, regenerationDelay: 4.2 },
   magic: { max: 100, initial: 100, regenerationPerSecond: 5.8, regenerationDelay: 0.9 }
 });
@@ -49,7 +49,7 @@ export class VitalsController {
     const key = this._key(entity);
     const resource = key && this.resources[key];
     const value = Number(amount);
-    if (!resource || key === "magic" || !Number.isFinite(value) || value <= 0) return 0;
+    if (!resource || key === "magic" || resource.current <= 0 || !Number.isFinite(value) || value <= 0) return 0;
     const restored = Math.min(resource.max - resource.current, value);
     resource.current = clamp(resource.current + restored, 0, resource.max);
     resource.lastSource = source;
@@ -76,16 +76,14 @@ export class VitalsController {
     return restored;
   }
 
+  ratio(entity){const r=this.resources[this._key(entity)];return r?clamp(r.current/r.max,0,1):1;}
   update(deltaSeconds) {
-    const dt = clamp(Number(deltaSeconds) || 0, 0, 0.1);
-    this.elapsed += dt;
-    for (const resource of Object.values(this.resources)) {
-      if (resource.current >= resource.max) continue;
-      if (this.elapsed - resource.lastUseAt < resource.regenerationDelay) continue;
-      resource.current = Math.min(
-        resource.max,
-        resource.current + resource.regenerationPerSecond * dt
-      );
+    const dt=clamp(Number(deltaSeconds)||0,0,.1);
+    const before=this.elapsed;this.elapsed+=dt;
+    for(const [key,resource] of Object.entries(this.resources)){
+      if(resource.current>=resource.max||(key!=="magic"&&resource.current<=0))continue;
+      const eligible=Math.max(0,this.elapsed-Math.max(before,resource.lastUseAt+resource.regenerationDelay));
+      resource.current=Math.min(resource.max,resource.current+resource.regenerationPerSecond*eligible);
     }
   }
 

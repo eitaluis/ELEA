@@ -13,9 +13,9 @@ import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palan
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
 import { WorldAudio } from "./core/world-audio.js?v=quiet-gait-20261201c";
 import { InteractionSystem } from "./core/interactions.js?v=garrow-bedroom-56dcd85";
-import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
-import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=eragon-original-motion-20261201-wardrobe-v3";
+import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
+import { VitalsHud } from "./ui/vitals-hud.js?v=injury-recovery-20261201";
+import { EragonActor } from "./player/eragon.js?v=injury-recovery-20261201";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1-wardrobe-v3-npc-transport-v1";
@@ -137,7 +137,7 @@ function networkStatus(status,count){
   if(el){el.hidden=false;el.textContent=status==="online"?`Sessão privada · ${count}/3`:"Reconectando…";}
 }
 const vitals = new VitalsController();
-const vitalsHud = new VitalsHud(document.getElementById("vitals-hud"));
+const vitalsHud = new VitalsHud(document.getElementById("vitals-hud"),document.getElementById("injury-edge"));
 const interactions = new InteractionSystem({
   promptElement: document.getElementById("interaction-prompt"),
   onAvailabilityChange: (available, target) => {
@@ -151,7 +151,7 @@ let city = null;
 let npcs = null;
 let meleeCooldown=0;
 function attackNpc(){
- if(isOnline()||selectedRider!=="eragon"||!started||!input.enabled||quickMenu.open()||!inventory.equipped||!eragon.grounded||eragon.interactionLocked||meleeCooldown>0)return false;
+ if(isOnline()||selectedRider!=="eragon"||!started||!input.enabled||quickMenu.open()||vitals.ratio("eragon")<=0||!inventory.equipped||!eragon.grounded||eragon.interactionLocked||meleeCooldown>0)return false;
  meleeCooldown=.85;
  eragon.attack(); // Current actor returns false: only the technical hit is enabled.
  const hit=npcs?.melee(eragon,32);
@@ -236,7 +236,7 @@ function registerTestDestinations(){
  quickMenu.refresh();
 }
 function requestTestJump(key){
- if(!started||!input.enabled||!animationRunning||quickMenu.open()||guidedFlight.active||(isOnline()&&Number(key)===9))return false;
+ if(!started||!input.enabled||!animationRunning||quickMenu.open()||vitals.ratio('eragon')<=0||guidedFlight.active||(isOnline()&&Number(key)===9))return false;
  if(!listTestDestinations().some(d=>d.key===Number(key)))return false;
  if(eragon.interactionLocked||interactions.poseState){showNotice("Levante-se antes de saltar para outro lugar.");return false;}
  pendingTestJump=Number(key);return true;
@@ -263,7 +263,7 @@ function performTestJump(){
  const key=pendingTestJump;pendingTestJump=null;
  audio.resetTracking();
  const d=listTestDestinations().find(v=>v.key===key);
- if(!d||eragon.interactionLocked||interactions.poseState)return;
+ if(!d||vitals.ratio('eragon')<=0||eragon.interactionLocked||interactions.poseState)return;
  const target=safeTestPoint(city,collisionWorld,d.position);if(!target)return;
  if(key===9){
   const route=city.flightTestRoute;if(!route||!saphira?.root||!safeTestPoint(city,collisionWorld,route.landing))return;
@@ -529,6 +529,7 @@ function animate() {
     const controls = input.getState();
     const attackButton=document.getElementById("attack-tap");if(attackButton)attackButton.hidden=!inventory.equipped;
     const roomBeforeMove=roomAt(city?.interiorZones,eragon.root.position);
+    eragon.setHealthRatio(selectedRider==="eragon"?vitals.ratio("eragon"):1);
     eragon.update(dt, controls, cameraYaw, city?.heightAt);
     if(!eragon.interactionLocked)collisionWorld.resolve(eragon.root.position, 0.34);
     // Technical region boundary: prevent walking beyond available terrain.
@@ -553,7 +554,7 @@ function animate() {
     });
 
     if(controls.attack)attackNpc();
-    if (controls.interact) {
+    if (controls.interact && vitals.ratio('eragon')>0) {
       // E emite a ação contextual comum; cada localidade registra seus próprios alvos.
       window.dispatchEvent(new CustomEvent("elea:interact", {
         detail: { actor: eragon, position: eragon.root.position.clone() }
@@ -574,8 +575,8 @@ function animate() {
   npcs?.update(dt, { player: eragon, saphira, camera });
   remoteActors?.update(dt);
   frameStage = 'hud';
-  vitals.update(dt);
-  vitalsHud.update(vitals.snapshot());
+  if(started&&input.enabled&&!quickMenu.open()&&!document.hidden)vitals.update(dt);
+  vitalsHud.update(vitals.snapshot(),dt,started&&selectedRider==="eragon");
   frameStage = 'camera/shadows';
   updateCamera(dt);
   audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active});
@@ -643,6 +644,7 @@ window.addEventListener("contextmenu", (event) => event.preventDefault());
 window.addEventListener("pagehide",()=>{audio.setPlaying(false);if(isOnline()){stopOnline();stopAnimation();started=false;input.enabled=false;input.reset();}});
 
 window.addEventListener("elea:interact", (event) => {
+  if(vitals.ratio("eragon")<=0)return;
   const detail = event.detail || {};
   const target=interactions.getCurrentTarget();
   if(multiplayer&&target?.action==="door.open"){multiplayer.openDoor(String(target.id));audio.emit("interaction.door",{position:target.position||eragon.root.position});return;}
@@ -665,7 +667,10 @@ const resourceApi = {
     if(isOnline())return 0;
     if(!["eragon","saphira","eragonHealth","saphiraHealth"].includes(entity))return npcs?.damage(entity,amount,source,source==="saphira"?saphira?.root?.position:source==="eragon"?eragon.root.position:null)||0;
     const applied = vitals.damage(entity, amount, source);
-    if (applied > 0 && entity === "eragon") eragon.reactToHit(direction);
+    if(applied>0&&(entity==="eragon"||entity==="eragonHealth")){
+      eragon.setHealthRatio(vitals.ratio("eragon"));eragon.reactToHit(direction);
+      if(vitals.ratio("eragon")<=0){input.reset();eragon.velocity.set(0,0,0);showNotice("Eragon caiu. Recarregue para reiniciar o teste.");}
+    }
     return applied;
   },
   heal: (entity, amount, source = null) => vitals.heal(entity, amount, source),
