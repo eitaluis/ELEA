@@ -54,3 +54,7 @@ CARVAHALL `56dcd8532e448ef32937a328e48560560813de8b`: separação das âncoras d
 
 ## Garrow — oito novos modelos aprovados
 CARVAHALL `1a2ee0b2d9f5b32db9ce896bff197a5ba2cbd5c8`: integração dos placements e carregadores de doze modelos aprovados no total, incluindo cama, cômoda, criado, estante, pedra/concha e utensílios. Workflow prepara GLBs de 1K com limites e hashes em branch isolada; status de execução e binários ainda não verificados. Pedra/concha bloqueadas até pacote otimizado; restantes com fallback aprovado. Sem novos assets de raiz, clipes ou alteração no terreno/fauna/NPCs. 50 verificações sintéticas no módulo e parsing; QA WebGL pendente. Ver manifesto e docs/INTERIORES-PALANCAR.md.
+
+
+## Interiores da vila — base técnica
+CARVAHALL `dbc0e140ce712784158dd2aaf70ea3e306f106d0`: reuso de mesa e cama já aprovadas em 7 mesas e 5 camas existentes, carregamento por proximidade, escala por instância e fallback. Cinco residências com colisões de mobiliário, correções de portas e âncoras de interação. 25 verificações de navegação em grade, sem teste visual. Não alterar NPCs/terreno; forja, taverna e açougue exigem correção conjunta das estações antes de adicionar colisores de trabalho. Diferenciação visual final por imóvel e pacote Garrow ainda pendentes. Preservada a revisão paralela de Igualda e Spine.
