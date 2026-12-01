@@ -1,5 +1,26 @@
 {
   "schemaVersion": "1.3.0",
+  "localQaSaphira": {
+    "id": "saphira-h12-local-qa",
+    "status": "user-authorized-candidate-local-only",
+    "sourceHead": "Rukanachi, MakerWorld 1528137; CC BY-NC-SA 4.0 user-reported, exact source license pending",
+    "sourceBody": "Flying Fantasy Dragon, user-supplied Envato package; public redistribution permission unverified",
+    "format": "GLB 2.0",
+    "triangles": 28558,
+    "joints": 350,
+    "clips": 13,
+    "wingSpanMetersProductionEstimate": 67.867,
+    "desktopBytes": 23189092,
+    "mobileBytes": 11793664,
+    "delivery": "Local browser file selection; optional browser IndexedDB; no asset bytes in repository",
+    "limitations": [
+      "Experimental fold",
+      "No final facial rig",
+      "No mount or physical flight",
+      "No verified terrain clearance",
+      "Public distribution rights unresolved"
+    ]
+  },
   "policy": "Eragon e quatro arquétipos humanos de Carvahall usam GLBs Ara 3D Gen integrados por solicitação explícita do usuário. Esses modelos são candidatos visuais integrados, ainda sem QA visual em jogo; Saphira permanece em proxy técnico até existir modelo de dragão adequado. Nenhum asset de build legado é carregado.",
   "approvedAssets": [],
   "technicalProxies": [
