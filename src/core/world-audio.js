@@ -355,7 +355,7 @@ export class WorldAudio {
       if(isAnimal&&actor.definition.species==="sheep"&&distance<45){sheepCount++;sx+=position.x;sy+=position.y;sz+=position.z;}
       if(distance>39)continue;
       const terrain=actor.route?.[actor.routeIndex]?.terrain;
-      this._track(actor.definition.id,position,{moving:actor.moving,action:actor.activeAction,animal:isAnimal,species:actor.definition.species,surface:terrain===false?"wood":resolveSurface(position,null),listener:p,maxDistance:32});
+      if(!actor.definition.bird)this._track(actor.definition.id,position,{moving:actor.moving,action:actor.activeAction,animal:isAnimal,species:actor.definition.species,surface:terrain===false?"wood":resolveSurface(position,null),listener:p,maxDistance:32});
       if(isAnimal&&distance<26&&this.samples.has("animal.call:"+actor.definition.species)){
         const id=actor.definition.id;
         const due=this.animalClock.get(id);
