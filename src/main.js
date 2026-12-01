@@ -10,9 +10,9 @@ import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} fr
 import {safeTestPoint,testKey} from "./core/test-travel.js?v=garrow-jumps-99963cd";
 import { InputController } from "./core/input.js?v=reactive-merged-20261201b";
 import { InteractionSystem } from "./core/interactions.js?v=palancar-interiors-e4cdc19";
-import { VitalsController } from "./core/vitals.js?v=reactive-merged-20261201b";
-import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=rig-safe-20261201";
+import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
+import { VitalsHud } from "./ui/vitals-hud.js?v=injury-recovery-20261201";
+import { EragonActor } from "./player/eragon.js?v=injury-recovery-20261201";
 import { createSaphira } from "./player/saphira.js?v=reactive-merged-20261201b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=rig-safe-20261201";
@@ -97,7 +97,7 @@ async function applyEnvironmentProfile(profile) {
 
 const eragon = new EragonActor(THREE, scene);
 const vitals = new VitalsController();
-const vitalsHud = new VitalsHud(document.getElementById("vitals-hud"));
+const vitalsHud = new VitalsHud(document.getElementById("vitals-hud"),document.getElementById("injury-edge"));
 const interactions = new InteractionSystem({
   promptElement: document.getElementById("interaction-prompt"),
   onAvailabilityChange: (available, target) => {
@@ -438,6 +438,7 @@ function animate() {
     if(actor?.motion || actor?.pending || (actor?.hasClip?.(actor.animation?.key)&&combat.animationLocked(actor))){controls.axisX=0;controls.axisY=0;controls.sprint=false;controls.jump=false;eragon.velocity.set(0,0,0);}
 
     const roomBeforeMove=roomAt(city?.interiorZones,eragon.root.position);
+    eragon.setHealthRatio(vitals.ratio("eragon"));
     eragon.update(dt, controls, cameraYaw, city?.heightAt);
     if(guarding)eragon.root.rotation.y=cameraYaw;
     if(!eragon.interactionLocked)collisionWorld.resolve(eragon.root.position, 0.34);
@@ -481,10 +482,10 @@ function animate() {
     vitals.update(dt);
   }else if(combat?.ended){
     const a=combat.actors.get("eragon");
-    if(a?.mode==="dead"&&eragon.combatAnimation?.sync(a,combat.time))eragon.mixer?.update(dt);
+    if(a?.mode==="dead"){eragon.injuryPose?.reset();if(eragon.combatAnimation?.sync(a,combat.time))eragon.mixer?.update(dt);}
   }
   frameStage='hud';
-  vitalsHud.update(vitals.snapshot());
+  vitalsHud.update(vitals.snapshot(),dt,started);
   frameStage = 'camera/shadows';
   updateCamera(dt);
   if (![...camera.position.toArray(), ...eragon.root.position.toArray()].every(Number.isFinite)) throw new Error('Posição inválida de câmera ou jogador');

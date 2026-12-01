@@ -1,4 +1,5 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { injuryProfile, InjuryPose } from "../core/injury-feedback.js?v=injury-recovery-20261201";
 import { verifyRig } from "../core/rig-compatibility.js?v=rig-safe-20261201";
 import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=work-actions-20261201b";
 import { COMBAT_CLIP_URLS, WORK_CLIP_URLS } from "../core/combat-animation-catalog.js?v=work-actions-20261201b";
@@ -32,6 +33,7 @@ export class EragonActor {
     this.actions = new Map();
     this.activeAction = null;
     this.loadPromise = null;
+    this.injury=injuryProfile(1);this.injuryPose=null;
     this.combatAnimation = null;
     this.combatActor = null;
     this.combatTime = 0;
@@ -82,6 +84,7 @@ export class EragonActor {
       this.visualRoot = visualRoot;
       this.height = size.y;
       this.mixer = new this.THREE.AnimationMixer(model);
+      this.injuryPose=new InjuryPose(this.THREE,model);
       this.clips = gltf.animations || [];
       for (const clip of this.clips) this.actions.set(clip.name.toLowerCase(), this.mixer.clipAction(clip));
       this.combatAnimation = new CombatAnimationDriver(this.THREE,this,model);
@@ -122,7 +125,10 @@ export class EragonActor {
     this.activeAction = next;
   }
 
+  setHealthRatio(ratio){this.injury=injuryProfile(ratio);}
+
   setInteractionPose(pose) {
+    this.injuryPose?.reset();
     // This export contains Idle/Walk/Run only. Sitting and lying poses remain
     // tracked by the global interaction system but need dedicated clips later.
     this.pose = pose === "sit" ? "sit" : pose === "lieDown" ? "lieDown" : null;
@@ -138,9 +144,9 @@ export class EragonActor {
   }
 
   jump() {
-    if (!this.loaded || !this.grounded || this.interactionLocked) return false;
+    if (!this.loaded || !this.grounded || this.interactionLocked || this.injury.dead) return false;
     this.grounded = false;
-    this.verticalVelocity = 4.3;
+    this.verticalVelocity = 4.3*this.injury.jump;
     return true;
   }
 
@@ -149,7 +155,9 @@ export class EragonActor {
   }
 
   update(deltaSeconds, controls = {}, cameraYaw = 0, groundHeightAt = null) {
+    this.injuryPose?.clear();
     if (!this.loaded || this.interactionLocked) return;
+    if(this.injury.dead){controls={axisX:0,axisY:0,sprint:false,jump:false};this.velocity.set(0,0,0);}
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.05);
     const readGroundHeight = () => {
       const height = typeof groundHeightAt === "function"
@@ -180,7 +188,7 @@ export class EragonActor {
     }
 
     const moving = magnitude > 0.025;
-    const speed = controls.sprint ? this.runSpeed : this.walkSpeed;
+    const speed = (controls.sprint ? this.runSpeed : this.walkSpeed)*this.injury.speed;
     const blend = 1 - Math.exp(-(moving ? 8.2 : 5.4) * dt);
     this.velocity.x += ((moving ? dirX * speed * magnitude : 0) - this.velocity.x) * blend;
     this.velocity.z += ((moving ? dirZ * speed * magnitude : 0) - this.velocity.z) * blend;
@@ -215,7 +223,8 @@ export class EragonActor {
     // Only stationary, grounded sword stance; original Idle/Walk/Run and jump remain unchanged.
     const armedIdle=this.grounded&&!this.pose&&horizontalSpeed<=.1&&this.combatActor?.equipment?.id==="zarroc"
       ? {key:"armed-idle",serial:"armed-idle",duration:null,loop:true}:null;
-    if(this.combatAnimation?.sync(this.combatActor,this.combatTime,armedIdle)){
+    const combatPlaying=this.combatAnimation?.sync(this.combatActor,this.combatTime,armedIdle);
+    if(combatPlaying){
       // Combat driver takes precedence over locomotion.
     }else{
       if (this.pose) {
@@ -226,10 +235,13 @@ export class EragonActor {
         this._setAnimation("Idle");
       }
     }
+    if(!combatPlaying)this.activeAction?.setEffectiveTimeScale(horizontalSpeed>.1?this.injury.cadence:1);
     this.mixer?.update(dt);
+    if(!combatPlaying&&this.grounded&&!this.pose&&!this.injury.dead)this.injuryPose?.apply(this.injury.bend,dt);else this.injuryPose?.reset();
   }
 
   dispose() {
+    this.injuryPose?.reset();
     this.scene.remove(this.root);
     this.mixer?.stopAllAction();
     this.root.traverse((object) => {

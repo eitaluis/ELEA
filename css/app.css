@@ -242,3 +242,6 @@ body.mobile-portrait .quick-menu{display:none}
 .quick-combat-hint{font:10px "DM Sans",sans-serif;color:#d9d2bf;text-align:center;text-shadow:0 1px 4px #000;line-height:1.4;pointer-events:none}
 body.input-mobile .quick-combat-hint{display:none}
 #drop-tap[hidden]{display:none!important}
+
+/* Technical preview: peripheral injury cue, below HUD and touch controls. */
+#injury-edge{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 47%,rgba(100,12,17,.28) 74%,rgba(115,6,14,.86) 100%);}
