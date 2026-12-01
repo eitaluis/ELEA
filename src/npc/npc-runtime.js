@@ -1,7 +1,7 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
-import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=reactive-animations-20261201i";
-import { COMBAT_CLIP_URLS } from "../core/combat-animation-catalog.js?v=reactive-animations-20261201i";
+import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=work-actions-20261201b";
+import { COMBAT_CLIP_URLS, WORK_CLIP_URLS } from "../core/combat-animation-catalog.js?v=work-actions-20261201b";
 
 const MODEL_URLS = {
   workerMale: new URL("../../assets/actors/npc-worker-male.glb", import.meta.url).href,
@@ -137,7 +137,7 @@ export class NpcRuntime {
       return key;
     }));
 
-    const combatClips = new Map(await Promise.all(entries.map(async ([key])=>[key,await loadCombatClips(this.T,COMBAT_CLIP_URLS[key])])));
+    const combatClips = new Map(await Promise.all(entries.map(async ([key])=>[key,(await Promise.all([COMBAT_CLIP_URLS[key],WORK_CLIP_URLS[key]].map(url=>loadCombatClips(this.T,url)))).flat()])));
     for (const actor of this.actors) {
       const key = this.modelLibrary.has(actor.definition.visualKey)
         ? actor.definition.visualKey
@@ -252,8 +252,9 @@ export class NpcRuntime {
   _tickActor(actor, dt, combat = null) {
     const intent = combat?.npcIntent(actor.definition.id);
     const combatActor = combat?.actors.get(actor.definition.id);
-    const combatPlaying = actor.combatAnimation?.sync(combatActor,combat?.time||0);
     if (intent) {
+      const combatPlaying = actor.combatAnimation?.sync(combatActor,combat?.time||0);
+      actor.activity=null;
       actor.state = intent.mode;
       actor.moving = false;
       if(intent.mode==="dead") {if(combatPlaying)actor.mixer?.update(dt);else actor.mixer?.stopAllAction();return;}
@@ -308,7 +309,11 @@ export class NpcRuntime {
       if (actor.dwell <= 0) this._next(actor);
     }
 
-    if(!combatPlaying)this._setAnimation(actor, actor.moving ? "Walk" : "Idle");
+    const task=!actor.moving&&actor.route[actor.routeIndex]===node&&node.mode==="work"&&["work-harvest","work-plant"].includes(node.activity)&&!combatActor?.equipment&&actor.combatAnimation?.clips.has(node.activity)
+      ? {key:node.activity,serial:"route:"+actor.routeIndex+":"+node.activity,duration:null,loop:true}:null;
+    actor.activity=task?.key||null;
+    const playing=actor.combatAnimation?.sync(combatActor,combat?.time||0,task);
+    if(!playing)this._setAnimation(actor, actor.moving ? "Walk" : "Idle");
     actor.mixer?.update(dt);
     p.y = this.heightAt(p.x, p.z) + (node.terrain === true ? 0.04 : 0.14);
   }
@@ -355,6 +360,8 @@ export class NpcRuntime {
         name: actor.definition.displayName || actor.definition.id,
         visualKey: actor.group.userData.modelKey || actor.definition.visualKey || "workerMale",
         state: actor.state,
+        activity: actor.activity||null,
+        animation: actor.combatAnimation?.snapshot().playing||actor.activeAction?.getClip().name||null,
         visible: actor.visible,
         position: [actor.group.position.x, actor.group.position.y, actor.group.position.z]
       }))

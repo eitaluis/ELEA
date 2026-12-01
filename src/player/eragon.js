@@ -1,6 +1,6 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=reactive-animations-20261201i";
-import { COMBAT_CLIP_URLS } from "../core/combat-animation-catalog.js?v=reactive-animations-20261201i";
+import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=work-actions-20261201b";
+import { COMBAT_CLIP_URLS, WORK_CLIP_URLS } from "../core/combat-animation-catalog.js?v=work-actions-20261201b";
 
 const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb", import.meta.url).href;
 
@@ -84,7 +84,8 @@ export class EragonActor {
       this.clips = gltf.animations || [];
       for (const clip of this.clips) this.actions.set(clip.name.toLowerCase(), this.mixer.clipAction(clip));
       this.combatAnimation = new CombatAnimationDriver(this.THREE,this,model);
-      this.combatAnimation.install(await loadCombatClips(this.THREE,COMBAT_CLIP_URLS.eragon));
+      const packs=await Promise.all([COMBAT_CLIP_URLS.eragon,WORK_CLIP_URLS.eragon].map(url=>loadCombatClips(this.THREE,url)));
+      this.combatAnimation.install(packs.flat());
       this._setAnimation("Idle", 0);
       this.loaded = true;
       this.loading = false;
@@ -209,7 +210,10 @@ export class EragonActor {
       }
     }
 
-    if(this.combatAnimation?.sync(this.combatActor,this.combatTime)){
+    // Only stationary, grounded sword stance; original Idle/Walk/Run and jump remain unchanged.
+    const armedIdle=this.grounded&&!this.pose&&horizontalSpeed<=.1&&this.combatActor?.equipment?.id==="zarroc"
+      ? {key:"armed-idle",serial:"armed-idle",duration:null,loop:true}:null;
+    if(this.combatAnimation?.sync(this.combatActor,this.combatTime,armedIdle)){
       // Combat driver takes precedence over locomotion.
     }else{
       if (this.pose) {

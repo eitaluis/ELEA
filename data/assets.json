@@ -706,5 +706,102 @@
       },
       "notes": "Nine clips per rig. Existing corrected death clip preserved byte-for-byte at JSON track level. New clips numerically retargeted; browser/skinning QA pending. No continuous unarmed guard or multi-hit sword clip."
     }
+  ],
+  "retargetedWorkBundles": [
+    {
+      "rig": "adultFemale",
+      "bytes": 69256,
+      "gitBlobSha": "0a9661fb67f0915002f1972c69aea62f6996b1c7",
+      "targetBlobSha": "d5159f0220790e4d129a80a458f45d248b449868",
+      "file": "assets/animations/work/adultFemale.json.gz",
+      "clips": [
+        {
+          "key": "pickup",
+          "source": "Interact (UAL1, mirrored right hand)"
+        },
+        {
+          "key": "work-harvest",
+          "source": "Farm_Harvest (UAL2)"
+        },
+        {
+          "key": "work-plant",
+          "source": "Farm_PlantSeed (UAL2)"
+        }
+      ],
+      "license": "CC0-1.0",
+      "status": "development-branch-integrated-bone-track-validation-only"
+    },
+    {
+      "rig": "elderFemale",
+      "bytes": 15546,
+      "gitBlobSha": "c4e06795e4791f9129c685a0f70ee0dd1475d03d",
+      "targetBlobSha": "0bbb71424126fbbaeecdc61e2a35ad7329a99904",
+      "file": "assets/animations/work/elderFemale.json.gz",
+      "clips": [
+        {
+          "key": "pickup",
+          "source": "Interact (UAL1, mirrored right hand)"
+        }
+      ],
+      "license": "CC0-1.0",
+      "status": "development-branch-integrated-bone-track-validation-only"
+    },
+    {
+      "rig": "eragon",
+      "bytes": 32579,
+      "gitBlobSha": "799204844d0ed7aae4d447711a614aa9dacb6553",
+      "targetBlobSha": "0624a38d782f76fc080f31b9f85869a0c3e20970",
+      "file": "assets/animations/work/eragon.json.gz",
+      "clips": [
+        {
+          "key": "armed-idle",
+          "source": "Sword_Idle (UAL1)"
+        },
+        {
+          "key": "pickup",
+          "source": "Interact (UAL1, mirrored right hand)"
+        }
+      ],
+      "license": "CC0-1.0",
+      "status": "development-branch-integrated-bone-track-validation-only"
+    },
+    {
+      "rig": "workerMale",
+      "bytes": 68955,
+      "gitBlobSha": "346f137f2d0481aa497c925c9e0643597d1523a0",
+      "targetBlobSha": "9f3126ed9f9254de8e22d0092e33a51b59aba90d",
+      "file": "assets/animations/work/workerMale.json.gz",
+      "clips": [
+        {
+          "key": "pickup",
+          "source": "Interact (UAL1, mirrored right hand)"
+        },
+        {
+          "key": "work-harvest",
+          "source": "Farm_Harvest (UAL2)"
+        },
+        {
+          "key": "work-plant",
+          "source": "Farm_PlantSeed (UAL2)"
+        }
+      ],
+      "license": "CC0-1.0",
+      "status": "development-branch-integrated-bone-track-validation-only"
+    },
+    {
+      "rig": "youngFemale",
+      "bytes": 15750,
+      "gitBlobSha": "fcab7c0904bfd6d9c9a7af0e39906d8a32867bf6",
+      "targetBlobSha": "8af83b4dcc650999f6588adee3b4ae765eb4f520",
+      "file": "assets/animations/work/youngFemale.json.gz",
+      "clips": [
+        {
+          "key": "pickup",
+          "source": "Interact (UAL1, mirrored right hand)"
+        }
+      ],
+      "license": "CC0-1.0",
+      "status": "development-branch-integrated-bone-track-validation-only"
+    }
   ]
 }

@@ -169,3 +169,6 @@ Cinematic V2 usa um alvo linear HDR, grade fullscreen e conversão tonal/de cor 
 
 ## Equipamento de combate
 O inventário do jogador registra itens privados via registerOwned/equipOwned; objetos da localidade podem usar combatItems. A mão e o perfil de dano compartilham posse; G guarda espada privada e solta ferramentas de mundo. Os itens privados não podem ser coletados por NPCs. Zar’roc só concedida em teste explícito até a entrega narrativa.
+
+### Atividades e coleta animada (experimental)
+Nós de rota podem declarar mode:"work" e activity:"work-harvest" ou "work-plant". ELEA toca o loop apenas parado no nó, se o rig tiver clip válido; locomoção/combate prevalecem. Não inferir tarefa pelo nome da profissão. combatItems podem declarar pickup:{distance,minHeight,maxHeight,contact,duration}; metros/segundos relativos ao ator. O runtime reserva, revalida no contato e cancela se ferido. A ferramenta de teste de bancada retorna ao suporte ao guardar/soltar até existir coleta do chão. Não há IK nem animação de saque nesta etapa.

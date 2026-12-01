@@ -1,9 +1,9 @@
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
-import { CombatSystem } from "./core/combat.js?v=reactive-merged-20261201b";
+import { CombatSystem } from "./core/combat.js?v=work-actions-20261201b";
 import { CompanionRecall } from "./core/companion-recall.js?v=reactive-merged-20261201b";
-import { bindSceneEquipment } from "./core/equipment.js?v=reactive-merged-20261201b";
+import { bindSceneEquipment } from "./core/equipment.js?v=work-actions-20261201b";
 import { RiderInventory } from "./core/rider-inventory.js?v=reactive-merged-20261201b";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=reactive-merged-20261201b";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
@@ -12,12 +12,12 @@ import { InputController } from "./core/input.js?v=reactive-merged-20261201b";
 import { InteractionSystem } from "./core/interactions.js?v=palancar-interiors-e4cdc19";
 import { VitalsController } from "./core/vitals.js?v=reactive-merged-20261201b";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=eragon-original-motion-20261201";
+import { EragonActor } from "./player/eragon.js?v=work-actions-20261201b";
 import { createSaphira } from "./player/saphira.js?v=reactive-merged-20261201b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-merged-20261201b";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=work-actions-20261201b";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c43e11b0ecba83592964a737b5a5d21c46807d70/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@7c94c7ee621e5e729162d486805c50237758de07/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -282,7 +282,7 @@ async function prepareWorld() {
       combat.register(id,{ root:a.group, name:a.definition.displayName || id, radius:a.radius,
         courage:.25+(seed%70)/100, heightAt:city.heightAt, groundOffset:.04, ...(a.definition.combat || {}),
         hasClip:key=>a.combatAnimation?.clips.has(key)||false,
-        isIdle:()=>!a.moving,
+        isIdle:()=>!a.moving&&a.state!=="work"&&!a.activity,
         onHit:(amount,source)=>{if(source?.id==="eragon")showNotice((a.definition.displayName||id)+" · atingido");},
         onDeath:()=>{if(a.label)a.label.visible=false;showNotice((a.definition.displayName||id)+" · caiu");} });
     }
@@ -307,7 +307,7 @@ async function prepareWorld() {
     trackingShadows.update(eragon.root.position);
     renderPipeline.render();
 
-    setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "Eragon e 12 habitantes usam modelos humanos Ara rigados. Saphira continua em proxy temporário; falta o modelo de dragão.");
+    setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "Eragon e "+(city.npcPopulation?.actors?.length||0)+" habitantes usam modelos humanos Ara rigados. Saphira continua em proxy temporário; falta o modelo de dragão.");
     bootTimings.readyMs = performance.now() - bootStarted;
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
