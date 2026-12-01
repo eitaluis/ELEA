@@ -4,7 +4,7 @@ import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
 import {CompanionRecall} from "./core/companion-recall.js?v=reactive-controls-20261201";
-import {createReactiveWorld} from "./core/reactive-world.js?v=reactive-controls-20261201";
+import {createReactiveWorld} from "./core/reactive-world.js?v=reactive-controls-20261201b";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
 import {createLobby} from "./multiplayer/lobby.mjs?v=saphira-native-h12-8861447-20261201";

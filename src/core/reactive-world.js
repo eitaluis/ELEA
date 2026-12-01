@@ -1,4 +1,4 @@
-import {CombatSystem} from "./combat.js?v=reactive-core-20261201";
+import {CombatSystem} from "./combat.js?v=reactive-controls-20261201b";
 // Bridge to the shared NPC and survival runtime. No duplicate actor health.
 export function createReactiveWorld({vitals,city,npcs,eragon,saphira,inventory,notify,active,reachCheck}){
   const combat=new CombatSystem({vitals,colliders:city.colliders||[],notify});
