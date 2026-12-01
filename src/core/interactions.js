@@ -219,6 +219,7 @@ export class InteractionSystem {
       if (typeof target.isAvailable === "function" && !target.isAvailable(targetContext)) continue;
       const position = readPosition(target);
       if (!position) continue;
+      if(typeof context.canReach==='function'&&!context.canReach(target,position))continue;
       const dx = position.x - playerPosition.x;
       const dy = (position.y || 0) - (playerPosition.y || 0);
       const dz = position.z - playerPosition.z;

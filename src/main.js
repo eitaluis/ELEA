@@ -1,9 +1,10 @@
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
+import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior} from "./core/interior-camera.js?v=palancar-interiors-e4cdc19";
 import {safeTestPoint,testKey} from "./core/test-travel.js?v=garrow-jumps-99963cd";
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
-import { InteractionSystem } from "./core/interactions.js?v=mobile-wide-v1";
+import { InteractionSystem } from "./core/interactions.js?v=palancar-interiors-e4cdc19";
 import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
 import { EragonActor } from "./player/eragon.js?v=carter-locomotion-20261201a";
@@ -11,7 +12,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npc-glb-20261130";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@99963cd9e6724613c70d4502c1a31711a287b7c3/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@e4cdc19e29fc9d86c5e88f2a22639e9b3988a1d5/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -120,6 +121,9 @@ const CAMERA_MAX_PITCH = 1.45;
 const CAMERA_MIN_ORBIT_PITCH = -0.16;
 // Close third-person control calibration; final framing awaits in-game QA.
 const cameraDistance = 3.4;
+let activeInterior=null,interiorCameraMode='outside';
+let previousModelVisibility=true;
+function setIndoorCameraMode(mode){if(mode===interiorCameraMode)return;if(mode==='eye'&&eragon.model){previousModelVisibility=eragon.model.visible;eragon.model.visible=false;}else if(interiorCameraMode==='eye'&&eragon.model)eragon.model.visible=previousModelVisibility;interiorCameraMode=mode;}
 const clock = new THREE.Clock();
 
 function setLoading(progress, status, title, message) {
@@ -284,6 +288,21 @@ canvas.addEventListener("click", () => {
 });
 
 function updateCamera(dt, snap = false) {
+  const zones=city?.interiorZones||[],p=eragon.root.position,room=roomAt(zones,p);
+  const changed=room?.id!==activeInterior?.id;
+  activeInterior=room;
+  if(room){
+    const frame=indoorFrame(room,p,eragon.height,cameraYaw,cameraPitch);
+    setIndoorCameraMode(frame.mode);
+    if(camera.near!==.05){camera.near=.05;camera.updateProjectionMatrix();}
+    // Direct constrained placement, avoiding interpolation through walls at room entry/corners.
+    camera.position.set(frame.position.x,frame.position.y,frame.position.z);
+    camera.lookAt(frame.look.x,frame.look.y,frame.look.z);
+    return;
+  }
+  setIndoorCameraMode('outside');
+  if(camera.near!==.1){camera.near=.1;camera.updateProjectionMatrix();}
+  snap=snap||changed;
   const target = eragon.root.position.clone().add(new THREE.Vector3(0, eragon.height * 0.64, 0));
   // Keep the physical camera at the existing low orbit instead of sinking into
   // the ground when the player looks high above Eragon.
@@ -294,8 +313,10 @@ function updateCamera(dt, snap = false) {
     target.y + 0.58 + Math.sin(orbitPitch) * cameraDistance,
     target.z + Math.cos(cameraYaw) * horizontal
   );
+  const safe=exteriorRoomLimit(zones,target,desired);
+  desired.set(safe.x,safe.y,safe.z);
   if (snap) camera.position.copy(desired);
-  else camera.position.lerp(desired, 1 - Math.exp(-10.5 * dt));
+  else {camera.position.lerp(desired, 1 - Math.exp(-10.5 * dt));const fixed=exteriorRoomLimit(zones,target,camera.position);camera.position.set(fixed.x,fixed.y,fixed.z);}
   if (cameraPitch >= CAMERA_MIN_ORBIT_PITCH) {
     camera.lookAt(target);
   } else {
@@ -340,7 +361,7 @@ function animate() {
 
     const controls = input.getState();
     eragon.update(dt, controls, cameraYaw, city?.heightAt);
-    collisionWorld.resolve(eragon.root.position, 0.34);
+    if(!eragon.interactionLocked)collisionWorld.resolve(eragon.root.position, 0.34);
     // Technical region boundary: prevent walking beyond available terrain.
     if (city?.regionBounds?.length === 4) {
       const [minX,minZ,maxX,maxZ] = city.regionBounds;
@@ -355,7 +376,8 @@ function animate() {
     interactions.update(eragon.root.position, {
       actor: eragon,
       actors: { eragon, saphira },
-      resources: vitals
+      resources: vitals,
+      canReach:(target,position)=>canReachInterior(city?.interiorZones||[],eragon.root.position,position,target.action)
     });
 
     if (controls.interact) {
@@ -462,6 +484,7 @@ const resourceApi = {
 window.ELEA_RUNTIME = {
   version: "0.8.1-mobile-landscape",
   activeScene: "carvahall-first-autonomous-population",
+  interiorDiagnostics:{snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus}))})},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },

@@ -162,3 +162,7 @@ Cinematic V2 usa um alvo linear HDR, grade fullscreen e conversão tonal/de cor 
 
 ## Destinos opcionais de teste
 `testDestinations` contém `{key,id,label,position:[x,y,z],yaw}`. A localidade só declara os pontos; ELEA valida limites, terreno e colisões e executa os saltos por teclado/seleção touch. Exclusivos para QA de locais existentes, sem viagem rápida narrativa ou alteração de escala. Não saltar enquanto o jogador estiver preso a uma interação. A cena continua a mesma, e o ciclo normal atualiza streaming antes de renderizar.
+
+
+## Zonas internas e câmera compartilhada
+`interiorZones`: lista de `{id,kind,bounds:[minX,minZ,maxX,maxZ],floorY,ceilingY,wallInset,cameraBlockers,profile,detailStatus}`. Eixos globais em metros; bounds referem-se às faces centrais das paredes. ELEA determina sala ativa pela posição do ator, limita câmera e raio de visão, evita enquadramento acima do teto e restaura órbita exterior ao sair. A localidade mantém teto/paredes renderizados e declara paredes internas no `cameraBlockers`; jamais cria câmera própria. Interações não-porta são filtradas por zona e divisórias; portas usam o contrato comum. Não é um sistema de portais/teleporte. Novos interiores precisam de QA visual e navegação.

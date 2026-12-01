@@ -35,3 +35,7 @@ CARVAHALL `3816b7ce8aa5091887ac7a59f30d38ef17074812`: prévia técnica opcional 
 
 ## Garrow e saltos de teste
 CARVAHALL `99963cd9e6724613c70d4502c1a31711a287b7c3`: casa, varanda, celeiro, poço estático, interiores iniciais e portas de abertura única. Terreno local nivelado; 739 condições numéricas verificadas. Carregamento sob demanda dos materiais aprovados e olmos; CORS/binários e QA WebGL pendentes. Os números 1–6 e seletor touch permitem saltar dentro da cena contínua: Carvahall, Igualda (mirante inferior), campos, Anora, Garrow, vale sul em construção. São atalhos técnicos, não viagem rápida narrativa nem encurtamento do mundo. Não habilitar Therinsford/Utgard até construção de destinos seguros. Preserva estado e instância do jogador; reposiciona câmera e Saphira, reseta movimento, verifica bounds, colisões e alturas. Testes em navegador pendentes.
+
+
+## Prioridade: interiores antes da expansão
+CARVAHALL `e4cdc19e29fc9d86c5e88f2a22639e9b3988a1d5`: telhados permanecem, empenas corrigidas e 11 zonas interiores (5 casas, forja, taverna, açougue, casa/varanda/celeiro de Garrow). ELEA usa `src/core/interior-camera.js`, aproxima terceira pessoa dentro do imóvel, limita paredes e teto, fallback de olho em espaço apertado, restaura exterior e evita interações não-porta entre zonas. Layouts e assets finais exclusivos por edifício ainda pendentes; não expandir vale até revisão de interiores. Sem QA WebGL nesta sessão.
