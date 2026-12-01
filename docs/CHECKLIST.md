@@ -212,3 +212,7 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 ## Igualda superior
 - [x] Correção de ancoragem das rochas, queda desprendida e área superior técnica; destinos 7/8, percurso de voo guiado 9.
 - [ ] Validar WebGL, rochas e água visualmente, trilha física de subida, arbustos canônicos e voo livre com Saphira aprovada.
+
+## Solo de Carvahall
+- [x] Refinamento dos assets de capim/solo aprovados; distribuição e exclusões verificadas numericamente; pin/cache atualizados.
+- [ ] Inspeção de shader, densidade aparente, transições, sombras e custo em desktop/mobile.

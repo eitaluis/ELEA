@@ -42,3 +42,7 @@
 - Pin 252f6e4c1f1ee44610fc18570d8817602f583fa0; boot/main igualda-upper-252f6e4. Preservada integração de interiores Garrow.
 - Destinos técnicos 7 (crista) e 8 (clareira), 9 (voo guiado com proxy). Voo global apenas para teste de escala/continuidade; sem animação, controles livres, colisão aérea de props ou montagem final. Sem mudança de fauna, combate ou sobrevivência.
 - Coordenadas locais são interpretação. A região ao norte não equivale à saída oeste para Teirm.
+
+
+## Revisão do solo — 01/12/2026
+- Pin 33f4b5ef5898565b54133febd3dafe7f66ee02c0; cache meadow-ground-33f4b5e. 4.973 posições determinísticas de manchas de capim, 80 células; máscaras orgânicas do solo, variação de tons e normais reforçadas. Sem novos assets nem alterações físicas. 24.865 verificações numéricas locais; shader GPU e FPS pendentes. Preservadas alterações concorrentes de interiores, voo e demais sistemas.
