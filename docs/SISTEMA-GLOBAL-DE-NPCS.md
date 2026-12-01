@@ -251,3 +251,7 @@ Pedido explícito: medo, fuga, ferimentos, morte e alimentação de Saphira. Os 
 ## Hospedagem própria da fauna — V1
 
 Os seis GLBs originais aprovados são armazenados em `assets/animals/` no ELEA, sem alterar geometria ou animações. O catálogo contém as dimensões, triângulos, fonte, licença e SHA-256 conferidos nos ZIPs enviados pelo usuário. O script `tools/prepare_fauna.py` aceita os ZIPs originais em modo offline ou os endereços oficiais e só publica os seis juntos quando todos correspondem exatamente ao catálogo. O loader não usa mais URLs do fornecedor. Não mesclar a alteração sem os seis binários verificados e o relatório `validation.json`. O teste de navegador deve verificar carregamento, deslocamento e fuga; não equivale a QA visual final, FPS mobile ou caça finalizada. Nenhuma alteração de roster, câmera ou locomoção humana.
+
+## Figurinos masculinos v3 — candidato autorizado para teste
+
+Eragon e arquétipo workerMale recebem o figurino Red_Ilya aprovado, com quatro peças rigadas e mapas 1K. Importação, renderização de poses e exportação verificadas no Blender. Validação estrutural GLB confirma os clipes Idle/Walk/Run e juntas originais. Pequenas interseções nos ombros ainda existem. Licença feminina pendente; modelos femininos, rotinas, população, câmera e localidades preservados. QA visual no jogo e mobile pendente. Créditos em assets/actors/README.md.

@@ -4,7 +4,7 @@ import { FAUNA_PROFILES, makeLife, harm, consume, injurySpeed, assessFear } from
 import { loadFaunaModel } from "./fauna-models.js?v=fauna-local-v1";
 
 const MODEL_URLS = {
-  workerMale: new URL("../../assets/actors/npc-worker-male.glb", import.meta.url).href,
+  workerMale: new URL("../../assets/actors/npc-worker-male.glb?v=wardrobe-male-v3-20261201", import.meta.url).href,
   adultFemale: new URL("../../assets/actors/npc-villager-female.glb", import.meta.url).href,
   elderFemale: new URL("../../assets/actors/npc-healer-elder.glb", import.meta.url).href,
   youngFemale: new URL("../../assets/actors/npc-young-villager.glb", import.meta.url).href

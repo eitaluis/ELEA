@@ -1,6 +1,6 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb", import.meta.url).href;
+const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb?v=wardrobe-male-v3-20261201", import.meta.url).href;
 
 export class EragonActor {
   constructor(THREE, scene) {
@@ -84,7 +84,7 @@ export class EragonActor {
       if (typeof onProgress === "function") onProgress("MODELO 3D DE ERAGON PRONTO", 1);
       return {
         height: this.height,
-        triangleCount: 42948,
+        triangleCount: 45477,
         status: "integrated-candidate-model",
         finalAsset: false,
         visualApproval: false,

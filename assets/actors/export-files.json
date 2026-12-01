@@ -5,13 +5,33 @@
   "models": [
     {
       "file": "eragon.glb",
-      "bytes": 8042316,
-      "sourceArchive": "Eragon_Carvahall_period_3anims_all.zip"
+      "bytes": 17898780,
+      "sourceArchive": "Ara source actor + Red_Ilya approved male outfit, fitted v3 (run 46579189800)",
+      "gitBlobSha": "1e497936a8c0ffab709fa4edcc01b57a896aa8a0",
+      "sha256": "853716b8faf17f7f3b18962e1cb3468a562dce3d7fc41f13d14624d350c3186a",
+      "triangles": 45477,
+      "bones": 69,
+      "materials": 16,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run"
+      ]
     },
     {
       "file": "npc-worker-male.glb",
-      "bytes": 10936436,
-      "sourceArchive": "Carvahall_Worker_A_3anims_all.zip"
+      "bytes": 21707844,
+      "sourceArchive": "Ara source actor + Red_Ilya approved male outfit, fitted v3 (run 46579189800)",
+      "gitBlobSha": "382f122a22d72c3479acc3f90ea50c32bba7d922",
+      "sha256": "ebf0ac5ae110c1a479337e78f4e2e575c39a6ae9d932aea42a193521df84d0ea",
+      "triangles": 44101,
+      "bones": 66,
+      "materials": 13,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run"
+      ]
     },
     {
       "file": "npc-villager-female.glb",
@@ -28,5 +48,6 @@
       "bytes": 7270272,
       "sourceArchive": "Carvahall_Young_Villager_D_3anims_all.zip"
     }
-  ]
+  ],
+  "wardrobeRevision": "v3-candidate"
 }

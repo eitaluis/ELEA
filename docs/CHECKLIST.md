@@ -216,3 +216,9 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 ## Solo de Carvahall
 - [x] Refinamento dos assets de capim/solo aprovados; distribuição e exclusões verificadas numericamente; pin/cache atualizados.
 - [ ] Inspeção de shader, densidade aparente, transições, sombras e custo em desktop/mobile.
+
+### Figurinos masculinos v3
+- [x] Fontes aprovadas, atribuição registrada, adaptação e exportação Blender.
+- [x] Mapas 1K e validação estrutural dos GLBs.
+- [ ] QA visual em jogo, encaixe dos ombros, desempenho desktop/mobile.
+- [ ] Confirmar licença do figurino feminino e adaptar as três variantes.
