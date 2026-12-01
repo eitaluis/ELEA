@@ -58,3 +58,7 @@ CARVAHALL `1a2ee0b2d9f5b32db9ce896bff197a5ba2cbd5c8`: integração dos placement
 
 ## Interiores da vila — base técnica
 CARVAHALL `dbc0e140ce712784158dd2aaf70ea3e306f106d0`: reuso de mesa e cama já aprovadas em 7 mesas e 5 camas existentes, carregamento por proximidade, escala por instância e fallback. Cinco residências com colisões de mobiliário, correções de portas e âncoras de interação. 25 verificações de navegação em grade, sem teste visual. Não alterar NPCs/terreno; forja, taverna e açougue exigem correção conjunta das estações antes de adicionar colisores de trabalho. Diferenciação visual final por imóvel e pacote Garrow ainda pendentes. Preservada a revisão paralela de Igualda e Spine.
+
+
+## Interiores comerciais — circulação
+CARVAHALL `a88d292cbff33caa203927bb0ad98999afed443f`: colisores dos móveis existentes e rotas revisadas de Horst, Morn e Sloan, pontos de aproximação liberados. 2.175 verificações geométricas sintéticas (trajetos fechados e conectividade da entrada); não substituem execução e QA WebGL. Sem novos assets, elenco ou mecânicas; preservada a revisão paralela do solo/capim. Acabamentos e diferenciação visual dos interiores continuam pendentes do gate visual.
