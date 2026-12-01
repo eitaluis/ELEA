@@ -39,6 +39,7 @@ export class WorldAudio {
     this.eventTypes={};
     this.animalClock=new Map();
     this.lastWaterPosition=null;
+    this.stepVoices=new Map();
   }
 
   async unlock(){
@@ -165,10 +166,11 @@ export class WorldAudio {
     return {gain,panner};
   }
 
-  emit(type,{position=null,surface="dirt",species=null,volume=1}={}){
+  emit(type,{position=null,surface="dirt",species=null,volume=1,actorId=null}={}){
     const c=this.context;
     if(!this.playing||!c||c.state!=="running"||this.active.size>=this.maxVoices)return false;
     const isStep=type==="footstep.human"||type==="footstep.animal";
+    if(isStep&&actorId&&this.stepVoices.has(actorId))return false;
     const isCall=type==="animal.call";
     const isDragon=type.startsWith("dragon.");
     const bus=isCall||isDragon?"creatures":"foley";
@@ -176,9 +178,9 @@ export class WorldAudio {
     const {gain,panner}=this._source(bus,position,range);
     const now=c.currentTime,base=clamp(volume,0,1);
     const sample=this._selectSample(type,surface,species);
-    const rate=.95+Math.random()*.10;
-    const duration=sample?sample.duration/rate:isStep?.16:isCall?.78:isDragon?.48:type==="interaction.door"?.38:.24;
-    const loudness=(isStep?.23:isCall?.29:isDragon?.33:.21)*base;
+    const rate=isStep?.92+Math.random()*.04:.95+Math.random()*.10;
+    const duration=sample?(isStep?Math.min(.28,sample.duration/rate):sample.duration/rate):isStep?.13:isCall?.78:isDragon?.48:type==="interaction.door"?.38:.24;
+    const loudness=Math.max(.00001,(isStep?.075:isCall?.18:isDragon?.33:.21)*base);
     gain.gain.setValueAtTime(.00001,now);
     gain.gain.linearRampToValueAtTime(loudness,now+.014);
     if(sample)gain.gain.setValueAtTime(loudness,now+Math.max(.015,duration-.035));
@@ -191,7 +193,7 @@ export class WorldAudio {
       this.sampleEvents++;
       source.connect(gain);
       source.start(now);
-      // Let the full recording play; do not cut a door creak or footstep tail.
+      if(isStep)source.stop(now+duration); // short impact, never a long overlapping footstep tail
       nodes.push(source);
     }else{
       const noise=c.createBufferSource(),filter=c.createBiquadFilter();
@@ -220,11 +222,13 @@ export class WorldAudio {
     }
     const token={gain,panner,nodes};
     this.active.add(token);
+    if(isStep&&actorId)this.stepVoices.set(actorId,token);
     const source=nodes[0];
     source.onended=()=>{
       for(const node of nodes)try{node.disconnect();}catch{}
       gain.disconnect();panner?.disconnect();
       this.active.delete(token);
+      if(actorId&&this.stepVoices.get(actorId)===token)this.stepVoices.delete(actorId);
     };
     this.events++;
     this.eventTypes[type]=(this.eventTypes[type]||0)+1;
@@ -245,21 +249,38 @@ export class WorldAudio {
     }
   }
 
-  _track(id,position,{moving=true,grounded=true,animal=false,species=null,surface="dirt",maxDistance=40,listener=null}={}){
+  _track(id,position,{moving=true,grounded=true,animal=false,species=null,surface="dirt",maxDistance=40,listener=null,action=null}={}){
     if(!position)return;
     const p=point(position),key=String(id),prior=this.tracks.get(key);
-    if(!prior){this.tracks.set(key,{x:p.x,z:p.z,travel:0,grounded});return;}
+    if(!prior){this.tracks.set(key,{x:p.x,z:p.z,travel:0,grounded,action,phase:action?.time,lastStep:-Infinity});return;}
     const delta=Math.hypot(p.x-prior.x,p.z-prior.z);
     if(prior.grounded&&!grounded&&key==="eragon")this.emit("movement.jump",{volume:.75});
-    if(!prior.grounded&&grounded&&key==="eragon")this.emit("footstep.human",{surface,volume:.95});
+    const landed=!prior.grounded&&grounded;
+    if(landed&&key==="eragon"){this.emit("footstep.human",{surface,volume:.65,actorId:key});prior.lastStep=this.elapsed;prior.travel=0;}
     prior.x=p.x;prior.z=p.z;prior.grounded=grounded;
-    if(!moving||!grounded||delta>3||delta<.001){if(delta>3||!moving)prior.travel=0;return;}
+    const clip=action?.getClip?.(), phase=action?.time, duration=clip?.duration;
+    const gait=/^(walk|run)$/i.test(clip?.name||"")&&Number.isFinite(phase)&&duration>0;
+    const same=prior.action===action, previous=prior.phase;
+    prior.action=action;prior.phase=phase;
+    if(landed||!moving||!grounded||delta>3||delta<.001){prior.travel=0;return;}
     if(listener&&Math.hypot(p.x-listener.x,p.z-listener.z)>maxDistance)return;
-    prior.travel+=delta;
-    const stride=animal?.88:.70;
-    if(prior.travel<stride)return;
-    prior.travel%=stride;
-    this.emit(animal?"footstep.animal":"footstep.human",{position:key==="eragon"?null:p,surface:animal?"hoof":surface,volume:animal?.65:.82,species});
+    let due=false;
+    const running=/run/i.test(clip?.name||"");
+    if(gait&&!animal){
+      // Two nominal contacts per cycle; exact foot-contact offsets require rig calibration.
+      if(same&&Number.isFinite(previous)){
+        const advance=(phase-previous+duration)%duration;
+        due=[.18,.68].some(t=>{const offset=(t*duration-previous+duration)%duration;return offset>0&&offset<=advance;});
+      }
+    }else{
+      prior.travel+=delta;
+      const stride=animal?1.15:.90;
+      due=prior.travel>=stride;
+      if(due)prior.travel%=stride;
+    }
+    if(!due||this.elapsed-prior.lastStep<(animal?.46:running?.32:.48))return;
+    const v=key==="eragon"?.70:animal?.35:.40;
+    if(this.emit(animal?"footstep.animal":"footstep.human",{position:key==="eragon"?null:p,surface:animal?"hoof":surface,volume:v,species,actorId:key}))prior.lastStep=this.elapsed;
   }
 
   update(dt,{camera=null,player=null,npcs=null,interior=null,guidedFlight=false}={}){
@@ -272,18 +293,21 @@ export class WorldAudio {
     const resolveSurface=(position,room)=>sceneProfile?.surfaceAt?.(position.x,position.z,room)||"dirt";
     const room=interior||null;
     const wind=this.beds.wind,water=this.beds.water,time=this.context.currentTime;
-    wind?.gain.gain.setTargetAtTime(room?.id?.includes("house")?.008:room?.id?.includes("interior")?.008:room?.id?.018:.018,time,.5);
+    const gust=.75+.25*Math.sin(this.elapsed*.37)+.12*Math.sin(this.elapsed*1.1);
+    if(wind)wind.lo.frequency.setTargetAtTime(room?280:460+180*gust,time,.7);
+    wind?.gain.gain.setTargetAtTime((room?.id?.005:.022)*gust,time,.5);
     let waterLevel=0;
     if(typeof sceneProfile?.waterAt==="function"){
       const source=sceneProfile.waterAt(p.x,p.z,p.y);
       if(source){
         const s=point(source),distance=Math.hypot(p.x-s.x,p.z-s.z);
-        waterLevel=clamp((95-distance)/95,0,1)*.085*(room?.id?.startsWith("out")?1:room?.id?.includes("interior")?.2:room?.id?.includes("house")?.2:room?.id?.includes("tavern")?.2:room?.id?.includes("forge")?.24:room?.id?.includes("butcher")?.2:room?.id? .25:1);
+        if(water)water.lo.frequency.setTargetAtTime(source.waterfall?2800:1450,time,.5);
+        waterLevel=clamp((95-distance)/95,0,1)*(source.waterfall?.13:.085)*(room?.id?.startsWith("out")?1:room?.id?.includes("interior")?.2:room?.id?.includes("house")?.2:room?.id?.includes("tavern")?.2:room?.id?.includes("forge")?.24:room?.id?.includes("butcher")?.2:room?.id? .25:1);
         if(water?.panner)this._positionNode(water.panner,{x:s.x,y:p.y,z:s.z});
       }
     }
     water?.gain.gain.setTargetAtTime(waterLevel,time,.4);
-    if(!guidedFlight)this._track("eragon",p,{grounded:player.grounded,moving:!player.interactionLocked,surface:resolveSurface(p,room)});
+    if(!guidedFlight)this._track("eragon",p,{grounded:player.grounded,moving:!player.interactionLocked,action:player.activeAction,surface:resolveSurface(p,room)});
     else this.tracks.delete("eragon");
     for(const [index,actor] of (npcs?.actors||[]).entries()){
       if(!actor.group.visible||!actor.visual||actor.life?.dead||actor.life?.consumed)continue;
@@ -291,7 +315,7 @@ export class WorldAudio {
       const distance=Math.hypot(position.x-p.x,position.z-p.z);
       if(distance>39)continue;
       const terrain=actor.route?.[actor.routeIndex]?.terrain;
-      this._track(actor.definition.id,position,{moving:actor.moving,animal:isAnimal,species:actor.definition.species,surface:terrain===false?"wood":resolveSurface(position,null),listener:p,maxDistance:32});
+      this._track(actor.definition.id,position,{moving:actor.moving,action:actor.activeAction,animal:isAnimal,species:actor.definition.species,surface:terrain===false?"wood":resolveSurface(position,null),listener:p,maxDistance:32});
       if(isAnimal&&distance<26){
         const id=actor.definition.id;
         const due=this.animalClock.get(id);
@@ -310,7 +334,7 @@ export class WorldAudio {
     this.setPlaying(false);
     for(const bed of Object.values(this.beds)){try{bed.source.stop();}catch{}bed.source.disconnect();bed.gain.disconnect();bed.panner?.disconnect();}
     for(const voice of this.active){for(const node of voice.nodes)try{node.stop?.();node.disconnect();}catch{}voice.gain.disconnect();voice.panner?.disconnect();}
-    this.active.clear();this.tracks.clear();this.samples.clear();this.lastSample.clear();
+    this.active.clear();this.stepVoices.clear();this.tracks.clear();this.samples.clear();this.lastSample.clear();
     this.master?.disconnect();
     if(this.context)void this.context.close();
     this.context=null;
