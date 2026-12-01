@@ -1,4 +1,5 @@
-import {createEnvironmentSky} from "./core/environment.js?v=palancar-v2-6fb910f";
+import {createEnvironmentSky} from "./core/environment.js?v=water-cinematic-v1";
+import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=water-cinematic-v1";
 import * as THREE from "three";
 import { InputController } from "./core/input.js?v=elea-character-actions-20261130a";
 import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
@@ -9,7 +10,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npc-glb-20261130";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@4b69f0d6b9a56d265cd0dd811d1ff5c7ef9c9749/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@5470b4f503b84ff88f0a05b6bf80fa79ac8eabc0/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -57,6 +58,9 @@ sun.shadow.camera.top = 70;
 sun.shadow.camera.bottom = -70;
 scene.add(sun);
 const environmentSky=createEnvironmentSky(THREE,renderer,scene,sun,hemisphere);
+const mobileQuality=navigator.maxTouchPoints>0||window.matchMedia('(max-width: 760px)').matches;
+const renderPipeline=createRenderPipeline(THREE,renderer,scene,camera,{mobile:mobileQuality});
+const trackingShadows=createTrackingShadows(THREE,scene,sun,mobileQuality);
 
 // Shared renderer/lighting system; locality declares its own profile.
 async function applyEnvironmentProfile(profile) {
@@ -173,6 +177,8 @@ async function prepareWorld() {
     }
 
     const skyStatus=await applyEnvironmentProfile(city.environmentProfile);
+    trackingShadows.configure();
+    await renderPipeline.initialize(city.environmentProfile?.cinematic);
     if(city.assetStatus){city.assetStatus.sky=skyStatus?.status==="loaded-hdr-pmrem";city.assetStatus.hdrEnvironment=skyStatus;}
     interactions.replaceSource("carvahall", city.interactables || []);
     collisionWorld.setColliders(city.colliders || []);
@@ -186,7 +192,9 @@ async function prepareWorld() {
 
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
     updateCamera(0.016, true);
-    renderer.render(scene, camera);
+    city?.update(0.016,{player:eragon,camera});
+    trackingShadows.update(eragon.root.position);
+    renderPipeline.render();
 
     setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "Eragon e 12 habitantes usam modelos humanos Ara rigados. Saphira continua em proxy temporário; falta o modelo de dragão.");
     startButton.disabled = false;
@@ -286,15 +294,18 @@ function animate() {
   vitals.update(dt);
   vitalsHud.update(vitals.snapshot());
   updateCamera(dt);
-  renderer.render(scene, camera);
+  trackingShadows.update(eragon.root.position);
+  renderPipeline.render(dt);
 }
 
-window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+function onResize(){
+  camera.aspect=window.innerWidth/window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderPipeline.resize();
+}
+window.addEventListener("resize",onResize);
 
 window.addEventListener("contextmenu", (event) => event.preventDefault());
 
@@ -321,12 +332,13 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.7.0-palancar-environment-v2",
+  version: "0.8.0-water-cinematic",
   activeScene: "carvahall-first-autonomous-population",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
-  environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus } : null },
+  environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:renderPipeline.snapshot() } : null },
+  renderDiagnostics: {snapshot:()=>renderPipeline.snapshot()},
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),
@@ -363,7 +375,10 @@ window.ELEA_RUNTIME = {
     interactions.unregisterSource("carvahall");
     collisionWorld.clear();
     city?.dispose();
+    renderPipeline.dispose();
+    trackingShadows.dispose();
     environmentSky.dispose();
+    window.removeEventListener('resize',onResize);
     renderer.dispose();
     window.clearTimeout(noticeTimer);
   }

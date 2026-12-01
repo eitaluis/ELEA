@@ -151,3 +151,7 @@ Registre os alvos via ELEA_RUNTIME.interactions.registerMany(targets, sourceId) 
 
 ## Perfil ambiental opcional (ENV V2)
 A localidade pode devolver `environmentProfile` com `fog`, `fallbackSky`, `hemisphere`, `sun`, `exposure`, `hdrFile` (URL, id, tamanho e hash obtidos da fonte aprovada) e intensidades específicas para HDR. O ELEA aplica a luz, carrega HDR via RGBELoader/PMREM e descarta recursos; `assetStatus.hdrEnvironment` informa carregamento ou fallback. A localidade não instancia outro renderer nem outra iluminação global.
+
+
+### Perfil cinematográfico opcional
+`environmentProfile.cinematic` declara contraste, saturação, vinheta, intensidade de AO e bloom. ELEA implementa a aplicação, resize, adaptação de resolução e descarte. Localidades não criam compositores próprios. Conteúdo e gameplay são idênticos entre perfis de qualidade.

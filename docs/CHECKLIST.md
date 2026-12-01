@@ -153,3 +153,11 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [ ] Validar todos os recursos remotos, CORS, shaders e custos efetivos em WebGL.
 - [ ] PBR completo por bioma, geada física, campos e detalhes adicionais conforme aprovação/QA.
 - [ ] Inspeção visual, interações e performance desktop/mobile; aprovação visual final pendente.
+
+
+## Water & Cinematic Pass
+- [x] Integração de água, penhasco e perfil de luz refinados.
+- [x] Pipeline compartilhado linear, grade, AO aproximado, bloom desktop, FXAA, OutputPass, resize e fallback.
+- [x] Sombra direcional acompanha ator sem alterar a direção solar.
+- [ ] Confirmar compilação GLSL, assets HDR/PBR remotos, FPS, GPU, memória e inspeção visual desktop/mobile.
+- [ ] Reflexos geométricos da cena (não apenas ambiente) e PBR completo de todos os biomas ainda pendentes.

@@ -30,8 +30,12 @@ export function createEnvironmentSky(THREE,renderer,scene,sun,hemisphere){
    }catch(e){expired=true;clearTimeout(timer);reason=String(e.message||e);console.warn("ELEA HDR fallback",e);dispose();scene.background=new THREE.Color(profile.fallbackSky??0xa3b5c1);}
   }
   // Temporary physically-inspired sky while approved HDR is unavailable.
-  try{const {Sky}=await import("three/addons/objects/Sky.js");fallback=new Sky();fallback.name="TEMPORARY procedural sky · HDR fallback";fallback.scale.setScalar(6000);const u=fallback.material.uniforms;u.turbidity.value=4.3;u.rayleigh.value=1.65;u.mieCoefficient.value=.004;u.mieDirectionalG.value=.76;u.sunPosition.value.copy(sun.position).normalize();scene.add(fallback);}catch(e){console.warn("ELEA procedural sky unavailable",e);}
-  return {status:fallback?"fallback-procedural-sky":"fallback-solid-color",reason};
+  try{const {Sky}=await import("three/addons/objects/Sky.js");fallback=new Sky();fallback.name="TEMPORARY procedural sky · HDR fallback";fallback.scale.setScalar(6000);const u=fallback.material.uniforms;u.turbidity.value=4.3;u.rayleigh.value=1.65;u.mieCoefficient.value=.004;u.mieDirectionalG.value=.76;u.sunPosition.value.copy(sun.position).normalize();scene.add(fallback);
+    // The same sky can provide ambient specular reflections even when the remote HDR file fails.
+    const skyScene=new THREE.Scene();const probe=fallback.clone();probe.scale.setScalar(1);skyScene.add(probe);
+    const generator=new THREE.PMREMGenerator(renderer);try{pmremTarget=generator.fromScene(skyScene,.04,.1,10);scene.environment=pmremTarget.texture;}finally{generator.dispose();skyScene.remove(probe);}
+  }catch(e){console.warn("ELEA procedural sky or PMREM unavailable",e);}
+  return {status:fallback?"fallback-procedural-sky":"fallback-solid-color",reason,proceduralReflections:!!pmremTarget};
  }
  return {apply,dispose};
 }

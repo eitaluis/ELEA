@@ -10,3 +10,10 @@
 - QA visual desktop/mobile, pesos e performance pendentes; DNS externo indisponível durante a implementação.
 
 - Revisão de malha: o leito e a água compartilham as linhas da malha; `heightAt` amostra a triangulação renderizada. Testes numéricos sem penetração nas amostras do rio regional; GPU/visual ainda pendentes.
+
+
+## Water & Cinematic — 30/11/2026
+- Pin do módulo: 5470b4f503b84ff88f0a05b6bf80fa79ac8eabc0. Boot/preload atualizados.
+- Render global: EffectComposer/RenderPass, AO de contato aproximado por profundidade + grade, bloom desktop sutil, FXAA e OutputPass único. Resolução adaptativa, fallback direto se HDR target ou inicialização indisponíveis.
+- Sombras acompanham o ator; câmera e corredor sul preservados. Ambiente procedural gera PMREM de fallback, não é HDR fotográfico.
+- Diagnósticos: `window.ELEA_RUNTIME.renderDiagnostics.snapshot()` e `environmentDiagnostics.snapshot()`. CPU submit time não é GPU time. Testes WebGL/visual/medição GPU pendentes; DNS externo indisponível na sessão.
