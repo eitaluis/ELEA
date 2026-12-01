@@ -65,3 +65,9 @@ Pinned CARVAHALL c5c2fd38c667300796c981dfe71541d3c64f8b22 with real object regis
 ## Igualda — rocha real, não apenas shader
 - Pin 88614477ccc8941f2756e6203de140dc050780f7; boot/main igualda-rock-shell-8861447-regional-hud. Mantidas revisões paralelas de HUD regional, áudio, lesões e conteúdo local de aves.
 - Corrigido bake de GLBs quantizados; Granite Cliff Face e Mountainside registrados na frente da escarpa por altitude com verso embutido, UVs originais, separação amostrada do véu e lotes limitados. 17.784 verificações de projeção no terreno fallback; não equivalem a cobertura visual ou validação de todos os triângulos reais. Terreno e colisão existentes mantidos. QA de navegador verifica composição ativa, e não apenas carregamento do GLB.
+
+
+## Espinha — relevo geográfico real
+- Pin d71108ef486f3f8a6da0f1fd77c6a22b146e55ca; cache spine-real-dem-d71108e. Preservadas atualizações paralelas de fauna, combate, HUD e otimização mobile.
+- Kartverket / Norwegian Mapping Authority (CC BY 4.0; recorte Romsdalen adaptado, rotacionado e reamostrado) e ambientCG Terrain002 (CC0). Pacote fixo e0ecf59c4d3f7e08de88c62faa6794391b38b124, 4 MiB. Créditos no template ambiental. Relevo domina ambas encostas e norte, sem revestimento modular quando ativo; material e vegetação aprovados reaproveitados.
+- CI CARVAHALL 46595159201 aprovado com arquivos reais: 12.050 pontos protegidos, 2.394 pontos de relevo alterados, 1.197 por lado, 455 colunas norte/309 sul, desnível 805 m e seam verificado. Registro é interpretação de produção. Browser QA e qualidade artística pendentes.

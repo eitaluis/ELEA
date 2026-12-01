@@ -22,7 +22,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-memory-v1";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@731b52c1ee3870bd9dd1cf605b196901679a41c9/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@d71108ef486f3f8a6da0f1fd77c6a22b146e55ca/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");

@@ -258,3 +258,9 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Render direto no mobile por padrão, DPR 0.75 e sombra 512; modo cinematic opt-in. Desktop mantém pipeline atual.
 - [x] Sequenciar carregamento de localidade, atores, NPCs e HDR no mobile; carregar fauna e transporte após warm-up, com lotes sequenciais, sem reduzir população ou regras.
 - [ ] Reproduzir encerramento da página no iOS, medir memória real e confirmar estabilidade, aparência e paridade solo/online. Causa raiz não confirmada; se persistir, medir assets e streaming da localidade.
+
+## Espinha com DTM real
+- [x] Preparar dois candidatos, fixar hashes, atribuir fonte/licença.
+- [x] Integrar DTM dominante nas encostas e norte, retirar revestimento modular quando ativo e preservar terreno físico sul, canal, destinos e alturas protegidas.
+- [x] CI com os dois binários reais e verificação da junção norte/sul.
+- [ ] Confirmar DTM ativo no navegador, ausência de fallback, composição panorâmica, floresta e desempenho em GPU física.
