@@ -14,3 +14,6 @@ Passos reduzidos de 0.23 para 0.075 de ganho-base, impactos limitados a 280 ms, 
 
 ## Banco ambiental — preparação
 A API registerSample aceita ambience.wind, ambience.river, ambience.waterfall e animal.call:<species>. Ambiência registrada substitui gradualmente o leito procedural, com transição rio/cachoeira e limpeza ao descartar. Chamadas animais sintéticas desabilitadas até existir gravação específica; não usar gravação de rebanho como vocalização individual. Freesound requer login e arquivos originais ainda não obtidos. Nenhum novo binário integrado. QA auditivo e tratamento de loops pendentes.
+
+## Integração opcional do pacote ambiental
+Carregamento automático dos caminhos assets/audio/nature/{river,waterfall,flock}.ogg após gesto inicial. Ausência ou erro de decode preserva fallback existente; flock não tem fallback. Rebanho: uma única fonte espacial no centro das ovelhas vivas próximas (mínimo duas, alcance 45 m), volume suave e abafado em interiores. ZIP preparado ainda precisa ser publicado no repo; este commit não inclui binários. Cabras pendentes de recorte individual e QA.
