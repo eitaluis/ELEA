@@ -79,9 +79,29 @@ def fit(actor):
     top_z1=neck.z-0.025
     # Shared tunic/shoulder affine frame preserves their relative fit.
     shoulder_width=(abs(bone("LeftArm").x)+abs(bone("RightArm").x))/2
-    xscale=max(.57,min(.76,shoulder_width/.31))
+    xscale=max(.68,min(.88,shoulder_width/.25))
     torso_y_center=(top_lo.y+top_hi.y)/2
-    torso_y_span=max(.20,(top_hi.y-top_lo.y)*1.13)
+    torso_y_span=max(.25,(top_hi.y-top_lo.y)*1.28)
+    # Align shoulder height to the measured actual arm joint, not garment bounds.
+    shoulder_z=(bone('LeftArm').z+bone('RightArm').z)*.5
+    def torso_z(z):
+        if z<=2.05:return fit_axis(z,1.16306,2.05,top_z0,shoulder_z+.025)
+        return fit_axis(z,2.05,2.29354,shoulder_z+.025,neck.z+.018)
+    def smoothstep(a,b,x):
+        t=max(0.,min(1.,(x-a)/(b-a)));return t*t*(3-2*t)
+    def sleeve_point(p):
+        side='Left' if p.x>=0 else 'Right'; sign=1 if p.x>=0 else -1
+        # The source front render shows short rolled sleeves in a steep A-pose.
+        # Transform their longitudinal axis into the actual shoulder-elbow axis.
+        s0=Vector((.325,2.055));s1=Vector((.465,1.73))
+        sa=(s1-s0).normalized();sn=Vector((-sa.y,sa.x))
+        a=bone(side+'Arm');e=bone(side+'ForeArm')
+        t0=Vector((abs(a.x),a.z));t1=Vector((abs(e.x),e.z));ta=(t1-t0).normalized();tn=Vector((-ta.y,ta.x))
+        d=Vector((abs(p.x),p.z))-s0
+        along=d.dot(sa);across=d.dot(sn)
+        q2=t0+ta*(along*(t1-t0).length/(s1-s0).length)+tn*(across*.68)
+        frac=max(0.,min(1.,along/(s1-s0).length))
+        return Vector((sign*q2.x,lerp(a.y,e.y,frac)+(p.y-.015)*.68,q2.y))
     bpy.context.view_layer.update()
     before=set(bpy.data.objects)
     bpy.ops.import_scene.fbx(filepath=str(root/"wardrobe-source"/"All.fbx"),use_image_search=False)
@@ -110,25 +130,27 @@ def fit(actor):
         distances=[]; pushes=0; unweighted=0
         for v,src in zip(o.data.vertices,sv):
             if piece in ("Tunic","Shoulders"):
-                q=Vector((src.x*xscale, torso_y_center+src.y*(torso_y_span/.518),
-                    fit_axis(src.z,1.16306,2.21265,top_z0,top_z1)))
-                # Leave the source arm slope intact, shifting the outer sleeves
-                # to the actual Ara shoulder/elbow span instead of torso width.
-                if piece=="Tunic" and abs(src.x)>.30 and src.z>1.65:
-                    side="Left" if src.x>0 else "Right"
-                    a=bone(side+"Arm"); e=bone(side+"ForeArm")
-                    blend=max(0,min(1,(abs(src.x)-.30)/.25801))
-                    wanted=abs(a.x)+(abs(e.x)-abs(a.x)+.035)*blend
-                    q.x=math.copysign(lerp(abs(q.x),wanted,blend),src.x)
+                q=Vector((src.x*xscale, torso_y_center+src.y*(torso_y_span/.518),torso_z(src.z)))
+                if piece=='Tunic':
+                    blend=smoothstep(.23,.37,abs(src.x))*smoothstep(1.48,1.67,src.z)
+                    q=q.lerp(sleeve_point(src),blend)
+                    # Loosen the skirt of the tunic over the upper trousers.
+                    hem=1-smoothstep(1.16306,1.60,src.z)
+                    q.x*=1+.14*hem; q.y=torso_y_center+(q.y-torso_y_center)*(1+.22*hem)
+                else:
+                    # Keep shoulder mantle above sleeve roots, with extra clearance.
+                    wing=smoothstep(.15,.38,abs(src.x))
+                    q.x*=1+.08*wing; q.z+=.015+.018*wing
             elif piece=="Pants":
-                z=fit_axis(src.z,slo.z,shi.z,boot_top-.045,max(hips.z+.075,pants_hi.z+.025))
+                z=fit_axis(src.z,slo.z,shi.z,boot_top-.045,hips.z+.035)
                 t=(src.z-slo.z)/(shi.z-slo.z)
                 # Match the leg separation at the ankle while retaining crotch and folds.
                 side="Left" if src.x>=0 else "Right"
                 ankle=bone(side+"Foot")
                 x=src.x*max(.60,min(.95,(pants_hi.x-pants_lo.x)/(shi.x-slo.x)*1.09))
                 x+=math.copysign(max(0,abs(ankle.x)-.125)*max(0,1-t*2),src.x)
-                y=fit_axis(src.y,slo.y,shi.y,pants_lo.y-.012,pants_hi.y+.012)
+                y=fit_axis(src.y,slo.y,shi.y,pants_lo.y-.005,pants_hi.y+.005)
+                waist=smoothstep(.65,1.,t);x*=1-.12*waist;y*=1-.10*waist
                 q=Vector((x,y,z))
             else:
                 sign=1 if src.x>=0 else -1
@@ -140,7 +162,7 @@ def fit(actor):
                     fit_axis(src.z,slo.z,shi.z,shoe_lo.z,boot_top)))
             # Correct small penetrations against surviving actual skin only.
             hit,normal,_,dist=skin_tree.find_nearest(q)
-            if hit is not None and dist<.065 and (q-hit).dot(normal)<.002:
+            if piece not in ('Shoulders','Tunic') and hit is not None and dist<.035 and (q-hit).dot(normal)<.002:
                 delta=hit+normal*.008-q
                 if delta.length<.065:q+=delta; pushes+=1
             hit,normal,idx,dist=bvh.find_nearest(q)
@@ -175,6 +197,9 @@ def fit(actor):
     for p in body.data.polygons:p.select=p.material_index in remove_ids
     bpy.ops.object.mode_set(mode="EDIT");bpy.ops.mesh.delete(type="FACE");bpy.ops.object.mode_set(mode="OBJECT")
     if any(p.material_index in remove_ids for p in body.data.polygons):raise RuntimeError("Old garment faces remain")
+    # Remove unused original clothing material slots before export.
+    bpy.context.view_layer.objects.active=body
+    bpy.ops.object.material_slot_remove_unused()
     # Remove unused original FBX material/image references, not active PBR textures.
     for m in list(bpy.data.materials):
         if m.users==0:bpy.data.materials.remove(m)
