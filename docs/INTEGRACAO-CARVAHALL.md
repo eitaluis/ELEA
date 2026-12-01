@@ -46,3 +46,10 @@
 
 ## Revisão do solo — 01/12/2026
 - Pin 33f4b5ef5898565b54133febd3dafe7f66ee02c0; cache meadow-ground-33f4b5e. 4.973 posições determinísticas de manchas de capim, 80 células; máscaras orgânicas do solo, variação de tons e normais reforçadas. Sem novos assets nem alterações físicas. 24.865 verificações numéricas locais; shader GPU e FPS pendentes. Preservadas alterações concorrentes de interiores, voo e demais sistemas.
+
+
+## Floresta da Espinha — reconstrução por biomas
+- Pin 732761ab44d727be5f8e58066b665f6826e2c871; boot/main forest-biomes-732761a. Preservadas as revisões paralelas de interiores e áudio.
+- Distribuição por zonas, 22.695 posições na topografia de fallback (5.477 jovens), exclusões e ancoragem aprovadas em 68.089 verificações numéricas. A contagem real depende do heightmap carregado.
+- LOD distante gerado do GLB aprovado, 4 triângulos por árvore distante, horizonte de renderização até 1.800m quando suportado. Sem novos assets externos. Fallback de geometria a 620m documentado.
+- QA de navegador verifica árvore adulta/jovem, contagem e paridade florestal e captura da cena. Não equivale a aprovação visual ou benchmark GPU física.

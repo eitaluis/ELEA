@@ -228,3 +228,8 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Lobby técnico responsivo e detecção de host online; Pages permanece solo.
 - [ ] CI e teste simultâneo Safari/Chrome + PC, latência, portas e desempenho.
 - [ ] Deploy HTTPS confirmado e sincronização de sistemas ainda locais.
+
+## Floresta reconstruída por biomas
+- [x] Distribuição irregular por zonas, proteção de caminhos/campos/crista e máscara de material do terreno; reutilização de coníferas aprovadas.
+- [x] LOD distante derivado dos GLBs, atualização de matrizes somente quando grupos mudam, pin e cache sincronizados.
+- [ ] Confirmar captura dos impostores, densidade real e paridade em navegador; inspecionar capturas e medir custo em GPU física.

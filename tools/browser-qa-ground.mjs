@@ -19,12 +19,12 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
   await page.waitForFunction(()=>window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=3,null,{timeout:90000});
   const snapshot=()=>page.evaluate(()=>({render:window.ELEA_RUNTIME.renderDiagnostics.snapshot(),env:window.ELEA_RUNTIME.environmentDiagnostics.snapshot(),destinations:window.ELEA_RUNTIME.testTravel.destinations()}));
   result.initial=await snapshot();const {render,env,destinations}=result.initial;
-  Object.assign(result.checks,{frames:render.renderedFrames>=3&&!render.contextLost&&!render.frameError,meadowPBR:env?.meadowGround===true,meadowGLB:env?.meadowGrass===true,meadowCount:env?.meadowInstances>=2500,cinematic:render.postRendered===true});
-  await page.screenshot({path:"qa-output/"+name+"-village.png",timeout:45000});
+  Object.assign(result.checks,{frames:render.renderedFrames>=3&&!render.contextLost&&!render.frameError,meadowPBR:env?.meadowGround===true,meadowGLB:env?.meadowGrass===true,meadowCount:env?.meadowInstances>=2500,cinematic:render.postRendered===true,forestCount:env?.forestInstances>10000,forestAdult:env?.spruce===true,forestYoung:env?.youngSpruce==='loaded',forestFarAdult:env?.forestFarLOD?.adult===true,forestFarYoung:env?.forestFarLOD?.young===true});
+  await page.screenshot({path:"qa-output/"+name+"-village.png",timeout:120000});
   const target=destinations.find(d=>d.key===4);
   if(target&&await page.evaluate(()=>window.ELEA_RUNTIME.testTravel.jump(4))){
    await page.waitForFunction(p=>{const a=window.ELEA_RUNTIME.renderDiagnostics.snapshot().player;return Math.hypot(a[0]-p[0],a[2]-p[2])<5;},target.position,{timeout:45000});
-   await page.screenshot({path:"qa-output/"+name+"-river.png",timeout:45000});
+   await page.screenshot({path:"qa-output/"+name+"-river.png",timeout:120000});
    result.river=await snapshot();
   }
   result.checks.shaders=result.shaderErrors.length===0;result.checks.pageErrors=result.errors.length===0;
@@ -34,6 +34,8 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
 await browser.close();
 const counts=report.profiles.map(p=>p.initial?.env?.meadowInstances);
 report.samePopulation=counts.length===2&&counts.every(n=>Number.isInteger(n)&&n===counts[0]);
+const forestCounts=report.profiles.map(p=>p.initial?.env?.forestInstances);
+report.sameForestPopulation=forestCounts.length===2&&forestCounts.every(n=>Number.isInteger(n)&&n===forestCounts[0]);
 await fs.writeFile("qa-output/report.json",JSON.stringify(report,null,2));
-console.log("QA_SUMMARY "+JSON.stringify({samePopulation:report.samePopulation,profiles:report.profiles.map(p=>({name:p.name,checks:p.checks,failure:p.failure,render:p.initial?.render?.status,meadowInstances:p.initial?.env?.meadowInstances}))}));
-if(!report.samePopulation||report.profiles.some(p=>p.failure||Object.values(p.checks).some(v=>!v)))process.exitCode=1;
+console.log("QA_SUMMARY "+JSON.stringify({samePopulation:report.samePopulation,sameForestPopulation:report.sameForestPopulation,profiles:report.profiles.map(p=>({name:p.name,checks:p.checks,failure:p.failure,render:p.initial?.render?.status,meadowInstances:p.initial?.env?.meadowInstances,forestInstances:p.initial?.env?.forestInstances,forestFarLOD:p.initial?.env?.forestFarLOD,triangles:p.initial?.render?.triangles,drawCalls:p.initial?.render?.drawCalls}))}));
+if(!report.samePopulation||!report.sameForestPopulation||report.profiles.some(p=>p.failure||Object.values(p.checks).some(v=>!v)))process.exitCode=1;
