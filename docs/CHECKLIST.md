@@ -233,3 +233,9 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Distribuição irregular por zonas, proteção de caminhos/campos/crista e máscara de material do terreno; reutilização de coníferas aprovadas.
 - [x] LOD distante derivado dos GLBs, atualização de matrizes somente quando grupos mudam, pin e cache sincronizados.
 - [ ] Confirmar captura dos impostores, densidade real e paridade em navegador; inspecionar capturas e medir custo em GPU física.
+
+### NPC object transport — technical pilot
+- [x] Ara clips / bind and track checks for all four archetypes, 1.78 MB total.
+- [x] Actual worker rig, representative test object, two complete cycles; locality object identity and persistence implementation.
+- [ ] Actual browser basket contact, path, clipping and performance (PC/mobile).
+- [ ] Multiplayer authority/sync for NPCs and movable props; remaining everyday/professional actions.

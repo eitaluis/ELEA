@@ -53,3 +53,6 @@
 - Distribuição por zonas, 22.695 posições na topografia de fallback (5.477 jovens), exclusões e ancoragem aprovadas em 68.089 verificações numéricas. A contagem real depende do heightmap carregado.
 - LOD distante gerado do GLB aprovado, 4 triângulos por árvore distante, horizonte de renderização até 1.800m quando suportado. Sem novos assets externos. Fallback de geometria a 620m documentado.
 - QA de navegador verifica árvore adulta/jovem, contagem e paridade florestal e captura da cena. Não equivale a aprovação visual ou benchmark GPU física.
+
+### NPC transport pilot (2026-12-01)
+Pinned CARVAHALL c5c2fd38c667300796c981dfe71541d3c64f8b22 with real object registration and Garrow barn test stations, preserving concurrent forest and south blockout content; preload/cache coordinated. Candidate for gameplay review, not final visual QA.
