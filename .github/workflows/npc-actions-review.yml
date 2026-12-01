@@ -1,0 +1,53 @@
+name: NPC actions - Ara clip compatibility
+on:
+  push:
+    branches: [feature/npc-object-actions-v1]
+    paths:
+      - 'src/npc/object-actions.mjs'
+      - 'tests/npc-object-actions.mjs'
+      - 'tools/npc-actions/**'
+      - '.github/workflows/npc-actions-review.yml'
+permissions:
+  contents: read
+env:
+  ARA3D_VERSION: '0.9.0'
+  ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Test action state machine
+        run: node tests/npc-object-actions.mjs
+      - uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-${{ env.ARA3D_VERSION }}-${{ runner.os }}
+      - name: Inspect installed animation catalogue
+        run: |
+          npx -y "ara3d@$ARA3D_VERSION" --version
+          npx -y "ara3d@$ARA3D_VERSION" animations
+          npx -y "ara3d@$ARA3D_VERSION" export --help
+      - name: Export approved clips onto copies of current rigs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for actor in npc-worker-male npc-villager-female npc-healer-elder npc-young-villager; do
+            npx -y "ara3d@$ARA3D_VERSION" export --model "assets/actors/$actor.glb" --formats glb --animations pick_up,carry_idle,carry_walk,put_down --out "build/npc-actions/$actor"
+          done
+      - name: Check clip names and local bind compatibility
+        run: python3 tools/npc-actions/validate.py
+      - name: Preserve review outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npc-actions-review
+          path: |
+            npc-action-review/
+            build/npc-actions/
+          if-no-files-found: warn
+          retention-days: 7
