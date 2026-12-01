@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sourceArchives": {
+    "animals": "https://models.vinish.dev/animals/animals.zip",
+    "farm-animals": "https://vinish-models.pages.dev/farm-animals/farm-animals.zip"
+  },
+  "models": [
+    {
+      "species": "horse",
+      "archivePath": "animals/horse.glb",
+      "sha256": "bc8afef82c9ffea7abc708e535efcdf46ba7264efadf1b8c0f1f9b9308445aa8",
+      "bytes": 371828,
+      "file": "horse.glb",
+      "source": "https://models.vinish.dev/animals/horse.glb",
+      "dimensionsMeters": [
+        0.71,
+        2.48,
+        2.14
+      ],
+      "triangles": 7344,
+      "author": "vinish.dev",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "species": "deer",
+      "archivePath": "animals/deer.glb",
+      "sha256": "9865fcf9b742223429a1f90669e076fc4174cb814491ad6d1e05d88e474757f9",
+      "bytes": 341420,
+      "file": "deer.glb",
+      "source": "https://models.vinish.dev/animals/deer.glb",
+      "dimensionsMeters": [
+        0.42,
+        1.58,
+        1.73
+      ],
+      "triangles": 6928,
+      "author": "vinish.dev",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "species": "sheep",
+      "archivePath": "farm-animals/sheep.glb",
+      "sha256": "8ab9fa3a49931e5f99899c0e413cc1788b8d9044f49d1442b97c66692133ab1d",
+      "bytes": 2219960,
+      "file": "sheep.glb",
+      "source": "https://vinish-models.pages.dev/farm-animals/sheep.glb",
+      "dimensionsMeters": [
+        0.41,
+        1.08,
+        0.88
+      ],
+      "triangles": 53429,
+      "author": "vinish.dev",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "species": "goat",
+      "archivePath": "farm-animals/goat.glb",
+      "sha256": "bf558b75ce5d4793a72071a893a62373a6d0062b97a589319de63775b40170ab",
+      "bytes": 2670336,
+      "file": "goat.glb",
+      "source": "https://vinish-models.pages.dev/farm-animals/goat.glb",
+      "dimensionsMeters": [
+        0.31,
+        1.07,
+        1.01
+      ],
+      "triangles": 60951,
+      "author": "vinish.dev",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "species": "donkey",
+      "archivePath": "farm-animals/donkey.glb",
+      "sha256": "ef527108c7b98ff8238e7f6de531dbd7e6c1e1bbd2e6ddac56cc7fff17b65f35",
+      "bytes": 3346264,
+      "file": "donkey.glb",
+      "source": "https://vinish-models.pages.dev/farm-animals/donkey.glb",
+      "dimensionsMeters": [
+        0.49,
+        1.79,
+        1.55
+      ],
+      "triangles": 73546,
+      "author": "vinish.dev",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "species": "cow",
+      "archivePath": "farm-animals/dairy-cow.glb",
+      "sha256": "8a8966028a33e4a687327c2b42c1966c0c33f519a18c77a8d534a718d6d704dd",
+      "bytes": 2618324,
+      "file": "dairy-cow.glb",
+      "source": "https://vinish-models.pages.dev/farm-animals/dairy-cow.glb",
+      "dimensionsMeters": [
+        0.77,
+        2.25,
+        1.57
+      ],
+      "triangles": 60435,
+      "author": "vinish.dev",
+      "license": "CC-BY-4.0"
+    }
+  ]
+}

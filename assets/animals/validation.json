@@ -1,0 +1,84 @@
+[
+  {
+    "file": "horse.glb",
+    "bytes": 371828,
+    "sha256": "bc8afef82c9ffea7abc708e535efcdf46ba7264efadf1b8c0f1f9b9308445aa8",
+    "triangles": 7344,
+    "clips": [
+      "Idle",
+      "Walk",
+      "Run"
+    ],
+    "credit": "\"Horse\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+  },
+  {
+    "file": "deer.glb",
+    "bytes": 341420,
+    "sha256": "9865fcf9b742223429a1f90669e076fc4174cb814491ad6d1e05d88e474757f9",
+    "triangles": 6928,
+    "clips": [
+      "Idle",
+      "Walk",
+      "Run"
+    ],
+    "credit": "\"Deer\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+  },
+  {
+    "file": "sheep.glb",
+    "bytes": 2219960,
+    "sha256": "8ab9fa3a49931e5f99899c0e413cc1788b8d9044f49d1442b97c66692133ab1d",
+    "triangles": 53429,
+    "clips": [
+      "Idle",
+      "Walk",
+      "Trot",
+      "Gallop",
+      "Graze"
+    ],
+    "credit": "\"Sheep\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+  },
+  {
+    "file": "goat.glb",
+    "bytes": 2670336,
+    "sha256": "bf558b75ce5d4793a72071a893a62373a6d0062b97a589319de63775b40170ab",
+    "triangles": 60951,
+    "clips": [
+      "Idle",
+      "Walk",
+      "Trot",
+      "Gallop",
+      "Graze",
+      "Rear"
+    ],
+    "credit": "\"Goat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+  },
+  {
+    "file": "donkey.glb",
+    "bytes": 3346264,
+    "sha256": "ef527108c7b98ff8238e7f6de531dbd7e6c1e1bbd2e6ddac56cc7fff17b65f35",
+    "triangles": 73546,
+    "clips": [
+      "Idle",
+      "Walk",
+      "Trot",
+      "Gallop",
+      "Graze",
+      "Rear"
+    ],
+    "credit": "\"Donkey\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+  },
+  {
+    "file": "dairy-cow.glb",
+    "bytes": 2618324,
+    "sha256": "8a8966028a33e4a687327c2b42c1966c0c33f519a18c77a8d534a718d6d704dd",
+    "triangles": 60435,
+    "clips": [
+      "Idle",
+      "Walk",
+      "Trot",
+      "Gallop",
+      "Graze"
+    ],
+    "credit": "\"Dairy Cow\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+  }
+]

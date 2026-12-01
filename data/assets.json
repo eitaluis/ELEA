@@ -538,7 +538,10 @@
       "donkey"
     ],
     "loader": "src/npc/fauna-models.js",
-    "status": "runtime-integrated-remote-or-local-exact-sha256; browser and visual QA pending",
-    "attribution": "Vinish.dev; original models, unmodified; gameplay transforms and technical death pose only"
+    "status": "approved-candidates-local-binaries-required-by-runtime; browser and visual QA pending",
+    "attribution": "Vinish.dev; original models, unmodified; gameplay transforms and technical death pose only",
+    "catalog": "assets/animals/catalog.json",
+    "validation": "assets/animals/validation.json",
+    "credits": "assets/animals/CREDITS.md"
   }
 }

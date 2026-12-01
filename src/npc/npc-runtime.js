@@ -1,7 +1,7 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
 import { FAUNA_PROFILES, makeLife, harm, consume, injurySpeed, assessFear } from "./survival.js?v=fauna-survival-v1";
-import { loadFaunaModel } from "./fauna-models.js?v=fauna-survival-v1";
+import { loadFaunaModel } from "./fauna-models.js?v=fauna-local-v1";
 
 const MODEL_URLS = {
   workerMale: new URL("../../assets/actors/npc-worker-male.glb", import.meta.url).href,
