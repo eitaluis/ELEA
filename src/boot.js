@@ -16,7 +16,7 @@ if (startButton) startButton.disabled = true;
 requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
-      await import("./main.js?v=fauna-survival-513b78a");
+      await import("./main.js?v=private-pilot-2");
     } catch (error) {
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
       if (loadingMessage) loadingMessage.textContent = "O motor 3D não pôde ser carregado. Verifique a conexão e tente novamente.";

@@ -1,0 +1,32 @@
+# Multiplayer privado — piloto 0.8.4
+
+## Estado e limites
+Branch isolada feature/private-multiplayer; inclui fauna e sobrevivência da main em c68ec2f087caf7138853ac009bb5b2b77d92ebb6. Não é release.
+- Três identidades únicas, convite individual reutilizável após sair, código de sessão em memória, sem convite ou token no Git.
+- Seleção após carregar. Solo preservado; Eragon usa o candidato existente. Arya/Murtagh e dragões usam marcadores neutros, não designs canônicos aprovados. Exploração livre em recorte temporal de Carvahall: adaptação não canônica.
+- HTTP snapshots a cada 125 ms com interpolação no cliente. O servidor valida identidade, protocolo, formato e frequência; posições são fornecidas por clientes confiáveis, sem validação de colisão no servidor. Não é infraestrutura anticheat.
+- Portas door.open são monotônicas em memória. Clientes só aplicam IDs de portas que conhecem. Sem validação de proximidade no servidor. Assentos/poses, NPCs, fauna, relógio, inventário, vida e magia não estão sincronizados. Dano e alimentação via ações principais ficam bloqueados no online. Dragões não voam nem seguem o jogador ainda.
+- Sem persistência ou reconexão após expiração. Sair/fechar libera imediatamente se a requisição chega, senão em 60 s. Reiniciar servidor limpa sessões e portas.
+- Frontend público (inclui solo); acesso às partidas privadas por código. Sem aprovação visual ou teste 3D em dispositivos reais.
+
+## Rodar local
+Node.js 22+ e clone da branch:
+```sh
+git clone --single-branch --branch feature/private-multiplayer https://github.com/eitaluis/ELEA.git
+cd ELEA
+node server/generate-invites.mjs
+```
+Copie server/.env.example para server/.env e coloque a lista JSON gerada em ELEA_INVITES. Não publique o arquivo nem os códigos. Inicie:
+```sh
+node --env-file=server/.env server/index.mjs
+```
+Abra http://localhost:8787. Três abas com convites distintos permitem QA local; em rede local use IP da máquina, acrescente a origem exata http://IP:8787 em ELEA_ORIGINS e libere firewall somente na rede privada. HTTP local não é adequado para internet.
+
+## Hospedar
+Servidor Node e frontend juntos no mesmo serviço HTTPS. Exemplo: Render Web Service conectado ao repositório ELEA, branch feature/private-multiplayer, diretório raiz do repo, build command `node --version`, start command `node server/index.mjs`, health check /health. Configure ELEA_INVITES como JSON de três segredos fortes no painel do host. ELEA_ORIGINS deve conter a origem HTTPS exata se o host não disponibilizar RENDER_EXTERNAL_URL. Não incluir barra final. Não use GitHub Pages sozinho para online. Nenhum serviço contratado ou deploy realizado ainda.
+
+## Convidar
+Envie o endereço HTTPS do serviço e um código individual distinto por mensagem privada. Cada pessoa abre o endereço, espera o carregamento, escolhe Eragon/Saphira, Arya/Fírnen ou Murtagh/Thorn, seleciona Sessão privada, informa o código e entra. O servidor rejeita códigos inválidos, usados simultaneamente ou personagem já ocupado. Para revogar convites, substitua segredos no host e reinicie. O jogo solo não usa convite. Evite colocar os códigos em URLs ou chats públicos.
+
+## Testes
+`node --test server/*.test.mjs`; CI valida protocolo, exclusividade, portas, static serving, troca de estados entre 3 clientes e sintaxe. QA pendente: três navegadores reais, câmera, colisões, animações e mobile; latência, porta real, spawn, limpeza de recursos, hospedagem e TLS. Nenhum teste de navegador é afirmado por CI.

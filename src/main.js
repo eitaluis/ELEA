@@ -1,6 +1,9 @@
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
+import {PrivateSession} from "./multiplayer/client.mjs?v=private-pilot-2";
+import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=private-pilot-2";
+import {createLobby} from "./multiplayer/lobby.mjs?v=private-pilot-2";
 import { RiderInventory } from "./core/rider-inventory.js?v=zarroc-hud-20261201a";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=zarroc-hud-20261201a";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
@@ -93,6 +96,18 @@ async function applyEnvironmentProfile(profile) {
 }
 
 const eragon = new EragonActor(THREE, scene);
+const lobby=createLobby({startButton});
+let multiplayer=null,remoteActors=null,selectedRider="eragon",joining=false,disposed=false;
+const openDoors=new Set();
+const isOnline=()=>!!multiplayer;
+const actorState=root=>({position:root.position.toArray(),yaw:Math.atan2(Math.sin(root.rotation.y),Math.cos(root.rotation.y))});
+function applyNetworkSnapshot(snapshot){
+  remoteActors?.apply(snapshot.players,multiplayer?.id);
+  for(const id of snapshot.doors||[]){if(openDoors.has(id))continue;const target=(city?.interactables||[]).find(t=>String(t.id)===id&&t.action==="door.open");if(!target||typeof target.setOpen!=="function")continue;const result=target.setOpen(true,{actor:eragon,actors:{eragon,saphira},resources:vitals,network:true});if(result!==false){target.isOpen=true;openDoors.add(id);}}
+}
+function stopOnline(){if(!multiplayer)return;void multiplayer.close();remoteActors?.dispose();remoteActors=null;}
+function networkLost(){stopOnline();stopAnimation();started=false;input.enabled=false;input.reset();document.exitPointerLock?.();loading.classList.remove("is-hidden");setLoading(100,"CONEXÃO ENCERRADA","Sessão desconectada","Recarregue para entrar novamente.");startButton.disabled=true;}
+function networkStatus(status,count){const el=document.getElementById("multiplayer-status");if(el){el.hidden=false;el.textContent=status==="online"?`Sessão privada · ${count}/3`:"Reconectando…";}}
 const vitals = new VitalsController();
 const vitalsHud = new VitalsHud(document.getElementById("vitals-hud"));
 const interactions = new InteractionSystem({
@@ -108,7 +123,7 @@ let city = null;
 let npcs = null;
 let meleeCooldown=0;
 function attackNpc(){
- if(!started||!input.enabled||quickMenu.open()||!inventory.equipped||!eragon.grounded||eragon.interactionLocked||meleeCooldown>0)return false;
+ if(isOnline()||selectedRider!=="eragon"||!started||!input.enabled||quickMenu.open()||!inventory.equipped||!eragon.grounded||eragon.interactionLocked||meleeCooldown>0)return false;
  meleeCooldown=.85;
  eragon.attack(); // Current actor returns false: only the technical hit is enabled.
  const hit=npcs?.melee(eragon,32);
@@ -116,6 +131,7 @@ function attackNpc(){
  return !!hit;
 }
 function feedSaphira(id=null){
+ if(isOnline())return false;
  const meal=npcs?.feed(saphira,id);
  if(!meal)return false;
  vitals.heal("saphira",meal.nutrition,"fauna");
@@ -123,7 +139,7 @@ function feedSaphira(id=null){
  return true;
 }
 function biteSaphira(){
- if(!saphira?.root)return false;
+ if(isOnline()||!saphira?.root)return false;
  // Proxy remains stationary and cannot play a bite: no false claim of final hunt animation.
  const played=saphira.bite();
  if(!played&&saphira.stats?.status!=="temporary-neutral-proxy")return false;
@@ -140,6 +156,7 @@ let pendingTestJump=null;
 const jumpSelect=document.getElementById('test-destination');
 const jumpPanel=document.getElementById('test-travel');
 const inventory=new RiderInventory({THREE,eragon});
+const grantTest=inventory.grantTest.bind(inventory);inventory.grantTest=()=>isOnline()||selectedRider!=="eragon"?Promise.resolve(false):grantTest();
 const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled,destinations:listTestDestinations,travel:requestTestJump});
 let cameraYaw = 0;
 let cameraPitch = 0.16;
@@ -288,6 +305,7 @@ async function prepareWorld() {
     bootTimings.readyMs = performance.now() - bootStarted;
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
+    lobby.show();
     loadingMessage.textContent =
       "Eragon 3D: " + eragonStats.height.toFixed(2) + " m · Idle/Walk/Run. " +
       (input.mobile ? "Vire o celular na horizontal. Use o direcional, arraste para olhar e toque na ação contextual." : "Use WASD e E para abrir portas, sentar, deitar e interagir com objetos.");
@@ -298,8 +316,29 @@ async function prepareWorld() {
   }
 }
 
-startButton.addEventListener("click", () => {
-  if (startButton.disabled) return;
+startButton.addEventListener("click", async () => {
+  if (startButton.disabled||joining||disposed||started) return;
+  const choice=lobby.values();joining=true;lobby.busy(true);
+  try{
+    if(choice.online){
+      if(!choice.invite)throw Error("Informe seu convite individual.");
+      remoteActors=new RemoteActors(THREE,scene,eragon);
+      multiplayer=new PrivateSession({onSnapshot:applyNetworkSnapshot,onStatus:networkStatus,onLost:networkLost});
+      await multiplayer.join(choice.invite,choice.character);
+      if(disposed){stopOnline();return;}
+      lobby.clearInvite();
+    }
+    selectedRider=choice.character;
+    selectLocalActor(THREE,eragon,saphira,selectedRider);
+    if(multiplayer){
+      const origin=eragon.root.position.clone();
+      const offsets=selectedRider==="eragon"?[[0,0]]:selectedRider==="arya"?[[2,0],[-2,0],[0,2]]:[[-2,0],[2,0],[0,-2]];
+      for(const [dx,dz] of offsets){const x=origin.x+dx,z=origin.z+dz,p=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z]);if(p){eragon.root.position.set(p.x,p.y,p.z);break;}}
+      for(const [dx,dz] of offsets.map(([x,z])=>[x*4+8,z*4+8])){const x=eragon.root.position.x+dx,z=eragon.root.position.z+dz,p=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.8);if(p){saphira.root.position.set(p.x,p.y,p.z);break;}}
+      multiplayer.start(()=>({scene:"palancar",rider:actorState(eragon.root),dragon:actorState(saphira.root)}));
+    }
+  }catch(e){stopOnline();multiplayer=null;remoteActors=null;lobby.status(e.message);lobby.busy(false);joining=false;return;}
+  lobby.hide();joining=false;
   started = true;
   input.enabled = true;
   if (input.mobile) document.body.classList.add("playing-mobile");
@@ -422,7 +461,7 @@ function animate() {
       canReach:(target,position)=>canReachInterior(city?.interiorZones||[],eragon.root.position,position,target.action)
     });
 
-    if(controls.attack)attackNpc();
+    if(controls.attack&&!isOnline())attackNpc();
     if (controls.interact) {
       // E emite a ação contextual comum; cada localidade registra seus próprios alvos.
       window.dispatchEvent(new CustomEvent("elea:interact", {
@@ -440,6 +479,7 @@ function animate() {
   city?.update(dt, { player: eragon, camera });
   frameStage = 'npcs';
   npcs?.update(dt, { player: eragon, saphira, camera });
+  remoteActors?.update(dt);
   frameStage = 'hud';
   vitals.update(dt);
   vitalsHud.update(vitals.snapshot());
@@ -501,9 +541,13 @@ canvas.addEventListener('webglcontextlost', event => {
 });
 
 window.addEventListener("contextmenu", (event) => event.preventDefault());
+window.addEventListener("pagehide",()=>stopOnline());
 
 window.addEventListener("elea:interact", (event) => {
   const detail = event.detail || {};
+  const target=interactions.getCurrentTarget();
+  if(multiplayer&&target?.action==="door.open"){multiplayer.openDoor(String(target.id));return;}
+  if(multiplayer&&target&&!["sit","lie-down","__pose-exit"].includes(target.action)){showNotice("Interação indisponível no piloto online.");return;}
   interactions.activate({
     ...detail,
     actor: detail.actor || eragon,
@@ -515,6 +559,7 @@ window.addEventListener("elea:interact", (event) => {
 const resourceApi = {
   snapshot: () => vitals.snapshot(),
   damage: (entity, amount, source = null, direction = "front") => {
+    if(isOnline())return 0;
     if(!["eragon","saphira","eragonHealth","saphiraHealth"].includes(entity))return npcs?.damage(entity,amount,source,source==="saphira"?saphira?.root?.position:source==="eragon"?eragon.root.position:null)||0;
     const applied = vitals.damage(entity, amount, source);
     if (applied > 0 && entity === "eragon") eragon.reactToHit(direction);
@@ -526,7 +571,8 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.8.3-fauna-survival-test",
+  version: "0.8.4-private-multiplayer-pilot",
+  multiplayer:{snapshot:()=>({online:isOnline(),character:selectedRider,peers:remoteActors?.peers.size||0,doors:[...openDoors]})},
   activeScene: "carvahall-first-autonomous-population",
   interiorDiagnostics:{snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus}))})},
   inventory:{snapshot:()=>inventory.snapshot()},
@@ -563,6 +609,7 @@ window.ELEA_RUNTIME = {
     }
   },
   dispose: () => {
+    disposed=true;stopOnline();lobby.dispose();
     stopAnimation();
     quickMenu.dispose();inventory.dispose();
     pendingTestJump=null;

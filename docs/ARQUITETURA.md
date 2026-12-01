@@ -89,3 +89,6 @@ O hub mantém uma única fonte de verdade para os recursos dos personagens: vida
 Toda localidade que o livro apresenta como habitada recebe NPCs ativos. ELEA mantém um único runtime global de população (criação/descarte, estados, agenda, navegação, animação, streaming e desempenho); cada cidade ou região fornece seu próprio roster, profissões, tarefas, rotas, pontos de trabalho, recorte temporal e evidências narrativas. Não duplicar o runtime nas cidades nem transferir automaticamente o elenco/costumes de Carvahall.
 
 O contrato e as regras estão em [Sistema global de NPCs](SISTEMA-GLOBAL-DE-NPCS.md). A pesquisa separa cânone, inferência e ambientação, sem misturar períodos. Interação direta com Eragon/Saphira não é comportamento padrão. Modelos, roupas, ferramentas e animações seguem o gate visual da SKILL antes de qualquer integração.
+
+## 11. Multiplayer privado (branch experimental)
+A seleção de identidades, as sessões, o transporte e a representação de jogadores remotos pertencem exclusivamente ao ELEA. Localidades mantêm o contrato de IDs estáveis de interações e não implementam rede própria. O piloto não altera a linha narrativa e não é uma release; ver [Multiplayer privado](MULTIPLAYER-PRIVADO.md).
