@@ -44,3 +44,6 @@ Main de referência e8ec07d, CARVAHALL c43e11b, interiores, câmera, renderizaç
 
 ## Revisão K — atividades e coleta
 Pin experimental CARVAHALL 7c94c7e, descendente da cena regional 8246c4c. Reutiliza ferramenta existente como proxy, declara colheita para Roran e trabalhadores rurais, perfis provisórios de temperamento. Dez clipes em cinco bundles; coleta por contato temporizado e posse exclusiva; trabalho interrompido por reação social/combate; pausa ao abrir menu. Não reativar Carter. Main avançou com novos modelos, fauna e multiplayer; conciliação requer nova verificação de rigs e contratos e não foi feita nesta etapa. Não publicar como entrega final.
+
+## Revisão M — memória social, ferimentos e contrato de vida comum
+NPCs lembram agressores diretos e eventos testemunhados (0–100); após retornar à rotina podem recusar saudação. Não iniciar agressão automática por proximidade. Ferimentos graves reduzem velocidade de fuga/luta. API memorySnapshot/restoreMemory valida valores e IDs antes de substituir; persistência em disco ainda não ligada à interface. CombatSystem pode compartilhar life de humano/animal com o runtime de sobrevivência; animais são alvos, nunca combatentes humanos, dano delegado ao callback de fauna e morte não encerra partida. Sem nova arte. Testes isolados ampliados.

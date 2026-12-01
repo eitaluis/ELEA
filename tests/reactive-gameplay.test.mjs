@@ -120,4 +120,19 @@ const create=(colliders=[])=>{
  assert.ok(c.take("eragon","rack"));c.damage("eragon",5);tick(c,16);assert.equal(a.equipment,null);assert.equal(c.items.get("rack").reservedBy,null);
  assert.ok(c.take("eragon","rack"));item.position.z=-5;tick(c,16);assert.equal(a.equipment,null);assert.equal(c.items.get("rack").reservedBy,null);
 }
-console.log("Reactive gameplay: all 16 scenarios passed.");
+{
+ const {c}=create();const a=c.actors.get("npc");c.damage("npc",20,"eragon");assert.equal(a.memory.get("eragon"),20);a.mode="routine";a.target=null;a.animation=null;a.motion=null;
+ a.root.position.z=-1;assert.equal(c.social("eragon","npc"),false);assert.equal(c.events.at(-1).type,"refuse-greeting");
+ const saved=c.memorySnapshot();a.memory.clear();assert.ok(c.restoreMemory(saved));assert.equal(a.memory.get("eragon"),20);assert.equal(c.restoreMemory({npc:{eragon:101}}),false);assert.equal(a.memory.get("eragon"),20);
+}
+{
+ const {c}=create();const npc=c.actors.get("npc");npc.life={health:100,maxHealth:100,dead:false,consumed:false};
+ assert.equal(c.damage("npc",68,"eragon"),68);assert.equal(npc.life.health,32);assert.equal(c.injuryFactor(npc),.48);assert.equal(c.damage("npc",40,"eragon"),32);assert.ok(npc.life.dead);assert.equal(c.ended,false);
+}
+{
+ const {c}=create();const life={health:80,maxHealth:80,dead:false,consumed:false};
+ c.register("deer",{kind:"animal",root:root(0,-.6),life,applyDamage:(n)=>{const dealt=Math.min(life.health,n);life.health-=dealt;life.dead=life.health===0;return dealt;}});
+ c.requestAttack("eragon");tick(c,6);assert.equal(life.health,68);assert.equal(c.actors.get("npc").health,100);
+ assert.equal(c.requestAttack("deer"),false);assert.equal(c.npcIntent("deer"),null);c.damage("deer",100,"eragon");assert.ok(life.dead);assert.equal(c.ended,false);assert.equal(c.damage("deer",1,"eragon"),0);
+}
+console.log("Reactive gameplay: all 19 scenarios passed.");
