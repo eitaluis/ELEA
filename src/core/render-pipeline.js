@@ -3,7 +3,8 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
  let composer=null,passes=[],grade=null,bloom=null,fxaa=null,scale=mobile?.78:1,profile={},status="direct-render",reason=null,lastFrame=0,averageMs=0,slowFrames=0,sampleCount=0,renderMs=0,drawCalls=0,triangles=0,disposed=false;
  const size=new T.Vector2();
  let validateGpu=true;
- const directRequested=new URLSearchParams(window.location.search).get('render')==='direct';
+ const requestedMode=new URLSearchParams(window.location.search).get('render');
+ const cinematicRequested=requestedMode==='cinematic';
  function makeDepth(){const depth=new T.DepthTexture(1,1,T.UnsignedIntType);depth.minFilter=T.NearestFilter;depth.magFilter=T.NearestFilter;return depth;}
  function free(){
   for(const p of passes)p.dispose?.();passes=[];composer?.dispose();composer=null;grade=bloom=fxaa=null;
@@ -23,7 +24,7 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
  }
  async function initialize(p={}){
   free();if(disposed)return;reason=null;
-  if(directRequested){status='direct-render-diagnostic';reason='Requested with ?render=direct';return;}
+  if(!cinematicRequested){status='direct-render-safe';reason='Cinematic pipeline temporarily opt-in pending browser QA';return;}
   if(!renderer.capabilities.isWebGL2||!renderer.extensions.has("EXT_color_buffer_float")){reason="HDR render targets unsupported";status="direct-render-fallback";return;}
   try{
    const [{EffectComposer},{RenderPass},{ShaderPass},{OutputPass},{UnrealBloomPass},{FXAAShader}]=await Promise.all([
@@ -81,7 +82,7 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
      composer.render(dt);
      if(validateGpu){validateGpu=false;const gl=renderer.getContext();const error=gl.getError();if(error!==gl.NO_ERROR)throw Error('WebGL error after cinematic render: 0x'+error.toString(16));}
     }catch(e){reason=String(e.message||e);status="direct-render-fallback";renderer.setRenderTarget(previousTarget);free();renderer.setRenderTarget(null);renderer.render(scene,camera);console.warn("ELEA cinematic rendering fallback",e);}
-   }else renderer.render(scene,camera);
+   }else {renderer.setRenderTarget(null);renderer.render(scene,camera);}
   }finally{renderMs=performance.now()-now;drawCalls=renderer.info.render.calls;triangles=renderer.info.render.triangles;renderer.info.autoReset=previous;}
  }
  return {initialize,configure,render,resize,snapshot:()=>({status,reason,scale,bloom:!!bloom?.enabled,contactAO:!!grade,postAA:!!fxaa,avgFrameMs:averageMs||null,cpuRenderSubmitMs:renderMs,drawCalls,triangles}),dispose(){disposed=true;free();}};

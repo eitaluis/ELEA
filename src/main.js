@@ -1,5 +1,5 @@
 import {createEnvironmentSky} from "./core/environment.js?v=water-cinematic-v1";
-import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=depth-attachments-v2";
+import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=world-entry-safe-v3";
 import * as THREE from "three";
 import { InputController } from "./core/input.js?v=elea-character-actions-20261130a";
 import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
@@ -102,6 +102,7 @@ let npcs = null;
 let noticeTimer = 0;
 let saphira = null;
 let started = false;
+let frameStage = 'prepare', renderedFrames = 0, frameError = null;
 let animationRunning = false;
 let animationFrameId = null;
 let cameraYaw = 0;
@@ -214,7 +215,10 @@ startButton.addEventListener("click", () => {
   started = true;
   input.enabled = true;
   if (input.mobile) document.body.classList.add("playing-mobile");
-  startAnimation();
+  clock.start();
+  animationRunning = true;
+  animate();
+  if (!animationRunning || !renderedFrames) return;
   loading.classList.add("is-hidden");
   input.requestPointerLock(canvas);
 });
@@ -250,8 +254,9 @@ function stopAnimation() {
 
 function animate() {
   if (!animationRunning) return;
-  animationFrameId = requestAnimationFrame(animate);
+  try {
   const dt = Math.min(clock.getDelta(), 0.05);
+  frameStage = 'player/input';
 
   if (started) {
     const look = input.consumeLook();
@@ -269,7 +274,8 @@ function animate() {
       p.z = THREE.MathUtils.clamp(p.z,minZ + 1,maxZ - 1);
     }
     if (eragon.grounded && typeof city?.heightAt === "function") {
-      eragon.root.position.y = city.heightAt(eragon.root.position.x, eragon.root.position.z);
+      const ground = city.heightAt(eragon.root.position.x, eragon.root.position.z);
+      if (Number.isFinite(ground)) eragon.root.position.y = ground;
     }
     interactions.update(eragon.root.position, {
       actor: eragon,
@@ -285,17 +291,39 @@ function animate() {
     }
   }
 
+  frameStage = 'saphira';
   saphira?.update(dt);
   if (saphira?.root && typeof city?.heightAt === "function") {
     saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
   }
+  frameStage = 'locality';
   city?.update(dt, { player: eragon, camera });
+  frameStage = 'npcs';
   npcs?.update(dt, { player: eragon, camera });
+  frameStage = 'hud';
   vitals.update(dt);
   vitalsHud.update(vitals.snapshot());
+  frameStage = 'camera/shadows';
   updateCamera(dt);
+  if (![...camera.position.toArray(), ...eragon.root.position.toArray()].every(Number.isFinite)) throw new Error('Posição inválida de câmera ou jogador');
   trackingShadows.update(eragon.root.position);
+  frameStage = 'render';
+  if (renderer.getContext().isContextLost()) throw new Error('Contexto WebGL perdido');
   renderPipeline.render(dt);
+  renderedFrames++;
+  frameStage = 'presented';
+  animationFrameId = requestAnimationFrame(animate);
+  } catch (error) {
+    frameError = {stage:frameStage,message:error?.message || String(error)};
+    console.error('ELEA frame failure',frameError,error);
+    stopAnimation();
+    started = false;
+    input.enabled = false;
+    loading.classList.remove('is-hidden');
+    setLoading(100,'FALHA NO FRAME','Não foi possível entrar no mundo',frameError.stage+': '+frameError.message);
+    startButton.disabled = true;
+    showError(frameError.stage+': '+frameError.message);
+  }
 }
 
 function onResize(){
@@ -306,6 +334,17 @@ function onResize(){
   renderPipeline.resize();
 }
 window.addEventListener("resize",onResize);
+canvas.addEventListener('webglcontextlost', event => {
+  event.preventDefault();
+  stopAnimation();
+  started = false;
+  input.enabled = false;
+  frameError = {stage:'webgl',message:'Contexto gráfico perdido. Recarregue a página.'};
+  loading.classList.remove('is-hidden');
+  setLoading(100,'CONTEXTO WEBGL PERDIDO','Falha gráfica',frameError.message);
+  startButton.disabled = true;
+  showError(frameError.message);
+});
 
 window.addEventListener("contextmenu", (event) => event.preventDefault());
 
@@ -338,7 +377,7 @@ window.ELEA_RUNTIME = {
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:renderPipeline.snapshot() } : null },
-  renderDiagnostics: {snapshot:()=>renderPipeline.snapshot()},
+  renderDiagnostics: {snapshot:()=>({...renderPipeline.snapshot(),frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),player:eragon.root.position.toArray()})},
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),

@@ -168,3 +168,9 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Verificar erro WebGL após warm-up/resize e usar render direto quando o pós-processamento falhar; modo de diagnóstico `?render=direct`.
 - [x] Atualizar tokens de pipeline, main e boot mantendo o pin rural de Carvahall.
 - [ ] Reproduzir e confirmar correção em navegador desktop/mobile; validar efeitos e console. Causa do sintoma ainda não confirmada em GPU real.
+
+
+## Recuperação de entrada — render direto temporário (30/11/2026)
+- [x] Pós-processamento em modo opt-in `?render=cinematic`, mantendo cena, HDRI, luzes e conteúdo; modo direto padrão até QA.
+- [x] Primeiro frame jogável antes de esconder o loading; captura de falha por estágio, perda de contexto e diagnóstico de posição/câmera.
+- [ ] Confirmar imagem não preta, entrada, movimento e efeitos em navegador real; não declarar causa definitiva sem reprodução.
