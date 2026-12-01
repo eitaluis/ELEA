@@ -5,6 +5,7 @@ on:
     paths:
       - 'wardrobe-input/red-ilya-male-*.zip'
       - 'tools/wardrobe/inspect.py'
+      - 'tools/wardrobe/fit.py'
       - '.github/workflows/wardrobe-inspection.yml'
 permissions:
   contents: read
@@ -44,11 +45,18 @@ jobs:
         run: blender -b --python-use-system-env --python-exit-code 1 --python tools/wardrobe/inspect.py
         env:
           PYTHONPATH: /usr/lib/python3/dist-packages
+      - name: Fit approved male outfit to Eragon (candidate only)
+        if: steps.input.outputs.ready == 'true'
+        run: blender -b --python-use-system-env --python-exit-code 1 --python tools/wardrobe/fit.py
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
       - name: Preserve review evidence
         if: always() && steps.input.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: wardrobe-source-review
-          path: wardrobe-review/
+          path: |
+            wardrobe-review/
+            wardrobe-fit/
           if-no-files-found: warn
           retention-days: 7
