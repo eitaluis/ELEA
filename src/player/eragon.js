@@ -1,4 +1,7 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import {verifyRig} from "../core/rig-compatibility.js?v=reactive-clips-20261201";
+import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201";
+import {COMBAT_CLIP_URLS,WORK_CLIP_URLS} from "../core/combat-animation-catalog.js?v=reactive-clips-20261201";
 import { injuryProfile, InjuryPose } from "../core/injury-feedback.js?v=injury-recovery-20261201";
 
 const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb?v=wardrobe-male-v3-20261201", import.meta.url).href;
@@ -81,6 +84,9 @@ export class EragonActor {
       this.injuryPose=new InjuryPose(this.THREE,model);
       this.clips = gltf.animations || [];
       for (const clip of this.clips) this.actions.set(clip.name.toLowerCase(), this.mixer.clipAction(clip));
+      this.rigCompatibility=await verifyRig(gltf,"eragon");
+      this.combatAnimation=new CombatAnimationDriver(this.THREE,this,model);
+      if(this.rigCompatibility.ok)this.combatAnimation.install((await Promise.all([COMBAT_CLIP_URLS.eragon,WORK_CLIP_URLS.eragon].map(u=>loadCombatClips(this.THREE,u)))).flat());
       this._setAnimation("Idle", 0);
       this.loaded = true;
       this.loading = false;
@@ -210,16 +216,19 @@ export class EragonActor {
       }
     }
 
-    if (this.pose) {
+    const armedIdle=this.grounded&&!this.pose&&horizontalSpeed<=.1&&this.combatActor?.equipment?.id==="zarroc"?{key:"armed-idle",serial:"armed-idle",duration:null,loop:true}:null;
+    const combatPlaying=this.combatAnimation?.sync(this.combatActor,this.combatTime||0,armedIdle);
+    if(combatPlaying){ /* semantic action owns mixer */ }
+    else if (this.pose) {
       this._setAnimation("Idle");
     } else if (horizontalSpeed > 0.1) {
       this._setAnimation(controls.sprint ? "Run" : "Walk");
     } else {
       this._setAnimation("Idle");
     }
-    this.activeAction?.setEffectiveTimeScale(horizontalSpeed>.1?this.injury.cadence:1);
+    if(!combatPlaying)this.activeAction?.setEffectiveTimeScale(horizontalSpeed>.1?this.injury.cadence:1);
     this.mixer?.update(dt);
-    if(this.grounded&&!this.pose&&!this.injury.dead)this.injuryPose?.apply(this.injury.bend,dt);else this.injuryPose?.reset();
+    if(!combatPlaying&&this.grounded&&!this.pose&&!this.injury.dead)this.injuryPose?.apply(this.injury.bend,dt);else this.injuryPose?.reset();
   }
 
   dispose() {

@@ -51,7 +51,8 @@ export class CombatAnimationDriver {
     }
     if(this.active===next&&this.serial===state.serial)return true;
     if(this.active)this.active.stop();
-    if(this.owner.activeAction){this.owner.activeAction.stop();this.owner.activeAction=null;}
+    // A faded native action may still have residual weight; clear it before exclusive action.
+    this.owner.mixer.stopAllAction();this.owner.activeAction=null;
     next.reset();next.enabled=true;
     next.setLoop(state.loop?this.T.LoopRepeat:this.T.LoopOnce,state.loop?Infinity:1);
     next.clampWhenFinished=!!state.hold||!state.loop;

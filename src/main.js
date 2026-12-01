@@ -3,7 +3,7 @@ import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
-import {createReactiveWorld} from "./core/reactive-world.js?v=reactive-core-20261201";
+import {createReactiveWorld} from "./core/reactive-world.js?v=reactive-clips-20261201";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
 import {createLobby} from "./multiplayer/lobby.mjs?v=saphira-native-h12-8861447-20261201";
@@ -16,10 +16,10 @@ import { WorldAudio } from "./core/world-audio.js?v=ambient-banks-20261201d";
 import { InteractionSystem } from "./core/interactions.js?v=garrow-bedroom-56dcd85";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
-import { EragonActor } from "./player/eragon.js?v=injury-recovery-20261201";
+import { EragonActor } from "./player/eragon.js?v=reactive-clips-20261201";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-core-20261201";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-clips-20261201";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@88614477ccc8941f2756e6203de140dc050780f7/elea/scene.js";
 
@@ -555,6 +555,7 @@ function animate() {
     const controls = input.getState();
     const attackButton=document.getElementById("attack-tap");if(attackButton)attackButton.hidden=!reactiveActive()||!!combat?.ended;
     const ca=localCombat?.actors.get("eragon");
+    eragon.combatActor=ca||null;eragon.combatTime=localCombat?.time||0;
     if(ca&&(ca.pending||ca.motion||localCombat.animationLocked(ca))){controls.axisX=0;controls.axisY=0;controls.sprint=false;controls.jump=false;eragon.velocity.set(0,0,0);}
     const roomBeforeMove=roomAt(city?.interiorZones,eragon.root.position);
     eragon.setHealthRatio(selectedRider==="eragon"?vitals.ratio("eragon"):1);
@@ -601,8 +602,8 @@ function animate() {
   frameStage = 'locality';
   city?.update(dt, { player: eragon, camera });
   frameStage = 'npcs';
-  if(localCombat&&!localCombat.ended)localCombat.step(dt);
-  if(!reactiveActive()||!quickMenu.open())npcs?.update(dt, { player: eragon, saphira, camera, combat:localCombat?.ended?null:localCombat });
+  if(localCombat&&!localCombat.ended&&!guidedFlight.active)localCombat.step(dt);
+  if(!reactiveActive()||!quickMenu.open())npcs?.update(dt, { player: eragon, saphira, camera, combat:guidedFlight.active||localCombat?.ended?null:localCombat });
   remoteActors?.update(dt);
   frameStage = 'hud';
   if(started&&input.enabled&&!quickMenu.open()&&!document.hidden)vitals.update(dt);
@@ -716,7 +717,7 @@ window.ELEA_RUNTIME = {
   activeScene: "carvahall-first-autonomous-population",
   interiorDiagnostics:{...(interiorPreview?{probe:probeInterior}:{}),snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,lighting:interiorLighting.snapshot(),zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus,bounds:r.bounds,floorY:r.floorY,ceilingY:r.ceilingY,previewPlan:r.previewPlan||null}))})},
   inventory:{snapshot:()=>inventory.snapshot()},
-  combatDiagnostics:{snapshot:()=>({enabled:reactiveActive(),state:combat?.snapshot()||null})},
+  combatDiagnostics:{snapshot:()=>({enabled:reactiveActive(),state:combat?.snapshot()||null,eragonRig:eragon.rigCompatibility||null,eragonClips:eragon.combatAnimation?.snapshot()||null})},
   flightDiagnostics:{snapshot:()=>guidedFlight.snapshot()},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),

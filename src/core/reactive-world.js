@@ -23,7 +23,7 @@ export function createReactiveWorld({vitals,city,npcs,eragon,saphira,inventory,n
       hasClip:key=>actor.combatAnimation?.clips.has(key)===true,
       isIdle:()=>!actor.animal&&!actor.moving&&!actor.transport&&!actor.definition.transportTask&&actor.state==="idle",
       applyDamage:(amount,source,pos)=>npcs.damage(def.id,amount,source,pos),
-      onHit:interrupt,onDeath:()=>{interrupt();actor.state="dead";npcs._deathPose(actor);}
+      onHit:interrupt,onDeath:()=>{interrupt();actor.state="dead";if(!actor.combatAnimation?.clips.has("death"))npcs._deathPose(actor);}
     });
   }
   if(!combat.registerOwned("eragon","zarroc",{root:eragon.root,profile:{damage:34,reach:2.05,windup:.60,recovery:.933},

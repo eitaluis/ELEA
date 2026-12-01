@@ -1,4 +1,7 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import {verifyRig} from "../core/rig-compatibility.js?v=reactive-clips-20261201";
+import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201";
+import {COMBAT_CLIP_URLS,WORK_CLIP_URLS} from "../core/combat-animation-catalog.js?v=reactive-clips-20261201";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
 import { FAUNA_PROFILES, makeLife, harm, consume, injurySpeed, assessFear } from "./survival.js?v=fauna-survival-v1";
 import { loadFaunaModel } from "./fauna-models.js?v=fauna-local-v1";
@@ -34,7 +37,7 @@ export class NpcRuntime {
     parent.add(this.root);
     this.disposed = false;
     this.farClock = 0;
-    this.modelLibrary = new Map();
+    this.modelLibrary = new Map();this.rigCompatibility=new Map();this.combatClips=new Map();
     this.labelResources = [];
     this.faunaAbort = new AbortController();
     this.faunaErrors = {};
@@ -149,6 +152,8 @@ export class NpcRuntime {
     const loaded = await Promise.all(entries.map(async ([key, url]) => {
       const gltf = await loader.loadAsync(url);
       this.modelLibrary.set(key, gltf);
+      const rig=await verifyRig(gltf,key);this.rigCompatibility.set(key,rig);
+      if(rig.ok)this.combatClips.set(key,(await Promise.all([COMBAT_CLIP_URLS[key],WORK_CLIP_URLS[key]].map(u=>loadCombatClips(this.T,u)))).flat());
       return key;
     }));
 
@@ -256,6 +261,7 @@ export class NpcRuntime {
       for (const clip of actor.clips) {
         actor.actions.set(clip.name.toLowerCase(), actor.mixer.clipAction(clip));
       }
+      if(!actor.animal){actor.combatAnimation=new CombatAnimationDriver(this.T,actor,visual);actor.combatAnimation.install(this.combatClips.get(key)||[]);}
       this._setAnimation(actor, "Idle", 0);
   }
 
@@ -466,8 +472,12 @@ export class NpcRuntime {
   }
 
   _tickActor(actor, dt, threats=[],combat=null) {
-    if(actor.life.dead)return;
     const ca=combat?.actors.get(actor.definition.id);
+    if(actor.life.dead){
+      if(!actor.deathPosed&&ca?.mode==="dead"&&actor.combatAnimation?.sync(ca,combat.time)){actor.mixer?.update(dt);if(actor.label)actor.label.visible=false;}
+      else if(!actor.deathPosed&&actor.combatAnimation?.active?.getClip().name!=="death")this._deathPose(actor);
+      return;
+    }
     const intent=ca&&!actor.animal?combat.npcIntent(ca.id):null;
     if(intent){
       this._cancelTransport(actor,"combat");actor.state=intent.mode;actor.moving=false;
@@ -476,8 +486,9 @@ export class NpcRuntime {
         const x=p.x+intent.dx*intent.speed*dt,z=p.z+intent.dz*intent.speed*dt;
         if(combat.moveClear(ca,x,z)&&!this._blocked(actor,x,z)){p.x=x;p.z=z;p.y=this.heightAt(x,z)+.04;actor.moving=true;this._face(actor,intent.dx,intent.dz,dt);}
       }
-      this._setAnimation(actor,actor.moving?"Run":"Idle");actor.mixer?.update(dt);return;
+      if(!actor.combatAnimation?.sync(ca,combat.time))this._setAnimation(actor,actor.moving?"Run":"Idle");actor.mixer?.update(dt);return;
     }
+    actor.combatAnimation?.sync(null,0);
     if(this._fearTick(actor,dt,threats)){this._cancelTransport(actor,'fear');return;}
     if(!actor.animal&&this._tickTransport(actor,dt))return;
     const node = actor.route[actor.routeIndex];
@@ -522,7 +533,8 @@ export class NpcRuntime {
       if (actor.dwell <= 0) this._next(actor);
     }
 
-    this._setAnimation(actor, actor.moving ? "Walk" : actor.state==="graze"?"Graze":"Idle");
+    const task=ca&&!actor.moving&&actor.route[actor.routeIndex]===node&&node.mode==="work"&&["work-harvest","work-plant"].includes(node.activity)&&!ca.equipment&&actor.combatAnimation?.clips.has(node.activity)?{key:node.activity,serial:"route:"+actor.routeIndex+":"+node.activity,duration:null,loop:true}:null;
+    if(!actor.combatAnimation?.sync(ca,combat?.time||0,task))this._setAnimation(actor, actor.moving ? "Walk" : actor.state==="graze"?"Graze":"Idle");
     actor.mixer?.update(dt);
     p.y = this.heightAt(p.x, p.z) + (node.terrain === true ? 0.04 : 0.14);
   }
@@ -570,6 +582,7 @@ export class NpcRuntime {
   snapshot() {
     return {
       ...this.stats,
+      rigCompatibility:Object.fromEntries(this.rigCompatibility),
       transport:{...this.transportStats,errors:{...this.transportStats.errors}},
       fauna:{total:this.actors.filter(a=>a.animal).length,loaded:this.faunaLoaded,errors:{...this.faunaErrors},foodConsumed:this.foodConsumed},
       actors: this.actors.map((actor) => ({
@@ -577,6 +590,7 @@ export class NpcRuntime {
         name: actor.definition.displayName || actor.definition.id,
         visualKey: actor.group.userData.modelKey || actor.definition.visualKey || "workerMale",
         state: actor.state,
+        actionAnimation:actor.combatAnimation?.snapshot().playing||null,
         kind:actor.animal?"animal":"human", species:actor.definition.species||null,
         health:actor.life.health,maxHealth:actor.life.maxHealth,fear:actor.life.fear,dead:actor.life.dead,consumed:actor.life.consumed,
         visible: actor.visible,
