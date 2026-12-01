@@ -1,23 +1,24 @@
+import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
-import {PrivateSession} from "./multiplayer/client.mjs?v=private-pilot-3";
-import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=private-pilot-3";
-import {createLobby} from "./multiplayer/lobby.mjs?v=private-pilot-3";
+import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
+import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=crossplay-sync-v1";
+import {createLobby} from "./multiplayer/lobby.mjs?v=crossplay-sync-v1";
 import { RiderInventory } from "./core/rider-inventory.js?v=zarroc-hud-20261201a";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=zarroc-hud-20261201a";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey} from "./core/test-travel.js?v=garrow-jumps-99963cd";
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
-import { InteractionSystem } from "./core/interactions.js?v=palancar-interiors-e4cdc19";
+import { InteractionSystem } from "./core/interactions.js?v=garrow-bedroom-56dcd85";
 import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=eragon-original-motion-20261201";
+import { EragonActor } from "./player/eragon.js?v=eragon-original-motion-20261201-wardrobe-v3";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-survival-v1";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1-wardrobe-v3";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@513b78a8da0fd3d99624cdf83b68f2ace1b6b4df/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@a88d292cbff33caa203927bb0ad98999afed443f/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -97,17 +98,37 @@ async function applyEnvironmentProfile(profile) {
 
 const eragon = new EragonActor(THREE, scene);
 const lobby=createLobby({startButton});
-let multiplayer=null,remoteActors=null,selectedRider="eragon",joining=false,disposed=false;
+let multiplayer=null,remoteActors=null,selectedRider="eragon",joining=false,disposed=false,onlineAvailable=false;
 const openDoors=new Set();
 const isOnline=()=>!!multiplayer;
 const actorState=root=>({position:root.position.toArray(),yaw:Math.atan2(Math.sin(root.rotation.y),Math.cos(root.rotation.y))});
+// GitHub Pages remains a solo client; the HTTPS Node host exposes the private room.
+const serverProbe=fetch(new URL("./health",document.baseURI),{cache:"no-store",signal:AbortSignal.timeout(2500)})
+  .then(async response=>response.ok&&(await response.json()).protocol===1).catch(()=>false);
 function applyNetworkSnapshot(snapshot){
   remoteActors?.apply(snapshot.players,multiplayer?.id);
-  for(const id of snapshot.doors||[]){if(openDoors.has(id))continue;const target=(city?.interactables||[]).find(t=>String(t.id)===id&&t.action==="door.open");if(!target||typeof target.setOpen!=="function")continue;const result=target.setOpen(true,{actor:eragon,actors:{eragon,saphira},resources:vitals,network:true});if(result!==false){target.isOpen=true;openDoors.add(id);}}
+  for(const id of snapshot.doors||[]){
+    if(openDoors.has(id))continue;
+    const target=(city?.interactables||[]).find(t=>String(t.id)===id&&t.action==="door.open");
+    if(!target||typeof target.setOpen!=="function")continue;
+    const result=target.setOpen(true,{actor:eragon,actors:{eragon,saphira},resources:vitals,network:true});
+    if(result!==false){target.isOpen=true;openDoors.add(id);}
+  }
 }
-function stopOnline(){if(!multiplayer)return;void multiplayer.close();remoteActors?.dispose();remoteActors=null;}
-function networkLost(){stopOnline();stopAnimation();started=false;input.enabled=false;input.reset();document.exitPointerLock?.();loading.classList.remove("is-hidden");setLoading(100,"CONEXÃO ENCERRADA","Sessão desconectada","Recarregue para entrar novamente.");startButton.disabled=true;}
-function networkStatus(status,count){const el=document.getElementById("multiplayer-status");if(el){el.hidden=false;el.textContent=status==="online"?`Sessão privada · ${count}/3`:"Reconectando…";}}
+function stopOnline(){
+  const session=multiplayer;multiplayer=null;void session?.close();
+  remoteActors?.dispose();remoteActors=null;
+  const el=document.getElementById("multiplayer-status");if(el)el.hidden=true;
+}
+function networkLost(){
+  stopOnline();stopAnimation();started=false;input.enabled=false;input.reset();
+  document.exitPointerLock?.();loading.classList.remove("is-hidden");
+  setLoading(100,"CONEXÃO ENCERRADA","Sessão desconectada","Recarregue para entrar novamente.");startButton.disabled=true;
+}
+function networkStatus(status,count){
+  const el=document.getElementById("multiplayer-status");
+  if(el){el.hidden=false;el.textContent=status==="online"?`Sessão privada · ${count}/3`:"Reconectando…";}
+}
 const vitals = new VitalsController();
 const vitalsHud = new VitalsHud(document.getElementById("vitals-hud"));
 const interactions = new InteractionSystem({
@@ -139,7 +160,8 @@ function feedSaphira(id=null){
  return true;
 }
 function biteSaphira(){
- if(isOnline()||!saphira?.root)return false;
+ if(isOnline())return false;
+ if(!saphira?.root)return false;
  // Proxy remains stationary and cannot play a bite: no false claim of final hunt animation.
  const played=saphira.bite();
  if(!played&&saphira.stats?.status!=="temporary-neutral-proxy")return false;
@@ -153,6 +175,7 @@ let frameStage = 'prepare', renderedFrames = 0, frameError = null;
 let animationRunning = false;
 let animationFrameId = null;
 let pendingTestJump=null;
+const guidedFlight=createGuidedFlight();
 const jumpSelect=document.getElementById('test-destination');
 const jumpPanel=document.getElementById('test-travel');
 const inventory=new RiderInventory({THREE,eragon});
@@ -194,16 +217,18 @@ function showNotice(message) {
 }
 
 function listTestDestinations(){
- return (city?.testDestinations||[]).filter(d=>Number.isInteger(d.key)&&d.key>=1&&d.key<=9&&safeTestPoint(city,collisionWorld,d.position));
+ const destinations=[...(city?.testDestinations||[])];
+ if(!isOnline()&&city?.flightTestRoute?.technical){const [x,,z]=city.flightTestRoute.points[0];destinations.push({key:9,id:"guided-flight",label:"Voo técnico · Igualda (proxy)",position:[x,city.heightAt(x,z),z]});}
+ return destinations.filter(d=>Number.isInteger(d.key)&&d.key>=1&&d.key<=9&&safeTestPoint(city,collisionWorld,d.position));
 }
 function registerTestDestinations(){
  if(!jumpSelect)return;
- jumpSelect.replaceChildren(new Option("Destinos de teste · 1–6",""));
+ jumpSelect.replaceChildren(new Option("Destinos de teste · 1–9",""));
  for(const d of listTestDestinations())jumpSelect.add(new Option(d.key+" · "+d.label,String(d.key)));
  quickMenu.refresh();
 }
 function requestTestJump(key){
- if(!started||!input.enabled||!animationRunning||quickMenu.open())return false;
+ if(!started||!input.enabled||!animationRunning||quickMenu.open()||guidedFlight.active||(isOnline()&&Number(key)===9))return false;
  if(!listTestDestinations().some(d=>d.key===Number(key)))return false;
  if(eragon.interactionLocked||interactions.poseState){showNotice("Levante-se antes de saltar para outro lugar.");return false;}
  pendingTestJump=Number(key);return true;
@@ -218,6 +243,13 @@ function performTestJump(){
  const d=listTestDestinations().find(v=>v.key===key);
  if(!d||eragon.interactionLocked||interactions.poseState)return;
  const target=safeTestPoint(city,collisionWorld,d.position);if(!target)return;
+ if(key===9){
+  const route=city.flightTestRoute;if(!route||!saphira?.root||!safeTestPoint(city,collisionWorld,route.landing))return;
+  if(!guidedFlight.start(route))return;
+  input.reset();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=false;
+  const p=route.points[0];saphira.root.position.set(...p);eragon.root.position.set(p[0],p[1]+2,p[2]);
+  showNotice("Voo guiado de teste · proxy de Saphira, sem montaria final");return;
+ }
  input.reset();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=true;
  eragon.root.position.set(target.x,target.y,target.z);
  cameraYaw=Number.isFinite(d.yaw)?d.yaw:0;cameraPitch=.16;eragon.root.rotation.y=cameraYaw;
@@ -303,9 +335,10 @@ async function prepareWorld() {
 
     setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "22 habitantes e 32 animais cadastrados. Fauna carrega separadamente; Saphira continua em proxy temporário.");
     bootTimings.readyMs = performance.now() - bootStarted;
+    onlineAvailable=await serverProbe;
+    if(onlineAvailable)lobby.show();
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
-    lobby.show();
     loadingMessage.textContent =
       "Eragon 3D: " + eragonStats.height.toFixed(2) + " m · Idle/Walk/Run. " +
       (input.mobile ? "Vire o celular na horizontal. Use o direcional, arraste para olhar e toque na ação contextual." : "Use WASD e E para abrir portas, sentar, deitar e interagir com objetos.");
@@ -317,8 +350,9 @@ async function prepareWorld() {
 }
 
 startButton.addEventListener("click", async () => {
-  if (startButton.disabled||joining||disposed||started) return;
-  const choice=lobby.values();joining=true;lobby.busy(true);
+  if(startButton.disabled||joining||disposed||started)return;
+  const choice=onlineAvailable?lobby.values():{character:"eragon",online:false,invite:""};
+  joining=true;lobby.busy(true);
   try{
     if(choice.online){
       if(!choice.invite)throw Error("Informe seu convite individual.");
@@ -329,15 +363,17 @@ startButton.addEventListener("click", async () => {
       lobby.clearInvite();
     }
     selectedRider=choice.character;
-    selectLocalActor(THREE,eragon,saphira,selectedRider);
+    // Keep the normal solo character untouched; temporary pilot identities are not final art.
+    if(onlineAvailable)selectLocalActor(THREE,eragon,saphira,selectedRider);
     if(multiplayer){
       const origin=eragon.root.position.clone();
       const offsets=selectedRider==="eragon"?[[0,0]]:selectedRider==="arya"?[[2,0],[-2,0],[0,2]]:[[-2,0],[2,0],[0,-2]];
       for(const [dx,dz] of offsets){const x=origin.x+dx,z=origin.z+dz,p=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z]);if(p){eragon.root.position.set(p.x,p.y,p.z);break;}}
       for(const [dx,dz] of offsets.map(([x,z])=>[x*4+8,z*4+8])){const x=eragon.root.position.x+dx,z=eragon.root.position.z+dz,p=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.8);if(p){saphira.root.position.set(p.x,p.y,p.z);break;}}
+      registerTestDestinations();
       multiplayer.start(()=>({scene:"palancar",rider:actorState(eragon.root),dragon:actorState(saphira.root)}));
     }
-  }catch(e){stopOnline();multiplayer=null;remoteActors=null;lobby.status(e.message);lobby.busy(false);joining=false;return;}
+  }catch(e){stopOnline();lobby.status(e.message);lobby.busy(false);joining=false;return;}
   lobby.hide();joining=false;
   started = true;
   input.enabled = true;
@@ -357,6 +393,7 @@ canvas.addEventListener("click", () => {
 });
 
 function updateCamera(dt, snap = false) {
+  if(guidedFlight.active){const p=eragon.root.position,h=guidedFlight.snapshot().heading;setIndoorCameraMode("outside");camera.position.set(p.x-h[0]*14,p.y+7,p.z-h[1]*14);camera.lookAt(p.x+h[0]*15,p.y-1,p.z+h[1]*15);return;}
   const zones=city?.interiorZones||[],p=eragon.root.position,room=roomAt(zones,p);
   const changed=room?.id!==activeInterior?.id;
   activeInterior=room;
@@ -429,8 +466,18 @@ function animate() {
   meleeCooldown=Math.max(0,meleeCooldown-dt);
   frameStage = 'player/input';
 
-  if (started && !quickMenu.open()) {
+  if(guidedFlight.active){
+    const sample=guidedFlight.update(dt);
+    if(sample){
+      const [x,y,z]=sample.position,[dx,dz]=sample.heading;
+      saphira.root.position.set(x,y,z);saphira.root.rotation.y=Math.atan2(-dz,dx);
+      eragon.root.position.set(x,y+2,z);eragon.root.rotation.y=Math.atan2(-dx,-dz);
+      eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;
+      if(sample.done){const [lx,ly,lz]=sample.landing;eragon.root.position.set(lx,ly,lz);eragon.grounded=true;saphira.root.position.set(lx+7,city.heightAt(lx+7,lz),lz);cameraYaw=0;cameraPitch=.16;input.reset();updateCamera(.016,true);showNotice("Travessia técnica concluída · clareira superior");}
+    }
+  }else if (started && !quickMenu.open()) {
     performTestJump();
+    if(!guidedFlight.active){
     const look = input.consumeLook();
     cameraYaw -= look.x * 0.0026;
     cameraPitch = THREE.MathUtils.clamp(cameraPitch + look.y * 0.0021, CAMERA_MIN_PITCH, CAMERA_MAX_PITCH);
@@ -461,18 +508,19 @@ function animate() {
       canReach:(target,position)=>canReachInterior(city?.interiorZones||[],eragon.root.position,position,target.action)
     });
 
-    if(controls.attack&&!isOnline())attackNpc();
+    if(controls.attack)attackNpc();
     if (controls.interact) {
       // E emite a ação contextual comum; cada localidade registra seus próprios alvos.
       window.dispatchEvent(new CustomEvent("elea:interact", {
         detail: { actor: eragon, position: eragon.root.position.clone() }
       }));
     }
+    }
   }
 
   frameStage = 'saphira';
   saphira?.update(dt);
-  if (saphira?.root && typeof city?.heightAt === "function") {
+  if (!guidedFlight.active && saphira?.root && typeof city?.heightAt === "function") {
     saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
   }
   frameStage = 'locality';
@@ -532,6 +580,7 @@ syncOrientation();
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
   stopAnimation();
+  stopOnline();
   started = false;
   input.enabled = false;
   frameError = {stage:'webgl',message:'Contexto gráfico perdido. Recarregue a página.'};
@@ -542,7 +591,7 @@ canvas.addEventListener('webglcontextlost', event => {
 });
 
 window.addEventListener("contextmenu", (event) => event.preventDefault());
-window.addEventListener("pagehide",()=>stopOnline());
+window.addEventListener("pagehide",()=>{if(isOnline()){stopOnline();stopAnimation();started=false;input.enabled=false;input.reset();}});
 
 window.addEventListener("elea:interact", (event) => {
   const detail = event.detail || {};
@@ -572,11 +621,12 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.8.4-private-multiplayer-pilot",
-  multiplayer:{snapshot:()=>({online:isOnline(),character:selectedRider,peers:remoteActors?.peers.size||0,doors:[...openDoors]})},
+  version: "0.8.5-crossplay-pilot",
+  multiplayer:{snapshot:()=>({available:onlineAvailable,online:isOnline(),character:selectedRider,peers:remoteActors?.peers.size||0,doors:[...openDoors]})},
   activeScene: "carvahall-first-autonomous-population",
   interiorDiagnostics:{snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus}))})},
   inventory:{snapshot:()=>inventory.snapshot()},
+  flightDiagnostics:{snapshot:()=>guidedFlight.snapshot()},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
@@ -613,7 +663,7 @@ window.ELEA_RUNTIME = {
     disposed=true;stopOnline();lobby.dispose();
     stopAnimation();
     quickMenu.dispose();inventory.dispose();
-    pendingTestJump=null;
+    pendingTestJump=null;guidedFlight.cancel();
     window.removeEventListener('keydown',handleTestKey);
     jumpSelect?.removeEventListener('change',handleTestSelect);
     if(jumpPanel)jumpPanel.hidden=true;

@@ -1,7 +1,7 @@
-# Multiplayer privado — piloto 0.8.4
+# Multiplayer privado — piloto 0.8.5
 
 ## Estado e limites
-Branch isolada feature/private-multiplayer; inclui fauna e sobrevivência da main em c68ec2f087caf7138853ac009bb5b2b77d92ebb6. Não é release.
+Piloto feature/private-multiplayer sincronizado sobre a main 3b636764977ed807479c3235bbccdfc53226a0b1. Não é release final. Mesmo pin, controles e runtime nos dois dispositivos. GitHub Pages sem API permanece solo; host Node com /health habilita o lobby. Voo técnico guiado permanece disponível em solo e é desabilitado online até sincronização própria.
 - Três identidades únicas, convite individual reutilizável após sair, código de sessão em memória, sem convite ou token no Git.
 - Seleção após carregar. Solo preservado; Eragon usa o candidato existente. Arya/Murtagh e dragões usam marcadores neutros, não designs canônicos aprovados. Exploração livre em recorte temporal de Carvahall: adaptação não canônica.
 - HTTP snapshots a cada 125 ms com interpolação no cliente. O servidor valida identidade, protocolo, formato e frequência; posições são fornecidas por clientes confiáveis, sem validação de colisão no servidor. Não é infraestrutura anticheat.

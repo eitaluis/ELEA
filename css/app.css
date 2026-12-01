@@ -238,3 +238,14 @@ body.input-mobile .quick-menu{top:calc(env(safe-area-inset-top,0px) + 44px);left
 body.input-mobile .quick-menu button{min-height:38px;padding:6px 9px}
 body.input-mobile .quick-menu kbd{display:none}
 body.mobile-portrait .quick-menu{display:none}
+
+/* Functional pilot layout, preserving existing ELEA UI vocabulary. */
+#multiplayer-status { position:fixed; top:calc(env(safe-area-inset-top,0px) + 55px); left:50%; transform:translateX(-50%); z-index:10; color:var(--ink); background:var(--panel); border:1px solid var(--line); padding:6px 10px; font-size:11px; pointer-events:none; }
+#multiplayer-status[hidden], #multiplayer-lobby[hidden], #multiplayer-lobby input[hidden] { display:none; }
+#multiplayer-lobby { margin:12px 0 0; border:1px solid var(--line); min-width:0; padding:8px; display:grid; gap:6px; text-align:left; }
+#multiplayer-lobby legend { font-size:10px; color:var(--gold); }
+#multiplayer-lobby select, #multiplayer-lobby input { width:100%; min-height:38px; padding:6px; color:var(--ink); background:#202c2f; border:1px solid var(--line); font:inherit; font-size:14px; }
+#multiplayer-lobby p { margin:0; font-size:10px; }
+body.input-mobile #multiplayer-status { top:calc(env(safe-area-inset-top,0px) + 92px); left:calc(env(safe-area-inset-left,0px) + 12px); transform:none; }
+body.input-mobile #multiplayer-lobby select, body.input-mobile #multiplayer-lobby input { min-height:44px; font-size:16px; }
+body.mobile-portrait #multiplayer-status { display:none; }

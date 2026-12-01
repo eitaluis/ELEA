@@ -166,3 +166,10 @@ Cinematic V2 usa um alvo linear HDR, grade fullscreen e conversão tonal/de cor 
 
 ## Zonas internas e câmera compartilhada
 `interiorZones`: lista de `{id,kind,bounds:[minX,minZ,maxX,maxZ],floorY,ceilingY,wallInset,cameraBlockers,profile,detailStatus}`. Eixos globais em metros; bounds referem-se às faces centrais das paredes. ELEA determina sala ativa pela posição do ator, limita câmera e raio de visão, evita enquadramento acima do teto e restaura órbita exterior ao sair. A localidade mantém teto/paredes renderizados e declara paredes internas no `cameraBlockers`; jamais cria câmera própria. Interações não-porta são filtradas por zona e divisórias; portas usam o contrato comum. Não é um sistema de portais/teleporte. Novos interiores precisam de QA visual e navegação.
+
+
+### Aproximação versus pose em mobiliário
+Alvos `sit`/`lie-down` podem declarar `posePosition` além de `position` (aproximação). O runtime usa a âncora de pose somente se o ator expuser `supportsInteractionPose(pose) === true`; sem clip compatível, a ação permanece lógica e não desloca o ator para cima do móvel. O ponto de retorno preserva a posição anterior. Implementação de novas animações requer aprovação visual e QA. Alvos antigos sem posePosition mantêm comportamento anterior.
+
+### Rota técnica aérea opcional
+`flightTestRoute` fornece id, label, points (XYZ), landing (XYZ) e `technical:true`. O ELEA executa o percurso guiado somente no menu de QA. Não é contrato de montaria final, não cria outro controlador na localidade.

@@ -200,3 +200,31 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Pin/preload/boot atualizados preservando commits de interiores e inventário.
 - [ ] Validar downloads, binários, CORS, GLSL, FPS e composição visual desktop/mobile.
 - [ ] Preparar EXR Terrain001, decimar Mountainside e extrair Foam001; substituir o relevo físico e integrar nova água livre após validação.
+
+
+## Preparação de assets — bloqueio resolvido
+- [x] Downloads/conversões via Actions; pacote de 13 candidatos, 26 arquivos validado e fixado por SHA.
+- [x] Terrain001 recuperado da malha STL original e conectado ao sampler compartilhado com proteção da vila/rios/rota sul; Foam001 e Mountainside integrados.
+- [x] CI com binário real: 12.050 pontos protegidos, 416 pontos externos modificados, 26 hashes verificados, layout e sintaxe aprovados.
+- [x] Sincronizar pin e cache preservando fauna/sobrevivência.
+- [ ] Inspecionar WebGL, carregamento CDN, composição da catarata e desempenho desktop/mobile; aprovação visual não realizada.
+
+## Igualda superior
+- [x] Correção de ancoragem das rochas, queda desprendida e área superior técnica; destinos 7/8, percurso de voo guiado 9.
+- [ ] Validar WebGL, rochas e água visualmente, trilha física de subida, arbustos canônicos e voo livre com Saphira aprovada.
+
+## Solo de Carvahall
+- [x] Refinamento dos assets de capim/solo aprovados; distribuição e exclusões verificadas numericamente; pin/cache atualizados.
+- [ ] Inspeção de shader, densidade aparente, transições, sombras e custo em desktop/mobile.
+
+### Figurinos masculinos v3
+- [x] Fontes aprovadas, atribuição registrada, adaptação e exportação Blender.
+- [x] Mapas 1K e validação estrutural dos GLBs.
+- [ ] QA visual em jogo, encaixe dos ombros, desempenho desktop/mobile.
+- [ ] Confirmar licença do figurino feminino e adaptar as três variantes.
+
+## Crossplay — sincronização técnica
+- [x] Reaplicar o piloto privado sobre a main atual, preservando pin, fauna, interiores, câmera e controles móveis.
+- [x] Lobby técnico responsivo e detecção de host online; Pages permanece solo.
+- [ ] CI e teste simultâneo Safari/Chrome + PC, latência, portas e desempenho.
+- [ ] Deploy HTTPS confirmado e sincronização de sistemas ainda locais.

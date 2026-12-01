@@ -90,5 +90,5 @@ Toda localidade que o livro apresenta como habitada recebe NPCs ativos. ELEA man
 
 O contrato e as regras estão em [Sistema global de NPCs](SISTEMA-GLOBAL-DE-NPCS.md). A pesquisa separa cânone, inferência e ambientação, sem misturar períodos. Interação direta com Eragon/Saphira não é comportamento padrão. Modelos, roupas, ferramentas e animações seguem o gate visual da SKILL antes de qualquer integração.
 
-## 11. Multiplayer privado (branch experimental)
-A seleção de identidades, as sessões, o transporte e a representação de jogadores remotos pertencem exclusivamente ao ELEA. Localidades mantêm o contrato de IDs estáveis de interações e não implementam rede própria. O piloto não altera a linha narrativa e não é uma release; ver [Multiplayer privado](MULTIPLAYER-PRIVADO.md).
+## Multiplayer privado (piloto)
+Um único runtime e cena fixada para solo/online, desktop/mobile. O host Node oferece `/health` e API de sala; GitHub Pages mantém solo sem exigir servidor. O piloto sincroniza posições e portas abertas, não NPCs, fauna, recursos, poses ou inventário. Ver `MULTIPLAYER-PRIVADO.md`.

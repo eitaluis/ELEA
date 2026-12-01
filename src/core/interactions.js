@@ -112,7 +112,11 @@ export class InteractionSystem {
     };
 
     actor.velocity?.set?.(0, 0, 0);
-    actor.root.position.set(position.x, position.y || 0, position.z);
+    // Approach anchors are not seat/mattress anchors. Only use an elevated pose anchor with an actual supported clip.
+    const hasPoseAnchor=target.posePosition!==undefined;
+    const posePosition=hasPoseAnchor&&actor.supportsInteractionPose?.(pose)===true?readPosition({position:target.posePosition}):null;
+    if(posePosition&&[posePosition.x,posePosition.y,posePosition.z].every(Number.isFinite))actor.root.position.set(posePosition.x,posePosition.y,posePosition.z);
+    else if(!hasPoseAnchor)actor.root.position.set(position.x,position.y||0,position.z);
     if (Number.isFinite(anchor?.rotation?.y)) actor.root.rotation.y = anchor.rotation.y;
     else if (Number.isFinite(target.yaw)) actor.root.rotation.y = target.yaw;
     actor.setInteractionPose?.(pose);

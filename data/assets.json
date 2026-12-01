@@ -375,25 +375,30 @@
       "generator": "Ara 3D Gen CLI 0.9.0",
       "sourceGeometry": "MakeHuman CC0 1.0",
       "animationSource": "CMU Graphics Lab Motion Capture Database",
-      "license": "CC0 1.0 body; CMU animation data usable in products, motion data may not be resold alone",
+      "license": "MakeHuman CC0 1.0 body; CMU motion terms; Red_Ilya outfit CC BY 4.0",
       "format": "GLB 2.0",
       "heightMeters": 1.71,
-      "triangles": 42948,
+      "triangles": 45477,
       "bones": 69,
-      "materials": 19,
+      "materials": 16,
       "clips": [
         "Idle",
         "Walk",
         "Run"
       ],
-      "status": "integrated-candidate-awaiting-in-game-visual-QA",
+      "status": "wardrobe-v3-integrated-candidate-awaiting-in-game-visual-QA",
       "userRequestedIntegration": true,
       "limitations": [
         "height/body proportions are production interpretation, not canonical measurement",
         "generic knife is not confirmed as the bone-handled hunting knife",
         "bow, buckskin case and wooden-frame pack are not included",
-        "no sit/lie, jump, attack or hit-reaction clip in current export"
-      ]
+        "no sit/lie, jump, attack or hit-reaction clip in current export",
+        "Minor shoulder intersections observed in Blender pose renders; desktop/mobile in-game QA pending"
+      ],
+      "bytes": 17898780,
+      "gitBlobSha": "1e497936a8c0ffab709fa4edcc01b57a896aa8a0",
+      "sha256": "853716b8faf17f7f3b18962e1cb3468a562dce3d7fc41f13d14624d350c3186a",
+      "wardrobeSource": "https://sketchfab.com/3d-models/medieval-peasant-outfit-free-e7aa183b848646558ceb3a3f449e344b"
     },
     {
       "id": "carvahall-worker-male",
@@ -401,19 +406,26 @@
       "generator": "Ara 3D Gen CLI 0.9.0",
       "sourceGeometry": "MakeHuman CC0 1.0",
       "animationSource": "CMU Graphics Lab Motion Capture Database",
-      "license": "CC0 1.0 body; CMU animation data usable in products, motion data may not be resold alone",
+      "license": "MakeHuman CC0 1.0 body; CMU motion terms; Red_Ilya outfit CC BY 4.0",
       "format": "GLB 2.0",
       "heightMeters": 1.76,
-      "triangles": 41544,
+      "triangles": 44101,
       "bones": 66,
-      "materials": 16,
+      "materials": 13,
       "clips": [
         "Idle",
         "Walk",
         "Run"
       ],
-      "status": "integrated-candidate-awaiting-in-game-visual-QA",
-      "userRequestedIntegration": true
+      "status": "wardrobe-v3-integrated-candidate-awaiting-in-game-visual-QA",
+      "userRequestedIntegration": true,
+      "bytes": 21707844,
+      "gitBlobSha": "382f122a22d72c3479acc3f90ea50c32bba7d922",
+      "sha256": "ebf0ac5ae110c1a479337e78f4e2e575c39a6ae9d932aea42a193521df84d0ea",
+      "wardrobeSource": "https://sketchfab.com/3d-models/medieval-peasant-outfit-free-e7aa183b848646558ceb3a3f449e344b",
+      "limitations": [
+        "Minor shoulder intersections observed in Blender pose renders; desktop/mobile in-game QA pending"
+      ]
     },
     {
       "id": "carvahall-villager-female",
@@ -538,7 +550,50 @@
       "donkey"
     ],
     "loader": "src/npc/fauna-models.js",
-    "status": "runtime-integrated-remote-or-local-exact-sha256; browser and visual QA pending",
-    "attribution": "Vinish.dev; original models, unmodified; gameplay transforms and technical death pose only"
+    "status": "approved-candidates-local-binaries-required-by-runtime; browser and visual QA pending",
+    "attribution": "Vinish.dev; original models, unmodified; gameplay transforms and technical death pose only",
+    "catalog": "assets/animals/catalog.json",
+    "validation": "assets/animals/validation.json",
+    "credits": "assets/animals/CREDITS.md"
+  },
+  "maleWardrobeV3": {
+    "creator": "Red_Ilya",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/medieval-peasant-outfit-free-e7aa183b848646558ceb3a3f449e344b",
+    "modifications": "Fitted to existing Ara bodies; skin weights transferred; wardrobe textures resized to 1024; original actor rig and animation clips retained",
+    "sourceRun": 46579189800,
+    "models": {
+      "eragon": {
+        "file": "assets/actors/eragon.glb",
+        "bytes": 17898780,
+        "gitBlobSha": "1e497936a8c0ffab709fa4edcc01b57a896aa8a0",
+        "sha256": "853716b8faf17f7f3b18962e1cb3468a562dce3d7fc41f13d14624d350c3186a",
+        "triangles": 45477,
+        "bones": 69,
+        "materials": 16,
+        "clips": [
+          "Idle",
+          "Walk",
+          "Run"
+        ]
+      },
+      "npc-worker-male": {
+        "file": "assets/actors/npc-worker-male.glb",
+        "bytes": 21707844,
+        "gitBlobSha": "382f122a22d72c3479acc3f90ea50c32bba7d922",
+        "sha256": "ebf0ac5ae110c1a479337e78f4e2e575c39a6ae9d932aea42a193521df84d0ea",
+        "triangles": 44101,
+        "bones": 66,
+        "materials": 13,
+        "clips": [
+          "Idle",
+          "Walk",
+          "Run"
+        ]
+      }
+    },
+    "state": "user-approved for publication as test candidate; visual QA in game pending",
+    "female": "unchanged; new outfit license not confirmed"
   }
 }
