@@ -39,3 +39,6 @@ CARVAHALL `99963cd9e6724613c70d4502c1a31711a287b7c3`: casa, varanda, celeiro, po
 
 ## Prioridade: interiores antes da expansão
 CARVAHALL `e4cdc19e29fc9d86c5e88f2a22639e9b3988a1d5`: telhados permanecem, empenas corrigidas e 11 zonas interiores (5 casas, forja, taverna, açougue, casa/varanda/celeiro de Garrow). ELEA usa `src/core/interior-camera.js`, aproxima terceira pessoa dentro do imóvel, limita paredes e teto, fallback de olho em espaço apertado, restaura exterior e evita interações não-porta entre zonas. Layouts e assets finais exclusivos por edifício ainda pendentes; não expandir vale até revisão de interiores. Sem QA WebGL nesta sessão.
+
+
+Refinamento: `c09af4aff9e47ce3448c25d41e9ee1891ed2c781` corrige o vínculo das divisórias de Sloan, acrescenta alvos de inspeção e banco de Garrow usando objetos existentes; sem animações novas. ELEA limita salto sob teto e evita câmera colada ao alvo ao sair perto de parede. A primeira pessoa de contingência é decisão de produção; QA de sensação de câmera pendente.

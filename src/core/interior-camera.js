@@ -43,3 +43,5 @@ export function canReachInterior(zones,p,target,action){
  for(const c of a.cameraBlockers||[]){if(c.active===false)continue;const hit=rayBox2(p,target,[c.minX,c.minZ,c.maxX,c.maxZ]);if(hit&&hit[0]>.001&&hit[0]<.999)return false;}
  return true;
 }
+
+export function indoorHeadroom(room,ground,actorHeight,feetY){if(!room||![ground,actorHeight,feetY].every(Number.isFinite))return feetY;return Math.min(feetY,Math.max(ground,room.ceilingY-actorHeight-.08));}

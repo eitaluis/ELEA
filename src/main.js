@@ -3,7 +3,7 @@ import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline
 import * as THREE from "three";
 import { RiderInventory } from "./core/rider-inventory.js?v=zarroc-hud-20261201a";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=zarroc-hud-20261201a";
-import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior} from "./core/interior-camera.js?v=palancar-interiors-e4cdc19";
+import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey} from "./core/test-travel.js?v=garrow-jumps-99963cd";
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
 import { InteractionSystem } from "./core/interactions.js?v=palancar-interiors-e4cdc19";
@@ -14,7 +14,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npc-glb-20261130";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@e4cdc19e29fc9d86c5e88f2a22639e9b3988a1d5/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c09af4aff9e47ce3448c25d41e9ee1891ed2c781/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -305,7 +305,6 @@ function updateCamera(dt, snap = false) {
     camera.lookAt(frame.look.x,frame.look.y,frame.look.z);
     return;
   }
-  setIndoorCameraMode('outside');
   if(camera.near!==.1){camera.near=.1;camera.updateProjectionMatrix();}
   snap=snap||changed;
   const target = eragon.root.position.clone().add(new THREE.Vector3(0, eragon.height * 0.64, 0));
@@ -322,6 +321,13 @@ function updateCamera(dt, snap = false) {
   desired.set(safe.x,safe.y,safe.z);
   if (snap) camera.position.copy(desired);
   else {camera.position.lerp(desired, 1 - Math.exp(-10.5 * dt));const fixed=exteriorRoomLimit(zones,target,camera.position);camera.position.set(fixed.x,fixed.y,fixed.z);}
+  if(camera.position.distanceTo(target)<.70){
+    setIndoorCameraMode('eye');camera.near=.05;camera.updateProjectionMatrix();
+    camera.position.copy(p).add(new THREE.Vector3(0,eragon.height*.86,0));
+    const e=THREE.MathUtils.clamp(-cameraPitch,-1.2,1.2);
+    camera.lookAt(camera.position.clone().add(new THREE.Vector3(-Math.sin(cameraYaw)*Math.cos(e),Math.sin(e),-Math.cos(cameraYaw)*Math.cos(e))));return;
+  }
+  setIndoorCameraMode('outside');
   if (cameraPitch >= CAMERA_MIN_ORBIT_PITCH) {
     camera.lookAt(target);
   } else {
@@ -365,6 +371,7 @@ function animate() {
     cameraPitch = THREE.MathUtils.clamp(cameraPitch + look.y * 0.0021, CAMERA_MIN_PITCH, CAMERA_MAX_PITCH);
 
     const controls = input.getState();
+    const roomBeforeMove=roomAt(city?.interiorZones,eragon.root.position);
     eragon.update(dt, controls, cameraYaw, city?.heightAt);
     if(!eragon.interactionLocked)collisionWorld.resolve(eragon.root.position, 0.34);
     // Technical region boundary: prevent walking beyond available terrain.
@@ -378,6 +385,9 @@ function animate() {
       const ground = city.heightAt(eragon.root.position.x, eragon.root.position.z);
       if (Number.isFinite(ground)) eragon.root.position.y = ground;
     }
+    const playerPos=eragon.root.position;
+    const roomAfterMove=roomAt(city?.interiorZones,playerPos)||((roomBeforeMove&&playerPos.x>roomBeforeMove.bounds[0]&&playerPos.x<roomBeforeMove.bounds[2]&&playerPos.z>roomBeforeMove.bounds[1]&&playerPos.z<roomBeforeMove.bounds[3])?roomBeforeMove:null);
+    if(roomAfterMove&&!eragon.grounded&&!eragon.interactionLocked){const capped=indoorHeadroom(roomAfterMove,city.heightAt(playerPos.x,playerPos.z),eragon.height,playerPos.y);if(capped<playerPos.y){playerPos.y=capped;eragon.verticalVelocity=Math.min(0,eragon.verticalVelocity);}}
     interactions.update(eragon.root.position, {
       actor: eragon,
       actors: { eragon, saphira },
