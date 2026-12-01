@@ -64,3 +64,11 @@ The previous CARVAHALL, ELLESMÉRA, TRONJHEIM and other locality builds are lega
 - Modelos, roupas, ferramentas e animações obedecem ao gate visual de `SKILL.md`: prévias reais e aprovação explícita antes de gerar/integrar.
 - Desktop e mobile compartilham população e lógica; diferenças são apenas técnicas/de apresentação.
 - Referência: `docs/SISTEMA-GLOBAL-DE-NPCS.md`.
+
+
+## Execução direta pelo agente — preferência permanente do usuário (30/11/2026)
+Quando houver acesso de escrita nesta conversa, o agente implementa, testa o que for possível, commita e integra diretamente nos repositórios ativos. Não delegar ao Codex nem pedir que o usuário aplique patches quando o próprio agente puder executar. Verificar permissões e HEAD antes de cada tarefa, preservar trabalho concorrente, respeitar o gate visual e atualizar pins/preloads/cache. Somente diante de bloqueio real e verificado apresentar alternativa, indicando precisamente a limitação. Não afirmar que uma alteração foi integrada ou testada sem evidência.
+
+
+## Interiores habitáveis — prioridade do usuário (01/12/2026)
+Todos os edifícios exploráveis de Palancar (e futuras localidades) devem ter layout, materiais, mobiliário e objetos próprios de sua função/habitantes, com interações globais e colisões. Não reutilizar um mesmo interior genérico como entrega final. Teto e paredes permanecem visíveis em gameplay; câmera interna automática, próxima ao ator e limitada à zona, com fallback de olho somente quando não houver espaço. Não avançar Therinsford/Utgard antes da revisão de interiores atuais. Novos assets continuam sujeitos ao gate visual e QA desktop/mobile.

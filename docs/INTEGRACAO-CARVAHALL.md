@@ -10,3 +10,16 @@
 - QA visual desktop/mobile, pesos e performance pendentes; DNS externo indisponível durante a implementação.
 
 - Revisão de malha: o leito e a água compartilham as linhas da malha; `heightAt` amostra a triangulação renderizada. Testes numéricos sem penetração nas amostras do rio regional; GPU/visual ainda pendentes.
+
+
+## Water & Cinematic — 30/11/2026
+- Pin do módulo: 5470b4f503b84ff88f0a05b6bf80fa79ac8eabc0. Boot/preload atualizados.
+- Render global: EffectComposer/RenderPass, AO de contato aproximado por profundidade + grade, bloom desktop sutil, FXAA e OutputPass único. Resolução adaptativa, fallback direto se HDR target ou inicialização indisponíveis.
+- Sombras acompanham o ator; câmera e corredor sul preservados. Ambiente procedural gera PMREM de fallback, não é HDR fotográfico.
+- Diagnósticos: `window.ELEA_RUNTIME.renderDiagnostics.snapshot()` e `environmentDiagnostics.snapshot()`. CPU submit time não é GPU time. Testes WebGL/visual/medição GPU pendentes; DNS externo indisponível na sessão.
+
+
+## Cinematic V2 — 01/12/2026
+- Pin ativo: 40d1587c7fd31ee0d646427fc53646eb2ebb5fe7; boot/main: cinematic-slate-40d1587-camera-look2.
+- A atualização de segurança anterior tornou o compositor opt-in. Substituído por alvo HDR linear e passagem única (grade, luz quente/sombra fria, AO de contato aproximado e difusão curta de highlights desktop), padrão em GPUs compatíveis; `?render=direct` mantém bypass explícito.
+- Fallback direto com grade CSS apenas no canvas em caso de indisponibilidade de HDR/FBO; diagnóstico registra status, motivo e postRendered. Sem QA visual. Controle vertical recente, mobile e corredor Garrow preservados.

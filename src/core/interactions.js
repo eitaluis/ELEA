@@ -197,6 +197,7 @@ export class InteractionSystem {
       this.promptElement.textContent = target
         ? (typeof target.prompt === "function" ? target.prompt() : target.prompt || ((target.label || "Interagir") + " · E"))
         : "";
+      if (document.body.classList.contains("input-mobile")) this.promptElement.textContent = this.promptElement.textContent.replace(/\s*[·•–-]\s*E\s*$/i, "");
       this.promptElement.classList.toggle("visible", available);
     }
   }
@@ -218,6 +219,7 @@ export class InteractionSystem {
       if (typeof target.isAvailable === "function" && !target.isAvailable(targetContext)) continue;
       const position = readPosition(target);
       if (!position) continue;
+      if(typeof context.canReach==='function'&&!context.canReach(target,position))continue;
       const dx = position.x - playerPosition.x;
       const dy = (position.y || 0) - (playerPosition.y || 0);
       const dz = position.z - playerPosition.z;

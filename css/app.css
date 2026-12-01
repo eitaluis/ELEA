@@ -46,7 +46,7 @@ body { background: #a7b2ae; color: var(--ink); font-family: "DM Sans", sans-seri
 #mobile-controls { display: none; }
 #interact-tap[hidden] { display: none !important; }
 
-@media (hover: none) and (pointer: coarse), (max-width: 760px) {
+@media (pointer: coarse), (any-hover: none) and (any-pointer: coarse) {
   .topbar { inset-inline: 12px; }
   .brand-mark { width: 32px; height: 32px; }
   .brand strong { font-size: 12px; }
@@ -142,7 +142,7 @@ body { background: #a7b2ae; color: var(--ink); font-family: "DM Sans", sans-seri
 }
 .interaction-prompt.visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 
-@media (hover: none) and (pointer: coarse), (max-width: 760px) {
+@media (pointer: coarse), (any-hover: none) and (any-pointer: coarse) {
   .vitals-hud { top: 55px; right: 12px; width: 158px; gap: 7px; padding: 8px 9px; }
   .vital-heading, .vital-heading span:last-child { font-size: 7px; }
   .vital-track { height: 4px; }
@@ -170,6 +170,71 @@ body { background: #a7b2ae; color: var(--ink); font-family: "DM Sans", sans-seri
   backdrop-filter: blur(10px);
 }
 .world-notice.visible { opacity: 1; }
-@media (hover: none) and (pointer: coarse), (max-width: 760px) {
+@media (pointer: coarse), (any-hover: none) and (any-pointer: coarse) {
   .world-notice { bottom: 186px; font-size: 10px; }
 }
+
+/* Mobile landscape: compact adaptation of existing UI; device QA pending. */
+#rotate-notice { display: none; }
+body.input-mobile { overscroll-behavior: none; }
+body.input-mobile .bottom-hint, body.input-mobile .scene-card, body.input-mobile .brand small, body.input-mobile .location-tag i, body.input-mobile .location-detail { display: none; }
+body.input-mobile .topbar { inset: calc(env(safe-area-inset-top, 0px) + 8px) calc(env(safe-area-inset-right, 0px) + 12px) auto calc(env(safe-area-inset-left, 0px) + 12px); justify-content: flex-start; gap: 10px; }
+body.input-mobile .brand-mark { width: 29px; height: 29px; font-size: 19px; }
+body.input-mobile .brand strong { font-size: 11px; }
+body.input-mobile .location-tag { padding: 5px 7px; font-size: 8px; backdrop-filter: none; }
+body.input-mobile .vitals-hud { top: calc(env(safe-area-inset-top, 0px) + 8px); right: calc(env(safe-area-inset-right, 0px) + 12px); width: clamp(140px, 22vw, 210px); padding: 6px 8px; gap: 5px; backdrop-filter: none; }
+body.input-mobile .vital-row { gap: 3px; }
+body.input-mobile .vital-heading, body.input-mobile .vital-heading span:last-child { font-size: 8px; letter-spacing: .02em; }
+body.input-mobile #mobile-controls { display: none; }
+body.input-mobile.playing-mobile #mobile-controls { display: block; position: fixed; z-index: 8; inset: 0; pointer-events: none; }
+body.input-mobile #look-zone { position: absolute; inset: 0 0 0 35%; pointer-events: auto; touch-action: none; }
+body.input-mobile .move-pad { left: calc(env(safe-area-inset-left, 0px) + 16px); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); width: clamp(84px, 27vh, 118px); height: clamp(84px, 27vh, 118px); }
+body.input-mobile .move-ring, body.input-mobile .touch-actions button { backdrop-filter: none; }
+body.input-mobile .move-pad > span { display: none; }
+body.input-mobile .touch-actions { right: calc(env(safe-area-inset-right, 0px) + 14px); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); display: grid; grid-template-columns: repeat(2, minmax(56px, auto)); gap: 8px; pointer-events: none; }
+body.input-mobile .touch-actions button { min-height: 48px; min-width: 58px; padding: 7px 10px; font-size: 10px; letter-spacing: .04em; pointer-events: auto; user-select: none; -webkit-user-select: none; }
+body.input-mobile #interact-tap { grid-column: 1 / -1; grid-row: 1; justify-self: stretch; }
+body.input-mobile .interaction-prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); max-width: 43vw; padding: 6px 10px; font-size: 11px; letter-spacing: 0; backdrop-filter: none; }
+body.input-mobile .world-notice { top: calc(env(safe-area-inset-top, 0px) + 44px); bottom: auto; max-width: 45vw; font-size: 10px; padding: 6px 8px; backdrop-filter: none; }
+body.input-mobile .loading-screen { padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)); backdrop-filter: none; }
+body.input-mobile .loading-card { max-height: calc(100dvh - 16px); overflow: auto; padding: 12px 20px; }
+body.input-mobile .loading-logo { width: 32px; height: 32px; margin: 0 auto 8px; font-size: 22px; }
+body.input-mobile .loading-card h2 { font-size: 22px; margin: 6px 0; }
+body.input-mobile .loading-card p { font-size: 11px; line-height: 1.4; }
+body.input-mobile .loading-track { margin: 12px 0 6px; }
+body.input-mobile #start-button { margin-top: 12px; min-height: 44px; padding: 8px; }
+body.input-mobile.playing-mobile.mobile-portrait #rotate-notice { display: grid; position: fixed; inset: 0; z-index: 19; place-items: center; text-align: center; padding: 24px; background: rgba(13,21,24,.96); }
+#rotate-notice strong { font: 25px "Marcellus", serif; color: var(--gold); }
+#rotate-notice p { font-size: 13px; }
+body.input-mobile.playing-mobile.mobile-portrait #mobile-controls { display: none; }
+
+/* Temporary QA destinations; same destinations on keyboard and touch. */
+.test-travel {position:fixed;z-index:11;top:88px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 9px;background:rgba(14,22,25,.86);border:1px solid var(--line);color:#d5d9d2;font-size:10px;pointer-events:auto;}
+.test-travel[hidden] {display:none;}
+.test-travel select {font:inherit;color:#f2eee3;background:#202c2f;border:1px solid var(--line);padding:7px 10px;max-width:240px;cursor:pointer;}
+body.input-mobile .test-travel {top:calc(env(safe-area-inset-top,0px) + 42px);left:calc(env(safe-area-inset-left,0px) + 12px);transform:none;padding:2px 4px;}
+body.input-mobile .test-travel label {display:none;}
+body.input-mobile .test-travel select {min-height:40px;max-width:42vw;font-size:11px;}
+body.mobile-portrait .test-travel {display:none;}
+
+/* Functional global shortcuts; existing ELEA palette and typography, provisional HUD layout. */
+.quick-menu{position:fixed;z-index:12;top:calc(env(safe-area-inset-top,0px) + 70px);left:50%;transform:translateX(-50%);width:min(640px,calc(100vw - 570px));display:grid;gap:6px;pointer-events:auto;}
+.quick-menu[hidden]{display:none}
+.quick-actions,.quick-destinations{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.quick-menu button,.quick-dialog button{font:600 11px "DM Sans",sans-serif;color:#f0eee5;background:rgba(13,22,25,.87);border:1px solid var(--line);padding:8px 12px;cursor:pointer;border-radius:3px}
+.quick-menu button:hover,.quick-dialog button:hover{border-color:var(--gold)}
+.quick-menu button:focus-visible,.quick-dialog button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.quick-menu kbd{color:var(--gold);font:inherit;margin-left:4px}
+.quick-destinations button{font-size:10px;padding:6px 8px}
+.quick-dialog{width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 30px);overflow:auto;background:#142024;color:#e8e7df;border:1px solid var(--line);padding:20px;box-sizing:border-box}
+.quick-dialog::backdrop{background:rgba(8,13,15,.63)}
+.quick-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.quick-heading h2{font:26px Marcellus,serif;margin:0;color:#f2eee3}
+#quick-content{display:grid;gap:9px;margin-top:14px}
+#quick-content p{font:13px/1.5 "DM Sans",sans-serif;margin:0;color:#c2c8c2}
+.quick-dialog button:disabled{opacity:.5;cursor:wait}
+@media(max-width:900px){.quick-menu{top:calc(env(safe-area-inset-top,0px) + 46px);left:12px;transform:none;width:min(340px,55vw)}.quick-actions,.quick-destinations{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.quick-menu button{white-space:nowrap}}
+body.input-mobile .quick-menu{top:calc(env(safe-area-inset-top,0px) + 44px);left:calc(env(safe-area-inset-left,0px) + 12px);transform:none;width:min(440px,60vw)}
+body.input-mobile .quick-menu button{min-height:38px;padding:6px 9px}
+body.input-mobile .quick-menu kbd{display:none}
+body.mobile-portrait .quick-menu{display:none}

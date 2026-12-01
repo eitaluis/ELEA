@@ -15,7 +15,7 @@ export class CombatSystem {
   distance(a,b){const p=this.position(a),q=this.position(b);return Math.hypot(p.x-q.x,p.z-q.z);}
   clear(a,b){
     const p=this.position(a),q=this.position(b);
-    if(Math.abs(p.y-q.y)>2.4) return false;
+    if(Math.abs(p.y-q.y)>2.4 || this.reachCheck?.(p,q)===false) return false;
     for(const box of this.colliders){
       if(!box || box.active===false)continue;
       let lo=0,hi=1;
@@ -35,16 +35,28 @@ export class CombatSystem {
     if(!root||!profile||!(profile.damage>0)||!(profile.reach>0)||!(profile.windup>=.1)||!(profile.recovery>=.2)||this.items.has(id))return false;
     this.items.set(id,{id,root,profile,available,canTake,onTake,onDrop,owner:null});return true;
   }
+  // Carried items are private inventory, never world pickups.
+  equipOwned(id,itemId){
+    const a=this.actors.get(id),item=this.items.get(itemId);
+    if(this.ended||!this.alive(a)||!item||item.owner||item.carriedBy!==id||a.equipment||a.pending||a.motion||this.animationLocked(a)||a.canAttack?.()===false)return false;
+    if(item.onTake(a)===false)return false;
+    a.equipment=item;item.owner=id;a.lastPunch=null;a.queuedAttack=null;return true;
+  }
+  registerOwned(id,itemId,definition){
+    if(!this.actors.has(id)||!this.registerItem(itemId,{...definition,available:()=>false}))return false;
+    this.items.get(itemId).carriedBy=id;return true;
+  }
   take(id,itemId){
     const a=this.actors.get(id),item=this.items.get(itemId);
     if(this.ended||!this.alive(a)||!item||item.owner||a.equipment||a.pending||a.motion||(a.hasClip?.(a.animation?.key)&&this.animationLocked(a))||a.kind==="dragon"||!item.available()||!item.canTake(a)||this.distance(a,item)>1.8||!this.clear(a,item))return false;
     if(item.onTake(a)===false)return false;item.owner=id;a.equipment=item;return true;
   }
-  drop(id){const a=this.actors.get(id),item=a?.equipment;if(!item)return false;if(this.alive(a)&&(a.pending||a.motion||(a.hasClip?.(a.animation?.key)&&this.animationLocked(a))))return false;if(item.onDrop(a)===false)return false;item.owner=null;a.equipment=null;return true;}
+  drop(id){const a=this.actors.get(id),item=a?.equipment;if(!item)return false;if(this.alive(a)&&(a.pending||a.motion||((item.carriedBy||a.hasClip?.(a.animation?.key))&&this.animationLocked(a))))return false;if(item.onDrop(a)===false)return false;item.owner=null;a.equipment=null;a.lastPunch=null;a.queuedAttack=null;return true;}
   // Small collision-tested displacements, not teleports. The same rules apply to all humanoids.
   displaced(a){return !!a?.motion;}
   moveClear(a,x,z){
     const p=this.position(a),r=a.radius||.34;
+    if(this.bounds&&(x<this.bounds[0]+r||x>this.bounds[2]-r||z<this.bounds[1]+r||z>this.bounds[3]-r))return false;
     for(const b of this.colliders){
       if(!b||b.active===false)continue;
       const dx=Math.max(b.minX-x,0,x-b.maxX),dz=Math.max(b.minZ-z,0,z-b.maxZ);

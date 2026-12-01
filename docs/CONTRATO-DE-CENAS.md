@@ -152,5 +152,20 @@ Registre os alvos via ELEA_RUNTIME.interactions.registerMany(targets, sourceId) 
 ## Perfil ambiental opcional (ENV V2)
 A localidade pode devolver `environmentProfile` com `fog`, `fallbackSky`, `hemisphere`, `sun`, `exposure`, `hdrFile` (URL, id, tamanho e hash obtidos da fonte aprovada) e intensidades específicas para HDR. O ELEA aplica a luz, carrega HDR via RGBELoader/PMREM e descarta recursos; `assetStatus.hdrEnvironment` informa carregamento ou fallback. A localidade não instancia outro renderer nem outra iluminação global.
 
-## Equipamentos de combate (protótipo)
-Cena pode retornar combatItems: [{id,label,object3D,profile:{damage,reach,windup,recovery},gripOffset?,gripRotation?,visualStatus}]. A localidade é dona da geometria; o ELEA valida alcance, posse e osso da mão, integra E/G, perfil do golpe e descarte. Roster pode fornecer combat:{courage,allies,rightHandBone?}. Gate visual permanece obrigatório.
+
+### Perfil cinematográfico opcional
+`environmentProfile.cinematic` declara contraste, saturação, vinheta, intensidade de AO e bloom. ELEA implementa a aplicação, resize, adaptação de resolução e descarte. Localidades não criam compositores próprios. Conteúdo e gameplay são idênticos entre perfis de qualidade.
+
+
+Cinematic V2 usa um alvo linear HDR, grade fullscreen e conversão tonal/de cor uma vez. `cinematic.splitTone` controla separação quente/fria. `renderDiagnostics.snapshot()` registra fallback e postRendered; `?render=direct` desativa a passagem. Substitui o compositor de dois alvos.
+
+
+## Destinos opcionais de teste
+`testDestinations` contém `{key,id,label,position:[x,y,z],yaw}`. A localidade só declara os pontos; ELEA valida limites, terreno e colisões e executa os saltos por teclado/seleção touch. Exclusivos para QA de locais existentes, sem viagem rápida narrativa ou alteração de escala. Não saltar enquanto o jogador estiver preso a uma interação. A cena continua a mesma, e o ciclo normal atualiza streaming antes de renderizar.
+
+
+## Zonas internas e câmera compartilhada
+`interiorZones`: lista de `{id,kind,bounds:[minX,minZ,maxX,maxZ],floorY,ceilingY,wallInset,cameraBlockers,profile,detailStatus}`. Eixos globais em metros; bounds referem-se às faces centrais das paredes. ELEA determina sala ativa pela posição do ator, limita câmera e raio de visão, evita enquadramento acima do teto e restaura órbita exterior ao sair. A localidade mantém teto/paredes renderizados e declara paredes internas no `cameraBlockers`; jamais cria câmera própria. Interações não-porta são filtradas por zona e divisórias; portas usam o contrato comum. Não é um sistema de portais/teleporte. Novos interiores precisam de QA visual e navegação.
+
+## Equipamento de combate
+O inventário do jogador registra itens privados via registerOwned/equipOwned; objetos da localidade podem usar combatItems. A mão e o perfil de dano compartilham posse; G guarda espada privada e solta ferramentas de mundo. Os itens privados não podem ser coletados por NPCs. Zar’roc só concedida em teste explícito até a entrega narrativa.

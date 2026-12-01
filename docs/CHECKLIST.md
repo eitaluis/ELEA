@@ -153,3 +153,43 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [ ] Validar todos os recursos remotos, CORS, shaders e custos efetivos em WebGL.
 - [ ] PBR completo por bioma, geada física, campos e detalhes adicionais conforme aprovação/QA.
 - [ ] Inspeção visual, interações e performance desktop/mobile; aprovação visual final pendente.
+
+
+## Water & Cinematic Pass
+- [x] Integração de água, penhasco e perfil de luz refinados.
+- [x] Pipeline compartilhado linear, grade, AO aproximado, bloom desktop, FXAA, OutputPass, resize e fallback.
+- [x] Sombra direcional acompanha ator sem alterar a direção solar.
+- [ ] Confirmar compilação GLSL, assets HDR/PBR remotos, FPS, GPU, memória e inspeção visual desktop/mobile.
+- [ ] Reflexos geométricos da cena (não apenas ambiente) e PBR completo de todos os biomas ainda pendentes.
+
+
+## Correção técnica — tela preta ao entrar (30/11/2026)
+- [x] Separar as texturas de profundidade dos dois render targets do EffectComposer r160 (o clone compartilhava Source).
+- [x] Verificar erro WebGL após warm-up/resize e usar render direto quando o pós-processamento falhar; modo de diagnóstico `?render=direct`.
+- [x] Atualizar tokens de pipeline, main e boot mantendo o pin rural de Carvahall.
+- [ ] Reproduzir e confirmar correção em navegador desktop/mobile; validar efeitos e console. Causa do sintoma ainda não confirmada em GPU real.
+
+
+## Recuperação de entrada — render direto temporário (30/11/2026)
+- [x] Pós-processamento em modo opt-in `?render=cinematic`, mantendo cena, HDRI, luzes e conteúdo; modo direto padrão até QA.
+- [x] Primeiro frame jogável antes de esconder o loading; captura de falha por estágio, perda de contexto e diagnóstico de posição/câmera.
+- [ ] Confirmar imagem não preta, entrada, movimento e efeitos em navegador real; não declarar causa definitiva sem reprodução.
+
+## Mobile horizontal — adaptação técnica
+- [x] Controles de toque, corrida alternável, reset de entrada, HUD compacto, áreas seguras e aviso de rotação.
+- [x] DPR móvel limitado, bloom não carregado no mobile, paralelização de etapas e diagnósticos de boot.
+- [ ] QA visual e funcional em Safari iOS e Chrome Android, FPS, memória, tempo de carregamento frio/quente e paridade desktop.
+- [ ] Reduzir peso dos GLBs sem substituir modelos ou perder materiais, rig e animações; medir antes/depois.
+
+
+## Controle vertical de câmera — amplitude e direção
+- [x] Mouse/arrasto para cima olha para cima; para baixo olha para baixo. Yaw preservado.
+- [x] Olhar até 88° acima do horizonte e ampliar visão para baixo. Limitar somente os polos para estabilidade; desacoplar elevação do olhar e órbita baixa para não afundar a câmera ao olhar o céu.
+- [ ] QA em jogo: mouse e toque, transição contínua entre órbita e olhar livre, retorno ao enquadramento de Eragon e obstruções em terreno/interiores.
+
+
+## Revisão Cinematic V2
+- [x] Substituir compositor opt-in por passagem única padrão com fallback e bypass direto.
+- [x] Contraste tonal, separação quente/fria, AO aproximado e sombra mais concentrada.
+- [x] Refinamento geológico/água, altura e posição de Igualda preservadas.
+- [ ] Validar shaders, primeiro frame, HDR remoto e aparência/performance desktop/mobile. Difusão de highlights não é bloom completo; sem FXAA nesta revisão.

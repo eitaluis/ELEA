@@ -96,4 +96,12 @@ const create=(colliders=[])=>{
  assert.ok(c.take("eragon","tool"));assert.ok(c.setGuard("eragon",true));
  c.damage("eragon",10,"npc");assert.equal(a.animation.key,"block-armed");
 }
-console.log("Reactive gameplay: all 13 scenarios passed.");
+{
+ const {c}=create();const a=c.actors.get("eragon");let held=false;
+ assert.ok(c.registerOwned("eragon","zarroc",{root:a.root,profile:{damage:34,reach:2.05,windup:.60,recovery:.933},onTake:()=>{held=true;return true;},onDrop:()=>{held=false;return true;}}));
+ assert.equal(c.take("npc","zarroc"),false);assert.equal(c.equipOwned("npc","zarroc"),false);
+ assert.ok(c.equipOwned("eragon","zarroc"));assert.ok(held);assert.equal(c.profile(a).damage,34);
+ assert.ok(c.requestAttack("eragon"));assert.equal(c.drop("eragon"),false);tick(c,13);assert.equal(c.actors.get("npc").health,66);tick(c,20);
+ assert.ok(c.drop("eragon"));assert.equal(held,false);assert.equal(c.profile(a).damage,12);
+}
+console.log("Reactive gameplay: all 14 scenarios passed.");

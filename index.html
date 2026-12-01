@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@302321b8227570a41a623ecc73c0f643e4fa7609/elea/scene.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c09af4aff9e47ce3448c25d41e9ee1891ed2c781/elea/scene.js" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./css/app.css?v=carvahall-mainline-1e2ab8e">
+  <link rel="stylesheet" href="./css/app.css?v=zarroc-hud-20261201a">
   <script type="importmap">
     {
       "imports": {
@@ -32,7 +32,7 @@
         <span class="brand-mark">E</span>
         <span><strong>ELEA</strong><small>ALAGAËSIA · MUNDO EXPLORÁVEL</small></span>
       </a>
-      <div class="location-tag"><span class="live-dot"></span> CARVAHALL <i>·</i> PRIMEIRA CONSTRUÇÃO</div>
+      <div class="location-tag"><span class="live-dot"></span> <span id="active-location">CARVAHALL</span> <i>·</i><span class="location-detail"> PRIMEIRA CONSTRUÇÃO</span></div>
     </header>
 
     <section id="vitals-hud" class="vitals-hud" aria-label="Vida e magia dos personagens">
@@ -54,8 +54,8 @@
       <div class="eyebrow">PRIMEIRO AMBIENTE</div>
       <h1>Carvahall</h1>
       <p>Carvahall reúne casas baixas de toras e interiores exploráveis, em um vale de Palancar com relevo irregular, materiais PBR, árvores e capim com níveis de detalhe. Eragon e os habitantes usam modelos humanos 3D rigados; Saphira aguarda seu modelo próprio.</p>
-      <div class="scene-state"><span></span> AMBIENTE V2 · QA VISUAL PENDENTE</div>
-      <p><small>Recursos ambientais: <a href="https://polyhaven.com/" target="_blank" rel="noopener noreferrer">Poly Haven</a> · Tevy (CC0).</small></p>
+      <div class="scene-state"><span></span> CINEMATIC V2 · QA VISUAL PENDENTE</div>
+      <p><small>Recursos ambientais: <a href="https://polyhaven.com/" target="_blank" rel="noopener noreferrer">Powered by Poly Haven</a> · Tevy (CC0) · <a href="https://vinish.dev/free-3d-models/broadleaf-trees" target="_blank" rel="noopener noreferrer">Elm Tree by vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> (recoloured).</small></p>
     </section>
 
     <div class="bottom-hint">
@@ -64,14 +64,23 @@
       <span class="key wide">SHIFT</span><span class="hint-copy">correr</span><span class="hint-separator">·</span>
       <span class="key wide">SPACE</span><span class="hint-copy">pular</span><span class="hint-separator">·</span>
       <span class="key">E</span><span class="hint-copy">interagir</span>
-      <span class="hint-separator">·</span><span class="key">F</span><span class="hint-copy">atacar (teste)</span>
-      <span class="hint-separator">·</span><span class="key">B</span><span class="hint-copy">defender</span>
-      <span class="hint-separator">·</span><span class="key">C</span><span class="hint-copy">esquivar</span>
-      <span class="hint-separator">·</span><span class="key">G</span><span class="hint-copy">soltar</span>
-      <span class="hint-separator">·</span><span class="key">Q</span><span class="hint-copy">chamar Saphira</span>
       <span class="hint-separator">·</span><span class="hint-copy">arraste o mouse para olhar</span>
     </div>
 
+    <div id="test-travel" class="test-travel" hidden><label for="test-destination">ATALHOS DE TESTE</label><select id="test-destination" aria-label="Saltar para um ponto do Vale Palancar"><option value="">Destinos de teste · 1–6</option></select></div>
+
+    <nav id="quick-menu" class="quick-menu" aria-label="Atalhos do jogo" hidden>
+      <div class="quick-actions">
+        <button data-quick="places" type="button">Locais <kbd>O</kbd></button>
+        <button data-quick="inventory" type="button">Inventário <kbd>I</kbd></button>
+        <button data-quick="controls" type="button">Controles <kbd>H</kbd></button>
+      </div>
+      <div id="quick-destinations" class="quick-destinations" aria-label="Destinos de teste"></div>
+    </nav>
+    <dialog id="quick-dialog" class="quick-dialog" aria-labelledby="quick-title">
+      <div class="quick-heading"><h2 id="quick-title">Inventário</h2><button id="quick-close" type="button" aria-label="Fechar">Fechar · Esc</button></div>
+      <div id="quick-content"></div>
+    </dialog>
     <div id="mobile-controls" aria-label="Controles móveis">
       <div id="look-zone" aria-label="Arraste para olhar"></div>
       <div id="move-pad" class="move-pad" aria-label="Direcional de movimento">
@@ -79,16 +88,18 @@
         <span>MOVER</span>
       </div>
       <div class="touch-actions">
-        <button id="run-hold" type="button">CORRER</button>
+        <button id="run-hold" type="button" aria-pressed="false">CORRER</button>
         <button id="jump-tap" type="button">PULAR</button>
         <button id="attack-tap" type="button">ATACAR</button>
         <button id="guard-hold" type="button">DEFENDER</button>
         <button id="dodge-tap" type="button">ESQUIVAR</button>
-        <button id="drop-tap" type="button" hidden>SOLTAR</button>
+        <button id="drop-tap" type="button" hidden>GUARDAR</button>
         <button id="recall-tap" type="button">SAPHIRA</button>
         <button id="interact-tap" type="button" hidden>INTERAGIR</button>
       </div>
     </div>
+
+    <div id="rotate-notice" role="status"><div><strong>Vire o celular</strong><p>Explore ELEA com a tela na horizontal.</p></div></div>
 
     <div id="interaction-prompt" class="interaction-prompt" role="status" aria-live="polite"></div>
     <div id="world-notice" class="world-notice" role="status" aria-live="polite"></div>
@@ -107,6 +118,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/boot.js?v=carter-locomotion-20261201a"></script>
+  <script type="module" src="./src/boot.js?v=reactive-merged-20261201a"></script>
 </body>
 </html>
