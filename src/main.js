@@ -1,16 +1,16 @@
 import {createEnvironmentSky} from "./core/environment.js?v=palancar-v2-6fb910f";
 import * as THREE from "three";
-import { bindSceneEquipment } from "./core/equipment.js?v=reactive-gameplay-20261130e";
-import { CombatSystem } from "./core/combat.js?v=reactive-gameplay-20261130e";
-import { CompanionRecall } from "./core/companion-recall.js?v=reactive-gameplay-20261130e";
-import { InputController } from "./core/input.js?v=reactive-gameplay-20261130e";
+import { bindSceneEquipment } from "./core/equipment.js?v=reactive-animation-20261130f";
+import { CombatSystem } from "./core/combat.js?v=reactive-animation-20261130f";
+import { CompanionRecall } from "./core/companion-recall.js?v=reactive-animation-20261130f";
+import { InputController } from "./core/input.js?v=reactive-animation-20261130f";
 import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
-import { VitalsController } from "./core/vitals.js?v=reactive-gameplay-20261130e";
+import { VitalsController } from "./core/vitals.js?v=reactive-animation-20261130f";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=elea-eragon-glb-20261130";
-import { createSaphira } from "./player/saphira.js?v=reactive-gameplay-20261130e";
+import { EragonActor } from "./player/eragon.js?v=reactive-animation-20261130f";
+import { createSaphira } from "./player/saphira.js?v=reactive-animation-20261130f";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-gameplay-20261130e";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-animation-20261130f";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@302321b8227570a41a623ecc73c0f643e4fa7609/elea/scene.js";
 
@@ -295,6 +295,7 @@ function animate() {
 
     const controls = input.getState();
     const actor=combat?.actors.get("eragon");
+    eragon.combatActor=actor;eragon.combatTime=combat?.time||0;
     if(controls.dodge&&actor) {
       const x=controls.axisX*Math.cos(cameraYaw)-controls.axisY*Math.sin(cameraYaw);
       const z=-controls.axisX*Math.sin(cameraYaw)-controls.axisY*Math.cos(cameraYaw);
@@ -350,6 +351,10 @@ function animate() {
     npcs?.update(dt, { player: eragon, camera, combat });
   }
   if (!combat?.ended) vitals.update(dt);
+  else {
+    const actor=combat?.actors.get("eragon");
+    if(actor?.mode==="dead"&&eragon.combatAnimation?.sync(actor,combat.time))eragon.mixer?.update(dt);
+  }
   vitalsHud.update(vitals.snapshot());
   updateCamera(dt);
   renderer.render(scene, camera);
@@ -396,6 +401,7 @@ window.ELEA_RUNTIME = {
   combatDiagnostics: { snapshot: () => combat?.snapshot() || null },
   companionDiagnostics: { snapshot: () => recall?.snapshot() || null },
   equipmentDiagnostics: { snapshot: () => equipment?.snapshot() || [] },
+  combatAnimationDiagnostics: { snapshot: () => ({eragon:eragon.combatAnimation?.snapshot()||null,npcs:(npcs?.actors||[]).map(a=>({id:a.definition.id,...a.combatAnimation?.snapshot()}))}) },
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus } : null },
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),

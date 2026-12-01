@@ -58,12 +58,15 @@ export class CombatSystem {
     }
     return true;
   }
+  animate(a,key,duration){
+    a.animation={key,serial:(a.animationSerial=(a.animationSerial||0)+1),duration,until:this.time+duration};
+  }
   requestDodge(id,dx,dz){
     const a=this.actors.get(id),length=Math.hypot(dx,dz);
     if(this.ended||!this.alive(a)||a.kind==="dragon"||a.pending||a.motion||a.mode==="stagger"||this.time<(a.dodgeAt||0)||a.canAttack?.()===false||!Number.isFinite(length)||length<.01)return false;
     a.guarding=false;a.dodgeAt=this.time+1.15;
     a.motion={kind:"dodge",dx:dx/length,dz:dz/length,remaining:.28,speed:5.2};
-    a.onMotion?.("dodge");this.emit("dodge",a);return true;
+    this.animate(a,"dodge",.28);a.onMotion?.("dodge");this.emit("dodge",a);return true;
   }
   knockback(a,source,amount){
     if(!source||a.kind==="dragon"||!this.alive(a)||amount<3)return;
@@ -90,12 +93,13 @@ export class CombatSystem {
   }
   requestAttack(id,targetId=null){
     const a=this.actors.get(id), target=this.actors.get(targetId);
-    if(this.ended||!this.alive(a)||a.pending||a.motion||a.guarding||this.time<a.cooldown||a.canAttack?.()===false||a.mode==="stagger")return false;
+    if(this.ended||!this.alive(a)||a.pending||a.motion||a.guarding||this.time<(a.animation?.key==="hit"?a.animation.until:0)||this.time<a.cooldown||a.canAttack?.()===false||a.mode==="stagger")return false;
     if(targetId&&(!this.alive(target)||target===a||(a.kind==="dragon"&&target.kind==="player")||(a.kind==="player"&&target.kind==="dragon")))return false;
     const profile=this.profile(a);
     if(target)this.face(a,target);
     a.pending={targetId,at:this.time+profile.windup,profile,yaw:a.root.rotation.y};
     a.cooldown=this.time+profile.windup+profile.recovery;
+    if(a.kind!=="dragon")this.animate(a,a.equipment?"attack-armed":"attack-unarmed",profile.windup+profile.recovery);
     a.onAttack?.();this.emit("attack",a,target);return true;
   }
   inArc(a,b,reach,yaw=a.root.rotation.y){
@@ -134,9 +138,9 @@ export class CombatSystem {
     const applied=a.kind==="npc"?Math.min(a.health,amount):this.vitals.damage(a.id,amount,sourceId);
     if(a.kind==="npc")a.health-=applied;
     if(applied<=0)return 0;
-    a.pending=null;a.onHit?.(applied,source);this.emit("hit",source,a,{amount:applied});
+    a.pending=null;if(a.kind!=="dragon")this.animate(a,"hit",.38);a.onHit?.(applied,source);this.emit("hit",source,a,{amount:applied});
     if(this.health(a)<=0){
-      a.mode="dead";a.guarding=false;a.motion=null;a.target=null;this.drop(a.id);a.onDeath?.();this.emit("death",source,a);
+      a.mode="dead";a.animation=null;a.guarding=false;a.motion=null;a.target=null;this.drop(a.id);a.onDeath?.();this.emit("death",source,a);
       if(a.kind!=="npc"){this.ended=true;this.notify(a.name+" caiu. Recarregue para reiniciar o teste.");}
     }else if(source&&source!==a){
       this.threat(a,source,true);

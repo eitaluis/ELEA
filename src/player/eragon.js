@@ -1,4 +1,6 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=reactive-animation-20261130f";
+import { COMBAT_CLIP_URLS } from "../core/combat-animation-catalog.js?v=reactive-animation-20261130f";
 
 const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb", import.meta.url).href;
 
@@ -29,6 +31,9 @@ export class EragonActor {
     this.actions = new Map();
     this.activeAction = null;
     this.loadPromise = null;
+    this.combatAnimation = null;
+    this.combatActor = null;
+    this.combatTime = 0;
   }
 
   async load(onProgress = null) {
@@ -74,6 +79,8 @@ export class EragonActor {
       this.mixer = new this.THREE.AnimationMixer(model);
       this.clips = gltf.animations || [];
       for (const clip of this.clips) this.actions.set(clip.name.toLowerCase(), this.mixer.clipAction(clip));
+      this.combatAnimation = new CombatAnimationDriver(this.THREE,this,model);
+      this.combatAnimation.install(await loadCombatClips(this.THREE,COMBAT_CLIP_URLS.eragon));
       this._setAnimation("Idle", 0);
       this.loaded = true;
       this.loading = false;
@@ -198,7 +205,9 @@ export class EragonActor {
       }
     }
 
-    if (this.pose) {
+    if (this.combatAnimation?.sync(this.combatActor,this.combatTime)) {
+      // Combat driver owns the mixer action until the simulation releases it.
+    } else if (this.pose) {
       this._setAnimation("Idle");
     } else if (horizontalSpeed > 0.1) {
       this._setAnimation(controls.sprint ? "Run" : "Walk");

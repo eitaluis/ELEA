@@ -1,5 +1,7 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
+import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=reactive-animation-20261130f";
+import { COMBAT_CLIP_URLS } from "../core/combat-animation-catalog.js?v=reactive-animation-20261130f";
 
 const MODEL_URLS = {
   workerMale: new URL("../../assets/actors/npc-worker-male.glb", import.meta.url).href,
@@ -135,6 +137,7 @@ export class NpcRuntime {
       return key;
     }));
 
+    const combatClips = new Map(await Promise.all(entries.map(async ([key])=>[key,await loadCombatClips(this.T,COMBAT_CLIP_URLS[key])])));
     for (const actor of this.actors) {
       const key = this.modelLibrary.has(actor.definition.visualKey)
         ? actor.definition.visualKey
@@ -173,6 +176,8 @@ export class NpcRuntime {
       for (const clip of actor.clips) {
         actor.actions.set(clip.name.toLowerCase(), actor.mixer.clipAction(clip));
       }
+      actor.combatAnimation = new CombatAnimationDriver(this.T,actor,visual);
+      actor.combatAnimation.install(combatClips.get(key)||[]);
       this._setAnimation(actor, "Idle", 0);
     }
 
@@ -246,17 +251,19 @@ export class NpcRuntime {
 
   _tickActor(actor, dt, combat = null) {
     const intent = combat?.npcIntent(actor.definition.id);
+    const combatActor = combat?.actors.get(actor.definition.id);
+    const combatPlaying = actor.combatAnimation?.sync(combatActor,combat?.time||0);
     if (intent) {
       actor.state = intent.mode;
       actor.moving = false;
-      if(intent.mode==="dead") {actor.mixer?.stopAllAction();return;}
-      if(intent.mode==="hit"||intent.mode==="dodge"){this._setAnimation(actor,"Idle");actor.mixer?.update(dt);return;}
+      if(intent.mode==="dead") {if(combatPlaying)actor.mixer?.update(dt);else actor.mixer?.stopAllAction();return;}
+      if(intent.mode==="hit"||intent.mode==="dodge"){if(!combatPlaying)this._setAnimation(actor,"Idle");actor.mixer?.update(dt);return;}
       if (intent.dx || intent.dz) {
         actor.moving = this._move(actor, intent.dx * intent.speed * dt, intent.dz * intent.speed * dt, dt);
         if (actor.moving) actor.group.rotation.y = Math.atan2(-intent.dx, -intent.dz);
       }
       actor.group.position.y = this.heightAt(actor.group.position.x, actor.group.position.z) + .04;
-      this._setAnimation(actor, actor.moving ? (actor.actions.has("run") ? "Run" : "Walk") : "Idle");
+      if(!combatPlaying)this._setAnimation(actor, actor.moving ? (actor.actions.has("run") ? "Run" : "Walk") : "Idle");
       actor.mixer?.update(dt);
       return;
     }
@@ -301,7 +308,7 @@ export class NpcRuntime {
       if (actor.dwell <= 0) this._next(actor);
     }
 
-    this._setAnimation(actor, actor.moving ? "Walk" : "Idle");
+    if(!combatPlaying)this._setAnimation(actor, actor.moving ? "Walk" : "Idle");
     actor.mixer?.update(dt);
     p.y = this.heightAt(p.x, p.z) + (node.terrain === true ? 0.04 : 0.14);
   }

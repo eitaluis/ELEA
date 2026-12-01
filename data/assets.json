@@ -481,5 +481,29 @@
         "generic young female archetype; not approved as Katrina's final individual design"
       ]
     }
+  ],
+  "approvedAnimationSources": [
+    {
+      "id": "quaternius-ual1-standard",
+      "source": "https://quaternius.itch.io/universal-animation-library",
+      "creator": "Quaternius",
+      "license": "CC0-1.0 (official pack page; verify included license before redistribution)",
+      "package": "Universal Animation Library[Standard].zip",
+      "packageSizeReported": "15 MB",
+      "approvedOn": "2026-11-30",
+      "status": "approved-source-binary-not-retrieved",
+      "use": "human in-place motion only; no source model replacement"
+    },
+    {
+      "id": "quaternius-ual2-standard",
+      "source": "https://quaternius.itch.io/universal-animation-library-2",
+      "creator": "Quaternius",
+      "license": "CC0-1.0 (official pack page; verify included license before redistribution)",
+      "package": "Universal Animation Library 2[Standard].zip",
+      "packageSizeReported": "17 MB",
+      "approvedOn": "2026-11-30",
+      "status": "approved-source-binary-not-retrieved",
+      "use": "human in-place motion only; no source model replacement"
+    }
   ]
 }

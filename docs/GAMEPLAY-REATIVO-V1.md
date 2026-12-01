@@ -21,3 +21,9 @@ Branch gameplay/reactive-combat-v1. Não aprovado visualmente. Main preservada.
 
 ## Revisão E — equipamento técnico
 - E/PEGAR e G/SOLTAR; posse exclusiva, perfil de ataque, coleta autônoma por NPC reativo. Localidade de teste 302321b: ferramenta de forja existente no blockout agrupada sem alterar aparência em repouso. Sem novos modelos. Anexação à mão exige osso direito inequívoco; sem fallback falso. Grip e compatibilidade real dos rigs não verificados; se osso ausente, coleta desabilitada. Diagnóstico equipmentDiagnostics. Restauração antes de descarregar. Perfis de coragem e relações no roster local, interpretação de produção. Main dos dois repositórios preservada.
+
+## Revisão F — animações humanas
+- 30/11/2026: usuário aprovou Universal Animation Library 1 e 2 (Quaternius). Aprovação de fonte para clipes humanos, não de substituição de personagens ou modelos de dragão. Fontes oficiais anunciam CC0 e edições Standard gratuitas; conferir licença inclusa.
+- Implementado driver semântico compartilhado para attack-unarmed, attack-armed, guard, dodge, hit, death, com duração baseada no combate, transição para locomoção e retenção da pose final de morte. Clipes por rig em JSON, apenas tracks quaternion de ossos únicos, sem root motion. Diagnósticos expõem clipes instalados e faltantes.
+- Catálogo vazio de propósito: download oficial e raw GitHub falharam por DNS; fetch GLB do conector retornou conteúdo vazio e blob não decodificável como texto. Nenhum clipe Quaternius foi instalado ou retargetado. QA visual pendente. Não substituir rig, malha, roupa, câmera nem pin local.
+- Próximo: obter os dois ZIP Standard oficiais, inventariar ossos/clipes dos cinco GLBs Ara, retargetar offline (in-place), verificar pose neutra e escala, gerar bundles mínimos por rig, validar e preencher catálogo. Ver docs/ANIMACOES-COMBATE.md.
