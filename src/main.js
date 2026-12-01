@@ -12,14 +12,14 @@ import { bindQuickMenu } from "./ui/quick-menu.js?v=reactive-core-20261201";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
-import { WorldAudio } from "./core/world-audio.js?v=nature-bank-20261201e";
+import { WorldAudio } from "./core/world-audio.js?v=palancar-birds-reactive-20261201";
 import { InteractionSystem } from "./core/interactions.js?v=garrow-bedroom-56dcd85";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=reactive-clips-20261201";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-clips-20261201b";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=palancar-birds-reactive-20261201";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@731b52c1ee3870bd9dd1cf605b196901679a41c9/elea/scene.js";
 
@@ -359,7 +359,7 @@ async function prepareWorld() {
     trackingShadows.update(eragon.root.position);
     renderPipeline.render();
 
-    setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "22 habitantes e 32 animais cadastrados. Fauna carrega separadamente; Saphira continua em proxy temporário.");
+    setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "22 habitantes, 32 animais terrestres e 41 aves cadastrados. A fauna carrega separadamente.");
     bootTimings.readyMs = performance.now() - bootStarted;
     const serverStatus=await serverProbe;
     onlineAvailable=!interiorPreview&&!saphiraLocalQA&&!!serverStatus;
