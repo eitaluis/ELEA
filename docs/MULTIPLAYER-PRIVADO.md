@@ -25,6 +25,9 @@ Abra http://localhost:8787. Três abas com convites distintos permitem QA local;
 ## Hospedar
 Servidor Node e frontend juntos no mesmo serviço HTTPS. Exemplo: Render Web Service conectado ao repositório ELEA, branch feature/private-multiplayer, diretório raiz do repo, build command `node --version`, start command `node server/index.mjs`, health check /health. Configure ELEA_INVITES como JSON de três segredos fortes no painel do host. ELEA_ORIGINS deve conter a origem HTTPS exata se o host não disponibilizar RENDER_EXTERNAL_URL. Não incluir barra final. Não use GitHub Pages sozinho para online. Nenhum serviço contratado ou deploy realizado ainda.
 
+## Deploy simplificado no Render
+O arquivo render.yaml na branch experimental define um Web Service Free, Node 22, /health e três variáveis ELEA_INVITE_1/2/3 com generateValue: true. No painel Render, New > Blueprint, conecte o repositório ELEA e selecione a branch feature/private-multiplayer (não a main). Revise os recursos antes de aplicar. Após deploy, abra o serviço, copie seu endereço HTTPS e os três valores na seção Environment. Compartilhe cada código apenas com seu titular. Nenhum valor real é gravado no repositório; se ELEA_INVITES estiver configurado ele prevalece sobre as três variáveis. O plano Free é para piloto, pode suspender ou reiniciar e não oferece garantia de disponibilidade nem persistência de estado.
+
 ## Convidar
 Envie o endereço HTTPS do serviço e um código individual distinto por mensagem privada. Cada pessoa abre o endereço, espera o carregamento, escolhe Eragon/Saphira, Arya/Fírnen ou Murtagh/Thorn, seleciona Sessão privada, informa o código e entra. O servidor rejeita códigos inválidos, usados simultaneamente ou personagem já ocupado. Para revogar convites, substitua segredos no host e reinicie. O jogo solo não usa convite. Evite colocar os códigos em URLs ou chats públicos.
 

@@ -50,6 +50,6 @@ export function createApi({invites,origins,now,ttl}={}){
   return server;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const server=createApi({invites:JSON.parse(process.env.ELEA_INVITES||"[]"),origins:[...(process.env.ELEA_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean),...(process.env.RENDER_EXTERNAL_URL?[new URL(process.env.RENDER_EXTERNAL_URL).origin]:[])]});
+  const server=createApi({invites:process.env.ELEA_INVITES?JSON.parse(process.env.ELEA_INVITES):[process.env.ELEA_INVITE_1,process.env.ELEA_INVITE_2,process.env.ELEA_INVITE_3],origins:[...(process.env.ELEA_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean),...(process.env.RENDER_EXTERNAL_URL?[new URL(process.env.RENDER_EXTERNAL_URL).origin]:[])]});
   server.listen(Number(process.env.PORT)||8787,"0.0.0.0",()=>console.log("ELEA multiplayer pilot listening"));
 }

@@ -1,9 +1,9 @@
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
-import {PrivateSession} from "./multiplayer/client.mjs?v=private-pilot-2";
-import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=private-pilot-2";
-import {createLobby} from "./multiplayer/lobby.mjs?v=private-pilot-2";
+import {PrivateSession} from "./multiplayer/client.mjs?v=private-pilot-3";
+import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=private-pilot-3";
+import {createLobby} from "./multiplayer/lobby.mjs?v=private-pilot-3";
 import { RiderInventory } from "./core/rider-inventory.js?v=zarroc-hud-20261201a";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=zarroc-hud-20261201a";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
@@ -322,7 +322,7 @@ startButton.addEventListener("click", async () => {
   try{
     if(choice.online){
       if(!choice.invite)throw Error("Informe seu convite individual.");
-      remoteActors=new RemoteActors(THREE,scene,eragon);
+      remoteActors=new RemoteActors(THREE,scene,eragon,saphira);
       multiplayer=new PrivateSession({onSnapshot:applyNetworkSnapshot,onStatus:networkStatus,onLost:networkLost});
       await multiplayer.join(choice.invite,choice.character);
       if(disposed){stopOnline();return;}
@@ -497,6 +497,7 @@ function animate() {
     frameError = {stage:frameStage,message:error?.message || String(error)};
     console.error('ELEA frame failure',frameError,error);
     stopAnimation();
+    stopOnline();
     started = false;
     input.enabled = false;
     loading.classList.remove('is-hidden');

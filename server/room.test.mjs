@@ -61,3 +61,8 @@ test("static frontend excludes server and dotfiles",async t=>{
   const mod=await fetch(url+"/src/multiplayer/characters.mjs");assert.equal(mod.status,200);assert.match(mod.headers.get("content-type"),/javascript/);
   for(const path of ["/server/.env","/server/room.mjs","/.git/config","/src/%2e%2e/server/.env"])assert.equal((await fetch(url+path)).status,404);
 });
+
+test("host-generated base64 invites are accepted",()=>{
+ const values=["A".repeat(42)+"+/","B".repeat(43)+"=","C".repeat(43)+"="];
+ const room=createRoom({invites:values});assert.equal(room.join({invite:values[0],character:"eragon",protocol:1}).character,"eragon");
+});

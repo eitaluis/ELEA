@@ -19,10 +19,12 @@ export function selectLocalActor(T,actor,dragon,character){
   return identity;
 }
 export class RemoteActors{
-  constructor(T,scene,template){Object.assign(this,{T,scene,template});this.peers=new Map();}
+  constructor(T,scene,template,dragonTemplate){Object.assign(this,{T,scene,template,dragonTemplate});this.peers=new Map();}
   create(p){
     const T=this.T,rider=marker(T),dragon=marker(T,true),identity=riderById(p.character);
     rider.root.name=identity.name+" · remoto";dragon.root.name=identity.dragon+" · proxy remoto";
+    if(this.dragonTemplate?.root){const visual=this.dragonTemplate.root.clone(true);visual.position.set(0,0,0);visual.rotation.set(0,0,0);dragon.root.children[0].visible=false;dragon.root.add(visual);}
+    const labelCanvas=document.createElement("canvas");labelCanvas.width=512;labelCanvas.height=96;const ctx=labelCanvas.getContext("2d");ctx.fillStyle="#202527";ctx.fillRect(0,0,512,96);ctx.fillStyle="#ffffff";ctx.font="48px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(identity.name,256,48);const labelTexture=new T.CanvasTexture(labelCanvas),labelMaterial=new T.SpriteMaterial({map:labelTexture});const label=new T.Sprite(labelMaterial);label.scale.set(1.65,.31,1);label.position.y=2;rider.root.add(label);
     let mixer=null,actions=null;
     if(p.character==="eragon"&&this.template?.visualRoot){
       const visual=clone(this.template.visualRoot);visual.visible=true;
@@ -32,10 +34,10 @@ export class RemoteActors{
       actions=new Map(this.template.clips.map(clip=>[clip.name.toLowerCase(),mixer.clipAction(clip)]));
     }
     this.scene.add(rider.root,dragon.root);
-    const peer={rider,dragon,mixer,actions,active:null,target:null,character:p.character};
+    const peer={rider,dragon,mixer,actions,labelTexture,labelMaterial,active:null,target:null,character:p.character};
     this.peers.set(p.id,peer);return peer;
   }
-  remove(id){const p=this.peers.get(id);if(!p)return;p.mixer?.stopAllAction();p.rider.dispose();p.dragon.dispose();this.peers.delete(id);}
+  remove(id){const p=this.peers.get(id);if(!p)return;p.mixer?.stopAllAction();p.labelTexture.dispose();p.labelMaterial.dispose();p.rider.dispose();p.dragon.dispose();this.peers.delete(id);}
   apply(players,self){
     const present=new Set();
     for(const p of players||[]){

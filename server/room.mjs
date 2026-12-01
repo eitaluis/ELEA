@@ -17,8 +17,8 @@ export function sanitizeState(state){
 }
 export function createRoom({invites,now=Date.now,ttl=60000}={}){
   if(!Array.isArray(invites)||invites.length!==3||new Set(invites).size!==3||
-     invites.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_-]{32,128}$/.test(x)))
-    throw new Error("Configure exatamente três convites aleatórios distintos (32–128 caracteres base64url).");
+     invites.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_+/=-]{32,128}$/.test(x)))
+    throw new Error("Configure exatamente três convites aleatórios distintos (32–128 caracteres base64 ou base64url).");
   const hashes=invites.map(digest);
   const sessions=new Map();
   let revision=0;const doors=new Set();
