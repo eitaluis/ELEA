@@ -16,7 +16,7 @@ if (startButton) startButton.disabled = true;
 requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
-      await import("./main.js?v=spine-real-dem-d71108e");
+      await import("./main.js?v=palancar-forest-5c29731");
     } catch (error) {
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
       if (loadingMessage) loadingMessage.textContent = "O motor 3D não pôde ser carregado. Verifique a conexão e tente novamente.";
