@@ -6,7 +6,7 @@ import { bindQuickMenu } from "./ui/quick-menu.js?v=zarroc-hud-20261201a";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey} from "./core/test-travel.js?v=garrow-jumps-99963cd";
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
-import { InteractionSystem } from "./core/interactions.js?v=palancar-interiors-e4cdc19";
+import { InteractionSystem } from "./core/interactions.js?v=garrow-bedroom-56dcd85";
 import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
 import { EragonActor } from "./player/eragon.js?v=eragon-original-motion-20261201";
@@ -14,7 +14,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-survival-v1";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@2f47d0180c9517fef02d7acc53384ec9f8d57c81/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@56dcd8532e448ef32937a328e48560560813de8b/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");

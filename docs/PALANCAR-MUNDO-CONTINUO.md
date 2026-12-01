@@ -46,3 +46,7 @@ Refinamento: `c09af4aff9e47ce3448c25d41e9ee1891ed2c781` corrige o vínculo das d
 
 ## Garrow — primeira passagem de interiores (01/12/2026)
 CARVAHALL `4ce83410e4ef58475a80a6678774726ef9f1291e`: usuário aprovou quatro modelos CC0 da Poly Haven. Carregador 1K sob demanda com limites de pacote e triângulos, descarte por distância, fallback e métricas; segunda porta, layout provisório do quarto, interações de banco/descanso/lanterna. Os binários remotos não foram acessados no ambiente de execução, nem decimados; carregamento real e QA visual pendentes. Preservar câmera e NPCs regionais. Não expandir o vale antes dos interiores. Dossiê `docs/INTERIORES-PALANCAR.md`.
+
+
+## Garrow — preparação do quarto
+CARVAHALL `56dcd8532e448ef32937a328e48560560813de8b`: separação das âncoras de aproximação e pose, colisão da porta mantida até abertura quase completa. Proposta de novos móveis/objetos documentada em `docs/INTERIORES-PALANCAR.md`, ainda não integrada nem aprovada. ELEA preserva a posição no fallback sem clip. Fauna, sobrevivência, terreno e NPCs preservados. QA visual pendente.
