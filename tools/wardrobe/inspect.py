@@ -64,7 +64,14 @@ def material(piece):
 
 def preview(name):
     bpy.context.view_layer.update()
-    bb = [bounds(o) for o in meshes()]
+    # Exclude the unskinned, material-less custom bone display helper from framing.
+    subjects = []
+    for o in meshes():
+        if o.name.startswith('Icosphere') and not o.vertex_groups and not o.material_slots:
+            o.hide_render = True
+        elif not o.hide_render:
+            subjects.append(o)
+    bb = [bounds(o) for o in subjects]
     if not bb: raise RuntimeError("No meshes imported")
     lo = Vector([min(b[0][i] for b in bb) for i in range(3)])
     hi = Vector([max(b[1][i] for b in bb) for i in range(3)])
@@ -127,6 +134,8 @@ bpy.ops.import_scene.fbx(filepath=str(src/"All.fbx"), use_image_search=False)
 report['outfit_raw'] = inventory()
 (out/'inventory.json').write_text(json.dumps(report,indent=2))
 print('OUTFIT_INVENTORY', json.dumps(report['outfit_raw']), flush=True)
+imported_materials = list(bpy.data.materials)
+imported_images = list(bpy.data.images)
 pieces = ("Boots","Shoulders","Pants","Tunic")
 for o in meshes():
     hits = [p for p in pieces if p.lower() in o.name.lower()]
@@ -134,6 +143,22 @@ for o in meshes():
         raise RuntimeError("Unresolved garment name: "+o.name+"; inspect FBX before assigning materials")
     o.data.materials.clear()
     o.data.materials.append(material(hits[0]))
+# The FBX keeps references to the original, unshipped texture paths even
+# after its materials are replaced. Discard only superseded unused datablocks.
+for mat in imported_materials:
+    mat.use_fake_user = False
+    if mat.users == 0:
+        bpy.data.materials.remove(mat)
+for img in imported_images:
+    img.use_fake_user = False
+    if img.users == 0:
+        bpy.data.images.remove(img)
+# Fail explicitly if a remaining file image is missing rather than silently
+# producing a broken .blend. Prepared images must stay referenced and packed.
+for img in bpy.data.images:
+    if img.source == 'FILE' and not img.packed_file:
+        if not Path(bpy.path.abspath(img.filepath)).is_file():
+            raise RuntimeError('Missing referenced texture: ' + img.filepath)
 report["outfit"] = inventory()
 (out/"inventory.json").write_text(json.dumps(report,indent=2))
 preview("red-ilya-male")
