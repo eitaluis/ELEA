@@ -35,3 +35,6 @@ ZIPs Quaternius Standard 1/2 chegaram, licença CC0 incluída confirmada. 21 ent
 25 clipes retargetados nos 5 rigs Ara, carregados por catálogo gzip. Soco, golpe armado, reação de impacto, morte e roll. Guarda visual/combos UAL2 pendentes. Integração na branch, QA browser pendente. A main permanece intacta e avançou em cenário/renderização; não fazer merge sem resolver divergências.
 
 - Correção adicional: skinning offline em todos os rigs e ajuste de contato da morte com piso plano. Faca embutida de Eragon ocultada até receber contrato de inventário, sem modificar GLB.
+
+## Revisão I
+45 clipes humanos (9 por rig), cadeia desarmada Jab/Cross/Hook com buffer limitado, reação de bloqueio armado e loop social de NPCs. Guarda desarmada e combos armados multi-hit não integrados. Não alterar cenário/pin/GLBs. QA navegador pendente.

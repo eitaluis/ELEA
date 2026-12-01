@@ -61,12 +61,12 @@ export class CombatSystem {
   animate(a,key,duration){
     a.animation={key,serial:(a.animationSerial=(a.animationSerial||0)+1),duration,until:this.time+duration};
   }
-  animationLocked(a){return !!(a?.animation&&this.time<a.animation.until&&["dodge","hit","attack-armed","attack-unarmed"].includes(a.animation.key));}
+  animationLocked(a){return !!(a?.animation&&this.time<a.animation.until&&["dodge","hit","attack-armed","attack-unarmed","attack-cross","attack-hook"].includes(a.animation.key));}
   requestDodge(id,dx,dz){
     const a=this.actors.get(id),length=Math.hypot(dx,dz);
     if(this.ended||!this.alive(a)||a.kind==="dragon"||a.pending||a.motion||this.animationLocked(a)||a.mode==="stagger"||this.time<(a.dodgeAt||0)||a.canAttack?.()===false||!Number.isFinite(length)||length<.01)return false;
     const roll=a.hasClip?.("dodge")===true;
-    a.guarding=false;a.dodgeAt=this.time+(roll?1.65:1.15);
+    a.guarding=false;a.queuedAttack=null;a.lastPunch=null;a.dodgeAt=this.time+(roll?1.65:1.15);
     if(roll)a.root.rotation.y=Math.atan2(-dx,-dz);
     a.motion={kind:"dodge",dx:dx/length,dz:dz/length,remaining:roll?.65:.28,speed:roll?2.24:5.2};
     this.animate(a,"dodge",roll?1.467:.28);a.onMotion?.("dodge");this.emit("dodge",a);return true;
@@ -92,18 +92,42 @@ export class CombatSystem {
   }
   setGuard(id,enabled){
     const a=this.actors.get(id);if(!this.alive(a))return false;
+    if(enabled)a.queuedAttack=null;
     a.guarding=Boolean(enabled)&&!a.pending&&!a.motion&&!this.animationLocked(a)&&a.mode!=="stagger"&&!this.ended;return a.guarding;
+  }
+  // Single buffered attack, only late in the current swing. No input-spam multiplication.
+  playerAttack(yaw){
+    const a=this.actors.get("eragon");
+    if(this.ended||!this.alive(a)||!Number.isFinite(yaw)||a.guarding||a.motion||a.canAttack?.()===false)return false;
+    if(this.animationLocked(a)){
+      if(!a.equipment&&a.animation.key.startsWith("attack-")&&a.animation.until-this.time<=.35&&!a.queuedAttack){
+        a.queuedAttack={yaw,expires:this.time+.55};return true;
+      }
+      return false;
+    }
+    if(a.pending||this.time<a.cooldown)return false;
+    a.root.rotation.y=yaw;
+    return this.requestAttack(a.id);
   }
   requestAttack(id,targetId=null){
     const a=this.actors.get(id), target=this.actors.get(targetId);
     if(this.ended||!this.alive(a)||a.pending||a.motion||a.guarding||this.animationLocked(a)||this.time<a.cooldown||a.canAttack?.()===false||a.mode==="stagger")return false;
     if(targetId&&(!this.alive(target)||target===a||(a.kind==="dragon"&&target.kind==="player")||(a.kind==="player"&&target.kind==="dragon")))return false;
-    const profile=this.profile(a);
+    let profile=this.profile(a);
+    let key=a.equipment?"attack-armed":"attack-unarmed";
+    if(a.kind!=="dragon"&&!a.equipment&&a.hasClip?.("attack-unarmed")&&a.hasClip?.("attack-cross")&&a.hasClip?.("attack-hook")){
+      const previous=a.lastPunch;
+      const index=previous&&this.time-previous.end<=.55?(previous.index+1)%3:0;
+      key=["attack-unarmed","attack-cross","attack-hook"][index];
+      if(index===1)profile={...profile,damage:13,windup:.30,recovery:.70};
+      if(index===2)profile={...profile,damage:16,windup:.27,recovery:.48};
+      a.lastPunch={index,end:this.time+profile.windup+profile.recovery};
+    }else a.lastPunch=null;
     if(target)this.face(a,target);
     a.pending={targetId,at:this.time+profile.windup,profile,yaw:a.root.rotation.y};
     a.cooldown=this.time+profile.windup+profile.recovery;
-    if(a.kind!=="dragon")this.animate(a,a.equipment?"attack-armed":"attack-unarmed",profile.windup+profile.recovery);
-    a.onAttack?.();this.emit("attack",a,target);return true;
+    if(a.kind!=="dragon")this.animate(a,key,profile.windup+profile.recovery);
+    a.onAttack?.();this.emit("attack",a,target,{clip:a.kind==="dragon"?null:key});return true;
   }
   inArc(a,b,reach,yaw=a.root.rotation.y){
     const p=this.position(a),q=this.position(b),dx=q.x-p.x,dz=q.z-p.z,dist=Math.hypot(dx,dz);
@@ -135,13 +159,13 @@ export class CombatSystem {
     const a=this.actors.get(targetId),source=this.actors.get(sourceId);
     if(this.ended||!this.alive(a)||!Number.isFinite(amount)||amount<=0)return 0;
     if(a.kind==="dragon")amount*=.55;
-    if(a.guarding&&source&&this.inArc(a,source,3.8)){
-      amount*=.35;this.emit("guard",source,a);
-    }
+    const blocked=!!(a.guarding&&source&&this.inArc(a,source,3.8));
+    if(blocked){amount*=.35;this.emit("guard",source,a);}
     const applied=a.kind==="npc"?Math.min(a.health,amount):this.vitals.damage(a.id,amount,sourceId);
     if(a.kind==="npc")a.health-=applied;
     if(applied<=0)return 0;
-    a.pending=null;if(a.kind!=="dragon")this.animate(a,"hit",.38);a.onHit?.(applied,source);this.emit("hit",source,a,{amount:applied});
+    a.pending=null;a.queuedAttack=null;a.lastPunch=null;
+    if(a.kind!=="dragon")this.animate(a,blocked&&a.equipment&&a.hasClip?.("block-armed")?"block-armed":"hit",blocked&&a.equipment&&a.hasClip?.("block-armed")?1.233:.38);a.onHit?.(applied,source);this.emit("hit",source,a,{amount:applied});
     if(this.health(a)<=0){
       a.mode="dead";a.animation=null;a.guarding=false;a.motion=null;a.target=null;this.drop(a.id);a.onDeath?.();this.emit("death",source,a);
       if(a.kind!=="npc"){this.ended=true;this.notify(a.name+" caiu. Recarregue para reiniciar o teste.");}
@@ -186,6 +210,10 @@ export class CombatSystem {
         const options=targetId?[this.actors.get(targetId)]:[...this.actors.values()].filter(b=>b!==a&&!(a.kind==="dragon"&&b.kind==="player")&&!(a.kind==="player"&&b.kind==="dragon"));
         const b=options.filter(b=>this.alive(b)&&b!==a&&this.inArc(a,b,profile.reach,yaw)).sort((x,y)=>this.distance(a,x)-this.distance(a,y))[0];
         if(b)this.damage(b.id,profile.damage,a.id);else this.emit("miss",a);
+      }
+      if(a.queuedAttack){
+        if(this.time>a.queuedAttack.expires||a.guarding||a.motion||!this.alive(a))a.queuedAttack=null;
+        else if(!this.animationLocked(a)&&!a.pending&&this.time>=a.cooldown){const q=a.queuedAttack;a.queuedAttack=null;this.playerAttack(q.yaw);}
       }
       if(a.mode==="stagger"&&this.time>=a.untilHit)a.mode=a.resumeMode||"routine";
       if(a.kind!=="player"&&!["routine","dead","stagger"].includes(a.mode)){

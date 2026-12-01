@@ -82,4 +82,18 @@ const create=(colliders=[])=>{
  assert.equal(c.requestAttack("eragon"),false);tick(c,20);
  assert.ok(c.requestAttack("eragon"));assert.equal(a.pending.profile.windup,.30);
 }
-console.log("Reactive gameplay: all 11 scenarios passed.");
+{
+ const {c}=create();const a=c.actors.get("eragon");a.hasClip=()=>true;
+ assert.ok(c.playerAttack(0));assert.equal(a.animation.key,"attack-unarmed");
+ tick(c,12);assert.ok(c.playerAttack(0));assert.equal(c.playerAttack(0),false);
+ tick(c,6);assert.equal(a.animation.key,"attack-cross");
+ tick(c,15);assert.ok(c.playerAttack(0));tick(c,6);assert.equal(a.animation.key,"attack-hook");
+ c.damage("eragon",10,"npc");assert.equal(a.queuedAttack,null);assert.equal(a.lastPunch,null);
+}
+{
+ const {c}=create();const a=c.actors.get("eragon");a.hasClip=()=>true;
+ assert.ok(c.registerItem("tool",{root:root(0,-.5),profile:{damage:25,reach:2,windup:.2,recovery:.6}}));
+ assert.ok(c.take("eragon","tool"));assert.ok(c.setGuard("eragon",true));
+ c.damage("eragon",10,"npc");assert.equal(a.animation.key,"block-armed");
+}
+console.log("Reactive gameplay: all 13 scenarios passed.");

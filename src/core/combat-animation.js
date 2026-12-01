@@ -1,10 +1,11 @@
 // Shared semantic animation bridge. Only verified, retargeted bone clips are accepted.
-export const ACTION_NAMES=Object.freeze(["attack-unarmed","attack-armed","guard","dodge","hit","death"]);
+export const ACTION_NAMES=Object.freeze(["attack-unarmed","attack-armed","attack-cross","attack-hook","block-armed","social","guard","dodge","hit","death"]);
 export function actionState(actor,time){
   if(!actor)return null;
   if(actor.mode==="dead")return {key:"death",serial:"death",duration:null,hold:true};
   const a=actor.animation;
   if(a&&time<a.until)return a;
+  if(actor.mode==="social")return {key:"social",serial:"social",duration:null,loop:true};
   if(actor.guarding)return {key:"guard",serial:"guard",duration:null,loop:true};
   return null;
 }
