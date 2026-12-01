@@ -1,0 +1,177 @@
+{
+  "hen": {
+    "file": "hen.glb",
+    "lodFile": "hen-lod.glb",
+    "source": "https://vinish-models.pages.dev/chickens-ducks-and-geese/hen.glb",
+    "original": {
+      "bytes": 2595428,
+      "sha256": "43e2ab8fabfea42a30666a639faca648e4a9748d5025ed193c654f36184b2a6f",
+      "triangles": 54562,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Peck",
+        "Call",
+        "Fly",
+        "Glide"
+      ],
+      "skins": 1,
+      "credit": "\"Hen\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    },
+    "lod": {
+      "bytes": 1053368,
+      "sha256": "c7be8ab27a30d9075132fb2e181a724b7e9bbbdffe10bc8bb382d14f7d6153dc",
+      "triangles": 10907,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Peck",
+        "Call",
+        "Fly",
+        "Glide"
+      ],
+      "skins": 1,
+      "credit": "\"Hen\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    }
+  },
+  "rooster": {
+    "file": "rooster.glb",
+    "lodFile": "rooster-lod.glb",
+    "source": "https://vinish-models.pages.dev/chickens-ducks-and-geese/rooster.glb",
+    "original": {
+      "bytes": 2638800,
+      "sha256": "a5be9145448ccf14e24b02e50c420a06af9cf8f65431588b0115c83a2e368ec7",
+      "triangles": 55506,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Peck",
+        "Call",
+        "Fly",
+        "Glide"
+      ],
+      "skins": 1,
+      "credit": "\"Rooster\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    },
+    "lod": {
+      "bytes": 1064984,
+      "sha256": "94780f6cf4b5173c04970cd622b175ada06569a7de2046edde25a859f5e5ecf7",
+      "triangles": 11096,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Peck",
+        "Call",
+        "Fly",
+        "Glide"
+      ],
+      "skins": 1,
+      "credit": "\"Rooster\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    }
+  },
+  "eagle": {
+    "file": "eagle.glb",
+    "lodFile": "eagle-lod.glb",
+    "source": "https://vinish-models.pages.dev/eagles-hawks-and-owls/golden-eagle.glb",
+    "original": {
+      "bytes": 3060712,
+      "sha256": "7e97af40fb39fcf37beceac53056fb72f1555cd35bd163778ac0c04878cafa00",
+      "triangles": 62095,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Peck",
+        "Call",
+        "Fly",
+        "Glide"
+      ],
+      "skins": 1,
+      "credit": "\"Golden Eagle\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    },
+    "lod": {
+      "bytes": 1223132,
+      "sha256": "7ae5f5108eede821cadc9d734d40bae5e0437c821beb62c68f41bfea301cd8e5",
+      "triangles": 12412,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Peck",
+        "Call",
+        "Fly",
+        "Glide"
+      ],
+      "skins": 1,
+      "credit": "\"Golden Eagle\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    }
+  },
+  "owl": {
+    "file": "owl.glb",
+    "lodFile": "owl-lod.glb",
+    "source": "https://vinish-models.pages.dev/eagles-hawks-and-owls/great-horned-owl.glb",
+    "original": {
+      "bytes": 2641652,
+      "sha256": "069c0397cda73f0fdb143efa97b192c0fb5277492f7ba7968730f000aa84fceb",
+      "triangles": 53079,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Peck",
+        "Call",
+        "Fly",
+        "Glide"
+      ],
+      "skins": 1,
+      "credit": "\"Great Horned Owl\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    },
+    "lod": {
+      "bytes": 1093716,
+      "sha256": "2c5a34da80f83aec4e16dc84fa738b290a4b685d4629e4f0f1fb498a053e7823",
+      "triangles": 10610,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Peck",
+        "Call",
+        "Fly",
+        "Glide"
+      ],
+      "skins": 1,
+      "credit": "\"Great Horned Owl\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    }
+  },
+  "songbird": {
+    "file": "songbird.glb",
+    "lodFile": "songbird-lod.glb",
+    "source": "https://vinish-models.pages.dev/birds/robin.glb",
+    "original": {
+      "bytes": 2343644,
+      "sha256": "9954bbfaa617135b496c8e74da33423a617ce559cf621d6edbbe1144c25389a4",
+      "triangles": 47278,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Peck",
+        "Call",
+        "Fly",
+        "Glide"
+      ],
+      "skins": 1,
+      "credit": "\"Robin\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    },
+    "lod": {
+      "bytes": 982864,
+      "sha256": "e12fa6d76df71a88b34ad597621e2b8907ed0ac930e9deed1e56fc769d5ffe0f",
+      "triangles": 9450,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Peck",
+        "Call",
+        "Fly",
+        "Glide"
+      ],
+      "skins": 1,
+      "credit": "\"Robin\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    }
+  }
+}
