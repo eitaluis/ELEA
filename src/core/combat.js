@@ -212,7 +212,7 @@ export class CombatSystem {
     const e={type,source:a?.id||null,target:b?.id||null,time:this.time,...extra};this.events.push(e);if(this.events.length>80)this.events.shift();
   }
   threat(a,source,direct=false){
-    if(!this.alive(a)||a===source)return;
+    if(!this.targetable(a)||a===source||!this.targetable(source))return;
     if(a.kind==="player"||a.kind==="animal")return;
     if(a.kind==="dragon"){a.target=source.id;a.mode="defend";a.until=this.time+45;return;}
     const fear=(source.kind==="dragon"?.55:0)+(1-this.health(a)/a.max)*.8;
@@ -276,7 +276,7 @@ export class CombatSystem {
   social(id,targetId){
     if(this.ended)return false;
     const a=this.actors.get(id),b=this.actors.get(targetId);
-    if(!this.alive(a)||!this.alive(b)||a===b||b.kind!=="npc"||b.mode!=="routine"||this.animationLocked(a)||this.animationLocked(b)||this.distance(a,b)>2.4||!this.clear(a,b))return false;
+    if(!this.targetable(a)||!this.targetable(b)||a===b||b.kind!=="npc"||b.mode!=="routine"||this.animationLocked(a)||this.animationLocked(b)||this.distance(a,b)>2.4||!this.clear(a,b))return false;
     if(this.memoryStrength(b,a.id)>=15||this.memoryStrength(a,b.id)>=15){if(a.kind==="player")this.notify(b.name+" prefere manter distância.");this.emit("refuse-greeting",a,b);return false;}
     b.mode="social";b.target=a.id;b.until=this.time+3;this.face(b,a);
     if(a.kind==="npc"&&a.mode==="routine"){a.mode="social";a.target=b.id;a.until=b.until;this.face(a,b);}
@@ -313,7 +313,7 @@ export class CombatSystem {
     }
     if(this.time>=(this.nextSocial||0)){
       this.nextSocial=this.time+5;
-      const idle=[...this.actors.values()].filter(a=>a.kind==="npc"&&a.mode==="routine"&&a.isIdle?.());
+      const idle=[...this.actors.values()].filter(a=>a.kind==="npc"&&a.mode==="routine"&&this.targetable(a)&&a.isIdle?.());
       for(const a of idle){const b=idle.find(b=>a!==b&&b.mode==="routine"&&this.distance(a,b)<2.2&&this.clear(a,b));if(b&&this.rng()<.45){this.social(a.id,b.id);break;}}
     }
   }
@@ -321,10 +321,10 @@ export class CombatSystem {
     const a=this.actors.get(id);
     if(!a||a.kind!=="npc")return null;
     if(a.motion)return {mode:a.motion.kind,dx:0,dz:0};
-    if(this.animationLocked(a)&&a.hasClip?.(a.animation.key))return {mode:a.animation.key,dx:0,dz:0};
+    if(this.animationLocked(a))return {mode:a.animation.key,dx:0,dz:0};
     if(a.mode==="routine")return null;
     if(["dead","stagger","social"].includes(a.mode)||a.pending)return {mode:a.mode==="fight"?"attack":a.mode,dx:0,dz:0};
-    const b=this.actors.get(a.target);if(!this.alive(b))return null;
+    const b=this.actors.get(a.target);if(!this.targetable(b)){a.mode="routine";a.target=null;return null;}
     const p=this.position(a),q=this.position(b),d=this.distance(a,b)||.001;
     if(a.mode==="fight"){
       if(!a.equipment)for(const item of this.items.values()){if(item.pickup&&this.take(id,item.id))return {mode:"pickup",dx:0,dz:0};}

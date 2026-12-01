@@ -465,8 +465,19 @@ export class NpcRuntime {
     actor.dwell = Math.max(0.5, node.dwell || 6);
   }
 
-  _tickActor(actor, dt, threats=[]) {
+  _tickActor(actor, dt, threats=[],combat=null) {
     if(actor.life.dead)return;
+    const ca=combat?.actors.get(actor.definition.id);
+    const intent=ca&&!actor.animal?combat.npcIntent(ca.id):null;
+    if(intent){
+      this._cancelTransport(actor,"combat");actor.state=intent.mode;actor.moving=false;
+      const p=actor.group.position;
+      if(intent.speed&&Number.isFinite(intent.dx)&&Number.isFinite(intent.dz)){
+        const x=p.x+intent.dx*intent.speed*dt,z=p.z+intent.dz*intent.speed*dt;
+        if(combat.moveClear(ca,x,z)&&!this._blocked(actor,x,z)){p.x=x;p.z=z;p.y=this.heightAt(x,z)+.04;actor.moving=true;this._face(actor,intent.dx,intent.dz,dt);}
+      }
+      this._setAnimation(actor,actor.moving?"Run":"Idle");actor.mixer?.update(dt);return;
+    }
     if(this._fearTick(actor,dt,threats)){this._cancelTransport(actor,'fear');return;}
     if(!actor.animal&&this._tickTransport(actor,dt))return;
     const node = actor.route[actor.routeIndex];
@@ -548,7 +559,7 @@ export class NpcRuntime {
       visible++;
       if (actor.blockedTime > 0) blocked++;
       if (distance <= this.simulationDistance || this.farClock >= 0.16) {
-        this._tickActor(actor, distance > this.simulationDistance ? Math.min(this.farClock, 0.16) : dt, threats);
+        this._tickActor(actor, distance > this.simulationDistance ? Math.min(this.farClock, 0.16) : dt, threats,context.combat||null);
       }
       if (actor.moving) moving++;
     }
