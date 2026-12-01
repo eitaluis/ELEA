@@ -19,7 +19,7 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=reactive-clips-20261201";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-clips-20261201";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-clips-20261201b";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@88614477ccc8941f2756e6203de140dc050780f7/elea/scene.js";
 
@@ -555,8 +555,8 @@ function animate() {
     const controls = input.getState();
     const attackButton=document.getElementById("attack-tap");if(attackButton)attackButton.hidden=!reactiveActive()||!!combat?.ended;
     const ca=localCombat?.actors.get("eragon");
-    eragon.combatActor=ca||null;eragon.combatTime=localCombat?.time||0;
-    if(ca&&(ca.pending||ca.motion||localCombat.animationLocked(ca))){controls.axisX=0;controls.axisY=0;controls.sprint=false;controls.jump=false;eragon.velocity.set(0,0,0);}
+    eragon.combatActor=localCombat?.ended&&ca?.mode!=="dead"?null:ca||null;eragon.combatTime=localCombat?.time||0;
+    if(ca&&!localCombat.ended&&(ca.pending||ca.motion||localCombat.animationLocked(ca))){controls.axisX=0;controls.axisY=0;controls.sprint=false;controls.jump=false;eragon.velocity.set(0,0,0);}
     const roomBeforeMove=roomAt(city?.interiorZones,eragon.root.position);
     eragon.setHealthRatio(selectedRider==="eragon"?vitals.ratio("eragon"):1);
     eragon.update(dt, controls, cameraYaw, city?.heightAt);

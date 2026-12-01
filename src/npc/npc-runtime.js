@@ -488,7 +488,8 @@ export class NpcRuntime {
       }
       if(!actor.combatAnimation?.sync(ca,combat.time))this._setAnimation(actor,actor.moving?"Run":"Idle");actor.mixer?.update(dt);return;
     }
-    actor.combatAnimation?.sync(null,0);
+    const currentAction=actor.combatAnimation?.active?.getClip().name;
+    if(currentAction&&(!["work-harvest","work-plant"].includes(currentAction)||actor.life.threat||actor.definition.transportTask||!ca))actor.combatAnimation.sync(null,0);
     if(this._fearTick(actor,dt,threats)){this._cancelTransport(actor,'fear');return;}
     if(!actor.animal&&this._tickTransport(actor,dt))return;
     const node = actor.route[actor.routeIndex];
