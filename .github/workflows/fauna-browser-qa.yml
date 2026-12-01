@@ -1,0 +1,29 @@
+name: Fauna browser smoke test
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa-fauna-browser-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Verify local assets
+        run: python3 tools/prepare_fauna.py --verify-only
+      - name: Install isolated QA tools
+        run: npm install --prefix .qa --no-save --no-package-lock three@0.160.0 playwright@1.51.1
+      - name: Execute Chromium smoke tests
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/elea-fauna-http.log 2>&1 &
+          node tests/fauna-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fauna-browser-qa
+          path: qa-fauna/
+          if-no-files-found: warn
