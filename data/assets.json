@@ -595,5 +595,136 @@
     },
     "state": "user-approved for publication as test candidate; visual QA in game pending",
     "female": "unchanged; new outfit license not confirmed"
+  },
+  "audioFoley": {
+    "state": "user-approved references; recordings integrated; listening QA pending",
+    "format": "OGG Vorbis stereo",
+    "license": "CC0-1.0",
+    "sources": {
+      "kenney": {
+        "creator": "Kenney Vleugels",
+        "url": "https://kenney.nl/assets/rpg-audio",
+        "mirror": "https://github.com/Mcamento8/open-game-sfx-index"
+      },
+      "fantozzi": {
+        "creator": "Fantozzi",
+        "url": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+        "mirror": "https://github.com/petroulacl/fps-asset-kit"
+      }
+    },
+    "verification": "Git blob hashes identical to user-uploaded archives; no modifications",
+    "files": [
+      {
+        "path": "assets/audio/kenney/footstep00.ogg",
+        "gitBlobSha": "ca5dd2b6aa45f73f53685988aacec0a88f31887b",
+        "source": "kenney"
+      },
+      {
+        "path": "assets/audio/kenney/footstep01.ogg",
+        "gitBlobSha": "e784dbff4808267daebd9297674f6532b1a826f3",
+        "source": "kenney"
+      },
+      {
+        "path": "assets/audio/kenney/footstep02.ogg",
+        "gitBlobSha": "fffa607622ef1f834244636ceaebfbb60c20fed1",
+        "source": "kenney"
+      },
+      {
+        "path": "assets/audio/kenney/footstep03.ogg",
+        "gitBlobSha": "32ec6265fc61f1aa323ae94c4b6c5b77f39f46f2",
+        "source": "kenney"
+      },
+      {
+        "path": "assets/audio/kenney/doorOpen_1.ogg",
+        "gitBlobSha": "7df28265312494fc053380002e551b001dea89ad",
+        "source": "kenney"
+      },
+      {
+        "path": "assets/audio/kenney/doorOpen_2.ogg",
+        "gitBlobSha": "d57087c1cf53578237ac12e4c2acfa6a15f32332",
+        "source": "kenney"
+      },
+      {
+        "path": "assets/audio/kenney/creak1.ogg",
+        "gitBlobSha": "4f6de6f87f75d9fef18123886f3b908cbad2fe93",
+        "source": "kenney"
+      },
+      {
+        "path": "assets/audio/kenney/creak2.ogg",
+        "gitBlobSha": "bfa3045a0acf7c5961f50e3dc68cb74b65eaac7b",
+        "source": "kenney"
+      },
+      {
+        "path": "assets/audio/kenney/cloth1.ogg",
+        "gitBlobSha": "b76853a893383a0facfb230a368404d136eff1a3",
+        "source": "kenney"
+      },
+      {
+        "path": "assets/audio/kenney/cloth2.ogg",
+        "gitBlobSha": "45e783913da1c3022c72a52fdda6e6101f98b8fd",
+        "source": "kenney"
+      },
+      {
+        "path": "assets/audio/fantozzi/Fantozzi-SandL1.ogg",
+        "gitBlobSha": "a88b52d20d967c37a521814ab7365149c0e264db",
+        "source": "fantozzi"
+      },
+      {
+        "path": "assets/audio/fantozzi/Fantozzi-SandL2.ogg",
+        "gitBlobSha": "830a5bf850f8eb84f6eb54a3d16d9fe406653657",
+        "source": "fantozzi"
+      },
+      {
+        "path": "assets/audio/fantozzi/Fantozzi-SandL3.ogg",
+        "gitBlobSha": "02eb12c7675b19885af1300d8cec9ce39c7e075c",
+        "source": "fantozzi"
+      },
+      {
+        "path": "assets/audio/fantozzi/Fantozzi-SandR1.ogg",
+        "gitBlobSha": "d019d7904dd8dcd05087e497d8405c5f2bd7d07a",
+        "source": "fantozzi"
+      },
+      {
+        "path": "assets/audio/fantozzi/Fantozzi-SandR2.ogg",
+        "gitBlobSha": "ad5cf71a01d5c0ce5e130c346d002a30e449adc8",
+        "source": "fantozzi"
+      },
+      {
+        "path": "assets/audio/fantozzi/Fantozzi-SandR3.ogg",
+        "gitBlobSha": "db9cb2c1336e8abea3c3ddc7e5d8d6d5cf1025b8",
+        "source": "fantozzi"
+      },
+      {
+        "path": "assets/audio/fantozzi/Fantozzi-StoneL1.ogg",
+        "gitBlobSha": "69bbc44f20453a96e256f0e8a93f7e0bd5370389",
+        "source": "fantozzi"
+      },
+      {
+        "path": "assets/audio/fantozzi/Fantozzi-StoneL2.ogg",
+        "gitBlobSha": "3598190c5220d4a8b927aa1e5e71e3c11b012f6d",
+        "source": "fantozzi"
+      },
+      {
+        "path": "assets/audio/fantozzi/Fantozzi-StoneL3.ogg",
+        "gitBlobSha": "650006c48f3e0140a811e64fdf2a3df6bb29b770",
+        "source": "fantozzi"
+      },
+      {
+        "path": "assets/audio/fantozzi/Fantozzi-StoneR1.ogg",
+        "gitBlobSha": "826916dedfb15c22546adb1409585077521e1aa8",
+        "source": "fantozzi"
+      },
+      {
+        "path": "assets/audio/fantozzi/Fantozzi-StoneR2.ogg",
+        "gitBlobSha": "88f3e99f5cb14aa12ab47a2559b94b0416849fbf",
+        "source": "fantozzi"
+      },
+      {
+        "path": "assets/audio/fantozzi/Fantozzi-StoneR3.ogg",
+        "gitBlobSha": "2a81e53d4456dc8ec766e4b699aca16f0c3034c5",
+        "source": "fantozzi"
+      }
+    ],
+    "limitations": "No grass files in supplied Fantozzi archive. Sand/dirt and stone/gravel mappings are approximate. Generic footsteps not verified for wood/grass. No animal or dragon recordings in this batch. Distance cadence not animation contact synchronization. OGG decode failures fall back to procedural sounds."
   }
 }

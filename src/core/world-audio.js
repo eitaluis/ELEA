@@ -1,7 +1,15 @@
-// Technical audio preview only. Replace procedural cues with licensed, approved recordings.
+// Shared spatial audio: approved CC0 Foley recordings with procedural fallback for missing categories.
 const clamp=(value,lo,hi)=>Math.max(lo,Math.min(hi,value));
 const point=value=>Array.isArray(value)?{x:+value[0]||0,y:+value[1]||0,z:+value[2]||0}:value;
-const AUDIO_PROTOTYPE="procedural-technical-preview-not-final-sound-design";
+const AUDIO_PROTOTYPE="recorded-foley-with-procedural-fallback";
+const bank={
+  "footstep.human": ["footstep00","footstep01","footstep02","footstep03"].map(n=>"kenney/"+n),
+  "footstep.human:stone": ["L1","L2","L3","R1","R2","R3"].map(n=>"fantozzi/Fantozzi-Stone"+n),
+  "footstep.human:sand": ["L1","L2","L3","R1","R2","R3"].map(n=>"fantozzi/Fantozzi-Sand"+n),
+  "interaction.door": ["doorOpen_1","doorOpen_2"].map(n=>"kenney/"+n),
+  "interaction.furniture": ["creak1","creak2"].map(n=>"kenney/"+n),
+  "movement.jump": ["cloth1","cloth2"].map(n=>"kenney/"+n)
+};
 
 export class WorldAudio {
   constructor(THREE,{mobile=false}={}){
@@ -20,6 +28,10 @@ export class WorldAudio {
     this.maxVoices=mobile?12:20;
     this.tracks=new Map();
     this.samples=new Map();
+    this.sampleLoad=null;
+    this.sampleFailures=[];
+    this.lastSample=new Map();
+    this.sampleEvents=0;
     this.temp=new THREE.Vector3();
     this.forward=new THREE.Vector3();
     this.elapsed=0;
@@ -58,6 +70,7 @@ export class WorldAudio {
     try{
       await this.context.resume();
       this._applyMaster();
+      if(this.context.state==="running"&&!this.sampleLoad)this.sampleLoad=this._loadBank();
       return this.context.state==="running";
     }catch{return false;}
   }
@@ -106,11 +119,41 @@ export class WorldAudio {
   setVolume(value){this.volume=clamp(Number(value)||0,0,1);this._applyMaster();}
   setProfile(profile){this.profile=profile||null;this.resetTracking();}
   resetTracking(){this.tracks.clear();this.animalClock.clear();}
+  async _loadBank(){
+    const ids=[...new Set(Object.values(bank).flat())];
+    let cursor=0;
+    await Promise.all(Array.from({length:4},async()=>{
+      while(cursor<ids.length&&this.context){
+        const id=ids[cursor++];
+        try{await this.registerSample(id,new URL("../../assets/audio/"+id+".ogg",import.meta.url).href);}
+        catch{this.sampleFailures.push(id);}
+      }
+    }));
+  }
+  _selectSample(type,surface,species){
+    // Sand and stone are distinct recordings; dirt/gravel are temporary material analogues.
+    const material=surface==="dirt"?"sand":surface==="gravel"?"stone":surface;
+    const keys=[species&&type+":"+species, type+":"+material,type].filter(Boolean);
+    for(const key of keys){
+      const candidates=(bank[key]||[]).filter(id=>this.samples.has(id));
+      if(candidates.length){
+        const available=candidates.filter(id=>id!==this.lastSample.get(key));
+        const list=available.length?available:candidates;
+        const id=list[Math.floor(Math.random()*list.length)];
+        this.lastSample.set(key,id);
+        return this.samples.get(id);
+      }
+      if(this.samples.has(key))return this.samples.get(key);
+    }
+    return null;
+  }
   async registerSample(id,url){
     if(!this.context||typeof id!=="string"||!/^https?:|^\//.test(url))return false;
+    const context=this.context;
     const response=await fetch(url,{mode:"cors"});
     if(!response.ok)throw new Error("Falha ao carregar sample "+id);
-    const buffer=await this.context.decodeAudioData(await response.arrayBuffer());
+    const buffer=await context.decodeAudioData(await response.arrayBuffer());
+    if(this.context!==context)return false;
     this.samples.set(id,buffer);
     return true;
   }
@@ -132,20 +175,23 @@ export class WorldAudio {
     const range=isCall||isDragon?65:isStep?23:28;
     const {gain,panner}=this._source(bus,position,range);
     const now=c.currentTime,base=clamp(volume,0,1);
-    const duration=isStep?.16:isCall?.78:isDragon?.48:type==="interaction.door"?.38:.24;
+    const sample=this._selectSample(type,surface,species);
+    const rate=.95+Math.random()*.10;
+    const duration=sample?sample.duration/rate:isStep?.16:isCall?.78:isDragon?.48:type==="interaction.door"?.38:.24;
     const loudness=(isStep?.23:isCall?.29:isDragon?.33:.21)*base;
     gain.gain.setValueAtTime(.00001,now);
     gain.gain.linearRampToValueAtTime(loudness,now+.014);
-    gain.gain.exponentialRampToValueAtTime(.00001,now+duration);
+    if(sample)gain.gain.setValueAtTime(loudness,now+Math.max(.015,duration-.035));
+    gain.gain.exponentialRampToValueAtTime(.00001,now+Math.max(.025,duration));
     const nodes=[];
-    const sample=this.samples.get(type);
     if(sample){
       const source=c.createBufferSource();
       source.buffer=sample;
-      source.playbackRate.value=.94+Math.random()*.12;
+      source.playbackRate.value=rate;
+      this.sampleEvents++;
       source.connect(gain);
       source.start(now);
-      source.stop(now+Math.min(duration,sample.duration));
+      // Let the full recording play; do not cut a door creak or footstep tail.
       nodes.push(source);
     }else{
       const noise=c.createBufferSource(),filter=c.createBiquadFilter();
@@ -258,13 +304,13 @@ export class WorldAudio {
     }
   }
 
-  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,profile:!!this.profile};}
+  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,sampleEvents:this.sampleEvents,sampleFailures:[...this.sampleFailures],profile:!!this.profile};}
 
   dispose(){
     this.setPlaying(false);
     for(const bed of Object.values(this.beds)){try{bed.source.stop();}catch{}bed.source.disconnect();bed.gain.disconnect();bed.panner?.disconnect();}
     for(const voice of this.active){for(const node of voice.nodes)try{node.stop?.();node.disconnect();}catch{}voice.gain.disconnect();voice.panner?.disconnect();}
-    this.active.clear();this.tracks.clear();this.samples.clear();
+    this.active.clear();this.tracks.clear();this.samples.clear();this.lastSample.clear();
     this.master?.disconnect();
     if(this.context)void this.context.close();
     this.context=null;
