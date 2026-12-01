@@ -2,7 +2,7 @@ import {TransportAction,transportClips as C} from './object-actions.mjs?v=transp
 
 // Both hands drive the actual existing object. No mesh clone or synthetic prop.
 export function gripMidpoint(T,visual){
- const left=visual.getObjectByName('LeftHand'),right=visual.getObjectByName('RightHand');
+ const left=visual.getObjectByName('LeftHandMiddle1')||visual.getObjectByName('LeftHand'),right=visual.getObjectByName('RightHandMiddle1')||visual.getObjectByName('RightHand');
  if(!left||!right)return null;
  const l=left.getWorldPosition(new T.Vector3()),r=right.getWorldPosition(new T.Vector3());
  return {mid:l.clone().add(r).multiplyScalar(.5),span:l.distanceTo(r)};
@@ -25,13 +25,13 @@ function alignBasketHands(T,visual,object,dimensions,alpha=1){
  const rim=center.clone().addScaledVector(up,dimensions[1]*.86);
  let residual=0;
  for(const side of sides){
-  const hand=visual.getObjectByName(side+'Hand'),elbow=visual.getObjectByName(side+'ForeArm'),shoulder=visual.getObjectByName(side+'Arm');
+  const hand=visual.getObjectByName(side+'HandMiddle1')||visual.getObjectByName(side+'Hand'),elbow=visual.getObjectByName(side+'ForeArm'),shoulder=visual.getObjectByName(side+'Arm');
   if(!hand||!elbow||!shoulder)return Infinity;
   const initial=hand.getWorldPosition(new T.Vector3());
   const sign=initial.clone().sub(center).dot(lateral)>=0?1:-1;
   const target=initial.clone().lerp(rim.clone().addScaledVector(lateral,sign*dimensions[0]*.44),alpha);
   // CCD over the existing arm chain; retain animated torso and feet.
-  for(let i=0;i<12;i++){
+  for(let i=0;i<20;i++){
    for(const bone of [elbow,shoulder]){
     const p=bone.getWorldPosition(new T.Vector3());
     const u=hand.getWorldPosition(new T.Vector3()).sub(p),v=target.clone().sub(p);
