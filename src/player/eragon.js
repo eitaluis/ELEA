@@ -1,4 +1,5 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { verifyRig } from "../core/rig-compatibility.js?v=rig-safe-20261201";
 import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=work-actions-20261201b";
 import { COMBAT_CLIP_URLS, WORK_CLIP_URLS } from "../core/combat-animation-catalog.js?v=work-actions-20261201b";
 
@@ -84,7 +85,8 @@ export class EragonActor {
       this.clips = gltf.animations || [];
       for (const clip of this.clips) this.actions.set(clip.name.toLowerCase(), this.mixer.clipAction(clip));
       this.combatAnimation = new CombatAnimationDriver(this.THREE,this,model);
-      const packs=await Promise.all([COMBAT_CLIP_URLS.eragon,WORK_CLIP_URLS.eragon].map(url=>loadCombatClips(this.THREE,url)));
+      this.rigCompatibility=await verifyRig(gltf,"eragon");
+      const packs=this.rigCompatibility.ok?await Promise.all([COMBAT_CLIP_URLS.eragon,WORK_CLIP_URLS.eragon].map(url=>loadCombatClips(this.THREE,url))):[];
       this.combatAnimation.install(packs.flat());
       this._setAnimation("Idle", 0);
       this.loaded = true;

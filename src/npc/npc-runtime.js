@@ -1,4 +1,5 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { verifyRig } from "../core/rig-compatibility.js?v=rig-safe-20261201";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
 import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=work-actions-20261201b";
 import { COMBAT_CLIP_URLS, WORK_CLIP_URLS } from "../core/combat-animation-catalog.js?v=work-actions-20261201b";
@@ -29,6 +30,7 @@ export class NpcRuntime {
     this.disposed = false;
     this.farClock = 0;
     this.modelLibrary = new Map();
+    this.rigCompatibility=new Map();
     this.labelResources = [];
     this.actors = (this.population.actors || [])
       .slice(0, this.population.settings?.maxActors || 24)
@@ -134,10 +136,11 @@ export class NpcRuntime {
     const loaded = await Promise.all(entries.map(async ([key, url]) => {
       const gltf = await loader.loadAsync(url);
       this.modelLibrary.set(key, gltf);
+      this.rigCompatibility.set(key,await verifyRig(gltf,key));
       return key;
     }));
 
-    const combatClips = new Map(await Promise.all(entries.map(async ([key])=>[key,(await Promise.all([COMBAT_CLIP_URLS[key],WORK_CLIP_URLS[key]].map(url=>loadCombatClips(this.T,url)))).flat()])));
+    const combatClips = new Map(await Promise.all(entries.map(async ([key])=>[key,this.rigCompatibility.get(key)?.ok?(await Promise.all([COMBAT_CLIP_URLS[key],WORK_CLIP_URLS[key]].map(url=>loadCombatClips(this.T,url)))).flat():[]])));
     for (const actor of this.actors) {
       const key = this.modelLibrary.has(actor.definition.visualKey)
         ? actor.definition.visualKey
@@ -355,6 +358,7 @@ export class NpcRuntime {
   snapshot() {
     return {
       ...this.stats,
+      rigCompatibility:Object.fromEntries(this.rigCompatibility),
       actors: this.actors.map((actor) => ({
         id: actor.definition.id,
         name: actor.definition.displayName || actor.definition.id,

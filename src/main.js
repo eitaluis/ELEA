@@ -12,10 +12,10 @@ import { InputController } from "./core/input.js?v=reactive-merged-20261201b";
 import { InteractionSystem } from "./core/interactions.js?v=palancar-interiors-e4cdc19";
 import { VitalsController } from "./core/vitals.js?v=reactive-merged-20261201b";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=work-actions-20261201b";
+import { EragonActor } from "./player/eragon.js?v=rig-safe-20261201";
 import { createSaphira } from "./player/saphira.js?v=reactive-merged-20261201b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=work-actions-20261201b";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=rig-safe-20261201";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@7c94c7ee621e5e729162d486805c50237758de07/elea/scene.js";
 
@@ -576,7 +576,7 @@ window.ELEA_RUNTIME = {
   combatDiagnostics:{snapshot:()=>combat?.snapshot()||null},
   companionDiagnostics:{snapshot:()=>recall?.snapshot()||null},
   equipmentDiagnostics:{snapshot:()=>equipment?.snapshot()||[]},
-  combatAnimationDiagnostics:{snapshot:()=>({eragon:eragon.combatAnimation?.snapshot()||null,npcs:(npcs?.actors||[]).map(a=>({id:a.definition.id,...a.combatAnimation?.snapshot()}))})},
+  combatAnimationDiagnostics:{snapshot:()=>({eragon:eragon.combatAnimation?.snapshot()||null,rigCompatibility:eragon.rigCompatibility||null,npcs:(npcs?.actors||[]).map(a=>({id:a.definition.id,...a.combatAnimation?.snapshot()}))})},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
