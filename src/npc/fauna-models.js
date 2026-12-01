@@ -1,3 +1,4 @@
+import { BIRD_ASSETS } from "./bird-assets.js?v=birds-v1";
 // Original approved candidates served exclusively from ELEA.
 const entries={
  horse:["animals/horse.glb","bc8afef82c9ffea7abc708e535efcdf46ba7264efadf1b8c0f1f9b9308445aa8",371828],
@@ -11,8 +12,9 @@ export const FAUNA_MODELS=Object.freeze(Object.fromEntries(Object.entries(entrie
  local:new URL("../../assets/animals/"+path.split("/").pop(),import.meta.url).href
  ,sha256,bytes
 }])));
-export async function loadFaunaModel(loader,species,signal){
- const entry=FAUNA_MODELS[species];if(!entry)throw Error("Unknown species "+species);
+export async function loadFaunaModel(loader,species,signal,detail="low"){
+ const bird=BIRD_ASSETS[species]?.[detail];
+ const entry=bird?{local:new URL("../../assets/animals/birds/"+bird[0],import.meta.url).href,sha256:bird[1],bytes:bird[2]}:FAUNA_MODELS[species];if(!entry)throw Error("Unknown species "+species);
  let error;
  for(const url of [entry.local]){
   const controller=new AbortController();
@@ -28,7 +30,7 @@ export async function loadFaunaModel(loader,species,signal){
    if(hash!==entry.sha256)throw Error("GLB hash mismatch");
    const model=await loader.parseAsync(buffer,new URL(".",url).href);
    const clips=new Set(model.animations.map(c=>c.name.toLowerCase()));
-   if(!clips.has("idle")||!clips.has("walk")||!(clips.has("run")||clips.has("gallop")))throw Error("Missing approved motion clips");
+   if(!clips.has("idle")||!clips.has("walk")||(bird?(!clips.has("fly")||!clips.has("glide")||!clips.has("peck")):!(clips.has("run")||clips.has("gallop"))))throw Error("Missing approved motion clips");
    return model;
   }catch(e){error=e;if(signal?.aborted)throw e;}
   finally{clearTimeout(timer);signal?.removeEventListener("abort",cancel);}
