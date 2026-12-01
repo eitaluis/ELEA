@@ -24,3 +24,7 @@ not mean visual sign-off: in-game desktop/mobile inspection remains
 pending. The four NPC files are reusable archetypes only, not claims
 that named characters have individually accurate final faces or clothes.
 Saphira is not included and remains on its separate model track.
+
+## Male wardrobe v3 — publication test candidate
+
+Clothing: Red_Ilya, [Medieval Peasant Outfit Free](https://sketchfab.com/3d-models/medieval-peasant-outfit-free-e7aa183b848646558ceb3a3f449e344b), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified: fitted and skinned to Ara bodies, texture maps resized to 1024. Original body and motion attribution above remains. Eragon and worker only; female assets unchanged. Minor shoulder intersections remain; desktop/mobile gameplay QA and final visual approval pending.

@@ -212,3 +212,9 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 ## Igualda superior
 - [x] Correção de ancoragem das rochas, queda desprendida e área superior técnica; destinos 7/8, percurso de voo guiado 9.
 - [ ] Validar WebGL, rochas e água visualmente, trilha física de subida, arbustos canônicos e voo livre com Saphira aprovada.
+
+### Figurinos masculinos v3
+- [x] Fontes aprovadas, atribuição registrada, adaptação e exportação Blender.
+- [x] Mapas 1K e validação estrutural dos GLBs.
+- [ ] QA visual em jogo, encaixe dos ombros, desempenho desktop/mobile.
+- [ ] Confirmar licença do figurino feminino e adaptar as três variantes.
