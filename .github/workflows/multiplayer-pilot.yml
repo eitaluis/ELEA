@@ -1,8 +1,8 @@
 name: Multiplayer pilot
 on:
   push:
-    branches: [feature/private-multiplayer]
-    paths: ["render.yaml", "server/**", "src/multiplayer/**", "src/main.js", "src/boot.js", "index.html", ".github/workflows/multiplayer-pilot.yml"]
+    branches: [main, feature/private-multiplayer]
+    paths: ["render.yaml", "server/**", "src/multiplayer/**", "src/main.js", "src/boot.js", "src/core/**", "src/ui/**", "css/**", "index.html", ".github/workflows/multiplayer-pilot.yml"]
   pull_request:
     paths: ["render.yaml", "server/**", "src/multiplayer/**", ".github/workflows/multiplayer-pilot.yml"]
 jobs:

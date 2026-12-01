@@ -3,7 +3,7 @@ services:
     name: elea-private-pilot
     runtime: node
     plan: free
-    branch: feature/private-multiplayer
+    branch: main
     buildCommand: node --test server/*.test.mjs
     startCommand: node server/index.mjs
     healthCheckPath: /health
