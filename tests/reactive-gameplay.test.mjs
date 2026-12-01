@@ -104,4 +104,20 @@ const create=(colliders=[])=>{
  assert.ok(c.requestAttack("eragon"));assert.equal(c.drop("eragon"),false);tick(c,13);assert.equal(c.actors.get("npc").health,66);tick(c,20);
  assert.ok(c.drop("eragon"));assert.equal(held,false);assert.equal(c.profile(a).damage,12);
 }
-console.log("Reactive gameplay: all 14 scenarios passed.");
+{
+ const {c}=create();const a=c.actors.get("eragon"),npc=c.actors.get("npc");a.hasClip=n=>n==="pickup";npc.hasClip=a.hasClip;
+ const tool=root(0,-.5);tool.position.y=1.25;let took=0;
+ const config={root:tool,profile:{damage:22,reach:1.9,windup:.34,recovery:.95},pickup:{distance:.85,minHeight:.9,maxHeight:1.65,contact:.733,duration:2},onTake:()=>{took++;return true;}};
+ assert.ok(c.registerItem("rack",config));
+ assert.ok(c.take("eragon","rack"));assert.equal(a.equipment,null);assert.equal(c.take("npc","rack"),false);assert.equal(c.requestAttack("eragon"),false);
+ tick(c,14);assert.equal(took,0);tick(c,1);assert.equal(took,1);assert.equal(a.equipment.id,"rack");assert.equal(c.items.get("rack").reservedBy,null);assert.equal(c.drop("eragon"),false);
+ tick(c,27);assert.ok(c.drop("eragon"));
+}
+{
+ const {c}=create();const a=c.actors.get("eragon");a.hasClip=n=>n==="pickup";
+ const item=root(0,-.5);item.position.y=1.25;
+ assert.ok(c.registerItem("rack",{root:item,profile:{damage:22,reach:1.9,windup:.34,recovery:.95},pickup:{distance:.85,minHeight:.9,maxHeight:1.65,contact:.733,duration:2}}));
+ assert.ok(c.take("eragon","rack"));c.damage("eragon",5);tick(c,16);assert.equal(a.equipment,null);assert.equal(c.items.get("rack").reservedBy,null);
+ assert.ok(c.take("eragon","rack"));item.position.z=-5;tick(c,16);assert.equal(a.equipment,null);assert.equal(c.items.get("rack").reservedBy,null);
+}
+console.log("Reactive gameplay: all 16 scenarios passed.");

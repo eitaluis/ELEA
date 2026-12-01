@@ -31,9 +31,10 @@ export class CombatSystem {
   }
   face(a,b){const p=this.position(a),q=this.position(b);a.root.rotation.y=Math.atan2(p.x-q.x,p.z-q.z);}
   profile(a){if(a.kind==="dragon")return {reach:3.3,damage:32,windup:.45,recovery:1.25};if(a.equipment){const p=a.equipment.profile;return a.hasClip?.("attack-armed")?{...p,windup:.60,recovery:.933}:p;}return a.hasClip?.("attack-unarmed")?{reach:1.55,damage:12,windup:.30,recovery:.567}:{reach:1.55,damage:12,windup:.22,recovery:.72};}
-  registerItem(id,{root,profile,available=()=>true,canTake=()=>true,onTake=()=>{},onDrop=()=>{}}){
+  registerItem(id,{root,profile,available=()=>true,canTake=()=>true,onTake=()=>{},onDrop=()=>{},pickup=null}){
     if(!root||!profile||!(profile.damage>0)||!(profile.reach>0)||!(profile.windup>=.1)||!(profile.recovery>=.2)||this.items.has(id))return false;
-    this.items.set(id,{id,root,profile,available,canTake,onTake,onDrop,owner:null});return true;
+    if(pickup&&(![pickup.distance,pickup.minHeight,pickup.maxHeight,pickup.contact,pickup.duration].every(Number.isFinite)||pickup.distance<=0||pickup.distance>1.8||pickup.minHeight>pickup.maxHeight||pickup.contact<=0||pickup.contact>=pickup.duration))return false;
+    this.items.set(id,{id,root,profile,available,canTake,onTake,onDrop,pickup,owner:null,reservedBy:null});return true;
   }
   // Carried items are private inventory, never world pickups.
   equipOwned(id,itemId){
@@ -46,10 +47,37 @@ export class CombatSystem {
     if(!this.actors.has(id)||!this.registerItem(itemId,{...definition,available:()=>false}))return false;
     this.items.get(itemId).carriedBy=id;return true;
   }
+  canTakeItem(a,item,contact=false){
+    if(this.ended||!this.alive(a)||!item||item.carriedBy||item.owner||(item.reservedBy&&item.reservedBy!==a.id)||a.equipment||a.pending||a.motion||a.kind==="dragon"||a.guarding||a.canAttack?.()===false||a.mode==="stagger"||!item.available()||!item.canTake(a)||!this.clear(a,item))return false;
+    if(!contact&&(a.pickupAction||(a.hasClip?.(a.animation?.key)&&this.animationLocked(a))))return false;
+    if(!item.pickup)return this.distance(a,item)<=1.8;
+    const p=this.position(a),q=this.position(item),h=q.y-p.y;
+    return a.hasClip?.("pickup")===true&&this.distance(a,item)<=item.pickup.distance&&h>=item.pickup.minHeight&&h<=item.pickup.maxHeight;
+  }
+  finishTake(a,item){
+    if(item.onTake(a)===false)return false;
+    item.owner=a.id;a.equipment=item;a.lastPunch=null;a.queuedAttack=null;return true;
+  }
   take(id,itemId){
     const a=this.actors.get(id),item=this.items.get(itemId);
-    if(this.ended||!this.alive(a)||!item||item.owner||a.equipment||a.pending||a.motion||(a.hasClip?.(a.animation?.key)&&this.animationLocked(a))||a.kind==="dragon"||!item.available()||!item.canTake(a)||this.distance(a,item)>1.8||!this.clear(a,item))return false;
-    if(item.onTake(a)===false)return false;item.owner=id;a.equipment=item;return true;
+    if(!this.canTakeItem(a,item))return false;
+    if(!item.pickup)return this.finishTake(a,item);
+    const p=item.pickup;this.face(a,item);item.reservedBy=a.id;
+    a.pickupAction={itemId,at:this.time+p.contact};a.lastPunch=null;a.queuedAttack=null;
+    this.animate(a,"pickup",p.duration);a.onMotion?.("pickup");this.emit("pickup-start",a,null,{item:itemId});return true;
+  }
+  cancelPickup(a,clearAnimation=true){
+    if(!a?.pickupAction)return;
+    const item=this.items.get(a.pickupAction.itemId);
+    if(item?.reservedBy===a.id)item.reservedBy=null;
+    a.pickupAction=null;if(clearAnimation&&a.animation?.key==="pickup")a.animation=null;
+  }
+  advancePickup(a){
+    if(!a.pickupAction||this.time<a.pickupAction.at)return;
+    const item=this.items.get(a.pickupAction.itemId);
+    const ok=item?.reservedBy===a.id&&this.canTakeItem(a,item,true)&&this.finishTake(a,item);
+    if(ok)this.emit("pickup",a,null,{item:item.id});
+    this.cancelPickup(a,!ok);
   }
   drop(id){const a=this.actors.get(id),item=a?.equipment;if(!item)return false;if(this.alive(a)&&(a.pending||a.motion||((item.carriedBy||a.hasClip?.(a.animation?.key))&&this.animationLocked(a))))return false;if(item.onDrop(a)===false)return false;item.owner=null;a.equipment=null;a.lastPunch=null;a.queuedAttack=null;return true;}
   // Small collision-tested displacements, not teleports. The same rules apply to all humanoids.
@@ -73,7 +101,7 @@ export class CombatSystem {
   animate(a,key,duration){
     a.animation={key,serial:(a.animationSerial=(a.animationSerial||0)+1),duration,until:this.time+duration};
   }
-  animationLocked(a){return !!(a?.animation&&this.time<a.animation.until&&["dodge","hit","attack-armed","attack-unarmed","attack-cross","attack-hook"].includes(a.animation.key));}
+  animationLocked(a){return !!(a?.animation&&this.time<a.animation.until&&["dodge","hit","attack-armed","attack-unarmed","attack-cross","attack-hook","pickup","block-armed"].includes(a.animation.key));}
   requestDodge(id,dx,dz){
     const a=this.actors.get(id),length=Math.hypot(dx,dz);
     if(this.ended||!this.alive(a)||a.kind==="dragon"||a.pending||a.motion||this.animationLocked(a)||a.mode==="stagger"||this.time<(a.dodgeAt||0)||a.canAttack?.()===false||!Number.isFinite(length)||length<.01)return false;
@@ -155,7 +183,7 @@ export class CombatSystem {
     const fear=(source.kind==="dragon"?.55:0)+(1-this.health(a)/a.max)*.8;
     const brave=a.courage>fear+.28;
     a.target=source.id;a.mode=brave?"fight":"flee";a.until=this.time+(direct?14:8);
-    if(brave&&!a.equipment)for(const item of this.items.values()){if(this.take(a.id,item.id))break;}
+    if(brave&&!a.equipment)for(const item of this.items.values()){if(!item.pickup&&this.take(a.id,item.id))break;}
   }
   witnesses(source,victim){
     for(const a of this.actors.values()){
@@ -176,7 +204,7 @@ export class CombatSystem {
     const applied=a.kind==="npc"?Math.min(a.health,amount):this.vitals.damage(a.id,amount,sourceId);
     if(a.kind==="npc")a.health-=applied;
     if(applied<=0)return 0;
-    a.pending=null;a.queuedAttack=null;a.lastPunch=null;
+    this.cancelPickup(a);a.pending=null;a.queuedAttack=null;a.lastPunch=null;
     if(a.kind!=="dragon")this.animate(a,blocked&&a.equipment&&a.hasClip?.("block-armed")?"block-armed":"hit",blocked&&a.equipment&&a.hasClip?.("block-armed")?1.233:.38);a.onHit?.(applied,source);this.emit("hit",source,a,{amount:applied});
     if(this.health(a)<=0){
       a.mode="dead";a.animation=null;a.guarding=false;a.motion=null;a.target=null;this.drop(a.id);a.onDeath?.();this.emit("death",source,a);
@@ -206,7 +234,7 @@ export class CombatSystem {
   social(id,targetId){
     if(this.ended)return false;
     const a=this.actors.get(id),b=this.actors.get(targetId);
-    if(!this.alive(a)||!this.alive(b)||a===b||b.kind!=="npc"||b.mode!=="routine"||this.distance(a,b)>2.4||!this.clear(a,b))return false;
+    if(!this.alive(a)||!this.alive(b)||a===b||b.kind!=="npc"||b.mode!=="routine"||this.animationLocked(a)||this.animationLocked(b)||this.distance(a,b)>2.4||!this.clear(a,b))return false;
     b.mode="social";b.target=a.id;b.until=this.time+3;this.face(b,a);
     if(a.kind==="npc"&&a.mode==="routine"){a.mode="social";a.target=b.id;a.until=b.until;this.face(a,b);}
     this.emit("social",a,b);if(a.kind==="player")this.notify(b.name+" cumprimenta Eragon.");return true;
@@ -215,8 +243,9 @@ export class CombatSystem {
     this.time+=Math.max(0,Math.min(.1,dt||0));if(this.ended)return;
     for(const a of this.actors.values()){
       if(this.ended)break;
-      if(!this.alive(a)){if(a.mode!=="dead"){a.mode="dead";a.onDeath?.();if(a.kind!=="npc")this.ended=true;}continue;}
+      if(!this.alive(a)){this.cancelPickup(a);if(a.mode!=="dead"){a.mode="dead";a.onDeath?.();if(a.kind!=="npc")this.ended=true;}continue;}
       this.advanceMotion(a,Math.max(0,Math.min(.1,dt||0)));
+      this.advancePickup(a);
       if(a.pending&&a.pending.at<=this.time){
         const {targetId,profile,yaw}=a.pending;a.pending=null;
         const options=targetId?[this.actors.get(targetId)]:[...this.actors.values()].filter(b=>b!==a&&!(a.kind==="dragon"&&b.kind==="player")&&!(a.kind==="player"&&b.kind==="dragon"));
@@ -252,6 +281,7 @@ export class CombatSystem {
     const b=this.actors.get(a.target);if(!this.alive(b))return null;
     const p=this.position(a),q=this.position(b),d=this.distance(a,b)||.001;
     if(a.mode==="fight"){
+      if(!a.equipment)for(const item of this.items.values()){if(item.pickup&&this.take(id,item.id))return {mode:"pickup",dx:0,dz:0};}
       const reach=this.profile(a).reach+b.radius;
       if(d<=reach&&this.clear(a,b)){this.face(a,b);this.requestAttack(id,b.id);return {mode:"fight",dx:0,dz:0};}
       return {mode:"fight",dx:(q.x-p.x)/d,dz:(q.z-p.z)/d,speed:2.5};

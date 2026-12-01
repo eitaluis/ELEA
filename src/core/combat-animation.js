@@ -1,13 +1,13 @@
 // Shared semantic animation bridge. Only verified, retargeted bone clips are accepted.
-export const ACTION_NAMES=Object.freeze(["attack-unarmed","attack-armed","attack-cross","attack-hook","block-armed","social","guard","dodge","hit","death"]);
-export function actionState(actor,time){
-  if(!actor)return null;
+export const ACTION_NAMES=Object.freeze(["attack-unarmed","attack-armed","attack-cross","attack-hook","block-armed","social","guard","dodge","hit","death","pickup","armed-idle","work-harvest","work-plant"]);
+export function actionState(actor,time,routine=null){
+  if(!actor)return routine;
   if(actor.mode==="dead")return {key:"death",serial:"death",duration:null,hold:true};
   const a=actor.animation;
   if(a&&time<a.until)return a;
   if(actor.mode==="social")return {key:"social",serial:"social",duration:null,loop:true};
   if(actor.guarding)return {key:"guard",serial:"guard",duration:null,loop:true};
-  return null;
+  return routine;
 }
 export function validateClip(THREE,clip,root){
   if(!clip||!ACTION_NAMES.includes(clip.name)||!Number.isFinite(clip.duration)||clip.duration<=0||!clip.tracks?.length)return false;
@@ -42,8 +42,8 @@ export class CombatAnimationDriver {
     }
     return [...this.clips.keys()];
   }
-  sync(actor,time){
-    const state=actionState(actor,time), next=state&&this.clips.get(state.key);
+  sync(actor,time,routine=null){
+    const state=actionState(actor,time,routine), next=state&&this.clips.get(state.key);
     if(state&&!next)this.missing.add(state.key);
     if(!next){
       if(this.active){this.active.stop();this.active=null;this.serial=null;this.owner.activeAction=null;}

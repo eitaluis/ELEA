@@ -22,7 +22,7 @@ export function bindSceneEquipment({THREE,combat,interactions,city,notify=()=>{}
     const handFor=a=>findRightHand(a.root,a.rightHandBone||null);
     const restore=()=>{home.parent.add(obj);obj.position.copy(home.position);obj.quaternion.copy(home.quaternion);obj.scale.copy(home.scale);obj.updateWorldMatrix(true,true);};
     const ok=combat.registerItem(def.id,{
-      root:proxy,profile:def.profile,canTake:a=>a.kind!=="dragon"&&!!handFor(a),
+      root:proxy,profile:def.profile,pickup:def.pickup||null,canTake:a=>a.kind!=="dragon"&&!!handFor(a),
       onTake:a=>{
         const hand=handFor(a);if(!hand)return false;
         const scale=hand.getWorldScale(new THREE.Vector3());
@@ -40,16 +40,16 @@ export function bindSceneEquipment({THREE,combat,interactions,city,notify=()=>{}
           const x=p.x+Math.sin(angle)*.85,z=p.z+Math.cos(angle)*.85;
           if(combat.moveClear(a,x,z)){point=new THREE.Vector3(x,city.heightAt(x,z)+.45,z);break;}
         }
-        if(!point)restore();
+        if(def.pickup||!point)restore();
         else {home.parent.add(obj);home.parent.worldToLocal(point);obj.position.copy(point);obj.quaternion.copy(home.quaternion);obj.scale.copy(home.scale);obj.updateWorldMatrix(true,true);}
-        if(a.kind==="player")notify("Objeto solto.");return true;
+        if(a.kind==="player")notify(def.pickup?"Ferramenta devolvida ao suporte de teste.":"Objeto solto.");return true;
       }
     });
     if(!ok)continue;
     restores.push(restore);
     diagnostics.push({id:def.id,status:def.visualStatus||"unverified",playerHand:handFor(combat.actors.get("eragon"))?.name||null});
-    targets.push({id:"take-"+def.id,action:"take",label:"Pegar "+def.label,shortLabel:"PEGAR",getPosition:()=>obj,maxDistance:1.8,
-      isAvailable:()=>{const a=combat.actors.get("eragon"),item=combat.items.get(def.id);return !combat.ended&&combat.alive(a)&&!a.equipment&&!item.owner&&!!handFor(a)&&combat.clear(a,item);},
+    targets.push({id:"take-"+def.id,action:"take",label:"Pegar "+def.label,shortLabel:"PEGAR",getPosition:()=>obj,maxDistance:def.pickup?.distance||1.8,
+      isAvailable:()=>{const a=combat.actors.get("eragon"),item=combat.items.get(def.id);return combat.canTakeItem(a,item);},
       perform:()=>combat.take("eragon",def.id)});
   }
   interactions.replaceSource("combat-equipment",targets);
