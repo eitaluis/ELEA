@@ -19,3 +19,7 @@ ELEA mantém jogador/companheiro/câmera/input/colisão/interações/NPC/fauna e
 Fontes: Eragon, Palancar Valley, Discovery, Dragon Tales, Therinsford; Eldest, Roran. A cachoeira tem aproximadamente meia milha ou mais de altura e Garrow vive a dez milhas de Carvahall; largura e comprimento totais do vale permanecem desconhecidos. Dimensões de implementação são interpretação de produção.
 
 Estado: decisão arquitetural registrada; ENV V2 existente integrado conforme código, QA visual não confirmado; expansão integral e continuidade testada ainda pendentes.
+
+
+## Etapa sul — integração 30/11/2026
+CARVAHALL `4b69f0d6b9a56d265cd0dd811d1ff5c7ef9c9749`: corredor técnico contínuo até Z=18.000 m, recorte de 7,2 × 21,6 km (não dimensão canônica), com estrada e Anora prolongados e faixas de terreno criadas/descartadas por proximidade. A referência do futuro acesso de Garrow está a 16.093,44 m pela polilinha horizontal da estrada, conforme as dez milhas do livro; não equivale a uma fazenda construída. Núcleo preservado nos testes numéricos. ELEA limita o movimento aos limites disponíveis; nenhuma viagem rápida nova. A geometria regional é provisória, sem novos assets. QA WebGL, costuras visuais, FPS/memória, vegetação e destino construído seguem pendentes.

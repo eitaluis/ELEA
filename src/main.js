@@ -9,7 +9,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npc-glb-20261130";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@6c067fb3cac88ef594d490b70b30a3dbb6508696/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@4b69f0d6b9a56d265cd0dd811d1ff5c7ef9c9749/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -253,6 +253,13 @@ function animate() {
     const controls = input.getState();
     eragon.update(dt, controls, cameraYaw, city?.heightAt);
     collisionWorld.resolve(eragon.root.position, 0.34);
+    // Technical region boundary: prevent walking beyond available terrain.
+    if (city?.regionBounds?.length === 4) {
+      const [minX,minZ,maxX,maxZ] = city.regionBounds;
+      const p = eragon.root.position;
+      p.x = THREE.MathUtils.clamp(p.x,minX + 1,maxX - 1);
+      p.z = THREE.MathUtils.clamp(p.z,minZ + 1,maxZ - 1);
+    }
     if (eragon.grounded && typeof city?.heightAt === "function") {
       eragon.root.position.y = city.heightAt(eragon.root.position.x, eragon.root.position.z);
     }
