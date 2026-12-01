@@ -31,7 +31,15 @@ export function createTransportSession(runtime,actor,record,task,cloneVisual){
  const dest=task.stations[1-nearest.i],settled=new T.Vector3(dest[0],original.y,dest[1]);
  const toRoot=p=>runtime.root.worldToLocal(parent.localToWorld(p.clone()));
  const sourceRoot=toRoot(original),destRoot=toRoot(settled);
- const stance=(floor,grip)=>{const offset=grip.mid.clone().applyQuaternion(rot);return new T.Vector3(floor.x-offset.x,floor.y,floor.z-offset.z);};
+ const stance=(floor,grip)=>{
+  const offset=grip.mid.clone().applyQuaternion(rot);offset.y=0;
+  // Actual character bounds centering shortens forward wrist reach. Respect the
+  // basket collider while allowing a small measured reach tolerance.
+  const half=record.collider?Math.max(record.collider.maxX-record.collider.minX,record.collider.maxZ-record.collider.minZ)*.5:Math.max(record.dimensions[0],record.dimensions[2])*.5;
+  const clearance=actor.radius+half+.025;
+  if(offset.length()<clearance)offset.setLength(clearance);
+  return new T.Vector3(floor.x-offset.x,floor.y,floor.z-offset.z);
+ };
  const from=stance(sourceRoot,pick),to=stance(destRoot,put);
  // Verify reach/clearance before taking ownership. No bypass of normal collisions.
  if(runtime._blocked(actor,from.x,from.z)||runtime._blocked(actor,to.x,to.z))return null;
