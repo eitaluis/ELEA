@@ -1,6 +1,8 @@
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
+import { RiderInventory } from "./core/rider-inventory.js?v=zarroc-hud-20261201a";
+import { bindQuickMenu } from "./ui/quick-menu.js?v=zarroc-hud-20261201a";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior} from "./core/interior-camera.js?v=palancar-interiors-e4cdc19";
 import {safeTestPoint,testKey} from "./core/test-travel.js?v=garrow-jumps-99963cd";
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
@@ -113,6 +115,8 @@ let animationFrameId = null;
 let pendingTestJump=null;
 const jumpSelect=document.getElementById('test-destination');
 const jumpPanel=document.getElementById('test-travel');
+const inventory=new RiderInventory({THREE,eragon});
+const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled,destinations:listTestDestinations,travel:requestTestJump});
 let cameraYaw = 0;
 let cameraPitch = 0.16;
 // Negative pitch looks up; positive pitch looks down. Avoid the exact vertical pole.
@@ -155,9 +159,10 @@ function registerTestDestinations(){
  if(!jumpSelect)return;
  jumpSelect.replaceChildren(new Option("Destinos de teste · 1–6",""));
  for(const d of listTestDestinations())jumpSelect.add(new Option(d.key+" · "+d.label,String(d.key)));
+ quickMenu.refresh();
 }
 function requestTestJump(key){
- if(!started||!input.enabled||!animationRunning)return false;
+ if(!started||!input.enabled||!animationRunning||quickMenu.open())return false;
  if(!listTestDestinations().some(d=>d.key===Number(key)))return false;
  if(eragon.interactionLocked||interactions.poseState){showNotice("Levante-se antes de saltar para outro lugar.");return false;}
  pendingTestJump=Number(key);return true;
@@ -278,13 +283,13 @@ startButton.addEventListener("click", () => {
   animate();
   if (!animationRunning || !renderedFrames) return;
   loading.classList.add("is-hidden");
-  if(jumpPanel)jumpPanel.hidden=false;
+  quickMenu.show();
   syncOrientation();
   input.requestPointerLock(canvas);
 });
 
 canvas.addEventListener("click", () => {
-  if (started && !input.mobile && !document.pointerLockElement) input.requestPointerLock(canvas);
+  if (started && !quickMenu.open() && !input.mobile && !document.pointerLockElement) input.requestPointerLock(canvas);
 });
 
 function updateCamera(dt, snap = false) {
@@ -353,7 +358,7 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   frameStage = 'player/input';
 
-  if (started) {
+  if (started && !quickMenu.open()) {
     performTestJump();
     const look = input.consumeLook();
     cameraYaw -= look.x * 0.0026;
@@ -482,9 +487,10 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.8.1-mobile-landscape",
+  version: "0.8.2-quick-menu-inventory-test",
   activeScene: "carvahall-first-autonomous-population",
   interiorDiagnostics:{snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus}))})},
+  inventory:{snapshot:()=>inventory.snapshot()},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
@@ -518,6 +524,7 @@ window.ELEA_RUNTIME = {
   },
   dispose: () => {
     stopAnimation();
+    quickMenu.dispose();inventory.dispose();
     pendingTestJump=null;
     window.removeEventListener('keydown',handleTestKey);
     jumpSelect?.removeEventListener('change',handleTestSelect);

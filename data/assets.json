@@ -497,5 +497,30 @@
     "targetBlobSha": "0624a38d782f76fc080f31b9f85869a0c3e20970",
     "status": "integrated-numerical-retarget-QA-browser-pending",
     "sourceApproval": "Quaternius both packages approved; user requested Carter motion specifically"
+  },
+  "zarroc": {
+    "status": "approved-direction-original-candidate-integrated-test-only-browser-QA-pending",
+    "files": [
+      {
+        "path": "assets/weapons/zarroc.glb",
+        "bytes": 100076,
+        "triangles": 5344,
+        "gitBlobSha": "7dab4e26a2201e845a5f7dba47750c097990d033"
+      },
+      {
+        "path": "assets/weapons/zarroc-scabbard.glb",
+        "bytes": 10140,
+        "triangles": 428,
+        "gitBlobSha": "a9da738cf0ee8bd2646c36d38ccad1c4ba43dc9e"
+      }
+    ],
+    "source": "Original geometry based on approved textual/official reference direction; derivative IP rights not asserted",
+    "lengthMeters": 1.06,
+    "license": "No third-party model or texture; Paolini IP rights not asserted",
+    "limitations": [
+      "Heraldic symbol omitted pending exact source/rights",
+      "Grip and hip alignment not browser tested",
+      "Test grant only, no narrative acquisition or damage in main"
+    ]
   }
 }

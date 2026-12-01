@@ -216,3 +216,25 @@ body.input-mobile .test-travel {top:calc(env(safe-area-inset-top,0px) + 42px);le
 body.input-mobile .test-travel label {display:none;}
 body.input-mobile .test-travel select {min-height:40px;max-width:42vw;font-size:11px;}
 body.mobile-portrait .test-travel {display:none;}
+
+/* Functional global shortcuts; existing ELEA palette and typography, provisional HUD layout. */
+.quick-menu{position:fixed;z-index:12;top:calc(env(safe-area-inset-top,0px) + 70px);left:50%;transform:translateX(-50%);width:min(640px,calc(100vw - 570px));display:grid;gap:6px;pointer-events:auto;}
+.quick-menu[hidden]{display:none}
+.quick-actions,.quick-destinations{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.quick-menu button,.quick-dialog button{font:600 11px "DM Sans",sans-serif;color:#f0eee5;background:rgba(13,22,25,.87);border:1px solid var(--line);padding:8px 12px;cursor:pointer;border-radius:3px}
+.quick-menu button:hover,.quick-dialog button:hover{border-color:var(--gold)}
+.quick-menu button:focus-visible,.quick-dialog button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.quick-menu kbd{color:var(--gold);font:inherit;margin-left:4px}
+.quick-destinations button{font-size:10px;padding:6px 8px}
+.quick-dialog{width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 30px);overflow:auto;background:#142024;color:#e8e7df;border:1px solid var(--line);padding:20px;box-sizing:border-box}
+.quick-dialog::backdrop{background:rgba(8,13,15,.63)}
+.quick-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.quick-heading h2{font:26px Marcellus,serif;margin:0;color:#f2eee3}
+#quick-content{display:grid;gap:9px;margin-top:14px}
+#quick-content p{font:13px/1.5 "DM Sans",sans-serif;margin:0;color:#c2c8c2}
+.quick-dialog button:disabled{opacity:.5;cursor:wait}
+@media(max-width:900px){.quick-menu{top:calc(env(safe-area-inset-top,0px) + 46px);left:12px;transform:none;width:min(340px,55vw)}.quick-actions,.quick-destinations{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.quick-menu button{white-space:nowrap}}
+body.input-mobile .quick-menu{top:calc(env(safe-area-inset-top,0px) + 44px);left:calc(env(safe-area-inset-left,0px) + 12px);transform:none;width:min(440px,60vw)}
+body.input-mobile .quick-menu button{min-height:38px;padding:6px 9px}
+body.input-mobile .quick-menu kbd{display:none}
+body.mobile-portrait .quick-menu{display:none}
