@@ -27,3 +27,7 @@ CARVAHALL `4b69f0d6b9a56d265cd0dd811d1ff5c7ef9c9749`: corredor técnico contínu
 
 ## Etapa rural — 30/11/2026
 CARVAHALL `22f124b57460033f554ab39878eed0c2f8817237`: vegetação regional por células com os GLBs já aprovados de spruce e capim; áreas de cultivo provisórias, caminho lateral e reserva da casa/celeiro de Garrow, a dez milhas de percurso horizontal desde Carvahall e separados por 30,48 m. Declividade sul do rio/estrada corrigida; 171.895 verificações numéricas da primeira revisão e 17.400 verificações adicionais de declividade descendente. Sem novos assets ou construção final. QA WebGL, medição de FPS e aprovação visual pendentes. Ver `docs/PALANCAR-RURAL-GARROW.md` da localidade.
+
+
+## Garrow — preparação arquitetônica
+CARVAHALL `3816b7ce8aa5091887ac7a59f30d38ef17074812`: prévia técnica opcional via `?garrowBlockout=1`, apenas próxima da propriedade, sem novos assets finais ou colisões. Dimensões provisórias da casa, varanda, celeiro e reserva do poço; 73 verificações numéricas. Dossiê de referências e candidatos em `docs/GARROW-ARQUITETURA.md`. Gate visual permanece para arte final; QA WebGL pendente.
