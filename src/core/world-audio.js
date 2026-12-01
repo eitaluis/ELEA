@@ -40,6 +40,8 @@ export class WorldAudio {
     this.animalClock=new Map();
     this.lastWaterPosition=null;
     this.stepVoices=new Map();
+    this.recordedBeds=new Map();
+    this.listenerRoom=null;
   }
 
   async unlock(){
@@ -156,7 +158,30 @@ export class WorldAudio {
     const buffer=await context.decodeAudioData(await response.arrayBuffer());
     if(this.context!==context)return false;
     this.samples.set(id,buffer);
+    if(["ambience.wind","ambience.river","ambience.waterfall"].includes(id))this._installRecordedBed(id,buffer);
     return true;
+  }
+
+  _installRecordedBed(id,buffer){
+    const c=this.context;
+    if(!c||!buffer||buffer.duration<.5)return;
+    const old=this.recordedBeds.get(id);
+    if(old){try{old.source.stop();}catch{}old.source.disconnect();old.gain.disconnect();}
+    const bed=this.beds[id==="ambience.wind"?"wind":"water"];
+    if(!bed)return;
+    const source=c.createBufferSource(),gain=c.createGain();
+    source.buffer=buffer;source.loop=true;gain.gain.value=0;
+    source.connect(gain);gain.connect(bed.panner||this.buses.ambience);
+    source.start();this.recordedBeds.set(id,{source,gain,buffer});
+  }
+  _mixBed(name,id,level,time){
+    const fallback=this.beds[name];
+    const recording=this.recordedBeds.get(id);
+    fallback?.gain.gain.setTargetAtTime(recording?0:level,time,.4);
+    for(const [key,bed] of this.recordedBeds){
+      if((name==="wind")!==(key==="ambience.wind"))continue;
+      bed.gain.gain.setTargetAtTime(key===id?level:0,time,.4);
+    }
   }
 
   _source(bus,position,range){
@@ -172,6 +197,8 @@ export class WorldAudio {
     const isStep=type==="footstep.human"||type==="footstep.animal";
     if(isStep&&actorId&&this.stepVoices.has(actorId))return false;
     const isCall=type==="animal.call";
+    // Do not manufacture a vocalization for an animal without a species recording.
+    if(isCall&&(!species||!this.samples.has("animal.call:"+species)))return false;
     const isDragon=type.startsWith("dragon.");
     const bus=isCall||isDragon?"creatures":"foley";
     const range=isCall||isDragon?65:isStep?23:28;
@@ -295,18 +322,19 @@ export class WorldAudio {
     const wind=this.beds.wind,water=this.beds.water,time=this.context.currentTime;
     const gust=.75+.25*Math.sin(this.elapsed*.37)+.12*Math.sin(this.elapsed*1.1);
     if(wind)wind.lo.frequency.setTargetAtTime(room?280:460+180*gust,time,.7);
-    wind?.gain.gain.setTargetAtTime((room?.id?.005:.022)*gust,time,.5);
-    let waterLevel=0;
+    this._mixBed("wind","ambience.wind",(room?.id?.005:.022)*gust,time);
+    let waterLevel=0,waterKind="ambience.river";
     if(typeof sceneProfile?.waterAt==="function"){
       const source=sceneProfile.waterAt(p.x,p.z,p.y);
       if(source){
         const s=point(source),distance=Math.hypot(p.x-s.x,p.z-s.z);
+        waterKind=source.waterfall?"ambience.waterfall":"ambience.river";
         if(water)water.lo.frequency.setTargetAtTime(source.waterfall?2800:1450,time,.5);
         waterLevel=clamp((95-distance)/95,0,1)*(source.waterfall?.13:.085)*(room?.id?.startsWith("out")?1:room?.id?.includes("interior")?.2:room?.id?.includes("house")?.2:room?.id?.includes("tavern")?.2:room?.id?.includes("forge")?.24:room?.id?.includes("butcher")?.2:room?.id? .25:1);
         if(water?.panner)this._positionNode(water.panner,{x:s.x,y:p.y,z:s.z});
       }
     }
-    water?.gain.gain.setTargetAtTime(waterLevel,time,.4);
+    this._mixBed("water",waterKind,waterLevel,time);
     if(!guidedFlight)this._track("eragon",p,{grounded:player.grounded,moving:!player.interactionLocked,action:player.activeAction,surface:resolveSurface(p,room)});
     else this.tracks.delete("eragon");
     for(const [index,actor] of (npcs?.actors||[]).entries()){
@@ -316,24 +344,26 @@ export class WorldAudio {
       if(distance>39)continue;
       const terrain=actor.route?.[actor.routeIndex]?.terrain;
       this._track(actor.definition.id,position,{moving:actor.moving,action:actor.activeAction,animal:isAnimal,species:actor.definition.species,surface:terrain===false?"wood":resolveSurface(position,null),listener:p,maxDistance:32});
-      if(isAnimal&&distance<26){
+      if(isAnimal&&distance<26&&this.samples.has("animal.call:"+actor.definition.species)){
         const id=actor.definition.id;
         const due=this.animalClock.get(id);
         if(due===undefined){this.animalClock.set(id,this.elapsed+14+(index%9)*5);continue;}
         if(this.elapsed>=due){
           this.emit("animal.call",{position,species:actor.definition.species,volume:.7});
-          this.animalClock.set(id,this.elapsed+48+(index%11)*7);
+          this.animalClock.set(id,this.elapsed+35+Math.random()*50);
         }
       }
     }
   }
 
-  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,sampleEvents:this.sampleEvents,sampleFailures:[...this.sampleFailures],profile:!!this.profile};}
+  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,recordedAmbience:[...this.recordedBeds.keys()],sampleEvents:this.sampleEvents,sampleFailures:[...this.sampleFailures],profile:!!this.profile};}
 
   dispose(){
     this.setPlaying(false);
     for(const bed of Object.values(this.beds)){try{bed.source.stop();}catch{}bed.source.disconnect();bed.gain.disconnect();bed.panner?.disconnect();}
     for(const voice of this.active){for(const node of voice.nodes)try{node.stop?.();node.disconnect();}catch{}voice.gain.disconnect();voice.panner?.disconnect();}
+    for(const bed of this.recordedBeds.values()){try{bed.source.stop();}catch{}bed.source.disconnect();bed.gain.disconnect();}
+    this.recordedBeds.clear();
     this.active.clear();this.stepVoices.clear();this.tracks.clear();this.samples.clear();this.lastSample.clear();
     this.master?.disconnect();
     if(this.context)void this.context.close();

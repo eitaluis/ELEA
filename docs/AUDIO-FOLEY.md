@@ -11,3 +11,6 @@ Primeira biblioteca de gravações: 22 arquivos OGG originais, comparados por ha
 
 ## Revisão de mixagem e cadência
 Passos reduzidos de 0.23 para 0.075 de ganho-base, impactos limitados a 280 ms, sem duas vozes de passo simultâneas por ator. Humanoides usam duas fases nominais por ciclo Walk/Run (18% e 68%), sem acumular distância em paralelo; fallback por distância para animais/clipes indisponíveis. Fases ainda não calibradas pelos ossos. Vento com rajadas suaves e filtro interno, água diferencia cachoeira quando perfil local informa. Sons ambientais continuam procedurais.
+
+## Banco ambiental — preparação
+A API registerSample aceita ambience.wind, ambience.river, ambience.waterfall e animal.call:<species>. Ambiência registrada substitui gradualmente o leito procedural, com transição rio/cachoeira e limpeza ao descartar. Chamadas animais sintéticas desabilitadas até existir gravação específica; não usar gravação de rebanho como vocalização individual. Freesound requer login e arquivos originais ainda não obtidos. Nenhum novo binário integrado. QA auditivo e tratamento de loops pendentes.
