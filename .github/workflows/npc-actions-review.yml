@@ -31,12 +31,14 @@ jobs:
         run: |
           npx -y "ara3d@$ARA3D_VERSION" --version
           npx -y "ara3d@$ARA3D_VERSION" animations
-      - name: Export approved clips onto copies of current rigs
+      - name: Export clips using original Ara character parameters
         shell: bash
         run: |
           set -euo pipefail
-          for actor in npc-worker-male npc-villager-female npc-healer-elder npc-young-villager; do
-            npx -y "ara3d@$ARA3D_VERSION" export --model "assets/actors/$actor.glb" --formats glb --animations pick_up,carry_idle,carry_walk,put_down --out "build/npc-actions/$actor"
+          for entry in 'npc-worker-male:carvahall-worker-male' 'npc-villager-female:carvahall-villager-female' 'npc-healer-elder:carvahall-elder-healer' 'npc-young-villager:carvahall-young-woman'; do
+            actor="${entry%%:*}"
+            params="${entry#*:}"
+            npx -y "ara3d@$ARA3D_VERSION" export --params "previews/actor-candidates/$params.json" --formats glb --detail low --animations pick_up,carry_idle,carry_walk,put_down --out "build/npc-actions/$actor"
           done
       - name: Check clip names and local bind compatibility
         run: python3 tools/npc-actions/validate.py
