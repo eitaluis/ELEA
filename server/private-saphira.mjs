@@ -10,7 +10,7 @@ const digest=s=>createHash("sha256").update(s).digest();
 export function privateAssetConfig(env=process.env){
   if(env.ELEA_SAPHIRA_PRIVATE_ENABLED!=="1")return null;
   const {ELEA_SAPHIRA_PRIVATE_REPO:repo,ELEA_SAPHIRA_PRIVATE_REF:ref,ELEA_SAPHIRA_PRIVATE_TOKEN:token,ELEA_SAPHIRA_ALLOWED_SLOTS:slots}=env;
-  if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo||"")||!/^\w{40}$/.test(ref||"")||!token||!/^([123])(?:,[123])*$/.test(slots||""))return null;
+  if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo||"")||!/^[0-9a-f]{40}$/i.test(ref||"")||!token||!/^([123])(?:,[123])*$/.test(slots||""))return null;
   return {repo,ref,token,slots:[...new Set(slots.split(",").map(Number))]};
 }
 export function createPrivateSaphira({invites,config,fetcher=fetch,manifest=SAPHIRA_H12}){
