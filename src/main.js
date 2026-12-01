@@ -1,7 +1,7 @@
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
-import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
+import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=mobile-memory-v1";
 import * as THREE from "three";
 import {CompanionRecall} from "./core/companion-recall.js?v=reactive-controls-20261201";
 import {createReactiveWorld} from "./core/reactive-world.js?v=reactive-controls-20261201b";
@@ -20,7 +20,7 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=reactive-clips-20261201";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=palancar-birds-reactive-20261201";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-memory-v1";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@731b52c1ee3870bd9dd1cf605b196901679a41c9/elea/scene.js";
 
@@ -35,7 +35,8 @@ const errorMessage = document.getElementById("error-message");
 const worldNotice = document.getElementById("world-notice");
 
 const input = new InputController();
-const mobileQuality = input.mobile;
+const mobileQuality = input.mobile || (navigator.maxTouchPoints>0 && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent));
+const mobilePixelRatio = .75;
 document.body.classList.toggle("input-mobile", input.mobile);
 const bootStarted = performance.now();
 const bootTimings = {};
@@ -45,7 +46,7 @@ const renderer = new THREE.WebGLRenderer({
   alpha: false,
   powerPreference: mobileQuality ? "default" : "high-performance"
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileQuality ? 1 : 1.35));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileQuality ? mobilePixelRatio : 1.35));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -305,7 +306,7 @@ async function prepareWorld() {
     );
 
     setLoading(10, "CARREGANDO MODELOS 3D", "Preparando Carvahall", "Carregando Eragon com rig e animações. Saphira segue temporariamente em proxy enquanto seu modelo próprio é desenvolvido.");
-    const actorsPromise = Promise.all([
+    const loadActors = () => Promise.all([
       eragon.load((label, fraction) => {
         const progress = Number.isFinite(fraction) ? Math.min(30, 10 + Math.round(fraction * 20)) : 20;
         setLoading(progress, String(label || "MODELO 3D").toUpperCase(), "Preparando Carvahall", "Modelo de Eragon com malha, materiais, rig e clipes Idle/Walk/Run.");
@@ -313,6 +314,7 @@ async function prepareWorld() {
       createSaphira(THREE, scene)
     ]).then(result => { bootTimings.actorsMs = performance.now() - bootStarted; return { result }; }, error => ({ error }));
 
+    const actorsPromise = mobileQuality ? null : loadActors();
     setLoading(55, "CARREGANDO CENA INDEPENDENTE", "Montando o povoado", "Carvahall está em um repositório próprio e é carregado por uma versão fixada do módulo da cidade.");
     const localityResult = await cityModulePromise;
     if (localityResult.error) throw localityResult.error;
@@ -331,11 +333,14 @@ async function prepareWorld() {
 
     bootTimings.localityMs = performance.now() - bootStarted;
     audio.setProfile(city.audioProfile || null);
-    const npcPromise = (async () => {
+    const actorMobileResult = mobileQuality ? await loadActors() : null;
+    if(actorMobileResult?.error)throw actorMobileResult.error;
+    const loadNpcs = async () => {
     if (city.npcPopulation?.actors?.length) {
       npcs = new NpcRuntime(THREE, city.root || scene, city.npcPopulation, {
         colliders: city.colliders || [],
         getActionObjects: city.getNpcActionObjects,
+        lowMemory: mobileQuality,
         heightAt: city.heightAt,
         visibleDistance: city.npcPopulation.settings?.visibleDistance,
         simulationDistance: city.npcPopulation.settings?.simulationDistance
@@ -343,9 +348,16 @@ async function prepareWorld() {
       await npcs.ready;
     }
     bootTimings.npcsMs = performance.now() - bootStarted;
-    })();
-    const skyPromise = applyEnvironmentProfile(city.environmentProfile).then(result => { bootTimings.environmentMs = performance.now() - bootStarted; return result; });
-    const [actorResult, , skyStatus] = await Promise.all([actorsPromise, npcPromise, skyPromise]);
+    };
+    const loadSky = () => applyEnvironmentProfile(city.environmentProfile).then(result => { bootTimings.environmentMs = performance.now() - bootStarted; return result; });
+    let actorResult,skyStatus;
+    if(mobileQuality){
+      actorResult=actorMobileResult;
+      await loadNpcs();
+      skyStatus=await loadSky();
+    }else{
+      [actorResult,,skyStatus]=await Promise.all([actorsPromise,loadNpcs(),loadSky()]);
+    }
     if (actorResult.error) throw actorResult.error;
     const [eragonStats, companion] = actorResult.result;
     saphira = companion;
@@ -379,6 +391,7 @@ async function prepareWorld() {
     city?.update(0.016,{player:eragon,camera});
     trackingShadows.update(eragon.root.position);
     renderPipeline.render();
+    if(mobileQuality)npcs?.startDeferredVisuals();
 
     setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "22 habitantes, 32 animais terrestres e 41 aves cadastrados. A fauna carrega separadamente.");
     bootTimings.readyMs = performance.now() - bootStarted;
@@ -686,7 +699,7 @@ function onResize(){
   syncOrientation();
   camera.aspect=window.innerWidth/window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobileQuality?1:1.35));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobileQuality?mobilePixelRatio:1.35));
   renderer.setSize(window.innerWidth,window.innerHeight);
   renderPipeline.resize();
 }

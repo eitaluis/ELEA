@@ -252,3 +252,9 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 ## Igualda — composição por malhas
 - [x] Corrigir conversão de atributos quantizados e posicionamento frontal de malhas aprovadas; preservar terreno físico, rio, crista, floresta e pin/cache.
 - [ ] Confirmar composição real ativa no browser sem fallback; verificar capturas, cobertura do paredão, ausência de interseções visíveis e custo em GPU física.
+
+
+## Estabilidade mobile — 01/12/2026
+- [x] Render direto no mobile por padrão, DPR 0.75 e sombra 512; modo cinematic opt-in. Desktop mantém pipeline atual.
+- [x] Sequenciar carregamento de localidade, atores, NPCs e HDR no mobile; carregar fauna e transporte após warm-up, com lotes sequenciais, sem reduzir população ou regras.
+- [ ] Reproduzir encerramento da página no iOS, medir memória real e confirmar estabilidade, aparência e paridade solo/online. Causa raiz não confirmada; se persistir, medir assets e streaming da localidade.

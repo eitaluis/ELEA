@@ -20,7 +20,7 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
  }
  async function initialize(p={}){
   free();profile=p;cssGrade(false);if(disposed)return;reason=null;
-  if(mode==="direct"){status="direct-render-requested";return;}
+  if(mode==="direct"||(mobile&&mode!=="cinematic")){status=mobile?"direct-render-mobile-safe":"direct-render-requested";reason=mobile?"Mobile memory budget; cinematic opt-in":null;return;}
   if(!renderer.capabilities.isWebGL2||!renderer.extensions.has("EXT_color_buffer_float")){fallback("HDR render target unsupported");return;}
   try{
    target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true,stencilBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
@@ -89,7 +89,7 @@ export function createTrackingShadows(T,scene,sun,mobile=false){
  function configure(){
   direction.copy(sun.position).sub(sun.target.position).normalize().multiplyScalar(155);
   const extent=mobile?23:32;const c=sun.shadow.camera;
-  sun.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);c.left=-extent;c.right=extent;c.top=extent;c.bottom=-extent;c.near=1;c.far=310;c.updateProjectionMatrix();
+  sun.shadow.mapSize.set(mobile?512:2048,mobile?512:2048);c.left=-extent;c.right=extent;c.top=extent;c.bottom=-extent;c.near=1;c.far=310;c.updateProjectionMatrix();
   sun.shadow.bias=-.00012;sun.shadow.normalBias=.018;sun.shadow.radius=2;last.set(Infinity,Infinity,Infinity);
  }
  function update(position){

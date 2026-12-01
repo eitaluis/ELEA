@@ -26,6 +26,7 @@ export class NpcRuntime {
   constructor(THREE, parent, population, options = {}) {
     this.T = THREE;
     this.population = population || { actors: [] };
+    this.lowMemory = options.lowMemory === true;
     this.colliders = options.colliders || [];
     this.getActionObjects = options.getActionObjects || (()=>[]);
     this.objectReservations = new ObjectReservations();
@@ -148,16 +149,30 @@ export class NpcRuntime {
     };
   }
 
+  async _loadBatch(items,job){
+    if(!this.lowMemory)return Promise.all(items.map(job));
+    const results=[];
+    for(const item of items){if(this.disposed)break;results.push(await job(item));await new Promise(resolve=>setTimeout(resolve,0));}
+    return results;
+  }
+
+  startDeferredVisuals(){
+    if(!this.deferredLoader||this.disposed)return;
+    const loader=this.deferredLoader;this.deferredLoader=null;
+    this.transportReady=this._loadTransportClips(loader);
+    this.faunaReady=this.transportReady.then(()=>this.disposed?undefined:this._loadFauna(loader));
+  }
+
   async _loadVisuals() {
     const loader = new GLTFLoader();
     const entries = Object.entries(MODEL_URLS);
-    const loaded = await Promise.all(entries.map(async ([key, url]) => {
+    const loaded = await this._loadBatch(entries,async ([key, url]) => {
       const gltf = await loader.loadAsync(url);
       this.modelLibrary.set(key, gltf);
       const rig=await verifyRig(gltf,key);this.rigCompatibility.set(key,rig);
-      if(rig.ok)this.combatClips.set(key,(await Promise.all([COMBAT_CLIP_URLS[key],WORK_CLIP_URLS[key]].map(u=>loadCombatClips(this.T,u)))).flat());
+      if(rig.ok)this.combatClips.set(key,(await this._loadBatch([COMBAT_CLIP_URLS[key],WORK_CLIP_URLS[key]],u=>loadCombatClips(this.T,u))).flat());
       return key;
-    }));
+    });
 
     for (const actor of this.actors.filter(a => !a.animal)) {
       const key = this.modelLibrary.has(actor.definition.visualKey)
@@ -169,14 +184,14 @@ export class NpcRuntime {
     this.stats.status = "integrated-candidate-models-not-visually-approved";
     this.stats.modelsIntegrated = true;
     this.stats.visualApproval = false;
-    this.faunaReady = this._loadFauna(loader);
-    this.transportReady = this._loadTransportClips(loader);
+    if(this.lowMemory)this.deferredLoader=loader;
+    else {this.faunaReady=this._loadFauna(loader);this.transportReady=this._loadTransportClips(loader);}
     return { loadedVariants: loaded, actorCount: this.actors.length };
   }
 
   async _loadTransportClips(loader){
     const keys=[...new Set(this.actors.filter(a=>!a.animal&&a.definition.transportTask).map(a=>a.group.userData.modelKey))];
-    await Promise.all(keys.map(async key=>{
+    await this._loadBatch(keys,async key=>{
       try{
         const file=TRANSPORT_MODELS[key];if(!file)throw Error("No transport library");
         const gltf=await loader.loadAsync(new URL("../../assets/animations/npc-transport/"+file+".glb?v=transport-pilot-v1",import.meta.url).href);
@@ -187,7 +202,7 @@ export class NpcRuntime {
         }
         this.transportStats.loaded++;
       }catch(err){this.transportStats.errors[key]=String(err?.message||err);}
-    }));
+    });
   }
 
   _cancelTransport(actor,reason){
@@ -215,7 +230,7 @@ export class NpcRuntime {
 
   async _loadFauna(loader) {
     const species = [...new Set(this.actors.filter(a=>a.animal).map(a=>a.definition.species))];
-    await Promise.all(species.map(async sp => {
+    await this._loadBatch(species,async sp => {
       try {
         const model = await loadFaunaModel(loader, sp, this.faunaAbort.signal);
         if (this.disposed) { this._disposeModel(model); return; }
@@ -234,7 +249,7 @@ export class NpcRuntime {
           }catch(e){if(!this.disposed)this.birdDetailErrors[sp]=String(e?.message||e);}
         }
       }catch(e){if(!this.disposed)this.faunaErrors[sp]=String(e?.message||e);}
-    }));
+    });
   }
 
   _attachVisual(actor,key,source) {
