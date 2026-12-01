@@ -495,8 +495,10 @@
     "bytes": 68950,
     "gitBlobSha": "c415dc39da8cc03d66e0dcaf8845d5952afe855b",
     "targetBlobSha": "0624a38d782f76fc080f31b9f85869a0c3e20970",
-    "status": "integrated-numerical-retarget-QA-browser-pending",
-    "sourceApproval": "Quaternius both packages approved; user requested Carter motion specifically"
+    "status": "disabled-user-rejected-motion-2026-12-01",
+    "sourceApproval": "Quaternius both packages approved; user requested Carter motion specifically",
+    "activeSource": "embedded GLB Idle/Walk/Run; original physics-only jump",
+    "runtimeLoaded": false
   },
   "zarroc": {
     "status": "approved-direction-original-candidate-integrated-test-only-browser-QA-pending",

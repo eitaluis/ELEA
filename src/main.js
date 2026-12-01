@@ -12,7 +12,7 @@ import { InputController } from "./core/input.js?v=reactive-merged-20261201b";
 import { InteractionSystem } from "./core/interactions.js?v=palancar-interiors-e4cdc19";
 import { VitalsController } from "./core/vitals.js?v=reactive-merged-20261201b";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=reactive-merged-20261201b";
+import { EragonActor } from "./player/eragon.js?v=eragon-original-motion-20261201";
 import { createSaphira } from "./player/saphira.js?v=reactive-merged-20261201b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-merged-20261201b";
@@ -183,7 +183,7 @@ function performTestJump(){
  const d=listTestDestinations().find(v=>v.key===key);
  if(!d||eragon.interactionLocked||interactions.poseState)return;
  const target=safeTestPoint(city,collisionWorld,d.position);if(!target)return;
- input.reset();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=true;eragon.airTime=0;eragon.landTime=0;
+ input.reset();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=true;
  if(recall){recall.state="idle";recall.destination=null;recall.lastRequest=-Infinity;}
  eragon.root.position.set(target.x,target.y,target.z);
  cameraYaw=Number.isFinite(d.yaw)?d.yaw:0;cameraPitch=.16;eragon.root.rotation.y=cameraYaw;
