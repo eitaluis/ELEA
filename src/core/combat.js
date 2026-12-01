@@ -119,6 +119,7 @@ export class CombatSystem {
   displaced(a){return !!a?.motion;}
   moveClear(a,x,z){
     const p=this.position(a),r=a.radius||.34;
+    if(this.walkableCheck?.(a,x,z)===false)return false;
     if(this.bounds&&(x<this.bounds[0]+r||x>this.bounds[2]-r||z<this.bounds[1]+r||z>this.bounds[3]-r))return false;
     for(const b of this.colliders){
       if(!b||b.active===false)continue;
@@ -168,7 +169,7 @@ export class CombatSystem {
   setGuard(id,enabled){
     const a=this.actors.get(id);if(!this.alive(a))return false;
     if(enabled)a.queuedAttack=null;
-    a.guarding=Boolean(enabled)&&!a.pending&&!a.motion&&!this.animationLocked(a)&&a.mode!=="stagger"&&!this.ended;return a.guarding;
+    a.guarding=Boolean(enabled)&&a.canAttack?.()!==false&&!a.pending&&!a.motion&&!this.animationLocked(a)&&a.mode!=="stagger"&&!this.ended;return a.guarding;
   }
   // Single buffered attack, only late in the current swing. No input-spam multiplication.
   playerAttack(yaw){

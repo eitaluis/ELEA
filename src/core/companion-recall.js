@@ -1,12 +1,13 @@
 // Shared telepathic recall; provisional proxy movement, no final dragon rig or animation.
 export class CompanionRecall {
-  constructor({root,playerRoot,heightAt=()=>0,colliders=[],bounds=null,occupied=()=>false,canMove=()=>true,notify=()=>{},radius=5.8,cruiseHeight=20}){
-    Object.assign(this,{root,playerRoot,heightAt,colliders,bounds,occupied,canMove,notify,radius,cruiseHeight});
+  constructor({root,playerRoot,heightAt=()=>0,colliders=[],bounds=null,occupied=()=>false,groundSafe=()=>true,canMove=()=>true,notify=()=>{},radius=5.8,cruiseHeight=20}){
+    Object.assign(this,{root,playerRoot,heightAt,colliders,bounds,occupied,groundSafe,canMove,notify,radius,cruiseHeight});
     this.state="idle";this.destination=null;this.replan=0;this.elapsed=0;this.lastRequest=-Infinity;
   }
   ground(x,z){const y=this.heightAt(x,z);return Number.isFinite(y)?y:0;}
   dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
   clear(x,z,occupancy=true){
+    if(!Number.isFinite(this.heightAt(x,z))||!this.groundSafe(x,z,this.radius))return false;
     const r=this.radius,b=this.bounds;
     if(b&&(x-r<b[0]||z-r<b[1]||x+r>b[2]||z+r>b[3]))return false;
     for(const c of this.colliders){
@@ -16,7 +17,7 @@ export class CompanionRecall {
     }
     if(occupancy&&this.occupied(x,z,r))return false;
     const y=this.ground(x,z);
-    for(const [dx,dz] of [[r,0],[-r,0],[0,r],[0,-r]])if(Math.abs(this.ground(x+dx,z+dz)-y)>2)return false;
+    for(const [dx,dz] of [[r,0],[-r,0],[0,r],[0,-r]])if(!Number.isFinite(this.heightAt(x+dx,z+dz))||Math.abs(this.ground(x+dx,z+dz)-y)>2)return false;
     return true;
   }
   choose(){
@@ -76,9 +77,11 @@ export class CompanionRecall {
     return y+this.cruiseHeight;
   }
   altitude(y,speed,dt){const p=this.root.position,delta=y-p.y;p.y+=Math.sign(delta)*Math.min(Math.abs(delta),speed*dt);return Math.abs(y-p.y)<.05;}
+  reset(){this.state="idle";this.destination=null;this.playerAtPlan=null;this.replan=0;this.lastRequest=-Infinity;}
+  inProgress(){return !["idle","arrived","blocked"].includes(this.state);}
   update(dt){
-    dt=Math.max(0,Math.min(.05,Number(dt)||0));this.elapsed+=dt;
-    if(!this.canMove())return;
+    dt=Math.max(0,Math.min(.05,Number(dt)||0));
+    if(!this.canMove())return;this.elapsed+=dt;
     if(["idle","arrived","blocked"].includes(this.state))return;
     const p=this.root.position;this.replan-=dt;
     if(this.replan<=0){

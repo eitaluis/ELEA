@@ -34,7 +34,7 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel}){
       if(!regions.size)content.append(line("Nenhum destino seguro disponível."));
     }else{
       title.textContent="Controles";
-      content.append(line("WASD — mover · Shift — correr · Espaço — saltar · E — interagir"),line("I — inventário · O — locais · H — controles · 1–9 / Shift+1–9 — destinos · O abre a lista completa · Esc — fechar painel / liberar mouse"),line("F — atacar (piloto solo de Eragon). No celular: botão ATAQUE. Defesa, esquiva e chamado de Saphira ainda em integração."));
+      content.append(line("WASD — mover · Shift — correr · Espaço — saltar · E — interagir"),line("I — inventário · O — locais · H — controles · 1–9 / Shift+1–9 — destinos · O abre a lista completa · Esc — fechar painel / liberar mouse"),line("F / clique esquerdo — atacar · B / clique direito (segurar) — defender · C — esquivar na direção do movimento (sem direção: para trás) · G — sacar/guardar · Q — chamar Saphira. Piloto solo de Eragon; no celular, botões equivalentes. Chamado usa proxy técnico, não o dragão privado."));
       const credits=document.getElementById("environment-credits");if(credits)content.append(credits.content.cloneNode(true));
     }
   }

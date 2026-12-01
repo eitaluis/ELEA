@@ -285,3 +285,8 @@ body.mobile-portrait #multiplayer-status { display:none; }
 @media(max-width:560px){.quick-actions button[data-quick="controls"]{font-size:11px}.region-heading h1{font-size:22px}.quick-actions{gap:3px}.quick-actions button{padding-inline:6px}.region-kicker{letter-spacing:.1em}}
 body.mobile-portrait .quick-menu,body.mobile-portrait .topbar,body.mobile-portrait .vitals-hud{display:none}
 @media(prefers-reduced-motion:reduce){.vitals-hud{transition:none}}
+
+/* Temporary functional controls, following the existing mobile HUD. No new final design. */
+.touch-actions button[hidden]{display:none!important}
+body.input-mobile .touch-actions{grid-template-columns:repeat(3,minmax(58px,auto));gap:6px}
+@media(max-height:380px) and (orientation:landscape){body.input-mobile .touch-actions button{min-height:44px;padding:5px 7px;font-size:9px}}

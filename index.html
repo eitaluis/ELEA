@@ -13,7 +13,7 @@
   <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@731b52c1ee3870bd9dd1cf605b196901679a41c9/elea/scene.js" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./css/app.css?v=regional-hud-20261201">
+  <link rel="stylesheet" href="./css/app.css?v=reactive-controls-20261201">
   <script type="importmap">
     {
       "imports": {
@@ -71,6 +71,10 @@
         <button id="run-hold" type="button" aria-pressed="false">CORRER</button>
         <button id="jump-tap" type="button">PULAR</button>
         <button id="attack-tap" type="button" hidden>ATAQUE</button>
+        <button id="guard-hold" type="button" aria-pressed="false" hidden>DEFENDER</button>
+        <button id="dodge-tap" type="button" hidden>ESQUIVAR</button>
+        <button id="stow-tap" type="button" hidden>GUARDAR</button>
+        <button id="recall-tap" type="button" hidden>SAPHIRA</button>
         <button id="interact-tap" type="button" hidden>INTERAGIR</button>
       </div>
     </div>
@@ -95,6 +99,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/boot.js?v=palancar-birds-reactive-20261201"></script>
+  <script type="module" src="./src/boot.js?v=reactive-controls-20261201"></script>
 </body>
 </html>
