@@ -50,3 +50,7 @@ CARVAHALL `4ce83410e4ef58475a80a6678774726ef9f1291e`: usuário aprovou quatro mo
 
 ## Garrow — preparação do quarto
 CARVAHALL `56dcd8532e448ef32937a328e48560560813de8b`: separação das âncoras de aproximação e pose, colisão da porta mantida até abertura quase completa. Proposta de novos móveis/objetos documentada em `docs/INTERIORES-PALANCAR.md`, ainda não integrada nem aprovada. ELEA preserva a posição no fallback sem clip. Fauna, sobrevivência, terreno e NPCs preservados. QA visual pendente.
+
+
+## Garrow — oito novos modelos aprovados
+CARVAHALL `1a2ee0b2d9f5b32db9ce896bff197a5ba2cbd5c8`: integração dos placements e carregadores de doze modelos aprovados no total, incluindo cama, cômoda, criado, estante, pedra/concha e utensílios. Workflow prepara GLBs de 1K com limites e hashes em branch isolada; status de execução e binários ainda não verificados. Pedra/concha bloqueadas até pacote otimizado; restantes com fallback aprovado. Sem novos assets de raiz, clipes ou alteração no terreno/fauna/NPCs. 50 verificações sintéticas no módulo e parsing; QA WebGL pendente. Ver manifesto e docs/INTERIORES-PALANCAR.md.
