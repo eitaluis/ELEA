@@ -1,6 +1,7 @@
 import http from "node:http";
 import {createRoom,RoomError} from "./room.mjs";
 import {serveStatic} from "./static.mjs";
+import {createPrivateSaphira,privateAssetConfig} from "./private-saphira.mjs";
 import {pathToFileURL} from "node:url";
 const JSON_LIMIT=8192;
 function send(res,status,body){
@@ -17,7 +18,7 @@ async function readJson(req){
   try{const data=JSON.parse(Buffer.concat(parts).toString("utf8"));if(!data||typeof data!=="object"||Array.isArray(data))throw Error();return data;}
   catch{throw new RoomError(400,"JSON inválido.");}
 }
-export function createApi({invites,origins,now,ttl}={}){
+export function createApi({invites,origins,now,ttl,privateSaphira=null}={}){
   if(!Array.isArray(origins)||!origins.length||origins.some(o=>{try{return new URL(o).origin!==o||!/^https?:\/\//.test(o);}catch{return true;}}))
     throw Error("Configure ELEA_ORIGINS com origens exatas, sem barras finais.");
   const room=createRoom({invites,now,ttl});
@@ -30,15 +31,24 @@ export function createApi({invites,origins,now,ttl}={}){
     res.setHeader("Access-Control-Allow-Methods","GET, POST, OPTIONS");
     if(req.method==="OPTIONS"){res.writeHead(204);res.end();return;}
     const path=(req.url||"").split("?")[0];
-    if(req.method==="GET"&&path==="/health"){send(res,200,{ok:true,protocol:1});return;}
-    if(req.method!=="POST"||!["/api/join","/api/sync","/api/leave"].includes(path)){if(await serveStatic(req,res))return;send(res,404,{error:"Rota inexistente."});return;}
+    if(req.method==="GET"&&path==="/health"){send(res,200,{ok:true,protocol:1,privateSaphira:!!privateSaphira});return;}
+    if(req.method!=="POST"||!["/api/join","/api/sync","/api/leave","/api/private-assets/saphira"].includes(path)){if(await serveStatic(req,res))return;send(res,404,{error:"Rota inexistente."});return;}
     try{
-      if(path==="/api/join"){
+      if(path==="/api/join"||path==="/api/private-assets/saphira"){
         const time=Date.now(),ip=req.socket.remoteAddress||"unknown";
         for(const [k,v] of attempts)if(time-v.at>=60000)attempts.delete(k);
         const entry=attempts.get(ip)||{at:time,count:0};entry.count++;attempts.set(ip,entry);
         if(entry.count>20)throw new RoomError(429,"Muitas tentativas. Tente mais tarde.");
-        send(res,200,room.join(await readJson(req)));return;
+        const body=await readJson(req);
+        if(path==="/api/private-assets/saphira"){
+          if(!privateSaphira)throw new RoomError(404,"Modelo privado não configurado.");
+          const bytes=await privateSaphira.load(body);
+          if(res.destroyed)return;
+          res.writeHead(200,{"Content-Type":"model/gltf-binary","Content-Length":bytes.length,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"});
+          res.end(bytes);return;
+        }
+        privateSaphira?.authorize(body.invite);
+        send(res,200,room.join(body));return;
       }
       const key=(req.headers.authorization||"").match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
       if(!key)throw new RoomError(401,"Sessão obrigatória.");
@@ -50,6 +60,8 @@ export function createApi({invites,origins,now,ttl}={}){
   return server;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const server=createApi({invites:process.env.ELEA_INVITES?JSON.parse(process.env.ELEA_INVITES):[process.env.ELEA_INVITE_1,process.env.ELEA_INVITE_2,process.env.ELEA_INVITE_3],origins:[...(process.env.ELEA_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean),...(process.env.RENDER_EXTERNAL_URL?[new URL(process.env.RENDER_EXTERNAL_URL).origin]:[])]});
+  const invites=process.env.ELEA_INVITES?JSON.parse(process.env.ELEA_INVITES):[process.env.ELEA_INVITE_1,process.env.ELEA_INVITE_2,process.env.ELEA_INVITE_3];
+  const privateSaphira=createPrivateSaphira({invites,config:privateAssetConfig()});
+  const server=createApi({invites,privateSaphira,origins:[...(process.env.ELEA_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean),...(process.env.RENDER_EXTERNAL_URL?[new URL(process.env.RENDER_EXTERNAL_URL).origin]:[])]});
   server.listen(Number(process.env.PORT)||8787,"0.0.0.0",()=>console.log("ELEA multiplayer pilot listening"));
 }
