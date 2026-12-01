@@ -36,11 +36,14 @@ jobs:
         if: steps.input.outputs.ready == 'true'
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           blender --version
+          blender -b --python-use-system-env --python-exit-code 1 --python-expr "import numpy; print('NumPy', numpy.__version__)"
       - name: Inspect existing actors and approved outfit
         if: steps.input.outputs.ready == 'true'
-        run: blender -b --python-exit-code 1 --python tools/wardrobe/inspect.py
+        run: blender -b --python-use-system-env --python-exit-code 1 --python tools/wardrobe/inspect.py
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
       - name: Preserve review evidence
         if: always() && steps.input.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
