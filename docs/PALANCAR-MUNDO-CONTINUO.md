@@ -42,3 +42,7 @@ CARVAHALL `e4cdc19e29fc9d86c5e88f2a22639e9b3988a1d5`: telhados permanecem, empen
 
 
 Refinamento: `c09af4aff9e47ce3448c25d41e9ee1891ed2c781` corrige o vínculo das divisórias de Sloan, acrescenta alvos de inspeção e banco de Garrow usando objetos existentes; sem animações novas. ELEA limita salto sob teto e evita câmera colada ao alvo ao sair perto de parede. A primeira pessoa de contingência é decisão de produção; QA de sensação de câmera pendente.
+
+
+## Garrow — primeira passagem de interiores (01/12/2026)
+CARVAHALL `4ce83410e4ef58475a80a6678774726ef9f1291e`: usuário aprovou quatro modelos CC0 da Poly Haven. Carregador 1K sob demanda com limites de pacote e triângulos, descarte por distância, fallback e métricas; segunda porta, layout provisório do quarto, interações de banco/descanso/lanterna. Os binários remotos não foram acessados no ambiente de execução, nem decimados; carregamento real e QA visual pendentes. Preservar câmera e NPCs regionais. Não expandir o vale antes dos interiores. Dossiê `docs/INTERIORES-PALANCAR.md`.
