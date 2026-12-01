@@ -1,7 +1,7 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
-import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=reactive-animations-20261201g";
-import { COMBAT_CLIP_URLS } from "../core/combat-animation-catalog.js?v=reactive-animations-20261201g";
+import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=reactive-animations-20261201h";
+import { COMBAT_CLIP_URLS } from "../core/combat-animation-catalog.js?v=reactive-animations-20261201h";
 
 const MODEL_URLS = {
   workerMale: new URL("../../assets/actors/npc-worker-male.glb", import.meta.url).href,

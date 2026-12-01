@@ -1,16 +1,16 @@
 import {createEnvironmentSky} from "./core/environment.js?v=palancar-v2-6fb910f";
 import * as THREE from "three";
-import { bindSceneEquipment } from "./core/equipment.js?v=reactive-animations-20261201g";
-import { CombatSystem } from "./core/combat.js?v=reactive-animations-20261201g";
-import { CompanionRecall } from "./core/companion-recall.js?v=reactive-animations-20261201g";
-import { InputController } from "./core/input.js?v=reactive-animations-20261201g";
+import { bindSceneEquipment } from "./core/equipment.js?v=reactive-animations-20261201h";
+import { CombatSystem } from "./core/combat.js?v=reactive-animations-20261201h";
+import { CompanionRecall } from "./core/companion-recall.js?v=reactive-animations-20261201h";
+import { InputController } from "./core/input.js?v=reactive-animations-20261201h";
 import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
-import { VitalsController } from "./core/vitals.js?v=reactive-animations-20261201g";
+import { VitalsController } from "./core/vitals.js?v=reactive-animations-20261201h";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=reactive-animations-20261201g";
-import { createSaphira } from "./player/saphira.js?v=reactive-animations-20261201g";
+import { EragonActor } from "./player/eragon.js?v=reactive-animations-20261201h";
+import { createSaphira } from "./player/saphira.js?v=reactive-animations-20261201h";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-animations-20261201g";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-animations-20261201h";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@302321b8227570a41a623ecc73c0f643e4fa7609/elea/scene.js";
 

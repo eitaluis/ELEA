@@ -1,6 +1,6 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=reactive-animations-20261201g";
-import { COMBAT_CLIP_URLS } from "../core/combat-animation-catalog.js?v=reactive-animations-20261201g";
+import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=reactive-animations-20261201h";
+import { COMBAT_CLIP_URLS } from "../core/combat-animation-catalog.js?v=reactive-animations-20261201h";
 
 const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb", import.meta.url).href;
 
@@ -61,6 +61,12 @@ export class EragonActor {
         if (!object.isMesh) return;
         object.castShadow = true;
         object.receiveShadow = true;
+        // The candidate GLB contains a baked hand-held knife: these three material
+        // primitives were verified to be weighted exclusively to WeaponR.
+        // Hide the baked weapon until it has its own inventory/equip contract.
+        const embeddedKnife=new Set(["Blade steel","Gunmetal","Polymer"]);
+        const mats=Array.isArray(object.material)?object.material:[object.material];
+        if(mats.length&&mats.every(mat=>embeddedKnife.has(mat?.name)))object.visible=false;
         if (object.material) {
           const materials = Array.isArray(object.material) ? object.material : [object.material];
           for (const material of materials) material.needsUpdate = true;

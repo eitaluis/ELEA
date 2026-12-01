@@ -549,8 +549,8 @@
     {
       "rig": "adultFemale",
       "file": "assets/animations/combat/adultFemale.json.gz",
-      "bytes": 92079,
-      "gitBlobSha": "3f8dfb5769ca48727c8d9f02a904f680aa900f7e",
+      "bytes": 92089,
+      "gitBlobSha": "419ffb6aad9daa58e9de8a8aa0d2c5017dbd7f6b",
       "source": "quaternius-ual1-standard",
       "license": "CC0-1.0",
       "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
@@ -562,13 +562,13 @@
         "death": "Death01",
         "dodge": "Roll"
       },
-      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated."
+      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated. Death floor contact corrected from CPU-skinned mesh for every frame; max 5 mm below bind floor on flat surface."
     },
     {
       "rig": "elderFemale",
       "file": "assets/animations/combat/elderFemale.json.gz",
-      "bytes": 92084,
-      "gitBlobSha": "96dc5e4eddd39fb45eac5ba4262905b7c64b79f8",
+      "bytes": 92087,
+      "gitBlobSha": "8453800832624512193cac61a5d147699e093c79",
       "source": "quaternius-ual1-standard",
       "license": "CC0-1.0",
       "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
@@ -580,13 +580,13 @@
         "death": "Death01",
         "dodge": "Roll"
       },
-      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated."
+      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated. Death floor contact corrected from CPU-skinned mesh for every frame; max 5 mm below bind floor on flat surface."
     },
     {
       "rig": "eragon",
       "file": "assets/animations/combat/eragon.json.gz",
-      "bytes": 92260,
-      "gitBlobSha": "cafa14976becd4387af44474c5e0c9abbdb5053d",
+      "bytes": 92267,
+      "gitBlobSha": "a66b427ed7486f5db039aaa82bea69a18674b92a",
       "source": "quaternius-ual1-standard",
       "license": "CC0-1.0",
       "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
@@ -598,13 +598,13 @@
         "death": "Death01",
         "dodge": "Roll"
       },
-      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated."
+      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated. Death floor contact corrected from CPU-skinned mesh for every frame; max 5 mm below bind floor on flat surface."
     },
     {
       "rig": "workerMale",
       "file": "assets/animations/combat/workerMale.json.gz",
-      "bytes": 92011,
-      "gitBlobSha": "8ec41c9d136b2d9dacd7598baf063bff009e335d",
+      "bytes": 92020,
+      "gitBlobSha": "9b9137a9448cad5aca82b9b021efd2f67c90029e",
       "source": "quaternius-ual1-standard",
       "license": "CC0-1.0",
       "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
@@ -616,13 +616,13 @@
         "death": "Death01",
         "dodge": "Roll"
       },
-      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated."
+      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated. Death floor contact corrected from CPU-skinned mesh for every frame; max 5 mm below bind floor on flat surface."
     },
     {
       "rig": "youngFemale",
       "file": "assets/animations/combat/youngFemale.json.gz",
-      "bytes": 91684,
-      "gitBlobSha": "5e8470c6050f4f0763704a6e5f3d3f1d65ec5425",
+      "bytes": 91693,
+      "gitBlobSha": "c2660b634eef49f43482b458409ae307e4ef5211",
       "source": "quaternius-ual1-standard",
       "license": "CC0-1.0",
       "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
@@ -634,7 +634,7 @@
         "death": "Death01",
         "dodge": "Roll"
       },
-      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated."
+      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated. Death floor contact corrected from CPU-skinned mesh for every frame; max 5 mm below bind floor on flat surface."
     }
   ]
 }
