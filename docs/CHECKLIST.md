@@ -239,3 +239,8 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Actual worker rig, representative test object, two complete cycles; locality object identity and persistence implementation.
 - [ ] Actual browser basket contact, path, clipping and performance (PC/mobile).
 - [ ] Multiplayer authority/sync for NPCs and movable props; remaining everyday/professional actions.
+
+## Material da Espinha
+- [x] Remover fissuras sintéticas e recuperar os materiais PBR aprovados, sem alterar geometria.
+- [x] 256 combinações de mapas testadas e pin/cache sincronizados.
+- [ ] Compilação WebGL, inspeção de Igualda e montanhas, desempenho real desktop/mobile.

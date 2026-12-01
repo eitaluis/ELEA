@@ -19,12 +19,12 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
   await page.waitForFunction(()=>window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=3,null,{timeout:90000});
   const snapshot=()=>page.evaluate(()=>({render:window.ELEA_RUNTIME.renderDiagnostics.snapshot(),env:window.ELEA_RUNTIME.environmentDiagnostics.snapshot(),destinations:window.ELEA_RUNTIME.testTravel.destinations()}));
   result.initial=await snapshot();const {render,env,destinations}=result.initial;
-  Object.assign(result.checks,{frames:render.renderedFrames>=3&&!render.contextLost&&!render.frameError,meadowPBR:env?.meadowGround===true,meadowGLB:env?.meadowGrass===true,meadowCount:env?.meadowInstances>=2500,cinematic:render.postRendered===true,forestCount:env?.forestInstances>10000,forestAdult:env?.spruce===true,forestYoung:env?.youngSpruce==='loaded',forestFarAdult:env?.forestFarLOD?.adult===true,forestFarYoung:env?.forestFarLOD?.young===true});
+  Object.assign(result.checks,{frames:render.renderedFrames>=3&&!render.contextLost&&!render.frameError,meadowPBR:env?.meadowGround===true,meadowGLB:env?.meadowGrass===true,meadowCount:env?.meadowInstances>=2500,cinematic:render.postRendered===true,cliffPBR:env?.polyHaven?.cliff==='loaded-pbr',granitePBR:env?.graniteRock==='loaded-pbr',forestCount:env?.forestInstances>10000,forestAdult:env?.spruce===true,forestYoung:env?.youngSpruce==='loaded',forestFarAdult:env?.forestFarLOD?.adult===true,forestFarYoung:env?.forestFarLOD?.young===true});
   await page.screenshot({path:"qa-output/"+name+"-village.png",timeout:120000});
-  const target=destinations.find(d=>d.key===4);
-  if(target&&await page.evaluate(()=>window.ELEA_RUNTIME.testTravel.jump(4))){
+  const target=destinations.find(d=>d.key===2);
+  if(target&&await page.evaluate(()=>window.ELEA_RUNTIME.testTravel.jump(2))){
    await page.waitForFunction(p=>{const a=window.ELEA_RUNTIME.renderDiagnostics.snapshot().player;return Math.hypot(a[0]-p[0],a[2]-p[2])<5;},target.position,{timeout:45000});
-   await page.screenshot({path:"qa-output/"+name+"-river.png",timeout:120000});
+   await page.screenshot({path:"qa-output/"+name+"-igualda.png",timeout:120000});
    result.river=await snapshot();
   }
   result.checks.shaders=result.shaderErrors.length===0;result.checks.pageErrors=result.errors.length===0;
