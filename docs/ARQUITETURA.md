@@ -92,3 +92,6 @@ O contrato e as regras estão em [Sistema global de NPCs](SISTEMA-GLOBAL-DE-NPCS
 
 ## Multiplayer privado (piloto)
 Um único runtime e cena fixada para solo/online, desktop/mobile. O host Node oferece `/health` e API de sala; GitHub Pages mantém solo sem exigir servidor. O piloto sincroniza posições e portas abertas, não NPCs, fauna, recursos, poses ou inventário. Ver `MULTIPLAYER-PRIVADO.md`.
+
+### Publicação e paridade contínuas
+A main é a fonte única para as quatro modalidades. Toda atualização local integrada deve atualizar pin/preload/cache e toda nova ação deve ter equivalente touch no mesmo ciclo. Pages e Render publicam main; a branch experimental não é fonte de produção. Ver AGENTS.md. Paridade de conteúdo não implica sincronização de estado online.

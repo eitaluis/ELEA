@@ -72,3 +72,11 @@ Quando houver acesso de escrita nesta conversa, o agente implementa, testa o que
 
 ## Interiores habitáveis — prioridade do usuário (01/12/2026)
 Todos os edifícios exploráveis de Palancar (e futuras localidades) devem ter layout, materiais, mobiliário e objetos próprios de sua função/habitantes, com interações globais e colisões. Não reutilizar um mesmo interior genérico como entrega final. Teto e paredes permanecem visíveis em gameplay; câmera interna automática, próxima ao ator e limitada à zona, com fallback de olho somente quando não houver espaço. Não avançar Therinsford/Utgard antes da revisão de interiores atuais. Novos assets continuam sujeitos ao gate visual e QA desktop/mobile.
+
+
+## Paridade obrigatória de entrega — desktop, mobile e multiplayer (01/12/2026)
+- A branch main do ELEA é a única fonte de produção para PC solo, mobile solo, PC multiplayer e mobile multiplayer. Não manter uma segunda versão mobile ou publicar produção pela branch experimental.
+- Toda alteração de mundo, asset, NPC, interação, câmera ou gameplay, inclusive em conversas paralelas, precisa chegar à main compartilhada. Alterações de localidade só chegam ao jogo depois de integrar o commit correto em ELEA, atualizando juntos pin do módulo, preload, manifestos aplicáveis e tokens de cache.
+- Ao introduzir uma ação de teclado/mouse, entregar no mesmo ciclo a ação equivalente por toque e verificar o layout horizontal, áreas seguras, multitouch e custo técnico. Qualidade de renderização pode variar, mas conteúdo, população e mecânicas não podem ser removidos arbitrariamente.
+- GitHub Pages (solo) e Render (solo/online) publicam main; verificar separadamente commit publicado e QA. Não confundir auto-deploy com publicação instantânea, nem paridade de código com sincronização de estado multiplayer. Documentar explicitamente limitações online do piloto e testes físicos pendentes.
+- Não declarar uma entrega completa se a adaptação móvel necessária não estiver integrada; registrar bloqueios em vez de ocultar divergências.

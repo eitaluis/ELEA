@@ -7,3 +7,6 @@ Mobile limita DPR a 1, usa FXAA no compositor e não instancia/importa bloom; AO
 Cinco GLBs existentes totalizam 40.864.796 bytes; não foram comprimidos, removidos ou substituídos. A transferência real e memória ainda precisam de medição. Otimização de rede adicional deve validar compressão dos modelos e compatibilidade de rig/texturas.
 
 QA pendente: Safari iOS e Chrome Android em horizontal (recortes e barra do navegador), dois dedos, corrida/pulo/interação, rotação e retorno de segundo plano, comparação desktop, FPS, tempo frio/quente e memória. Nenhuma aprovação visual ou benchmark é declarado.
+
+## Regra permanente de atualização
+As alterações das demais conversas entram no runtime compartilhado da main; a versão mobile não possui fork próprio. Novas mecânicas devem incluir controle touch e revisão de interface landscape no mesmo ciclo. A publicação do mesmo commit em Pages e Render deve ser verificada separadamente. Consulte AGENTS.md.
