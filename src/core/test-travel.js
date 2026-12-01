@@ -10,7 +10,9 @@ export function safeTestPoint(city,collisionWorld,point,radius=.34){
  return candidate;
 }
 export function testKey(event){
- if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return null;
+ if(event.repeat||event.ctrlKey||event.metaKey||event.altKey)return null;
  if(event.target?.matches?.("input,select,textarea,[contenteditable=true]"))return null;
- const m=/^(?:Digit|Numpad)([1-9])$/.exec(event.code);return m?Number(m[1]):null;
+ const m=/^(?:Digit|Numpad)([1-9])$/.exec(event.code);return m?Number(m[1])+(event.shiftKey?9:0):null;
 }
+
+export function shortcutLabel(key){return key>=1&&key<=9?String(key):key>=10&&key<=18?"Shift+"+(key-9):"Nº "+key;}

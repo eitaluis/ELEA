@@ -16,7 +16,7 @@ if (startButton) startButton.disabled = true;
 requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
-      await import("./main.js?v=recorded-foley-20261201b-npc-transport-v1");
+      await import("./main.js?v=palancar-south-0965e35");
     } catch (error) {
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
       if (loadingMessage) loadingMessage.textContent = "O motor 3D não pôde ser carregado. Verifique a conexão e tente novamente.";

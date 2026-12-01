@@ -1,3 +1,4 @@
+import {shortcutLabel} from "../core/test-travel.js?v=palancar-south-0965e35";
 // Visible shortcuts for the existing validated regional QA travel and rider inventory.
 export function bindQuickMenu({input,inventory,canOpen,destinations,travel}){
   const bar=document.getElementById("quick-menu"),list=document.getElementById("quick-destinations"),dialog=document.getElementById("quick-dialog"),title=document.getElementById("quick-title"),content=document.getElementById("quick-content");
@@ -16,14 +17,14 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel}){
       if(notice)content.append(line(notice));
     }else if(active==="places"){
       title.textContent="Locais · Vale Palancar";content.append(line("Atalhos de desenvolvimento para pontos já validados na região. Não são viagens rápidas narrativas."));
-      for(const d of destinations())content.append(button(d.key+" · "+d.label,()=>{close();travel(d.key);}));
+      for(const d of destinations())content.append(button(shortcutLabel(d.key)+" · "+d.label,()=>{close();travel(d.key);}));
       if(!destinations().length)content.append(line("Nenhum destino seguro disponível."));
     }else{
       title.textContent="Controles";
-      content.append(line("WASD — mover · Shift — correr · Espaço — saltar · E — interagir"),line("I — inventário · O — locais · H — controles · 1–9 — destinos disponíveis · Esc — fechar painel / liberar mouse"),line("No celular: use os botões e o direcional. O combate completo permanece na branch de desenvolvimento."));
+      content.append(line("WASD — mover · Shift — correr · Espaço — saltar · E — interagir"),line("I — inventário · O — locais · H — controles · 1–9 / Shift+1–9 — destinos · O abre a lista completa · Esc — fechar painel / liberar mouse"),line("No celular: use os botões e o direcional. O combate completo permanece na branch de desenvolvimento."));
     }
   }
-  function refresh(){list.replaceChildren();for(const d of destinations())list.append(button(d.key+" · "+d.label,()=>travel(d.key)));}
+  function refresh(){list.replaceChildren();for(const d of destinations())list.append(button(shortcutLabel(d.key)+" · "+d.label,()=>travel(d.key)));}
   function open(which,from=null){if(!canOpen()||disposed)return;if(dialog.open&&active===which){close();return;}input.reset();trigger=from||document.activeElement;active=which;notice="";if(document.pointerLockElement)document.exitPointerLock?.();draw();if(!dialog.open)dialog.showModal();}
   function close(){if(dialog.open)dialog.close();}
   function handleKey(e){

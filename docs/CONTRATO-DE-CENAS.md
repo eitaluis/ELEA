@@ -177,3 +177,7 @@ Alvos `sit`/`lie-down` podem declarar `posePosition` além de `position` (aproxi
 
 ### Prévia técnica de luz interna (opt-in)
 Zonas podem declarar `previewLights` com `position:[x,y,z]`, `color` inteiro RGB, `intensity` 0–8, `range` 0–6 m, e `previewPlan` para diagnóstico. Somente `?interiorPreview=1` (solo) habilita a revisão. ELEA valida posições na zona e reutiliza duas luzes sem sombras; a localidade não instala outro motor de iluminação. É uma aproximação de teste, não iluminação final, sem garantia de ausência de vazamento de luz através de paredes. O modo padrão ignora os campos.
+
+
+### Destinos de teste extensíveis
+Chaves inteiras positivas únicas, estáveis e ordenadas; teclado 1–9, Shift+1–9 para chaves 10–18, menu Locais e seletor touch para todas as chaves (inclusive futuras >18). Descartar duplicados e destinos inseguros. Não sobrescrever 9 (voo técnico solo) enquanto existir. Cada extensão fornece seus destinos; estados temporários explicitamente rotulados.

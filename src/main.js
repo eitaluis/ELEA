@@ -7,9 +7,9 @@ import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=crossplay-sync-v1";
 import {createLobby} from "./multiplayer/lobby.mjs?v=crossplay-sync-v1";
 import { RiderInventory } from "./core/rider-inventory.js?v=zarroc-hud-20261201a";
-import { bindQuickMenu } from "./ui/quick-menu.js?v=zarroc-hud-20261201a";
+import { bindQuickMenu } from "./ui/quick-menu.js?v=palancar-south-0965e35";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
-import {safeTestPoint,testKey} from "./core/test-travel.js?v=garrow-jumps-99963cd";
+import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
 import { WorldAudio } from "./core/world-audio.js?v=recorded-foley-20261201b";
 import { InteractionSystem } from "./core/interactions.js?v=garrow-bedroom-56dcd85";
@@ -20,7 +20,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1-wardrobe-v3-npc-transport-v1";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c5c2fd38c667300796c981dfe71541d3c64f8b22/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@0965e3546957e4dddafc50fd67e878505fd25ed9/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -224,12 +224,12 @@ function showNotice(message) {
 function listTestDestinations(){
  const destinations=[...(city?.testDestinations||[])];
  if(!isOnline()&&city?.flightTestRoute?.technical){const [x,,z]=city.flightTestRoute.points[0];destinations.push({key:9,id:"guided-flight",label:"Voo técnico · Igualda (proxy)",position:[x,city.heightAt(x,z),z]});}
- return destinations.filter(d=>Number.isInteger(d.key)&&d.key>=1&&d.key<=9&&safeTestPoint(city,collisionWorld,d.position));
+ const seen=new Set();return destinations.filter(d=>Number.isSafeInteger(d.key)&&d.key>=1&&!seen.has(d.key)&&safeTestPoint(city,collisionWorld,d.position)&&(seen.add(d.key),true)).sort((a,b)=>a.key-b.key);
 }
 function registerTestDestinations(){
  if(!jumpSelect)return;
- jumpSelect.replaceChildren(new Option("Destinos de teste · 1–9",""));
- for(const d of listTestDestinations())jumpSelect.add(new Option(d.key+" · "+d.label,String(d.key)));
+ jumpSelect.replaceChildren(new Option("Destinos de teste",""));
+ for(const d of listTestDestinations())jumpSelect.add(new Option(shortcutLabel(d.key)+" · "+d.label,String(d.key)));
  quickMenu.refresh();
 }
 function requestTestJump(key){

@@ -71,7 +71,7 @@ Quando houver acesso de escrita nesta conversa, o agente implementa, testa o que
 
 
 ## Interiores habitáveis — prioridade do usuário (01/12/2026)
-Todos os edifícios exploráveis de Palancar (e futuras localidades) devem ter layout, materiais, mobiliário e objetos próprios de sua função/habitantes, com interações globais e colisões. Não reutilizar um mesmo interior genérico como entrega final. Teto e paredes permanecem visíveis em gameplay; câmera interna automática, próxima ao ator e limitada à zona, com fallback de olho somente quando não houver espaço. Não avançar Therinsford/Utgard antes da revisão de interiores atuais. Novos assets continuam sujeitos ao gate visual e QA desktop/mobile.
+Todos os edifícios exploráveis de Palancar (e futuras localidades) devem ter layout, materiais, mobiliário e objetos próprios de sua função/habitantes, com interações globais e colisões. Não reutilizar um mesmo interior genérico como entrega final. Teto e paredes permanecem visíveis em gameplay; câmera interna automática, próxima ao ator e limitada à zona, com fallback de olho somente quando não houver espaço. O pedido de 01/12/2026 autoriza retomar a expansão de Therinsford/Utgard em paralelo à revisão de interiores; nenhum ambiente provisório deve ser apresentado como final. Novos assets continuam sujeitos ao gate visual e QA desktop/mobile.
 
 
 ## Paridade obrigatória de entrega — desktop, mobile e multiplayer (01/12/2026)
@@ -80,3 +80,7 @@ Todos os edifícios exploráveis de Palancar (e futuras localidades) devem ter l
 - Ao introduzir uma ação de teclado/mouse, entregar no mesmo ciclo a ação equivalente por toque e verificar o layout horizontal, áreas seguras, multitouch e custo técnico. Qualidade de renderização pode variar, mas conteúdo, população e mecânicas não podem ser removidos arbitrariamente.
 - GitHub Pages (solo) e Render (solo/online) publicam main; verificar separadamente commit publicado e QA. Não confundir auto-deploy com publicação instantânea, nem paridade de código com sincronização de estado multiplayer. Documentar explicitamente limitações online do piloto e testes físicos pendentes.
 - Não declarar uma entrega completa se a adaptação móvel necessária não estiver integrada; registrar bloqueios em vez de ocultar divergências.
+
+
+## Atalhos de exploração a cada expansão (pedido permanente, 01/12/2026)
+Toda ampliação física do mapa deve integrar pelo menos um novo destino de teste seguro e claramente rotulado, no teclado e na lista/menu touch comum. Preservar os números anteriores; não reutilizar atalhos de áreas existentes nem disponibilizar destinos fora da malha construída. 1–9 mantidos; 10–18 usam Shift+1–9; números adicionais permanecem acessíveis na lista global (O / Locais). O runtime valida terreno, limites, colisão, estado de interação e sessão; cada localidade só declara os destinos. Blockouts são rotulados como tais. Atalhos não encurtam o mundo nem implicam viagem narrativa ou acabamento visual. Registrar teste e pin/cache a cada expansão.
