@@ -53,6 +53,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const interiorPreview=new URLSearchParams(location.search).get("interiorPreview")==="1";
+const saphiraLocalQA=new URLSearchParams(location.search).get("saphiraPreview")==="1";
+let saphiraPreviewController=null;
 const interiorLighting=createInteriorLightingPreview(THREE,scene,interiorPreview);
 // Blue fallback remains visible until the cloud panorama has loaded.
 scene.background = new THREE.Color(0x91b7d0);
@@ -157,7 +159,7 @@ function attackNpc(){
  return !!hit;
 }
 function feedSaphira(id=null){
- if(isOnline())return false;
+ if(isOnline()||saphiraLocalQA)return false;
  const meal=npcs?.feed(saphira,id);
  if(!meal)return false;
  vitals.heal("saphira",meal.nutrition,"fauna");
@@ -165,7 +167,7 @@ function feedSaphira(id=null){
  return true;
 }
 function biteSaphira(){
- if(isOnline())return false;
+ if(isOnline()||saphiraLocalQA)return false;
  if(!saphira?.root)return false;
  // Proxy remains stationary and cannot play a bite: no false claim of final hunt animation.
  const played=saphira.bite();
@@ -222,6 +224,7 @@ function showNotice(message) {
 }
 
 function listTestDestinations(){
+ if(saphiraLocalQA)return []; // No teleports or guided proxy flight during giant actor QA.
  const destinations=[...(city?.testDestinations||[])];
  if(!isOnline()&&city?.flightTestRoute?.technical){const [x,,z]=city.flightTestRoute.points[0];destinations.push({key:9,id:"guided-flight",label:"Voo técnico · Igualda (proxy)",position:[x,city.heightAt(x,z),z]});}
  const seen=new Set();return destinations.filter(d=>Number.isSafeInteger(d.key)&&d.key>=1&&!seen.has(d.key)&&safeTestPoint(city,collisionWorld,d.position)&&(seen.add(d.key),true)).sort((a,b)=>a.key-b.key);
@@ -356,13 +359,30 @@ async function prepareWorld() {
 
     setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "22 habitantes e 32 animais cadastrados. Fauna carrega separadamente; Saphira continua em proxy temporário.");
     bootTimings.readyMs = performance.now() - bootStarted;
-    onlineAvailable=!interiorPreview&&await serverProbe;
+    onlineAvailable=!interiorPreview&&!saphiraLocalQA&&await serverProbe;
     if(onlineAvailable)lobby.show();
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
     loadingMessage.textContent =
       "Eragon 3D: " + eragonStats.height.toFixed(2) + " m · Idle/Walk/Run. " +
       (input.mobile ? "Vire o celular na horizontal. Use o direcional, arraste para olhar e toque na ação contextual." : "Use WASD e E para abrir portas, sentar, deitar e interagir com objetos.");
+    if(saphiraLocalQA){
+      startButton.disabled=true;
+      try{
+        const {installLocalSaphiraPreview}=await import("./player/saphira-local-preview.js?v=saphira-local-h12-20261201");
+        if(!disposed)saphiraPreviewController=installLocalSaphiraPreview({
+          THREE,actor:saphira,player:eragon,city,startButton,
+          safePoint:(point,radius)=>safeTestPoint(city,collisionWorld,point,radius),
+          onPlaced:({ground,player})=>{
+            eragon.root.position.set(player.x,player.y,player.z);
+            eragon.root.rotation.y=Math.atan2(player.x-ground.x,player.z-ground.z);
+            cameraYaw=eragon.root.rotation.y;cameraPitch=.16;
+            eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=true;
+            audio.resetTracking();updateCamera(.016,true);
+          }
+        });
+      }catch(error){startButton.disabled=false;console.warn("Local Saphira QA unavailable:",error);showError("Prévia local indisponível. O jogo padrão permanece acessível.");}
+    }
   } catch (error) {
     setLoading(100, "NÃO FOI POSSÍVEL CARREGAR", "Falha ao preparar Carvahall", "Verifique a conexão e recarregue a página. Não foi possível carregar um dos modelos GLB locais.");
     showError(error?.message || String(error));
@@ -544,6 +564,7 @@ function animate() {
 
   frameStage = 'saphira';
   saphira?.update(dt);
+  saphiraPreviewController?.update(dt);
   if (!guidedFlight.active && saphira?.root && typeof city?.heightAt === "function") {
     saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
   }
@@ -661,6 +682,7 @@ window.ELEA_RUNTIME = {
   flightDiagnostics:{snapshot:()=>guidedFlight.snapshot()},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
+  saphiraPreview:{snapshot:()=>saphiraPreviewController?.snapshot()||{active:false,localOnly:true}},
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
@@ -704,6 +726,7 @@ window.ELEA_RUNTIME = {
     vitalsHud.dispose();
     audio.dispose();
     eragon.dispose();
+    saphiraPreviewController?.dispose();saphiraPreviewController=null;
     saphira?.dispose();
     npcs?.dispose();
     npcs = null;
