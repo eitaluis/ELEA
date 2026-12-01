@@ -14,7 +14,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npc-glb-20261130";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c43e11b0ecba83592964a737b5a5d21c46807d70/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@8246c4c688f8d3ed74a825ec3d4e283b2102fb4c/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -259,7 +259,7 @@ async function prepareWorld() {
     trackingShadows.update(eragon.root.position);
     renderPipeline.render();
 
-    setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "Eragon e 12 habitantes usam modelos humanos Ara rigados. Saphira continua em proxy temporário; falta o modelo de dragão.");
+    setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "Eragon e "+(city.npcPopulation?.actors?.length || 0)+" habitantes do vale usam modelos humanos Ara rigados. Saphira continua em proxy temporário; falta o modelo de dragão.");
     bootTimings.readyMs = performance.now() - bootStarted;
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
