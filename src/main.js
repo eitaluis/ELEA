@@ -12,7 +12,7 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
 import { EragonActor } from "./player/eragon.js?v=eragon-original-motion-20261201";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-survival-v1";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@56dcd8532e448ef32937a328e48560560813de8b/elea/scene.js";
 
