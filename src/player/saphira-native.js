@@ -1,0 +1,73 @@
+// Shared native visual; one downloaded model, independent skinned instances.
+// H12 is an approved candidate for integration, not a final actor or collision rig.
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {clone} from "three/addons/utils/SkeletonUtils.js";
+import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=saphira-local-h12-20261201";
+const CLIP="Ground_Compact_H11_Test";
+
+function releaseShared(root){
+ const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set();
+ root.traverse(o=>{
+  if(o.geometry)geometries.add(o.geometry);
+  if(o.isSkinnedMesh&&o.skeleton)skeletons.add(o.skeleton);
+  for(const m of Array.isArray(o.material)?o.material:[o.material]){
+   if(!m)continue;materials.add(m);
+   for(const v of Object.values(m))if(v?.isTexture)textures.add(v);
+  }
+ });
+ for(const s of skeletons)s.dispose();
+ for(const g of geometries)g.dispose();
+ for(const m of materials)m.dispose();
+ const images=new Set();
+ for(const t of textures){t.dispose();if(t.image)images.add(t.image);}
+ for(const image of images)image.close?.();
+ root.removeFromParent();
+}
+export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch}){
+ const response=await fetcher(new URL("./api/private-assets/saphira",document.baseURI),{
+  method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invite,quality:mobile?"mobile":"desktop"}),cache:"no-store",signal:AbortSignal.timeout(60000)
+ });
+ if(!response.ok){let message="Saphira indisponível no servidor privado.";try{message=(await response.json()).error||message;}catch{}throw Error(message);}
+ const bytes=await response.arrayBuffer();
+ validateLocalGlb(bytes);
+ const gltf=await new GLTFLoader().parseAsync(bytes,""),base=gltf.scene;
+ const clip=gltf.animations.find(a=>a.name===CLIP);
+ let boneCount=0,meshCount=0,disposed=false;
+ base.traverse(o=>{if(o.isBone)boneCount++;if(o.isMesh){meshCount++;o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;}});
+ if(!clip||boneCount!==350||!meshCount){releaseShared(base);throw Error("Rig de Saphira incompatível.");}
+ const instances=new Set();
+ const stats={status:"native-saphira-h12-candidate",finalAsset:false,boneCount,meshCount,fileBytes:bytes.byteLength,clips:gltf.animations.map(a=>a.name),distribution:"authorized-private-server",quality:mobile?"mobile":"desktop"};
+ function create(){
+  if(disposed)throw Error("Modelo de Saphira descartado.");
+  const root=new THREE.Group(),visual=clone(base),mixer=new THREE.AnimationMixer(visual);
+  root.name="Saphira H12 · visual";root.userData.eleaSaphiraNative=true;
+  // GLB faces -Z; shared companion runtime uses +X as forward.
+  visual.rotation.y=-Math.PI/2;root.add(visual);
+  mixer.clipAction(clip).play();mixer.update(0);root.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(root,true);
+  if(!Number.isFinite(box.min.y)){mixer.stopAllAction();root.remove(visual);throw Error("Limites de Saphira inválidos.");}
+  visual.position.y-=box.min.y;
+  const instance={root,update(dt){mixer.update(dt);},dispose(){
+   if(!instances.delete(instance))return;
+   mixer.stopAllAction();mixer.uncacheRoot(visual);
+   const skeletons=new Set();visual.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skeletons.add(o.skeleton);});
+   for(const s of skeletons)s.dispose();
+   root.removeFromParent();
+  }};
+  instances.add(instance);return instance;
+ }
+ return {stats,clips:gltf.animations,create,dispose(){if(disposed)return;disposed=true;for(const i of [...instances])i.dispose();releaseShared(base);}};
+}
+export function placeNativeSaphira(city,origin,safePoint){
+ return findPreviewPlacement(city,origin,safePoint);
+}
+export function attachNativeSaphira(actor,factory,placement){
+ const originals=actor.root.children.map(o=>[o,o.visible]);
+ const stats=actor.stats,clips=actor.clips;
+ const instance=factory.create();
+ for(const [o] of originals)o.visible=false;
+ actor.root.add(instance.root);actor.root.name="Saphira · H12";
+ actor.root.position.set(placement.ground.x,placement.ground.y,placement.ground.z);
+ actor.stats=factory.stats;actor.clips=factory.clips;
+ return {update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
+}
