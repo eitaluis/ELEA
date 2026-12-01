@@ -1,0 +1,30 @@
+name: Publish exact approved fauna binaries
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: write
+concurrency:
+  group: fauna-local-assets-v1
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fauna-local-assets-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Download only six approved models and verify hashes
+        run: python3 tools/prepare_fauna.py
+      - name: Validate published files
+        run: python3 tools/prepare_fauna.py --verify-only
+      - name: Publish validated files to the review branch
+        run: |
+          git config user.name "ELEA Asset Preparation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/animals
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Vendor six approved original Vinish fauna GLBs and validation report"
+          git push origin HEAD:refs/heads/fauna-local-assets-v1
