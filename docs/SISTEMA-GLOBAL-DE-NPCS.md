@@ -255,3 +255,8 @@ Os seis GLBs originais aprovados são armazenados em `assets/animals/` no ELEA, 
 ## Figurinos masculinos v3 — candidato autorizado para teste
 
 Eragon e arquétipo workerMale recebem o figurino Red_Ilya aprovado, com quatro peças rigadas e mapas 1K. Importação, renderização de poses e exportação verificadas no Blender. Validação estrutural GLB confirma os clipes Idle/Walk/Run e juntas originais. Pequenas interseções nos ombros ainda existem. Licença feminina pendente; modelos femininos, rotinas, população, câmera e localidades preservados. QA visual no jogo e mobile pendente. Créditos em assets/actors/README.md.
+
+
+## Aves de Palancar V1 — 01/12/2026
+
+Cinco modelos Vinish aprovados, originais e LODs publicados com crédito CC BY 4.0 e hashes; seis clipes Idle, Walk, Peck, Call, Fly, Glide e skin preservados. Redução de cerca de 80% dos triângulos; distância de troca com histerese (6 m aves pequenas, 12 m galináceos, 18 m rapinantes). Roster local: 41 aves, 95 NPCs totais. `src/npc/bird-flight.js` controla repouso, decolagem, circuito aéreo, fuga, retorno, pouso e queda; medo e saúde compartilhados. Refúgios em solo aberto e altura relativa ao terreno; não há solver de copas/galhos ainda. Corujas não voam rotineiramente de dia; modo noturno depende de relógio global futuro. Galináceos têm voos curtos de fuga. Animais mortos no ar caem antes de poderem ser consumidos. Não há sons novos aprovados nem cascos atribuídos às aves. Respeito narrativo de Saphira a águias a implementar quando existir escolha de caça autônoma; não impedir dano explícito. Teste isolado de ciclo completo, fuga e morte passou; QA de WebGL, animações e FPS mobile pendente. Nenhum asset de fauna terrestre, modelo humano ou de Saphira modificado.
