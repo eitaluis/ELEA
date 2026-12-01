@@ -23,3 +23,7 @@ Estado: decisão arquitetural registrada; ENV V2 existente integrado conforme c�
 
 ## Etapa sul — integração 30/11/2026
 CARVAHALL `4b69f0d6b9a56d265cd0dd811d1ff5c7ef9c9749`: corredor técnico contínuo até Z=18.000 m, recorte de 7,2 × 21,6 km (não dimensão canônica), com estrada e Anora prolongados e faixas de terreno criadas/descartadas por proximidade. A referência do futuro acesso de Garrow está a 16.093,44 m pela polilinha horizontal da estrada, conforme as dez milhas do livro; não equivale a uma fazenda construída. Núcleo preservado nos testes numéricos. ELEA limita o movimento aos limites disponíveis; nenhuma viagem rápida nova. A geometria regional é provisória, sem novos assets. QA WebGL, costuras visuais, FPS/memória, vegetação e destino construído seguem pendentes.
+
+
+## Etapa rural — 30/11/2026
+CARVAHALL `22f124b57460033f554ab39878eed0c2f8817237`: vegetação regional por células com os GLBs já aprovados de spruce e capim; áreas de cultivo provisórias, caminho lateral e reserva da casa/celeiro de Garrow, a dez milhas de percurso horizontal desde Carvahall e separados por 30,48 m. Declividade sul do rio/estrada corrigida; 171.895 verificações numéricas da primeira revisão e 17.400 verificações adicionais de declividade descendente. Sem novos assets ou construção final. QA WebGL, medição de FPS e aprovação visual pendentes. Ver `docs/PALANCAR-RURAL-GARROW.md` da localidade.
