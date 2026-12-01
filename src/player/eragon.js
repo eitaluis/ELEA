@@ -1,6 +1,7 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=reactive-animations-20261201i";
 import { COMBAT_CLIP_URLS } from "../core/combat-animation-catalog.js?v=reactive-animations-20261201i";
+import { loadEragonLocomotion, locomotionState } from "../core/eragon-locomotion.js?v=carter-locomotion-20261201a";
 
 const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb", import.meta.url).href;
 
@@ -23,6 +24,7 @@ export class EragonActor {
     this.sprintArmed = false;
     this.grounded = true;
     this.verticalVelocity = 0;
+    this.airTime=0;this.landTime=0;this.locomotionSource="embedded";
     this.velocity = new THREE.Vector3();
     this.model = null;
     this.visualRoot = null;
@@ -61,9 +63,7 @@ export class EragonActor {
         if (!object.isMesh) return;
         object.castShadow = true;
         object.receiveShadow = true;
-        // The candidate GLB contains a baked hand-held knife: these three material
-        // primitives were verified to be weighted exclusively to WeaponR.
-        // Hide the baked weapon until it has its own inventory/equip contract.
+        // Verified in the current Eragon GLB: these primitives are weighted only to WeaponR.
         const embeddedKnife=new Set(["Blade steel","Gunmetal","Polymer"]);
         const mats=Array.isArray(object.material)?object.material:[object.material];
         if(mats.length&&mats.every(mat=>embeddedKnife.has(mat?.name)))object.visible=false;
@@ -84,6 +84,8 @@ export class EragonActor {
       this.height = size.y;
       this.mixer = new this.THREE.AnimationMixer(model);
       this.clips = gltf.animations || [];
+      const locomotion=await loadEragonLocomotion(this.THREE,model);
+      if(locomotion.length){this.clips=[...this.clips,...locomotion];this.locomotionSource="carter-quaternius";}
       for (const clip of this.clips) this.actions.set(clip.name.toLowerCase(), this.mixer.clipAction(clip));
       this.combatAnimation = new CombatAnimationDriver(this.THREE,this,model);
       this.combatAnimation.install(await loadCombatClips(this.THREE,COMBAT_CLIP_URLS.eragon));
@@ -114,7 +116,11 @@ export class EragonActor {
     if (this.activeAction) this.activeAction.fadeOut(fadeSeconds);
     next.reset();
     next.enabled = true;
-    next.setEffectiveTimeScale(1);
+    const key=String(name||"").toLowerCase();
+    const once=key==="carterjump"||key==="carterland";
+    next.setLoop(once?this.THREE.LoopOnce:this.THREE.LoopRepeat,once?1:Infinity);
+    next.clampWhenFinished=once;
+    next.setEffectiveTimeScale(key==="carterjump"?next.getClip().duration/.34:key==="carterland"?next.getClip().duration/.38:1);
     next.setEffectiveWeight(1);
     next.fadeIn(fadeSeconds);
     next.play();
@@ -139,6 +145,7 @@ export class EragonActor {
   jump() {
     if (!this.loaded || !this.grounded || this.interactionLocked) return false;
     this.grounded = false;
+    this.airTime=0;this.landTime=0;
     this.verticalVelocity = 4.3;
     return true;
   }
@@ -157,6 +164,7 @@ export class EragonActor {
       return Number.isFinite(height) ? height : 0;
     };
     if (this.grounded) this.root.position.y = readGroundHeight();
+    this.landTime=Math.max(0,this.landTime-dt);
 
     const forwardInput = Number.isFinite(controls.axisY)
       ? controls.axisY
@@ -201,6 +209,7 @@ export class EragonActor {
     if (controls.jump) this.jump();
 
     if (!this.grounded) {
+      this.airTime+=dt;
       this.verticalVelocity -= 9.8 * dt;
       this.root.position.y += this.verticalVelocity * dt;
       const groundY = readGroundHeight();
@@ -208,17 +217,16 @@ export class EragonActor {
         this.root.position.y = groundY;
         this.verticalVelocity = 0;
         this.grounded = true;
+        this.landTime=.38;
       }
     }
 
-    if (this.combatAnimation?.sync(this.combatActor,this.combatTime)) {
-      // Combat driver owns the mixer action until the simulation releases it.
-    } else if (this.pose) {
-      this._setAnimation("Idle");
-    } else if (horizontalSpeed > 0.1) {
-      this._setAnimation(controls.sprint ? "Run" : "Walk");
-    } else {
-      this._setAnimation("Idle");
+    if(this.combatAnimation?.sync(this.combatActor,this.combatTime)){
+      // Combat driver takes precedence over locomotion.
+    }else{
+      const state=locomotionState({grounded:this.grounded,airTime:this.airTime,landTime:this.landTime,speed:horizontalSpeed,sprint:controls.sprint,pose:this.pose});
+      const fallback=this.pose||horizontalSpeed<=.1?"Idle":controls.sprint?"Run":"Walk";
+      this._setAnimation(this.actions.has(state.toLowerCase())?state:fallback, (state==="CarterJump"||state==="CarterLand")?.08:.15);
     }
     this.mixer?.update(dt);
   }
