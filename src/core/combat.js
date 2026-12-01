@@ -246,6 +246,10 @@ export class CombatSystem {
     const applied=a.kind==="npc"?Math.min(this.health(a),amount):this.vitals.damage(a.id,amount,sourceId);
     if(a.kind==="npc"){a.health=this.health(a)-applied;if(a.life){a.life.health=a.health;if(a.health<=0){a.life.dead=true;a.life.deathSource=sourceId;}}}
     if(applied<=0)return 0;
+    // Only a real, successful NPC hit on Eragon can start automatic companion intervention.
+    if(a.kind==="player"&&source?.kind==="npc"&&source!==a){
+      a.lastAggression={id:source.id,at:this.time,serial:(a.lastAggression?.serial||0)+1};
+    }
     this.remember(a,source,Math.max(18,applied));
     this.cancelPickup(a);a.pending=null;a.queuedAttack=null;a.lastPunch=null;
     if(a.kind!=="dragon")this.animate(a,blocked&&a.equipment&&a.hasClip?.("block-armed")?"block-armed":"hit",blocked&&a.equipment&&a.hasClip?.("block-armed")?1.233:.38);a.onHit?.(applied,source);this.emit("hit",source,a,{amount:applied});
@@ -297,7 +301,7 @@ export class CombatSystem {
         const {targetId,profile,yaw}=a.pending;a.pending=null;
         const options=targetId?[this.actors.get(targetId)]:[...this.actors.values()].filter(b=>b!==a&&!(a.kind==="dragon"&&b.kind==="player")&&!(a.kind==="player"&&b.kind==="dragon"));
         const b=options.filter(b=>this.targetable(b)&&b!==a&&this.inArc(a,b,profile.reach,yaw)).sort((x,y)=>this.distance(a,x)-this.distance(a,y))[0];
-        if(b)this.damage(b.id,a.kind==="dragon"&&b.kind==="animal"?55:profile.damage,a.id);else this.emit("miss",a);
+        if(b&&a.canResolveAttack?.(b)!==false)this.damage(b.id,a.kind==="dragon"&&b.kind==="animal"?55:profile.damage,a.id);else this.emit("miss",a);
       }
       if(a.queuedAttack){
         if(this.time>a.queuedAttack.expires||a.guarding||a.motion||!this.alive(a))a.queuedAttack=null;
@@ -308,7 +312,7 @@ export class CombatSystem {
         const target=this.actors.get(a.target);
         if(this.time>=a.until||!this.alive(target)){a.mode="routine";a.target=null;a.pending=null;}
       }
-      if(a.kind==="dragon"&&a.mode==="defend"){
+      if(a.kind==="dragon"&&a.mode==="defend"&&!a.externalDefense){
         const b=this.actors.get(a.target);if(this.alive(b)&&this.distance(a,b)<=this.profile(a).reach+b.radius&&this.clear(a,b))this.requestAttack(a.id,b.id);
       }
     }

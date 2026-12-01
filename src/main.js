@@ -3,8 +3,9 @@ import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=mobile-memory-v1";
 import * as THREE from "three";
+import {CompanionDefense} from "./core/companion-defense.js?v=companion-defense-20261201";
 import {CompanionRecall} from "./core/companion-recall.js?v=reactive-controls-20261201";
-import {createReactiveWorld} from "./core/reactive-world.js?v=reactive-controls-20261201b";
+import {createReactiveWorld} from "./core/reactive-world.js?v=companion-defense-20261201";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
 import {createLobby} from "./multiplayer/lobby.mjs?v=saphira-native-h12-8861447-20261201";
@@ -153,7 +154,7 @@ const interactions = new InteractionSystem({
 const collisionWorld = new CollisionWorld();
 let city = null;
 let npcs = null;
-let combat=null,recall=null;
+let combat=null,recall=null,defense=null;
 const reactiveActive=()=>started&&input.enabled&&!isOnline()&&selectedRider==="eragon"&&!guidedFlight.active&&!saphiraLocalQA&&!interiorPreview&&!nativeSaphiraInstance&&!document.hidden;
 function recallSaphira(){
  if(!reactiveActive()||quickMenu.open()||combat?.ended||vitals.ratio("eragon")<=0||vitals.ratio("saphira")<=0)return false;
@@ -178,7 +179,7 @@ function feedSaphira(id=null){
 }
 function biteSaphira(){
  if(isOnline()||saphiraLocalQA||nativeSaphiraInstance)return false;
- if(!saphira?.root)return false;
+ if(!saphira?.root||recall?.inProgress()||defense?.targetId)return false;
  // Proxy remains stationary and cannot play a bite: no false claim of final hunt animation.
  const played=saphira.bite();
  if(!played&&saphira.stats?.status!=="temporary-neutral-proxy")return false;
@@ -277,7 +278,7 @@ function performTestJump(){
  if(!d||vitals.ratio('eragon')<=0||eragon.interactionLocked||interactions.poseState||(reactiveActive()&&combat?.animationLocked(a)))return;
  const target=safeTestPoint(city,collisionWorld,d.position);if(!target)return;
  if(recall?.inProgress()){showNotice("Aguarde Saphira concluir o chamado antes do salto de teste.");return;}
- recall?.reset();
+ defense?.reset();recall?.reset();
  if(key===9){
   const route=city.flightTestRoute;if(!route||!saphira?.root||!safeTestPoint(city,collisionWorld,route.landing))return;
   if(!guidedFlight.start(route))return;
@@ -386,6 +387,7 @@ async function prepareWorld() {
       occupied:(x,z,r)=>Math.hypot(eragon.root.position.x-x,eragon.root.position.z-z)<r+.34||
         (npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius),
       canMove:()=>reactiveActive()&&!quickMenu.open()&&!combat?.ended&&vitals.ratio("saphira")>0&&vitals.ratio("eragon")>0&&saphira.stats?.status==="temporary-neutral-proxy",notify:showNotice});
+    if(recall)defense=new CompanionDefense({combat,recall,active:()=>reactiveActive()&&!quickMenu.open()&&saphira.stats?.status==="temporary-neutral-proxy",notify:showNotice});
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
     updateCamera(0.016, true);
     city?.update(0.016,{player:eragon,camera});
@@ -650,7 +652,7 @@ function animate() {
   frameStage = 'locality';
   city?.update(dt, { player: eragon, camera });
   frameStage = 'npcs';
-  if(localCombat&&!localCombat.ended&&!guidedFlight.active)localCombat.step(dt);
+  if(localCombat&&!localCombat.ended&&!guidedFlight.active){defense?.update();localCombat.step(dt);defense?.update();}
   if(!reactiveActive()||!quickMenu.open())npcs?.update(dt, { player: eragon, saphira, camera, combat:guidedFlight.active||localCombat?.ended?null:localCombat });
   remoteActors?.update(dt);
   frameStage = 'hud';
@@ -765,7 +767,7 @@ window.ELEA_RUNTIME = {
   activeScene: "carvahall-first-autonomous-population",
   interiorDiagnostics:{...(interiorPreview?{probe:probeInterior}:{}),snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,lighting:interiorLighting.snapshot(),zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus,bounds:r.bounds,floorY:r.floorY,ceilingY:r.ceilingY,previewPlan:r.previewPlan||null}))})},
   inventory:{snapshot:()=>inventory.snapshot()},
-  companionDiagnostics:{snapshot:()=>recall?.snapshot()||null},
+  companionDiagnostics:{snapshot:()=>({...(recall?.snapshot()||{}),defense:defense?.snapshot()||null})},
   combatDiagnostics:{snapshot:()=>({enabled:reactiveActive(),state:combat?.snapshot()||null,eragonRig:eragon.rigCompatibility||null,eragonClips:eragon.combatAnimation?.snapshot()||null})},
   flightDiagnostics:{snapshot:()=>guidedFlight.snapshot()},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
@@ -808,7 +810,7 @@ window.ELEA_RUNTIME = {
   dispose: () => {
     disposed=true;stopOnline();lobby.dispose();
     stopAnimation();
-    quickMenu.dispose();inventory.dispose();combat=null;recall=null;
+    quickMenu.dispose();inventory.dispose();combat=null;recall=null;defense=null;
     pendingTestJump=null;guidedFlight.cancel();
     window.removeEventListener('keydown',handleTestKey);
     jumpSelect?.removeEventListener('change',handleTestSelect);
