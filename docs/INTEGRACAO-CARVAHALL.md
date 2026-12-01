@@ -60,3 +60,8 @@ Pinned CARVAHALL c5c2fd38c667300796c981dfe71541d3c64f8b22 with real object regis
 
 ## Material da Espinha — revisão PBR
 - Pin 74c7dc91b83c44b0ced8114cada754d2ff12d47e; boot/main spine-pbr-74c7dc9. Corrigida sobreposição artificial no shader local: composição triplanar real, variação em duas escalas, normal/roughness rochosos e umidade localizada em Igualda. Nenhum novo asset ou mudança de topografia. 256 combinações de mapas verificadas em teste de injeção JS; QA WebGL e inspeção visual pendentes. Preservadas mudanças paralelas.
+
+
+## Igualda — rocha real, não apenas shader
+- Pin 88614477ccc8941f2756e6203de140dc050780f7; boot/main igualda-rock-shell-8861447-regional-hud. Mantidas revisões paralelas de HUD regional, áudio, lesões e conteúdo local de aves.
+- Corrigido bake de GLBs quantizados; Granite Cliff Face e Mountainside registrados na frente da escarpa por altitude com verso embutido, UVs originais, separação amostrada do véu e lotes limitados. 17.784 verificações de projeção no terreno fallback; não equivalem a cobertura visual ou validação de todos os triângulos reais. Terreno e colisão existentes mantidos. QA de navegador verifica composição ativa, e não apenas carregamento do GLB.
