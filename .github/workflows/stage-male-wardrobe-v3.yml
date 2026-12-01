@@ -1,0 +1,121 @@
+name: Stage approved male wardrobe v3 for publication
+on:
+  push:
+    branches: [wardrobe/eragon-fitting]
+    paths:
+      - '.github/workflows/stage-male-wardrobe-v3.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch the exact reviewed Blender outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/46579189800 --jq .head_sha)" = bb075dda1522737b05efedb0b966fa1322c989c7
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15453804285 --jq .workflow_run.id)" = 46579189800
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15453804285/zip > /tmp/wardrobe-v3.zip
+          python3 - <<'PY'
+          import zipfile, hashlib
+          from pathlib import Path
+          p=Path('/tmp/wardrobe-v3.zip')
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='2033355562691c5455518bce8f168b1f88e15d57fb1b4b2aeaf67dad84046078'
+          with zipfile.ZipFile(p) as z:
+              for actor, digest in [('eragon','d73f8938719eb9379d33fe3da0edb291c7851fc556a50e19bdc275efbf0c7f40'),('npc-worker-male','e19f42c780a053f92054414443f062125d406027669e271a9d3de408da7cd1da')]:
+                  path='wardrobe-fit/'+actor+'-fitted.glb'
+                  data=z.read(path)
+                  assert hashlib.sha256(data).hexdigest()==digest
+                  Path('/tmp/'+actor+'-fitted.glb').write_bytes(data)
+          PY
+      - name: Optimize only approved wardrobe images
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pil python3-numpy
+          git show bb075dda1522737b05efedb0b966fa1322c989c7:tools/wardrobe/optimize.py > /tmp/optimize-wardrobe.py
+          /usr/bin/python3 /tmp/optimize-wardrobe.py /tmp/eragon-fitted.glb /tmp/npc-worker-male-fitted.glb
+      - name: Stage candidate on isolated publication branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main publish/wardrobe-male-v3
+          git checkout -B publish/wardrobe-male-v3 origin/publish/wardrobe-male-v3
+          test "$(git rev-parse HEAD)" = de496409605f5101e19c15ad6ad57e4f8132ee6c
+          /usr/bin/python3 - <<'PY'
+          import json, hashlib, struct, re, shutil
+          from pathlib import Path
+          def blob_sha(path):
+              b=path.read_bytes()
+              return hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest()
+          def glb(path):
+              with path.open('rb') as f:
+                  magic,v,total,n,typ=struct.unpack('<4sIIII',f.read(20))
+                  assert magic==b'glTF' and v==2 and total==path.stat().st_size and typ==0x4e4f534a
+                  return json.loads(f.read(n))
+          def replace_once(path,old,new):
+              p=Path(path);t=p.read_text();assert t.count(old)==1,(path,old);p.write_text(t.replace(old,new))
+          info={}
+          for actor,old,expected_joints in [('eragon','0624a38d782f76fc080f31b9f85869a0c3e20970',69),('npc-worker-male','9f3126ed9f9254de8e22d0092e33a51b59aba90d',66)]:
+              dest=Path('assets/actors/'+actor+'.glb')
+              assert blob_sha(dest)==old,'Original actor changed; stop rather than overwrite'
+              src=Path('/tmp/'+actor+'-fitted-optimized.glb')
+              j=glb(src)
+              orig=glb(dest)
+              assert {a['name'].lower() for a in j['animations']}=={'idle','walk','run'}
+              assert len(j['skins'])==1 and len(j['skins'][0]['joints'])==expected_joints
+              assert {j['nodes'][i]['name'] for i in j['skins'][0]['joints']}=={orig['nodes'][i]['name'] for i in orig['skins'][0]['joints']}
+              assert not j.get('extensionsRequired')
+              assert len([n for n in j['nodes'] if n.get('name','').startswith('Wardrobe_') and 'skin' in n])==4
+              assert src.stat().st_size<25000000
+              tri=sum(j['accessors'][p['indices']]['count']//3 for m in j['meshes'] for p in m['primitives'])
+              shutil.copyfile(src,dest)
+              info[actor]={'file':str(dest),'bytes':dest.stat().st_size,'gitBlobSha':blob_sha(dest),'sha256':hashlib.sha256(dest.read_bytes()).hexdigest(),'triangles':tri,'bones':expected_joints,'materials':len(j['materials']),'clips':['Idle','Walk','Run']}
+          p=Path('assets/actors/export-files.json');d=json.loads(p.read_text())
+          for m in d['models']:
+              key=Path(m['file']).stem
+              if key in info:
+                  m.update({k:v for k,v in info[key].items() if k!='file'})
+                  m['sourceArchive']='Ara source actor + Red_Ilya approved male outfit, fitted v3 (run 46579189800)'
+          d['wardrobeRevision']='v3-candidate';p.write_text(json.dumps(d,indent=2,ensure_ascii=False)+'\n')
+          p=Path('data/assets.json');d=json.loads(p.read_text())
+          for m in d['integratedCandidates']:
+              key=Path(m['file']).stem
+              if key in info:
+                  m.update(info[key]);m['license']='MakeHuman CC0 1.0 body; CMU motion terms; Red_Ilya outfit CC BY 4.0'
+                  m['status']='wardrobe-v3-integrated-candidate-awaiting-in-game-visual-QA'
+                  m['wardrobeSource']='https://sketchfab.com/3d-models/medieval-peasant-outfit-free-e7aa183b848646558ceb3a3f449e344b'
+                  m.setdefault('limitations',[]).append('Minor shoulder intersections observed in Blender pose renders; desktop/mobile in-game QA pending')
+          d['maleWardrobeV3']={'creator':'Red_Ilya','license':'CC BY 4.0','licenseUrl':'https://creativecommons.org/licenses/by/4.0/','source':'https://sketchfab.com/3d-models/medieval-peasant-outfit-free-e7aa183b848646558ceb3a3f449e344b','modifications':'Fitted to existing Ara bodies; skin weights transferred; wardrobe textures resized to 1024; original actor rig and animation clips retained','sourceRun':46579189800,'models':info,'state':'user-approved for publication as test candidate; visual QA in game pending','female':'unchanged; new outfit license not confirmed'}
+          p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
+          p=Path('assets/actors/README.md')
+          p.write_text(p.read_text()+'\n## Male wardrobe v3 — publication test candidate\n\nClothing: Red_Ilya, [Medieval Peasant Outfit Free](https://sketchfab.com/3d-models/medieval-peasant-outfit-free-e7aa183b848646558ceb3a3f449e344b), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified: fitted and skinned to Ara bodies, texture maps resized to 1024. Original body and motion attribution above remains. Eragon and worker only; female assets unchanged. Minor shoulder intersections remain; desktop/mobile gameplay QA and final visual approval pending.\n')
+          p=Path('docs/SISTEMA-GLOBAL-DE-NPCS.md');p.write_text(p.read_text()+'\n## Figurinos masculinos v3 — candidato autorizado para teste\n\nEragon e arquétipo workerMale recebem o figurino Red_Ilya aprovado, com quatro peças rigadas e mapas 1K. Importação, renderização de poses e exportação verificadas no Blender. Validação estrutural GLB confirma os clipes Idle/Walk/Run e juntas originais. Pequenas interseções nos ombros ainda existem. Licença feminina pendente; modelos femininos, rotinas, população, câmera e localidades preservados. QA visual no jogo e mobile pendente. Créditos em assets/actors/README.md.\n')
+          p=Path('docs/CHECKLIST.md');p.write_text(p.read_text()+'\n### Figurinos masculinos v3\n- [x] Fontes aprovadas, atribuição registrada, adaptação e exportação Blender.\n- [x] Mapas 1K e validação estrutural dos GLBs.\n- [ ] QA visual em jogo, encaixe dos ombros, desempenho desktop/mobile.\n- [ ] Confirmar licença do figurino feminino e adaptar as três variantes.\n')
+          replace_once('src/player/eragon.js','../../assets/actors/eragon.glb','../../assets/actors/eragon.glb?v=wardrobe-male-v3-20261201')
+          replace_once('src/player/eragon.js','triangleCount: 42948','triangleCount: '+str(info['eragon']['triangles']))
+          replace_once('src/npc/npc-runtime.js','../../assets/actors/npc-worker-male.glb','../../assets/actors/npc-worker-male.glb?v=wardrobe-male-v3-20261201')
+          for path,pat in [('src/main.js',r'(\./player/eragon\.js\?v=)([^"]+)'),('src/main.js',r'(\./npc/npc-runtime\.js\?v=)([^"]+)'),('src/boot.js',r'(\./main\.js\?v=)([^"]+)'),('index.html',r'(\./src/boot\.js\?v=)([^"]+)')]:
+              p=Path(path);t=p.read_text();t,n=re.subn(pat,lambda m:m.group(1)+m.group(2)+'-wardrobe-v3',t);assert n==1,(path,pat);p.write_text(t)
+          main=Path('src/main.js').read_text();html=Path('index.html').read_text()
+          pin=re.search(r'const CARVAHALL_SCENE_URL = "([^"]+)"',main).group(1)
+          assert pin in html
+          print('VERIFIED_WARDROBE',json.dumps(info))
+          PY
+          git diff --check
+          node --input-type=module --check < src/player/eragon.js
+          node --input-type=module --check < src/npc/npc-runtime.js
+          node --input-type=module --check < src/main.js
+          node --input-type=module --check < src/boot.js
+          git add assets/actors/eragon.glb assets/actors/npc-worker-male.glb assets/actors/export-files.json assets/actors/README.md data/assets.json docs/SISTEMA-GLOBAL-DE-NPCS.md docs/CHECKLIST.md src/player/eragon.js src/npc/npc-runtime.js src/main.js src/boot.js index.html
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Stage user-approved male wardrobe v3 gameplay candidates"
+          git push origin HEAD:publish/wardrobe-male-v3
