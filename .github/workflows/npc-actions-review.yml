@@ -31,7 +31,6 @@ jobs:
         run: |
           npx -y "ara3d@$ARA3D_VERSION" --version
           npx -y "ara3d@$ARA3D_VERSION" animations
-          npx -y "ara3d@$ARA3D_VERSION" export --help
       - name: Export approved clips onto copies of current rigs
         shell: bash
         run: |
