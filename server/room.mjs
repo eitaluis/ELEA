@@ -1,0 +1,66 @@
+import {randomBytes, createHash, timingSafeEqual} from "node:crypto";
+import {RIDERS,riderById,PROTOCOL} from "../src/multiplayer/characters.mjs";
+
+export class RoomError extends Error {
+  constructor(status,message){super(message);this.status=status;}
+}
+const digest = value => createHash("sha256").update(value).digest();
+const token = () => randomBytes(32).toString("base64url");
+const finite = (n,limit) => typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)<=limit;
+const vector = v => Array.isArray(v)&&v.length===3&&v.every(n=>finite(n,20000));
+const actor = v => v&&vector(v.position)&&finite(v.yaw,Math.PI*2);
+const cleanActor = v => ({position:[...v.position],yaw:v.yaw});
+export function sanitizeState(state){
+  if(!state||state.scene!=="palancar"||!actor(state.rider)||!actor(state.dragon))
+    throw new RoomError(400,"Estado de ator inválido.");
+  return {scene:state.scene,rider:cleanActor(state.rider),dragon:cleanActor(state.dragon)};
+}
+export function createRoom({invites,now=Date.now,ttl=60000}={}){
+  if(!Array.isArray(invites)||invites.length!==3||new Set(invites).size!==3||
+     invites.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_-]{32,128}$/.test(x)))
+    throw new Error("Configure exatamente três convites aleatórios distintos (32–128 caracteres base64url).");
+  const hashes=invites.map(digest);
+  const sessions=new Map();
+  let revision=0;
+  function sweep(){
+    for(const [key,p] of sessions)if(now()-p.lastSeen>=ttl){sessions.delete(key);revision++;}
+  }
+  function authenticate(key){
+    sweep();
+    const p=typeof key==="string"&&sessions.get(key);
+    if(!p)throw new RoomError(401,"Sessão inválida ou expirada.");
+    return p;
+  }
+  function snapshot(){
+    sweep();
+    return {protocol:PROTOCOL,revision,players:[...sessions.values()].map(p=>({id:p.id,character:p.character,state:p.state}))};
+  }
+  return {
+    join({invite,character,protocol}={}){
+      sweep();
+      if(protocol!==PROTOCOL)throw new RoomError(409,"Versão multiplayer incompatível.");
+      if(typeof invite!=="string"||invite.length>128)throw new RoomError(403,"Convite inválido.");
+      const h=digest(invite),index=hashes.findIndex(v=>timingSafeEqual(v,h));
+      if(index<0)throw new RoomError(403,"Convite inválido.");
+      if(!riderById(character))throw new RoomError(400,"Personagem inválido.");
+      if([...sessions.values()].some(p=>p.inviteIndex===index))
+        throw new RoomError(409,"Este convite já está em uso.");
+      if(sessions.size>=RIDERS.length||[...sessions.values()].some(p=>p.character===character))
+        throw new RoomError(409,"Personagem indisponível.");
+      const key=token(),id=token();
+      sessions.set(key,{id,inviteIndex:index,character,state:null,lastSeen:now(),lastSeq:-1,lastUpdate:-Infinity});
+      revision++;
+      return {token:key,id,character,...snapshot()};
+    },
+    sync(key,{seq,state}={}){
+      const p=authenticate(key);
+      if(!Number.isSafeInteger(seq)||seq<0||seq<=p.lastSeq)throw new RoomError(409,"Sequência inválida.");
+      if(now()-p.lastUpdate<50)throw new RoomError(429,"Atualizações muito frequentes.");
+      const clean=sanitizeState(state);
+      p.state=clean;p.lastSeq=seq;p.lastSeen=now();p.lastUpdate=now();revision++;
+      return snapshot();
+    },
+    leave(key){authenticate(key);sessions.delete(key);revision++;return {ok:true};},
+    snapshot
+  };
+}

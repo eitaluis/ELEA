@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createRoom} from "./room.mjs";
+import {createApi} from "./index.mjs";
+const invites=["a".repeat(43),"b".repeat(43),"c".repeat(43)];
+const join=(room,i,character)=>room.join({invite:invites[i],character,protocol:1});
+const state={scene:"palancar",rider:{position:[1,2,3],yaw:0},dragon:{position:[4,5,6],yaw:0}};
+test("private room, exclusive rider and invite, no credential leaks",()=>{
+  let time=0;const room=createRoom({invites,now:()=>time,ttl:1000});
+  assert.throws(()=>room.join({invite:"invalid",character:"eragon",protocol:1}),{status:403});
+  const a=join(room,0,"eragon");
+  assert.throws(()=>join(room,0,"arya"),{status:409});
+  assert.throws(()=>join(room,1,"eragon"),{status:409});
+  const b=join(room,1,"arya"),c=join(room,2,"murtagh");
+  assert.equal(room.snapshot().players.length,3);
+  assert.throws(()=>room.sync("wrong",{seq:0,state}),{status:401});
+  const result=room.sync(a.token,{seq:0,state});
+  assert.equal(result.players.find(p=>p.id===a.id).state.rider.position[0],1);
+  assert.ok(!JSON.stringify(result).includes(a.token));
+  assert.throws(()=>room.sync(a.token,{seq:0,state}),{status:409});
+  time=100;assert.throws(()=>room.sync(a.token,{seq:1,state:{...state,rider:{position:[Infinity,0,0],yaw:0}}}),{status:400});
+  room.sync(a.token,{seq:1,state});
+  room.leave(b.token);assert.equal(room.snapshot().players.length,2);
+  join(room,1,"arya");time=1200;assert.equal(room.snapshot().players.length,0);
+  assert.throws(()=>room.sync(c.token,{seq:1,state}),{status:401});
+});
+test("HTTP auth, CORS, three clients and shared transforms",async t=>{
+  const api=createApi({invites,origins:["https://example.test"]});
+  await new Promise(resolve=>api.listen(0,"127.0.0.1",resolve));
+  t.after(()=>new Promise(resolve=>api.close(resolve)));
+  const url="http://127.0.0.1:"+api.address().port;
+  const post=async(path,body,token,origin="https://example.test")=>{
+    const headers={"Content-Type":"application/json",Origin:origin};
+    if(token)headers.Authorization="Bearer "+token;
+    const res=await fetch(url+path,{method:"POST",headers,body:JSON.stringify(body)});
+    return {status:res.status,body:await res.json()};
+  };
+  assert.equal((await post("/api/join",{invite:invites[0],character:"eragon",protocol:1},null,"https://other.test")).status,403);
+  assert.equal((await post("/api/sync",{seq:0,state})).status,401);
+  const [a,b,c]=await Promise.all(["eragon","arya","murtagh"].map((character,i)=>post("/api/join",{invite:invites[i],character,protocol:1})));
+  for(const r of [a,b,c])assert.equal(r.status,200);
+  await post("/api/sync",{seq:0,state},a.body.token);
+  const response=await post("/api/sync",{seq:0,state},b.body.token);
+  assert.equal(response.body.players.length,3);
+  assert.deepEqual(response.body.players.find(p=>p.id===a.body.id).state,state);
+  assert.equal((await post("/api/leave",{},c.body.token)).status,200);
+});
