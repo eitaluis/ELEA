@@ -74,7 +74,12 @@ def preview(name):
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     s.cycles.device = "CPU"
-    s.cycles.samples = 16
+    s.cycles.samples = 32
+    # Ubuntu's Blender package was built without OpenImageDenoiser.
+    s.cycles.use_denoising = False
+    for layer in s.view_layers:
+        if hasattr(layer.cycles, 'use_denoising'):
+            layer.cycles.use_denoising = False
     s.render.resolution_x = 768
     s.render.resolution_y = 768
     s.render.resolution_percentage = 100
@@ -115,9 +120,13 @@ for name in ("eragon","npc-worker-male"):
         if o.type == "ARMATURE": o.data.pose_position = "REST"
     report[name] = inventory()
     (out/"inventory.json").write_text(json.dumps(report,indent=2))
+    print('ACTOR_INVENTORY', name, json.dumps(report[name]), flush=True)
     preview(name)
 reset()
 bpy.ops.import_scene.fbx(filepath=str(src/"All.fbx"), use_image_search=False)
+report['outfit_raw'] = inventory()
+(out/'inventory.json').write_text(json.dumps(report,indent=2))
+print('OUTFIT_INVENTORY', json.dumps(report['outfit_raw']), flush=True)
 pieces = ("Boots","Shoulders","Pants","Tunic")
 for o in meshes():
     hits = [p for p in pieces if p.lower() in o.name.lower()]
