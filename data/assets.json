@@ -762,5 +762,16 @@
     "solo": true,
     "multiplayer": true,
     "modelIncluded": false
+  },
+  "birdCandidates": {
+    "source": "Vinish.dev — approved Hen, Rooster, Golden Eagle, Great Horned Owl, Robin",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "catalog": "assets/animals/birds/catalog.json",
+    "validation": "assets/animals/birds/validation.json",
+    "credits": "assets/animals/birds/CREDITS.md",
+    "runtime": "src/npc/bird-flight.js",
+    "status": "original and simplified GLBs published, candidate runtime integrated, visual and mobile QA pending",
+    "note": "Geometry reduced about 80%; originals used near camera. Species appearances and counts are production interpretation."
   }
 }
