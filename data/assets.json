@@ -747,5 +747,20 @@
       }
     ],
     "limitations": "No grass files in supplied Fantozzi archive. Sand/dirt and stone/gravel mappings are approximate. Generic footsteps not verified for wood/grass. No animal or dragon recordings in this batch. Distance cadence not animation contact synchronization. OGG decode failures fall back to procedural sounds."
+  },
+  "privateSaphiraH12": {
+    "status": "server-integration-prepared-source-not-provisioned-license-review-required",
+    "desktop": {
+      "bytes": 23189092,
+      "sha256": "5cc1d8cf346113ccc73a23eaeebb57cd64d2dd0c673b1250cc9871bdb4205f12"
+    },
+    "mobile": {
+      "bytes": 11793664,
+      "sha256": "41bd1baed529cc00b624a00501f7388459b90901b54e0c0c9d9390ac5427f234"
+    },
+    "visibility": "authorized private game only after rights confirmed",
+    "solo": true,
+    "multiplayer": true,
+    "modelIncluded": false
   }
 }

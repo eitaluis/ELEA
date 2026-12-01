@@ -11,8 +11,9 @@ export function createLobby({startButton}){
   const status=document.createElement("p");status.setAttribute("role","status");
   panel.append(select,mode,invite,status);
   startButton.before(panel);
-  mode.addEventListener("change",()=>{invite.hidden=mode.value!=="online";});
-  return {show(){panel.hidden=false;status.textContent="Modelos de Arya, Murtagh e dragões são provisórios.";},
+  let privateSaphira=false;
+  mode.addEventListener("change",()=>{invite.hidden=!privateSaphira&&mode.value!=="online";});
+  return {show(options={}){privateSaphira=!!options.privateSaphira;panel.hidden=false;invite.hidden=!privateSaphira&&mode.value!=="online";status.textContent=privateSaphira?"Saphira H12 é carregada automaticamente com seu convite. Outros dragões são provisórios.":"Modelos de Arya, Murtagh e dragões são provisórios.";},
     values(){return {character:select.value,online:mode.value==="online",invite:invite.value.trim()};},
     busy(value){select.disabled=mode.disabled=invite.disabled=startButton.disabled=value;},
     status(message){status.textContent=message;},clearInvite(){invite.value="";},hide(){panel.hidden=true;},

@@ -4,8 +4,8 @@ import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
-import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=crossplay-sync-v1";
-import {createLobby} from "./multiplayer/lobby.mjs?v=crossplay-sync-v1";
+import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
+import {createLobby} from "./multiplayer/lobby.mjs?v=saphira-native-h12-8861447-20261201";
 import { RiderInventory } from "./core/rider-inventory.js?v=zarroc-hud-20261201a";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=regional-hud-20261201";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
@@ -55,6 +55,7 @@ const scene = new THREE.Scene();
 const interiorPreview=new URLSearchParams(location.search).get("interiorPreview")==="1";
 const saphiraLocalQA=new URLSearchParams(location.search).get("saphiraPreview")==="1";
 let saphiraPreviewController=null;
+let privateSaphiraAvailable=false,nativeSaphiraFactory=null,nativeSaphiraInstance=null,nativeSaphiraPlacement=null;
 const interiorLighting=createInteriorLightingPreview(THREE,scene,interiorPreview);
 // Blue fallback remains visible until the cloud panorama has loaded.
 scene.background = new THREE.Color(0x91b7d0);
@@ -111,7 +112,7 @@ const isOnline=()=>!!multiplayer;
 const actorState=root=>({position:root.position.toArray(),yaw:Math.atan2(Math.sin(root.rotation.y),Math.cos(root.rotation.y))});
 // GitHub Pages remains a solo client; the HTTPS Node host exposes the private room.
 const serverProbe=fetch(new URL("./health",document.baseURI),{cache:"no-store",signal:AbortSignal.timeout(2500)})
-  .then(async response=>response.ok&&(await response.json()).protocol===1).catch(()=>false);
+  .then(async response=>{if(!response.ok)return null;const data=await response.json();return data.protocol===1?data:null;}).catch(()=>null);
 function applyNetworkSnapshot(snapshot){
   remoteActors?.apply(snapshot.players,multiplayer?.id);
   for(const id of snapshot.doors||[]){
@@ -159,7 +160,7 @@ function attackNpc(){
  return !!hit;
 }
 function feedSaphira(id=null){
- if(isOnline()||saphiraLocalQA)return false;
+ if(isOnline()||saphiraLocalQA||nativeSaphiraInstance)return false;
  const meal=npcs?.feed(saphira,id);
  if(!meal)return false;
  vitals.heal("saphira",meal.nutrition,"fauna");
@@ -167,7 +168,7 @@ function feedSaphira(id=null){
  return true;
 }
 function biteSaphira(){
- if(isOnline()||saphiraLocalQA)return false;
+ if(isOnline()||saphiraLocalQA||nativeSaphiraInstance)return false;
  if(!saphira?.root)return false;
  // Proxy remains stationary and cannot play a bite: no false claim of final hunt animation.
  const played=saphira.bite();
@@ -226,7 +227,7 @@ function showNotice(message) {
 function listTestDestinations(){
  if(saphiraLocalQA)return []; // No teleports or guided proxy flight during giant actor QA.
  const destinations=[...(city?.testDestinations||[])];
- if(!isOnline()&&city?.flightTestRoute?.technical){const [x,,z]=city.flightTestRoute.points[0];destinations.push({key:9,id:"guided-flight",label:"Voo técnico · Igualda (proxy)",position:[x,city.heightAt(x,z),z]});}
+ if(!isOnline()&&!privateSaphiraAvailable&&city?.flightTestRoute?.technical){const [x,,z]=city.flightTestRoute.points[0];destinations.push({key:9,id:"guided-flight",label:"Voo técnico · Igualda (proxy)",position:[x,city.heightAt(x,z),z]});}
  const seen=new Set();return destinations.filter(d=>Number.isSafeInteger(d.key)&&d.key>=1&&!seen.has(d.key)&&safeTestPoint(city,collisionWorld,d.position)&&(seen.add(d.key),true)).sort((a,b)=>a.key-b.key);
 }
 function registerTestDestinations(){
@@ -276,7 +277,8 @@ function performTestJump(){
  eragon.root.position.set(target.x,target.y,target.z);
  cameraYaw=Number.isFinite(d.yaw)?d.yaw:0;cameraPitch=.16;eragon.root.rotation.y=cameraYaw;
  // Move the companion with the player without changing health, roster or world state.
- if(saphira?.root){let companion=null;for(const [dx,dz] of [[8,8],[8,-8],[-8,8],[-8,-8],[5,0],[0,5]]){const x=target.x+dx,z=target.z+dz;const candidate=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.8);if(candidate&&Math.abs(candidate.y-target.y)<3){companion=candidate;break;}}
+ if(nativeSaphiraInstance){const placement=nativeSaphiraPlacement?.(city,target,(point,radius)=>safeTestPoint(city,collisionWorld,point,radius));if(placement)saphira.root.position.set(placement.ground.x,placement.ground.y,placement.ground.z);else showNotice("Saphira permaneceu na clareira anterior.");}
+ else if(saphira?.root){let companion=null;for(const [dx,dz] of [[8,8],[8,-8],[-8,8],[-8,-8],[5,0],[0,5]]){const x=target.x+dx,z=target.z+dz;const candidate=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.8);if(candidate&&Math.abs(candidate.y-target.y)<3){companion=candidate;break;}}
  if(companion)saphira.root.position.set(companion.x,companion.y,companion.z);else saphira.root.position.set(target.x,target.y,target.z+1.5);}
  updateCamera(.016,true);
  // The normal frame immediately updates region cells, population and shadows before render.
@@ -359,8 +361,11 @@ async function prepareWorld() {
 
     setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "22 habitantes e 32 animais cadastrados. Fauna carrega separadamente; Saphira continua em proxy temporário.");
     bootTimings.readyMs = performance.now() - bootStarted;
-    onlineAvailable=!interiorPreview&&!saphiraLocalQA&&await serverProbe;
-    if(onlineAvailable)lobby.show();
+    const serverStatus=await serverProbe;
+    onlineAvailable=!interiorPreview&&!saphiraLocalQA&&!!serverStatus;
+    privateSaphiraAvailable=onlineAvailable&&serverStatus.privateSaphira===true;
+    if(onlineAvailable)lobby.show({privateSaphira:privateSaphiraAvailable});
+    registerTestDestinations();
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
     loadingMessage.textContent =
@@ -397,9 +402,23 @@ startButton.addEventListener("click", async () => {
   // Resume the AudioContext within the user gesture on desktop or mobile.
   void audio.unlock().catch(error=>console.warn("Audio unavailable:",error));
   try{
+    let placement=null,nativeModule=null;
+    if(privateSaphiraAvailable){
+      if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
+      lobby.status("Carregando Saphira H12 do servidor…");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-native-h12-8861447-20261201");
+      const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality});
+      if(disposed){loaded.dispose();return;}
+      nativeSaphiraFactory=loaded;
+      nativeSaphiraPlacement=nativeModule.placeNativeSaphira;
+      if(choice.character==="eragon"){
+        placement=nativeSaphiraPlacement(city,eragon.root.position,(point,radius)=>safeTestPoint(city,collisionWorld,point,radius));
+        if(!placement)throw Error("Não foi encontrada uma clareira para Saphira adulta.");
+      }
+    }
     if(choice.online){
       if(!choice.invite)throw Error("Informe seu convite individual.");
-      remoteActors=new RemoteActors(THREE,scene,eragon,saphira);
+      remoteActors=new RemoteActors(THREE,scene,eragon,saphira,nativeSaphiraFactory);
       multiplayer=new PrivateSession({onSnapshot:applyNetworkSnapshot,onStatus:networkStatus,onLost:networkLost});
       await multiplayer.join(choice.invite,choice.character);
       if(disposed){stopOnline();return;}
@@ -408,16 +427,23 @@ startButton.addEventListener("click", async () => {
     selectedRider=choice.character;
     // Keep the normal solo character untouched; temporary pilot identities are not final art.
     if(onlineAvailable)selectLocalActor(THREE,eragon,saphira,selectedRider);
+    if(placement&&nativeModule){
+      nativeSaphiraInstance=nativeModule.attachNativeSaphira(saphira,nativeSaphiraFactory,placement);
+      eragon.root.position.set(placement.player.x,placement.player.y,placement.player.z);
+      cameraYaw=Math.atan2(placement.player.x-placement.ground.x,placement.player.z-placement.ground.z);
+      eragon.root.rotation.y=cameraYaw;cameraPitch=.16;updateCamera(.016,true);
+      interactions.unregisterSource("fauna-survival");
+    }
     if(multiplayer){
       const origin=eragon.root.position.clone();
       const offsets=selectedRider==="eragon"?[[0,0]]:selectedRider==="arya"?[[2,0],[-2,0],[0,2]]:[[-2,0],[2,0],[0,-2]];
       for(const [dx,dz] of offsets){const x=origin.x+dx,z=origin.z+dz,p=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z]);if(p){eragon.root.position.set(p.x,p.y,p.z);break;}}
-      for(const [dx,dz] of offsets.map(([x,z])=>[x*4+8,z*4+8])){const x=eragon.root.position.x+dx,z=eragon.root.position.z+dz,p=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.8);if(p){saphira.root.position.set(p.x,p.y,p.z);break;}}
+      if(!nativeSaphiraInstance)for(const [dx,dz] of offsets.map(([x,z])=>[x*4+8,z*4+8])){const x=eragon.root.position.x+dx,z=eragon.root.position.z+dz,p=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.8);if(p){saphira.root.position.set(p.x,p.y,p.z);break;}}
       registerTestDestinations();
       multiplayer.start(()=>({scene:"palancar",rider:actorState(eragon.root),dragon:actorState(saphira.root)}));
     }
-  }catch(e){stopOnline();lobby.status(e.message);lobby.busy(false);joining=false;return;}
-  lobby.hide();joining=false;
+  }catch(e){stopOnline();nativeSaphiraInstance?.dispose();nativeSaphiraInstance=null;nativeSaphiraFactory?.dispose();nativeSaphiraFactory=null;nativeSaphiraPlacement=null;lobby.status(e.message);lobby.busy(false);joining=false;return;}
+  lobby.clearInvite();lobby.hide();joining=false;
   started = true;
   audio.setPlaying(true);
   input.enabled = true;
@@ -565,6 +591,7 @@ function animate() {
 
   frameStage = 'saphira';
   saphira?.update(dt);
+  nativeSaphiraInstance?.update(dt);
   saphiraPreviewController?.update(dt);
   if (!guidedFlight.active && saphira?.root && typeof city?.heightAt === "function") {
     saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
@@ -688,6 +715,7 @@ window.ELEA_RUNTIME = {
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   saphiraPreview:{snapshot:()=>saphiraPreviewController?.snapshot()||{active:false,localOnly:true}},
+  saphiraNative:{snapshot:()=>({configured:privateSaphiraAvailable,loaded:!!nativeSaphiraFactory,local:!!nativeSaphiraInstance,remote:[...(remoteActors?.peers.values()||[])].filter(p=>!!p.dragonVisual).length})},
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
@@ -732,6 +760,8 @@ window.ELEA_RUNTIME = {
     audio.dispose();
     eragon.dispose();
     saphiraPreviewController?.dispose();saphiraPreviewController=null;
+    nativeSaphiraInstance?.dispose();nativeSaphiraInstance=null;
+    nativeSaphiraFactory?.dispose();nativeSaphiraFactory=null;
     saphira?.dispose();
     npcs?.dispose();
     npcs = null;
