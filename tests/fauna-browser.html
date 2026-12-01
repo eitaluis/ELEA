@@ -1,0 +1,37 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>ELEA fauna — smoke test</title><script type="importmap">{"imports":{"three":"/.qa/node_modules/three/build/three.module.js","three/addons/":"/.qa/node_modules/three/examples/jsm/"}}</script></head>
+<body style="margin:0"><script type="module">
+import * as THREE from "three";
+import {NpcRuntime} from "../src/npc/npc-runtime.js?v=fauna-local-v1";
+import {CARVAHALL_NPC_POPULATION} from "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@56dcd8532e448ef32937a328e48560560813de8b/elea/npc-population.js";
+import {heightAt} from "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@56dcd8532e448ef32937a328e48560560813de8b/elea/modules/topography.js";
+window.faunaQA={done:false};
+try{
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0xc2ced0);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x607553,2));
+ const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(10,15,10);scene.add(light);
+ const runtime=new NpcRuntime(THREE,scene,CARVAHALL_NPC_POPULATION,{heightAt});
+ await runtime.ready;await runtime.faunaReady;
+ const initial=runtime.snapshot();
+ if(initial.fauna.total!==32||initial.fauna.loaded!==32||initial.total!==54||Object.keys(initial.fauna.errors).length)throw Error("Unexpected roster/loading "+JSON.stringify(initial.fauna));
+ const deer=runtime.actors.find(a=>a.definition.id.startsWith("carvahall-deer"));
+ if(!deer)throw Error("Deer absent");
+ const start=deer.group.position.clone();
+ const player={root:new THREE.Group(),velocity:new THREE.Vector3()};
+ player.root.position.copy(start).add(new THREE.Vector3(0,0,55));
+ for(let i=0;i<500;i++)runtime.update(.05,{player});
+ const traveled=deer.group.position.distanceTo(start);
+ if(traveled<.2)throw Error("No autonomous movement");
+ player.root.position.copy(deer.group.position).add(new THREE.Vector3(1,0,1));
+ const from=deer.group.position.clone();let fled=false;
+ for(let i=0;i<70;i++){runtime.update(.05,{player});fled ||= deer.state==="flee";}
+ const fleeDistance=deer.group.position.distanceTo(from);
+ if(!fled||fleeDistance<.15)throw Error("No flight response");
+ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(1280,720);document.body.appendChild(renderer.domElement);
+ const p=deer.group.position.clone();
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({color:0x81936d}));ground.rotation.x=-Math.PI/2;ground.position.set(p.x,p.y-.06,p.z);scene.add(ground);
+ const camera=new THREE.PerspectiveCamera(48,1280/720,.1,240);camera.position.copy(p).add(new THREE.Vector3(5,3.4,7));camera.lookAt(p.clone().add(new THREE.Vector3(0,.8,0)));
+ renderer.render(scene,camera);
+ const out=runtime.snapshot();
+ window.faunaQA={done:true,ok:true,loaded:out.fauna.loaded,total:out.total,travelMeters:traveled,fleeMeters:fleeDistance,state:deer.state,renderedTriangles:renderer.info.render.triangles};
+}catch(e){window.faunaQA={done:true,ok:false,error:e.stack||e.message};}
+</script></body></html>
