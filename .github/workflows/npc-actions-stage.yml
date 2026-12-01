@@ -1,0 +1,38 @@
+name: NPC transport - stage compact verified clip library
+on:
+  push:
+    branches: [feature/npc-object-actions-v1]
+    paths:
+      - 'tools/npc-actions/extract.py'
+      - 'tools/npc-actions/verify-tracks.mjs'
+      - '.github/workflows/npc-actions-stage.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch reviewed export archive
+        run: |
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15458220055/zip > /tmp/npc-actions-review.zip
+          python3 tools/npc-actions/extract.py /tmp/npc-actions-review.zip assets/animations/npc-transport
+      - name: Check runtime Three.js track bindings
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts three@0.160.0
+          node tools/npc-actions/verify-tracks.mjs
+          node tests/npc-object-actions.mjs
+      - name: Stage only validated animation files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/animations/npc-transport
+          git commit -m 'Stage validated compact Ara NPC transport clips'
+          git push origin HEAD:feature/npc-object-actions-v1
