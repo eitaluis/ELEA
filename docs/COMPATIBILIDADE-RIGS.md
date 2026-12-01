@@ -1,0 +1,5 @@
+# Compatibilidade de ações com roupas e rigs
+A revisão de gameplay retargetou 55 clipes Quaternius CC0 para cinco GLBs específicos enviados pelo usuário. Os GLBs de Eragon e workerMale mudaram de hash na main depois do retarget. Não pressupor compatibilidade por nome ou quantidade de ossos.
+A assinatura em src/core/rig-compatibility.js compara nomes, hierarquia, pose local, ancestrais e inverse-bind matrices, quantizados a 1e-5. Assinaturas idênticas indicam compatibilidade estrutural conservadora, não equivalência de malha ou QA visual. A verificação no runtime de gameplay recusa bundles incompatíveis. O script Node tools/check-action-rigs.mjs e workflow action-rig-qa verificam os binários reais do checkout atual, sem depender de navegador, Three.js ou rede de assets.
+A main recebe apenas a ferramenta de QA, não troca clipes, roupas, transporte, fauna, áudio ou multiplayer. Se houver divergência, corrigir retarget na branch experimental antes de integrar. Locomoção Carter rejeitada e permanece desligada.
+Comando: node --experimental-default-type=module tools/check-action-rigs.mjs

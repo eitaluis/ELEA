@@ -1,0 +1,23 @@
+name: Verify action rig compatibility
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, gameplay/reactive-combat-v1]
+    paths:
+      - assets/actors/**
+      - src/core/rig-compatibility.js
+      - tools/check-action-rigs.mjs
+      - .github/workflows/action-rig-qa.yml
+permissions:
+  contents: read
+jobs:
+  rigs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify actual GLB bind data
+        run: node --experimental-default-type=module tools/check-action-rigs.mjs
