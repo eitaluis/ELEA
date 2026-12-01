@@ -3,8 +3,9 @@ import {verifyRig} from "../core/rig-compatibility.js?v=reactive-clips-20261201"
 import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201";
 import {COMBAT_CLIP_URLS,WORK_CLIP_URLS} from "../core/combat-animation-catalog.js?v=reactive-clips-20261201";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
-import { FAUNA_PROFILES, makeLife, harm, consume, injurySpeed, assessFear } from "./survival.js?v=fauna-survival-v1";
-import { loadFaunaModel } from "./fauna-models.js?v=fauna-local-v1";
+import { FAUNA_PROFILES, makeLife, harm, consume, injurySpeed, assessFear } from "./survival.js?v=birds-v1";
+import { loadFaunaModel } from "./fauna-models.js?v=birds-v1";
+import { tickBird } from "./bird-flight.js?v=birds-v1";
 import { ObjectReservations } from "./object-actions.mjs?v=transport-pilot-v1";
 import { createTransportSession } from "./transport-runtime.mjs?v=transport-basket-contact-v2";
 const TRANSPORT_MODELS={workerMale:"npc-worker-male",adultFemale:"npc-villager-female",elderFemale:"npc-healer-elder",youngFemale:"npc-young-villager"};
@@ -41,6 +42,7 @@ export class NpcRuntime {
     this.labelResources = [];
     this.faunaAbort = new AbortController();
     this.faunaErrors = {};
+    this.birdDetailErrors = {};
     this.faunaLoaded = 0;
     this.foodConsumed = 0;
     this.faunaWalkable = this.population.faunaWalkable || (() => true);
@@ -221,7 +223,15 @@ export class NpcRuntime {
         this.modelLibrary.set(key,model);
         for(const actor of this.actors.filter(a=>a.definition.species===sp && a.animal)){
           this._attachVisual(actor,key,model);this.faunaLoaded++;
+          if(actor.definition.bird)actor.birdDetail="low";
           if(actor.life.dead)this._deathPose(actor);
+        }
+        if(this.actors.some(a=>a.definition.bird&&a.definition.species===sp)){
+          try {
+            const high=await loadFaunaModel(loader,sp,this.faunaAbort.signal,"high");
+            if(this.disposed){this._disposeModel(high);return;}
+            this.modelLibrary.set(key+":high",high);
+          }catch(e){if(!this.disposed)this.birdDetailErrors[sp]=String(e?.message||e);}
         }
       }catch(e){if(!this.disposed)this.faunaErrors[sp]=String(e?.message||e);}
     }));
@@ -235,7 +245,7 @@ export class NpcRuntime {
       const bounds = new this.T.Box3().setFromObject(visual);
       const size = bounds.getSize(new this.T.Vector3());
       const center = bounds.getCenter(new this.T.Vector3());
-      if (!Number.isFinite(size.y) || size.y < (actor.animal ? 0.15 : 1.2)) {
+      if (!Number.isFinite(size.y) || size.y < (actor.definition.bird ? 0.035 : actor.animal ? 0.15 : 1.2)) {
         throw new Error("Modelo de NPC inválido: " + key);
       }
 
@@ -265,6 +275,28 @@ export class NpcRuntime {
       this._setAnimation(actor, "Idle", 0);
   }
 
+  _birdLOD(actor,distance) {
+    if(!actor.definition.bird||actor.life.dead||!actor.visual)return;
+    const key="animal:"+actor.definition.species;
+    const near=actor.definition.species==="songbird"?6:actor.definition.groundBird?12:18;
+    const wanted=distance<(actor.birdDetail==="high"?near*1.25:near)?"high":"low";
+    if(wanted===actor.birdDetail)return;
+    const source=this.modelLibrary.get(wanted==="high"?key+":high":key);
+    if(!source)return;
+    const old={visual:actor.visual,mixer:actor.mixer,actions:actor.actions,clips:actor.clips,activeAction:actor.activeAction};
+    const clip=old.activeAction?.getClip()?.name||"Idle",time=old.activeAction?.time||0;
+    actor.birdVariants??={};
+    actor.birdVariants[actor.birdDetail]=old;
+    actor.group.remove(old.visual);old.mixer?.stopAllAction();
+    const cached=actor.birdVariants[wanted];
+    if(cached){Object.assign(actor,cached);actor.group.add(cached.visual);actor.activeAction=null;}
+    else {actor.actions=new Map();actor.activeAction=null;this._attachVisual(actor,key,source);}
+    actor.birdDetail=wanted;
+    if(actor.activeAction){actor.activeAction.stop();actor.activeAction=null;}
+    this._setAnimation(actor,clip,0);
+    if(actor.activeAction){const duration=actor.activeAction.getClip().duration;actor.activeAction.time=duration>0?time%duration:0;actor.mixer.update(0);}
+  }
+
   _setAnimation(actor, name, fadeSeconds = 0.16) {
     const clip = String(name || "").toLowerCase();
     const next = actor.actions.get(clip) || (clip==="run"?actor.actions.get("gallop")||actor.actions.get("walk"):clip==="graze"?actor.actions.get("idle"):null);
@@ -287,7 +319,7 @@ export class NpcRuntime {
       if (x > box.minX - r && x < box.maxX + r && z > box.minZ - r && z < box.maxZ + r) return true;
     }
     for (const other of this.actors) {
-      if (other === actor || !other.visible || other.life.dead) continue;
+      if (other === actor || !other.visible || other.life.dead || ((actor.definition.bird||other.definition.bird)&&Math.abs(actor.group.position.y-other.group.position.y)>1.8)) continue;
       const dx = x - other.group.position.x;
       const dz = z - other.group.position.z;
       const min = r + other.radius + 0.12;
@@ -359,7 +391,7 @@ export class NpcRuntime {
       const p=this.root.worldToLocal(new this.T.Vector3(sourcePosition.x,sourcePosition.y,sourcePosition.z));
       actor.life.threat={x:p.x,z:p.z};
     }
-    if(actor.life.dead){this._cancelTransport(actor,"death");actor.state="dead";actor.moving=false;this._deathPose(actor);}
+    if(actor.life.dead){this._cancelTransport(actor,"death");actor.state="dead";actor.moving=false;if(!actor.definition.bird||actor.group.position.y<=this.heightAt(actor.group.position.x,actor.group.position.z)+.15)this._deathPose(actor);}
     return dealt;
   }
 
@@ -389,7 +421,7 @@ export class NpcRuntime {
   _nearFood(id,dragon) {
     if(!dragon?.root)return null;
     const p=this.root.worldToLocal(dragon.root.getWorldPosition(new this.T.Vector3()));
-    const possible=this.actors.filter(a=>a.animal&&a.visual&&!a.life.consumed&&a.life.dead&&(!id||a.definition.id===id)&&a.group.position.distanceTo(p)<3.2&&this._clearPath(p,a.group.position));
+    const possible=this.actors.filter(a=>a.animal&&a.visual&&!a.life.consumed&&a.life.dead&&a.state!=="fall"&&(!a.definition.bird||a.group.position.y<=this.heightAt(a.group.position.x,a.group.position.z)+.2)&&(!id||a.definition.id===id)&&a.group.position.distanceTo(p)<3.2&&this._clearPath(p,a.group.position));
     possible.sort((a,b)=>a.group.position.distanceToSquared(p)-b.group.position.distanceToSquared(p));
     return possible[0]||null;
   }
@@ -421,9 +453,9 @@ export class NpcRuntime {
     actor.group.rotation.y+=delta*(1-Math.exp(-8*dt));
   }
 
-  _fearTick(actor,dt,threats) {
+  _perceive(actor,dt,threats) {
     const life=actor.life,p=actor.group.position,profile=FAUNA_PROFILES[actor.definition.species];
-    if(!profile&&!life.threat)return false;
+    if(!profile&&!life.threat)return "calm";
     let stimulus=0,nearest=null;
     if(profile){
       for(const t of threats){
@@ -444,7 +476,14 @@ export class NpcRuntime {
     actor.directStimulus=stimulus;
     if(nearest)life.threat={x:nearest.x,z:nearest.z};
     const state=assessFear(life,dt,stimulus,herdFear);
-    if(state==="calm"){life.threat=null;return false;}
+    if(state==="calm")life.threat=null;
+    return state;
+  }
+
+  _fearTick(actor,dt,threats,perceived=null) {
+    const life=actor.life,p=actor.group.position;
+    const state=perceived??this._perceive(actor,dt,threats);
+    if(state==="calm")return false;
     const threat=life.threat;
     if(!threat)return false;
     let dx=p.x-threat.x,dz=p.z-threat.z,dist=Math.hypot(dx,dz);
@@ -471,7 +510,9 @@ export class NpcRuntime {
     actor.dwell = Math.max(0.5, node.dwell || 6);
   }
 
-  _tickActor(actor, dt, threats=[],combat=null) {
+  _tickActor(actor, dt, threats=[],combat=null,night=false) {
+    let perceived=null;
+    if(actor.definition.bird){perceived=actor.life.dead?"dead":this._perceive(actor,dt,threats);if(tickBird(this,actor,dt,perceived,night))return;}
     const ca=combat?.actors.get(actor.definition.id);
     if(actor.life.dead){
       if(!actor.deathPosed&&ca?.mode==="dead"&&actor.combatAnimation?.sync(ca,combat.time)){actor.mixer?.update(dt);if(actor.label)actor.label.visible=false;}
@@ -490,7 +531,7 @@ export class NpcRuntime {
     }
     const currentAction=actor.combatAnimation?.active?.getClip().name;
     if(currentAction&&(!["work-harvest","work-plant"].includes(currentAction)||actor.life.threat||actor.definition.transportTask||!ca))actor.combatAnimation.sync(null,0);
-    if(this._fearTick(actor,dt,threats)){this._cancelTransport(actor,'fear');return;}
+    if(this._fearTick(actor,dt,threats,perceived)){this._cancelTransport(actor,'fear');return;}
     if(!actor.animal&&this._tickTransport(actor,dt))return;
     const node = actor.route[actor.routeIndex];
     const target = node.position || [0, 0, 0];
@@ -535,7 +576,7 @@ export class NpcRuntime {
     }
 
     const task=ca&&!actor.moving&&actor.route[actor.routeIndex]===node&&node.mode==="work"&&["work-harvest","work-plant"].includes(node.activity)&&!ca.equipment&&actor.combatAnimation?.clips.has(node.activity)?{key:node.activity,serial:"route:"+actor.routeIndex+":"+node.activity,duration:null,loop:true}:null;
-    if(!actor.combatAnimation?.sync(ca,combat?.time||0,task))this._setAnimation(actor, actor.moving ? "Walk" : actor.state==="graze"?"Graze":"Idle");
+    if(!actor.combatAnimation?.sync(ca,combat?.time||0,task))this._setAnimation(actor, actor.moving ? "Walk" : actor.state==="graze"?"Graze":actor.state==="peck"?"Peck":"Idle");
     actor.mixer?.update(dt);
     p.y = this.heightAt(p.x, p.z) + (node.terrain === true ? 0.04 : 0.14);
   }
@@ -569,10 +610,11 @@ export class NpcRuntime {
       if(!actor.visible)actor.directStimulus=0;
       actor.group.visible = actor.visible;
       if (!actor.visible){this._cancelTransport(actor,'out-of-range');continue;}
+      this._birdLOD(actor,distance);
       visible++;
       if (actor.blockedTime > 0) blocked++;
       if (distance <= this.simulationDistance || this.farClock >= 0.16) {
-        this._tickActor(actor, distance > this.simulationDistance ? Math.min(this.farClock, 0.16) : dt, threats,context.combat||null);
+        this._tickActor(actor, distance > this.simulationDistance ? Math.min(this.farClock, 0.16) : dt, threats,context.combat||null,context.night===true);
       }
       if (actor.moving) moving++;
     }
@@ -586,6 +628,7 @@ export class NpcRuntime {
       rigCompatibility:Object.fromEntries(this.rigCompatibility),
       transport:{...this.transportStats,errors:{...this.transportStats.errors}},
       fauna:{total:this.actors.filter(a=>a.animal).length,loaded:this.faunaLoaded,errors:{...this.faunaErrors},foodConsumed:this.foodConsumed},
+      birds:{total:this.actors.filter(a=>a.definition.bird).length,loaded:this.actors.filter(a=>a.definition.bird&&a.visual).length,airborne:this.actors.filter(a=>a.definition.bird&&a.flightState&&["takeoff","flight","return","land","fall"].includes(a.flightState.mode)).length,detailErrors:{...this.birdDetailErrors}},
       actors: this.actors.map((actor) => ({
         id: actor.definition.id,
         name: actor.definition.displayName || actor.definition.id,
@@ -595,6 +638,7 @@ export class NpcRuntime {
         kind:actor.animal?"animal":"human", species:actor.definition.species||null,
         health:actor.life.health,maxHealth:actor.life.maxHealth,fear:actor.life.fear,dead:actor.life.dead,consumed:actor.life.consumed,
         visible: actor.visible,
+        bird:actor.definition.bird===true,flight:actor.flightState?.mode||null,detail:actor.birdDetail||null,
         transport:actor.definition.transportTask?{clipsReady:!!actor.transportClipsReady,retry:actor.transportRetry??null,diagnostic:actor.transportDiagnostic||null,session:actor.transport?.action.state||null}:null,
         position: [actor.group.position.x, actor.group.position.y, actor.group.position.z]
       }))
@@ -611,7 +655,7 @@ export class NpcRuntime {
     if (this.disposed) return;
     this.disposed = true;
     this.faunaAbort.abort();
-    for (const actor of this.actors){this._cancelTransport(actor,'dispose');actor.mixer?.stopAllAction();}
+    for (const actor of this.actors){this._cancelTransport(actor,'dispose');actor.mixer?.stopAllAction();for(const v of Object.values(actor.birdVariants||{}))v.mixer?.stopAllAction();}
     this.root.parent?.remove(this.root);
     this.root.clear();
     for (const resource of this.labelResources) resource.dispose();
