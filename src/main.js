@@ -4,23 +4,23 @@ import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
-import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-20261201";
-import {createLobby} from "./multiplayer/lobby.mjs?v=saphira-native-h12-20261201";
+import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
+import {createLobby} from "./multiplayer/lobby.mjs?v=saphira-native-h12-8861447-20261201";
 import { RiderInventory } from "./core/rider-inventory.js?v=zarroc-hud-20261201a";
-import { bindQuickMenu } from "./ui/quick-menu.js?v=palancar-south-0965e35";
+import { bindQuickMenu } from "./ui/quick-menu.js?v=regional-hud-20261201";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
 import { WorldAudio } from "./core/world-audio.js?v=ambient-banks-20261201d";
 import { InteractionSystem } from "./core/interactions.js?v=garrow-bedroom-56dcd85";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
-import { VitalsHud } from "./ui/vitals-hud.js?v=injury-recovery-20261201";
+import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=injury-recovery-20261201";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1-wardrobe-v3-npc-transport-v1";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1-wardrobe-v3-npc-transport-v1-basketcontact2";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@74c7dc91b83c44b0ced8114cada754d2ff12d47e/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@88614477ccc8941f2756e6203de140dc050780f7/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -283,7 +283,7 @@ function performTestJump(){
  updateCamera(.016,true);
  // The normal frame immediately updates region cells, population and shadows before render.
  showNotice("Salto de teste · "+d.label);
- const label=document.getElementById("active-location");if(label)label.textContent=d.label.toUpperCase();
+ // The regional title stays stable; the world notice identifies the test destination.
 }
 async function prepareWorld() {
   try {
@@ -406,7 +406,7 @@ startButton.addEventListener("click", async () => {
     if(privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-native-h12-20261201");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-native-h12-8861447-20261201");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality});
       if(disposed){loaded.dispose();return;}
       nativeSaphiraFactory=loaded;

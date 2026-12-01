@@ -22,15 +22,15 @@ group.position.set(.95,0,.15);
 const object=new T.Group();root.add(object);object.position.set(.95,0,-2.9);
 const collider={minX:.72,maxX:1.18,minZ:-3.13,maxZ:-2.67,active:true};
 let settled=object.position.clone(),commits=0;
-const record={id:'basket',kind:'basket',object,collider,dimensions:[.46,.45,.46],commitPlacement(p,yaw){const dx=p[0]-settled.x,dz=p[2]-settled.z;collider.minX+=dx;collider.maxX+=dx;collider.minZ+=dz;collider.maxZ+=dz;collider.active=true;object.position.fromArray(p);settled.copy(object.position);object.rotation.y=yaw;commits++;return true;}};
+const record={id:'basket',kind:'basket',object,collider,dimensions:[.46,.142146,.351719],commitPlacement(p,yaw){const dx=p[0]-settled.x,dz=p[2]-settled.z;collider.minX+=dx;collider.maxX+=dx;collider.minZ+=dz;collider.maxZ+=dz;collider.active=true;object.position.fromArray(p);settled.copy(object.position);object.rotation.y=yaw;commits++;return true;}};
 const runtime={T,root,actors:[actor],colliders:[collider],objectReservations:new ObjectReservations(),getActionObjects:()=>[record],_blocked(a,x,z){return collider.active&&x>collider.minX-a.radius&&x<collider.maxX+a.radius&&z>collider.minZ-a.radius&&z<collider.maxZ+a.radius;},_move(a,x,z){const p=a.group.position;if(this._blocked(a,p.x+x,p.z+z))return false;p.x+=x;p.z+=z;return true;},_face(a,x,z,dt){const y=Math.atan2(-x,-z);let d=Math.atan2(Math.sin(y-a.group.rotation.y),Math.cos(y-a.group.rotation.y));a.group.rotation.y+=d*(1-Math.exp(-8*dt));},_setAnimation(){}};
 const task={stations:[[.95,-2.9],[.95,-.7]],yaw:0};
 for(let round=0;round<2;round++){
- const session=createTransportSession(runtime,actor,record,task,o=>o.clone(true));assert(session,'actual rig stance rejected');
+ const session=createTransportSession(runtime,actor,record,task,o=>o.clone(true));assert(session,'actual rig stance rejected: '+JSON.stringify(actor.transportDiagnostic));
  let seen=new Set(),held=false,raised=false;
  for(let i=0;i<2200;i++){
   const state=session.tick(1/60);seen.add(state);if(!collider.active){held=true;raised ||= object.position.y>.20;}
-  if(state==='cancelled')throw Error('pilot cancelled: '+session.action.reason);
+  if(state==='cancelled')throw Error('pilot cancelled: '+session.action.reason+' '+JSON.stringify(actor.transportDiagnostic));
   if(state==='done')break;
  }
  assert(seen.has('done'),'cycle timeout');assert(held&&raised,'object not actually carried');assert(collider.active);

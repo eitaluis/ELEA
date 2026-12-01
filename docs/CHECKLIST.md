@@ -244,3 +244,11 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Remover fissuras sintéticas e recuperar os materiais PBR aprovados, sem alterar geometria.
 - [x] 256 combinações de mapas testadas e pin/cache sincronizados.
 - [ ] Compilação WebGL, inspeção de Igualda e montanhas, desempenho real desktop/mobile.
+
+### Shallow basket correction
+- [x] Actual basket dimensions and finger-base contact; two complete isolated cycles using worker rig.
+- [ ] Actual barn browser QA and visual inspection; verify autonomous task with real colliders; multiplayer state sync.
+
+## Igualda — composição por malhas
+- [x] Corrigir conversão de atributos quantizados e posicionamento frontal de malhas aprovadas; preservar terreno físico, rio, crista, floresta e pin/cache.
+- [ ] Confirmar composição real ativa no browser sem fallback; verificar capturas, cobertura do paredão, ausência de interseções visíveis e custo em GPU física.

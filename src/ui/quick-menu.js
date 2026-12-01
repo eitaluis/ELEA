@@ -7,6 +7,7 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel}){
   function line(text){const p=document.createElement("p");p.textContent=text;return p;}
   function draw(){
     content.replaceChildren();
+    dialog.classList.toggle("places-panel",active==="places");
     if(active==="inventory"){
       const s=inventory.snapshot();
       title.textContent="Inventário";
@@ -16,15 +17,40 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel}){
       else {content.append(button(s.equipped?"Guardar espada":"Sacar espada",()=>{inventory.setEquipped(!s.equipped);draw();}),button("Remover item de teste",()=>{inventory.clearTest();draw();}));}
       if(notice)content.append(line(notice));
     }else if(active==="places"){
-      title.textContent="Locais · Vale Palancar";content.append(line("Atalhos de desenvolvimento para pontos já validados na região. Não são viagens rápidas narrativas."));
-      for(const d of destinations())content.append(button(shortcutLabel(d.key)+" · "+d.label,()=>{close();travel(d.key);}));
-      if(!destinations().length)content.append(line("Nenhum destino seguro disponível."));
+      title.textContent="Locais";content.append(line("Atalhos de desenvolvimento · não são viagens rápidas narrativas."));
+      const regions=new Map();
+      for(const d of destinations()){
+        const region=d.regionLabel||"Vale Palancar";
+        if(!regions.has(region))regions.set(region,[]);
+        regions.get(region).push(d);
+      }
+      for(const [region,entries] of regions){
+        const group=document.createElement("details");group.className="region-group";group.open=true;
+        const heading=document.createElement("summary");heading.textContent=region;group.append(heading);
+        const items=document.createElement("div");items.className="region-items";
+        for(const d of entries)items.append(button(shortcutLabel(d.key)+" · "+d.label,()=>{close();travel(d.key);}));
+        group.append(items);content.append(group);
+      }
+      if(!regions.size)content.append(line("Nenhum destino seguro disponível."));
     }else{
       title.textContent="Controles";
       content.append(line("WASD — mover · Shift — correr · Espaço — saltar · E — interagir"),line("I — inventário · O — locais · H — controles · 1–9 / Shift+1–9 — destinos · O abre a lista completa · Esc — fechar painel / liberar mouse"),line("No celular: use os botões e o direcional. O combate completo permanece na branch de desenvolvimento."));
+      const credits=document.getElementById("environment-credits");if(credits)content.append(credits.content.cloneNode(true));
     }
   }
-  function refresh(){list.replaceChildren();for(const d of destinations())list.append(button(shortcutLabel(d.key)+" · "+d.label,()=>travel(d.key)));}
+  function refresh(){
+    list.replaceChildren();
+    const entries=destinations();
+    const featured=new Map([[1,"Carvahall"],[2,"Igualda"],[4,"Rio Anora"],[5,"Fazenda de Garrow"]]);
+    for(const [key,label] of featured){
+      const d=entries.find(item=>item.key===key);
+      if(!d)continue;
+      const b=button(shortcutLabel(key)+" · "+label,()=>travel(key));b.title=d.label;b.setAttribute("aria-label",shortcutLabel(key)+" · "+d.label);b.dataset.featured=String(key);list.append(b);
+    }
+    if(entries.length){const all=button("Todos os locais",()=>open("places",all));list.append(all);}
+    list.parentElement.hidden=!entries.length;
+    if(dialog.open&&active==="places")draw();
+  }
   function open(which,from=null){if(!canOpen()||disposed)return;if(dialog.open&&active===which){close();return;}input.reset();trigger=from||document.activeElement;active=which;notice="";if(document.pointerLockElement)document.exitPointerLock?.();draw();if(!dialog.open)dialog.showModal();}
   function close(){if(dialog.open)dialog.close();}
   function handleKey(e){
@@ -33,7 +59,7 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel}){
     if(dialog.open){if(e.code==="Escape")return;e.stopImmediatePropagation();if(which){e.preventDefault();open(which);}return;}
     if(which&&canOpen()){e.preventDefault();e.stopImmediatePropagation();open(which);}
   }
-  function onClose(){input.reset();active=null;if(trigger?.isConnected)trigger.focus?.();trigger=null;}
+  function onClose(){if(dialog.open)return;input.reset();active=null;if(trigger?.isConnected)trigger.focus?.();trigger=null;}
   function onBar(e){const b=e.target.closest("button[data-quick]");if(b)open(b.dataset.quick,b);}
   bar.addEventListener("click",onBar);dialog.addEventListener("close",onClose);
   document.getElementById("quick-close").addEventListener("click",close);

@@ -1,0 +1,2 @@
+﻿# Consolidação de gameplay
+Núcleo global, clipes CC0 previamente aprovados e testes copiados da branch reativa como módulos inativos. Não altera main.js nem ativa gameplay ou animações. Próximo passo: conectar ao runtime atual de NPCs e inventário, sem duplicar vida/transporte/fauna. Verificação dos rigs em carregamento obrigatória; Eragon e workerMale mudaram de modelo. Memória expira após 180s ativos; recuperação e locomoção originais preservadas. Não representa publicação de combate funcional.
