@@ -1,5 +1,7 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
+import { FAUNA_PROFILES, makeLife, harm, consume, injurySpeed, assessFear } from "./survival.js?v=fauna-survival-v1";
+import { loadFaunaModel } from "./fauna-models.js?v=fauna-survival-v1";
 
 const MODEL_URLS = {
   workerMale: new URL("../../assets/actors/npc-worker-male.glb", import.meta.url).href,
@@ -28,6 +30,11 @@ export class NpcRuntime {
     this.farClock = 0;
     this.modelLibrary = new Map();
     this.labelResources = [];
+    this.faunaAbort = new AbortController();
+    this.faunaErrors = {};
+    this.faunaLoaded = 0;
+    this.foodConsumed = 0;
+    this.faunaWalkable = this.population.faunaWalkable || (() => true);
     this.actors = (this.population.actors || [])
       .slice(0, this.population.settings?.maxActors || 24)
       .map((definition, index) => this._createActor(definition, index));
@@ -99,12 +106,16 @@ export class NpcRuntime {
     group.scale.setScalar(definition.scale || 1);
     group.rotation.y = route[0].yaw || 0;
 
-    const label = this._label(definition);
+    const animal = definition.kind === "animal";
+    group.visible = !animal;
+    const label = animal ? null : this._label(definition);
     if (label) group.add(label);
     this.root.add(group);
 
     return {
       definition,
+      animal,
+      life: makeLife(definition),
       group,
       label,
       visual: null,
@@ -118,7 +129,7 @@ export class NpcRuntime {
       time: index * 0.39,
       blockedTime: 0,
       moving: false,
-      visible: true,
+      visible: !animal,
       mixer: null,
       clips: [],
       actions: new Map(),
@@ -135,11 +146,37 @@ export class NpcRuntime {
       return key;
     }));
 
-    for (const actor of this.actors) {
+    for (const actor of this.actors.filter(a => !a.animal)) {
       const key = this.modelLibrary.has(actor.definition.visualKey)
         ? actor.definition.visualKey
         : "workerMale";
       const source = this.modelLibrary.get(key);
+      this._attachVisual(actor, key, source);
+    }
+    this.stats.status = "integrated-candidate-models-not-visually-approved";
+    this.stats.modelsIntegrated = true;
+    this.stats.visualApproval = false;
+    this.faunaReady = this._loadFauna(loader);
+    return { loadedVariants: loaded, actorCount: this.actors.length };
+  }
+
+  async _loadFauna(loader) {
+    const species = [...new Set(this.actors.filter(a=>a.animal).map(a=>a.definition.species))];
+    await Promise.all(species.map(async sp => {
+      try {
+        const model = await loadFaunaModel(loader, sp, this.faunaAbort.signal);
+        if (this.disposed) { this._disposeModel(model); return; }
+        const key = "animal:"+sp;
+        this.modelLibrary.set(key,model);
+        for(const actor of this.actors.filter(a=>a.definition.species===sp && a.animal)){
+          this._attachVisual(actor,key,model);this.faunaLoaded++;
+          if(actor.life.dead)this._deathPose(actor);
+        }
+      }catch(e){if(!this.disposed)this.faunaErrors[sp]=String(e?.message||e);}
+    }));
+  }
+
+  _attachVisual(actor,key,source) {
       const visual = cloneSkinnedModel(source.scene);
       visual.name = "NPC model · " + key;
       visual.updateMatrixWorld(true);
@@ -147,7 +184,7 @@ export class NpcRuntime {
       const bounds = new this.T.Box3().setFromObject(visual);
       const size = bounds.getSize(new this.T.Vector3());
       const center = bounds.getCenter(new this.T.Vector3());
-      if (!Number.isFinite(size.y) || size.y < 1.2) {
+      if (!Number.isFinite(size.y) || size.y < (actor.animal ? 0.15 : 1.2)) {
         throw new Error("Modelo de NPC inválido: " + key);
       }
 
@@ -174,16 +211,11 @@ export class NpcRuntime {
         actor.actions.set(clip.name.toLowerCase(), actor.mixer.clipAction(clip));
       }
       this._setAnimation(actor, "Idle", 0);
-    }
-
-    this.stats.status = "integrated-candidate-models-not-visually-approved";
-    this.stats.modelsIntegrated = true;
-    this.stats.visualApproval = false;
-    return { loadedVariants: loaded, actorCount: this.actors.length };
   }
 
   _setAnimation(actor, name, fadeSeconds = 0.16) {
-    const next = actor.actions.get(String(name || "").toLowerCase());
+    const clip = String(name || "").toLowerCase();
+    const next = actor.actions.get(clip) || (clip==="run"?actor.actions.get("gallop")||actor.actions.get("walk"):clip==="graze"?actor.actions.get("idle"):null);
     if (!next || next === actor.activeAction) return;
     if (actor.activeAction) actor.activeAction.fadeOut(fadeSeconds);
     next.reset();
@@ -197,12 +229,13 @@ export class NpcRuntime {
 
   _blocked(actor, x, z) {
     const r = actor.radius;
+    if(actor.animal){const t=actor.definition.territory;if(t&&Math.hypot(x-t.x,z-t.z)>t.radius)return true;if(!this.faunaWalkable(x,z,r))return true;}
     for (const box of this.colliders) {
       if (box?.active === false) continue;
       if (x > box.minX - r && x < box.maxX + r && z > box.minZ - r && z < box.maxZ + r) return true;
     }
     for (const other of this.actors) {
-      if (other === actor || !other.visible) continue;
+      if (other === actor || !other.visible || other.life.dead) continue;
       const dx = x - other.group.position.x;
       const dz = z - other.group.position.z;
       const min = r + other.radius + 0.12;
@@ -223,8 +256,8 @@ export class NpcRuntime {
       actor.blockedTime = 0;
       return true;
     }
-    const sideX = -dz / step * actor.speed * dt * 0.65;
-    const sideZ = dx / step * actor.speed * dt * 0.65;
+    const sideX = -dz / step * actor.speed * injurySpeed(actor.life) * dt * 0.65;
+    const sideZ = dx / step * actor.speed * injurySpeed(actor.life) * dt * 0.65;
     for (const sign of [1, -1]) {
       if (!this._blocked(actor, p.x + sideX * sign, p.z + sideZ * sign)) {
         p.x += sideX * sign;
@@ -237,6 +270,148 @@ export class NpcRuntime {
     return false;
   }
 
+  _clearPath(a,b) {
+    const dx=b.x-a.x,dz=b.z-a.z;
+    for(const q of this.colliders){
+      if(q?.active===false)continue;
+      let lo=0,hi=1,blocked=true;
+      for(const [start,delta,min,max] of [[a.x,dx,q.minX,q.maxX],[a.z,dz,q.minZ,q.maxZ]]){
+        if(!Number.isFinite(min)||!Number.isFinite(max)){blocked=false;break;}
+        if(Math.abs(delta)<1e-8){if(start<min||start>max){blocked=false;break;}continue;}
+        let t1=(min-start)/delta,t2=(max-start)/delta;if(t1>t2)[t1,t2]=[t2,t1];
+        lo=Math.max(lo,t1);hi=Math.min(hi,t2);if(lo>hi){blocked=false;break;}
+      }
+      if(blocked&&hi>=0&&lo<=1)return false;
+    }
+    return true;
+  }
+
+  _deathPose(actor) {
+    if(!actor.visual||actor.deathPosed)return;
+    actor.deathPosed=true;
+    actor.mixer?.stopAllAction();
+    // Temporary non-graphic corpse pose; not a final death animation.
+    actor.visual.rotation.z=Math.PI/2;
+    actor.group.updateWorldMatrix(true,true);
+    const box=new this.T.Box3().setFromObject(actor.visual);
+    const origin=actor.group.getWorldPosition(new this.T.Vector3());
+    if(Number.isFinite(box.min.y))actor.visual.position.y+=(origin.y-box.min.y)/actor.group.scale.y;
+    if(actor.label)actor.label.visible=false;
+  }
+
+  damage(id,amount,source=null,sourcePosition=null) {
+    const actor=this.actors.find(a=>a.definition.id===id);
+    if(!actor)return 0;
+    const dealt=harm(actor.life,amount,source);
+    if(dealt>0&&sourcePosition){
+      const p=this.root.worldToLocal(new this.T.Vector3(sourcePosition.x,sourcePosition.y,sourcePosition.z));
+      actor.life.threat={x:p.x,z:p.z};
+    }
+    if(actor.life.dead){actor.state="dead";actor.moving=false;this._deathPose(actor);}
+    return dealt;
+  }
+
+  melee(attacker,amount=30) {
+    if(!attacker?.root)return null;
+    const world=attacker.root.getWorldPosition(new this.T.Vector3());
+    const p=this.root.worldToLocal(world.clone());
+    const yaw=attacker.root.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+    const candidates=this.actors.filter(a=>{
+      if(a.life.dead||!a.visual||!a.visible)return false;
+      const q=a.group.position,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);
+      return d>0.05&&d<1.65+a.radius&&Math.abs(q.y-p.y)<1.3&&(dx*fx+dz*fz)/d>.55&&this._clearPath(p,q);
+    }).sort((a,b)=>a.group.position.distanceToSquared(p)-b.group.position.distanceToSquared(p));
+    const actor=candidates[0];if(!actor)return null;
+    const dealt=this.damage(actor.definition.id,amount,"eragon",world);
+    return dealt?{id:actor.definition.id,dead:actor.life.dead,dealt}:null;
+  }
+
+  feedingTargets(dragonProvider,onFeed) {
+    return this.actors.filter(a=>a.animal).map(a=>({
+      id:"feed-"+a.definition.id,action:"saphira.feed",label:"Alimentar Saphira",shortLabel:"ALIMENTAR",maxDistance:2.5,
+      anchor:a.group,isAvailable:()=>a.life.dead&&!a.life.consumed&&!!this._nearFood(a.definition.id,dragonProvider()),
+      perform:()=>onFeed(a.definition.id)
+    }));
+  }
+
+  _nearFood(id,dragon) {
+    if(!dragon?.root)return null;
+    const p=this.root.worldToLocal(dragon.root.getWorldPosition(new this.T.Vector3()));
+    const possible=this.actors.filter(a=>a.animal&&a.visual&&!a.life.consumed&&a.life.dead&&(!id||a.definition.id===id)&&a.group.position.distanceTo(p)<3.2&&this._clearPath(p,a.group.position));
+    possible.sort((a,b)=>a.group.position.distanceToSquared(p)-b.group.position.distanceToSquared(p));
+    return possible[0]||null;
+  }
+
+  feed(dragon,id=null) {
+    const actor=this._nearFood(id,dragon);
+    if(!actor||!consume(actor.life))return null;
+    actor.group.visible=false;actor.visible=false;actor.state="consumed";
+    const nutrition=FAUNA_PROFILES[actor.definition.species]?.nutrition||0;
+    this.foodConsumed+=nutrition;
+    return {id:actor.definition.id,nutrition};
+  }
+
+  bite(dragon) {
+    if(!dragon?.root)return 0;
+    const p=this.root.worldToLocal(dragon.root.getWorldPosition(new this.T.Vector3()));
+    const prey=this.actors.filter(a=>a.animal&&a.visual&&!a.life.dead&&a.group.position.distanceTo(p)<3.2&&this._clearPath(p,a.group.position)).sort((a,b)=>a.group.position.distanceToSquared(p)-b.group.position.distanceToSquared(p))[0];
+    if(!prey)return 0;
+    const world=dragon.root.getWorldPosition(new this.T.Vector3());
+    return this.damage(prey.definition.id,55,"saphira",world);
+  }
+
+  _face(actor,dx,dz,dt) {
+    if(Math.hypot(dx,dz)<1e-6)return;
+    const yaw=Math.atan2(-dx,-dz);
+    let delta=yaw-actor.group.rotation.y;
+    while(delta>Math.PI)delta-=Math.PI*2;
+    while(delta< -Math.PI)delta+=Math.PI*2;
+    actor.group.rotation.y+=delta*(1-Math.exp(-8*dt));
+  }
+
+  _fearTick(actor,dt,threats) {
+    const life=actor.life,p=actor.group.position,profile=FAUNA_PROFILES[actor.definition.species];
+    if(!profile&&!life.threat)return false;
+    let stimulus=0,nearest=null;
+    if(profile){
+      for(const t of threats){
+        const dist=p.distanceTo(t.position);
+        const radius=(t.dragon?profile.dragon:profile.alert)*(t.fast?1.28:1);
+        if(dist>=radius)continue;
+        let intensity=dist<(t.dragon?profile.dragon*.6:profile.panic)?1:.22+.48*(1-dist/radius);
+        if(!this._clearPath(p,t.position))intensity*=dist<5?.55:.12;
+        if(intensity>stimulus){stimulus=intensity;nearest=t.position;}
+      }
+    }
+    let herdFear=0;
+    // Relay direct perception only; relayed fear cannot perpetuate itself indefinitely.
+    if(actor.animal&&actor.definition.herd)for(const other of this.actors){
+      if(other===actor||other.life.dead||!other.visual||other.definition.herd!==actor.definition.herd||p.distanceToSquared(other.group.position)>225)continue;
+      if((other.directStimulus||0)>herdFear){herdFear=other.directStimulus;if(!nearest&&other.life.threat)life.threat=other.life.threat;}
+    }
+    actor.directStimulus=stimulus;
+    if(nearest)life.threat={x:nearest.x,z:nearest.z};
+    const state=assessFear(life,dt,stimulus,herdFear);
+    if(state==="calm"){life.threat=null;return false;}
+    const threat=life.threat;
+    if(!threat)return false;
+    let dx=p.x-threat.x,dz=p.z-threat.z,dist=Math.hypot(dx,dz);
+    if(dist<.01){dx=Math.cos(actor.phase);dz=Math.sin(actor.phase);dist=1;}
+    actor.moving=false;
+    if(state==="flee"){
+      const angle=Math.atan2(dz,dx),speed=(actor.definition.fleeSpeed||3.2)*injurySpeed(life);
+      for(const turn of [0,.45,-.45,.9,-.9,1.35,-1.35,Math.PI]){
+        const x=Math.cos(angle+turn),z=Math.sin(angle+turn),step=speed*dt;
+        if(this._blocked(actor,p.x+x*step,p.z+z*step))continue;
+        p.x+=x*step;p.z+=z*step;this._face(actor,x,z,dt);actor.moving=true;break;
+      }
+      actor.state=actor.moving?"flee":"alert";
+    }else{actor.state="alert";this._face(actor,-dx,-dz,dt);}
+    this._setAnimation(actor,actor.moving?"Run":"Idle");
+    actor.mixer?.update(dt);p.y=this.heightAt(p.x,p.z)+.04;
+    return true;
+  }
+
   _next(actor) {
     actor.routeIndex = (actor.routeIndex + 1) % actor.route.length;
     const node = actor.route[actor.routeIndex];
@@ -244,7 +419,9 @@ export class NpcRuntime {
     actor.dwell = Math.max(0.5, node.dwell || 6);
   }
 
-  _tickActor(actor, dt) {
+  _tickActor(actor, dt, threats=[]) {
+    if(actor.life.dead)return;
+    if(this._fearTick(actor,dt,threats))return;
     const node = actor.route[actor.routeIndex];
     const target = node.position || [0, 0, 0];
     const p = actor.group.position;
@@ -256,10 +433,11 @@ export class NpcRuntime {
     if (distance > 0.16) {
       actor.moving = true;
       actor.state = "walk";
-      const amount = Math.min(distance, actor.speed * dt);
+      const amount = Math.min(distance, actor.speed * injurySpeed(actor.life) * dt);
       const vx = dx / distance;
       const vz = dz / distance;
       const moved = this._move(actor, vx * amount, vz * amount, dt);
+      actor.moving = moved;
       if (moved) {
         const yaw = Math.atan2(-vx, -vz);
         let delta = yaw - actor.group.rotation.y;
@@ -286,7 +464,7 @@ export class NpcRuntime {
       if (actor.dwell <= 0) this._next(actor);
     }
 
-    this._setAnimation(actor, actor.moving ? "Walk" : "Idle");
+    this._setAnimation(actor, actor.moving ? "Walk" : actor.state==="graze"?"Graze":"Idle");
     actor.mixer?.update(dt);
     p.y = this.heightAt(p.x, p.z) + (node.terrain === true ? 0.04 : 0.14);
   }
@@ -305,18 +483,25 @@ export class NpcRuntime {
       this.root.worldToLocal(playerPos);
     }
 
+    const threats=[];
+    if(playerPos)threats.push({position:playerPos,fast:(context.player?.velocity?.length?.()||0)>3});
+    if(context.saphira?.root){
+      const position=this.root.worldToLocal(context.saphira.root.getWorldPosition(new this.T.Vector3()));
+      threats.push({position,dragon:true});
+    }
     let visible = 0;
     let moving = 0;
     let blocked = 0;
     for (const actor of this.actors) {
       const distance = playerPos ? actor.group.position.distanceTo(playerPos) : 0;
-      actor.visible = distance <= this.visibleDistance;
+      actor.visible = !!actor.visual && !actor.life.consumed && distance <= this.visibleDistance;
+      if(!actor.visible)actor.directStimulus=0;
       actor.group.visible = actor.visible;
       if (!actor.visible) continue;
       visible++;
       if (actor.blockedTime > 0) blocked++;
       if (distance <= this.simulationDistance || this.farClock >= 0.16) {
-        this._tickActor(actor, distance > this.simulationDistance ? Math.min(this.farClock, 0.16) : dt);
+        this._tickActor(actor, distance > this.simulationDistance ? Math.min(this.farClock, 0.16) : dt, threats);
       }
       if (actor.moving) moving++;
     }
@@ -327,20 +512,30 @@ export class NpcRuntime {
   snapshot() {
     return {
       ...this.stats,
+      fauna:{total:this.actors.filter(a=>a.animal).length,loaded:this.faunaLoaded,errors:{...this.faunaErrors},foodConsumed:this.foodConsumed},
       actors: this.actors.map((actor) => ({
         id: actor.definition.id,
         name: actor.definition.displayName || actor.definition.id,
         visualKey: actor.group.userData.modelKey || actor.definition.visualKey || "workerMale",
         state: actor.state,
+        kind:actor.animal?"animal":"human", species:actor.definition.species||null,
+        health:actor.life.health,maxHealth:actor.life.maxHealth,fear:actor.life.fear,dead:actor.life.dead,consumed:actor.life.consumed,
         visible: actor.visible,
         position: [actor.group.position.x, actor.group.position.y, actor.group.position.z]
       }))
     };
   }
 
+  _disposeModel(gltf){
+    const geometries=new Set(),materials=new Set(),textures=new Set();
+    gltf.scene.traverse(o=>{if(!o.isMesh)return;if(o.geometry)geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m)continue;materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});
+    textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());
+  }
+
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.faunaAbort.abort();
     for (const actor of this.actors) actor.mixer?.stopAllAction();
     this.root.parent?.remove(this.root);
     this.root.clear();

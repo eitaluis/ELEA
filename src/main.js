@@ -9,12 +9,12 @@ import { InputController } from "./core/input.js?v=mobile-wide-v1";
 import { InteractionSystem } from "./core/interactions.js?v=palancar-interiors-e4cdc19";
 import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=carter-locomotion-20261201a";
+import { EragonActor } from "./player/eragon.js?v=eragon-original-motion-20261201";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npc-glb-20261130";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-survival-v1";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@8246c4c688f8d3ed74a825ec3d4e283b2102fb4c/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@513b78a8da0fd3d99624cdf83b68f2ace1b6b4df/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -106,6 +106,30 @@ const interactions = new InteractionSystem({
 const collisionWorld = new CollisionWorld();
 let city = null;
 let npcs = null;
+let meleeCooldown=0;
+function attackNpc(){
+ if(!started||!input.enabled||quickMenu.open()||!inventory.equipped||!eragon.grounded||eragon.interactionLocked||meleeCooldown>0)return false;
+ meleeCooldown=.85;
+ eragon.attack(); // Current actor returns false: only the technical hit is enabled.
+ const hit=npcs?.melee(eragon,32);
+ if(hit)showNotice(hit.dead?"NPC morto · teste de dano":"NPC ferido · teste de dano");
+ return !!hit;
+}
+function feedSaphira(id=null){
+ const meal=npcs?.feed(saphira,id);
+ if(!meal)return false;
+ vitals.heal("saphira",meal.nutrition,"fauna");
+ showNotice("Saphira alimentada · teste de sobrevivência");
+ return true;
+}
+function biteSaphira(){
+ if(!saphira?.root)return false;
+ // Proxy remains stationary and cannot play a bite: no false claim of final hunt animation.
+ const played=saphira.bite();
+ if(!played&&saphira.stats?.status!=="temporary-neutral-proxy")return false;
+ const dealt=npcs?.bite(saphira)||0;
+ return dealt>0;
+}
 let noticeTimer = 0;
 let saphira = null;
 let started = false;
@@ -243,6 +267,7 @@ async function prepareWorld() {
     await renderPipeline.initialize(city.environmentProfile?.cinematic);
     if(city.assetStatus){city.assetStatus.sky=skyStatus?.status==="loaded-hdr-pmrem";city.assetStatus.hdrEnvironment=skyStatus;}
     interactions.replaceSource("carvahall", city.interactables || []);
+    interactions.replaceSource("fauna-survival",npcs?.feedingTargets(()=>saphira,feedSaphira)||[]);
     collisionWorld.setColliders(city.colliders || []);
     registerTestDestinations();
     const spawn = city.spawnPoints?.[0]?.position;
@@ -259,7 +284,7 @@ async function prepareWorld() {
     trackingShadows.update(eragon.root.position);
     renderPipeline.render();
 
-    setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "Eragon e "+(city.npcPopulation?.actors?.length || 0)+" habitantes do vale usam modelos humanos Ara rigados. Saphira continua em proxy temporário; falta o modelo de dragão.");
+    setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "22 habitantes e 32 animais cadastrados. Fauna carrega separadamente; Saphira continua em proxy temporário.");
     bootTimings.readyMs = performance.now() - bootStarted;
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
@@ -362,6 +387,7 @@ function animate() {
   if (!animationRunning) return;
   try {
   const dt = Math.min(clock.getDelta(), 0.05);
+  meleeCooldown=Math.max(0,meleeCooldown-dt);
   frameStage = 'player/input';
 
   if (started && !quickMenu.open()) {
@@ -371,6 +397,7 @@ function animate() {
     cameraPitch = THREE.MathUtils.clamp(cameraPitch + look.y * 0.0021, CAMERA_MIN_PITCH, CAMERA_MAX_PITCH);
 
     const controls = input.getState();
+    const attackButton=document.getElementById("attack-tap");if(attackButton)attackButton.hidden=!inventory.equipped;
     const roomBeforeMove=roomAt(city?.interiorZones,eragon.root.position);
     eragon.update(dt, controls, cameraYaw, city?.heightAt);
     if(!eragon.interactionLocked)collisionWorld.resolve(eragon.root.position, 0.34);
@@ -395,6 +422,7 @@ function animate() {
       canReach:(target,position)=>canReachInterior(city?.interiorZones||[],eragon.root.position,position,target.action)
     });
 
+    if(controls.attack)attackNpc();
     if (controls.interact) {
       // E emite a ação contextual comum; cada localidade registra seus próprios alvos.
       window.dispatchEvent(new CustomEvent("elea:interact", {
@@ -411,7 +439,7 @@ function animate() {
   frameStage = 'locality';
   city?.update(dt, { player: eragon, camera });
   frameStage = 'npcs';
-  npcs?.update(dt, { player: eragon, camera });
+  npcs?.update(dt, { player: eragon, saphira, camera });
   frameStage = 'hud';
   vitals.update(dt);
   vitalsHud.update(vitals.snapshot());
@@ -487,6 +515,7 @@ window.addEventListener("elea:interact", (event) => {
 const resourceApi = {
   snapshot: () => vitals.snapshot(),
   damage: (entity, amount, source = null, direction = "front") => {
+    if(!["eragon","saphira","eragonHealth","saphiraHealth"].includes(entity))return npcs?.damage(entity,amount,source,source==="saphira"?saphira?.root?.position:source==="eragon"?eragon.root.position:null)||0;
     const applied = vitals.damage(entity, amount, source);
     if (applied > 0 && entity === "eragon") eragon.reactToHit(direction);
     return applied;
@@ -497,7 +526,7 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.8.2-quick-menu-inventory-test",
+  version: "0.8.3-fauna-survival-test",
   activeScene: "carvahall-first-autonomous-population",
   interiorDiagnostics:{snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus}))})},
   inventory:{snapshot:()=>inventory.snapshot()},
@@ -520,7 +549,7 @@ window.ELEA_RUNTIME = {
   vitals: resourceApi,
   actions: {
     eragon: {
-      attack: () => eragon.attack(),
+      attack: attackNpc,
       jump: () => eragon.jump(),
       setSprintArmed: (value) => eragon.setSprintArmed(value)
     },
@@ -528,7 +557,8 @@ window.ELEA_RUNTIME = {
       takeoff: () => saphira?.takeoff() || false,
       land: () => saphira?.land() || false,
       roar: () => saphira?.roar() || false,
-      bite: () => saphira?.bite() || false,
+      bite: biteSaphira,
+      feed: feedSaphira,
       walk: () => saphira?.walk() || false
     }
   },

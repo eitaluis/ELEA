@@ -495,8 +495,10 @@
     "bytes": 68950,
     "gitBlobSha": "c415dc39da8cc03d66e0dcaf8845d5952afe855b",
     "targetBlobSha": "0624a38d782f76fc080f31b9f85869a0c3e20970",
-    "status": "integrated-numerical-retarget-QA-browser-pending",
-    "sourceApproval": "Quaternius both packages approved; user requested Carter motion specifically"
+    "status": "disabled-user-rejected-motion-2026-12-01",
+    "sourceApproval": "Quaternius both packages approved; user requested Carter motion specifically",
+    "activeSource": "embedded GLB Idle/Walk/Run; original physics-only jump",
+    "runtimeLoaded": false
   },
   "zarroc": {
     "status": "approved-direction-original-candidate-integrated-test-only-browser-QA-pending",
@@ -522,5 +524,21 @@
       "Grip and hip alignment not browser tested",
       "Test grant only, no narrative acquisition or damage in main"
     ]
+  },
+  "faunaCandidates": {
+    "source": "Vinish.dev — Animals and Farm Animals, CC BY 4.0 (user-approved candidates)",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "models": [
+      "horse",
+      "deer",
+      "sheep",
+      "goat",
+      "cow",
+      "donkey"
+    ],
+    "loader": "src/npc/fauna-models.js",
+    "status": "runtime-integrated-remote-or-local-exact-sha256; browser and visual QA pending",
+    "attribution": "Vinish.dev; original models, unmodified; gameplay transforms and technical death pose only"
   }
 }
