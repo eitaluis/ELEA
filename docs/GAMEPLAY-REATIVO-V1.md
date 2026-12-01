@@ -38,3 +38,6 @@ ZIPs Quaternius Standard 1/2 chegaram, licença CC0 incluída confirmada. 21 ent
 
 ## Revisão I
 45 clipes humanos (9 por rig), cadeia desarmada Jab/Cross/Hook com buffer limitado, reação de bloqueio armado e loop social de NPCs. Guarda desarmada e combos armados multi-hit não integrados. Não alterar cenário/pin/GLBs. QA navegador pendente.
+
+## Revisão J — conciliação de gameplay e Zar’roc
+Main de referência e8ec07d, CARVAHALL c43e11b, interiores, câmera, renderização e menu atuais preservados. CombatSystem registra Zar’roc como item privado; inventário controla a posse, a mão e a bainha; perfil provisório dano 34/alcance 2.05m/impacto .60s/recuperação .933s. NPCs não coletam a espada privada; G guarda Zar’roc ou solta ferramenta local. A aquisição ainda é teste explícito; sem entrega narrativa. Menus suspendem simulação, controles desktop/touch e limites/alcance interiores preservados. Saltos de QA não interrompem um golpe e cancelam voo anterior. O pin antigo do teste da forja NÃO foi reintroduzido: a ferramenta e perfis locais específicos dependem de portar contrato ao CARVAHALL atual. 14 cenários de regressão (84 asserts) e mock de inventário integrado; inspeção real browser não realizada por indisponibilidade de rede. PR permanece rascunho. Main não recebe combate sem QA. Sem alteração de assets visuais.

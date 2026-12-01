@@ -190,6 +190,7 @@ export class InputController {
       this.jumpPulse = false;
       this.attackPulse = false;
       this.interactPulse = false;
+      this.guardTouch=this.guardMouse=this.recallPulse=this.dodgePulse=this.dropPulse=false;
       return {
         forward: false, backward: false, left: false, right: false,
         axisX: 0, axisY: 0, sprint: false, jump: false, attack: false, guard:false, recall:false, dodge:false, drop:false, interact: false

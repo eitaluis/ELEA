@@ -1,23 +1,23 @@
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
-import { CombatSystem } from "./core/combat.js?v=reactive-merged-20261201a";
-import { CompanionRecall } from "./core/companion-recall.js?v=reactive-merged-20261201a";
-import { bindSceneEquipment } from "./core/equipment.js?v=reactive-merged-20261201a";
-import { RiderInventory } from "./core/rider-inventory.js?v=reactive-merged-20261201a";
-import { bindQuickMenu } from "./ui/quick-menu.js?v=reactive-merged-20261201a";
+import { CombatSystem } from "./core/combat.js?v=reactive-merged-20261201b";
+import { CompanionRecall } from "./core/companion-recall.js?v=reactive-merged-20261201b";
+import { bindSceneEquipment } from "./core/equipment.js?v=reactive-merged-20261201b";
+import { RiderInventory } from "./core/rider-inventory.js?v=reactive-merged-20261201b";
+import { bindQuickMenu } from "./ui/quick-menu.js?v=reactive-merged-20261201b";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey} from "./core/test-travel.js?v=garrow-jumps-99963cd";
-import { InputController } from "./core/input.js?v=reactive-merged-20261201a";
+import { InputController } from "./core/input.js?v=reactive-merged-20261201b";
 import { InteractionSystem } from "./core/interactions.js?v=palancar-interiors-e4cdc19";
-import { VitalsController } from "./core/vitals.js?v=reactive-merged-20261201a";
+import { VitalsController } from "./core/vitals.js?v=reactive-merged-20261201b";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=reactive-merged-20261201a";
-import { createSaphira } from "./player/saphira.js?v=reactive-merged-20261201a";
+import { EragonActor } from "./player/eragon.js?v=reactive-merged-20261201b";
+import { createSaphira } from "./player/saphira.js?v=reactive-merged-20261201b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-merged-20261201a";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-merged-20261201b";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c09af4aff9e47ce3448c25d41e9ee1891ed2c781/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c43e11b0ecba83592964a737b5a5d21c46807d70/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -120,7 +120,7 @@ let pendingTestJump=null;
 const jumpSelect=document.getElementById('test-destination');
 const jumpPanel=document.getElementById('test-travel');
 const inventory=new RiderInventory({THREE,eragon});
-const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled,destinations:listTestDestinations,travel:requestTestJump});
+const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled&&!combat?.ended,destinations:listTestDestinations,travel:requestTestJump});
 let cameraYaw = 0;
 let cameraPitch = 0.16;
 // Negative pitch looks up; positive pitch looks down. Avoid the exact vertical pole.
@@ -179,6 +179,7 @@ jumpSelect?.addEventListener("change",handleTestSelect);
 function performTestJump(){
  if(pendingTestJump===null)return;
  const key=pendingTestJump;pendingTestJump=null;
+ const a=combat?.actors.get("eragon");if(a&&(a.pending||a.motion||combat.animationLocked(a)))return;
  const d=listTestDestinations().find(v=>v.key===key);
  if(!d||eragon.interactionLocked||interactions.poseState)return;
  const target=safeTestPoint(city,collisionWorld,d.position);if(!target)return;
@@ -188,7 +189,7 @@ function performTestJump(){
  cameraYaw=Number.isFinite(d.yaw)?d.yaw:0;cameraPitch=.16;eragon.root.rotation.y=cameraYaw;
  // Move the companion with the player without changing health, roster or world state.
  if(saphira?.root){let companion=null;for(const [dx,dz] of [[8,8],[8,-8],[-8,8],[-8,-8],[5,0],[0,5]]){const x=target.x+dx,z=target.z+dz;const candidate=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.8);if(candidate&&Math.abs(candidate.y-target.y)<3){companion=candidate;break;}}
- if(companion)saphira.root.position.set(companion.x,companion.y,companion.z);else saphira.root.position.set(target.x,target.y,target.z+1.5);}
+ if(companion)saphira.root.position.set(companion.x,companion.y,companion.z);else { /* Preserve existing safe companion position when no free point is found. */ }}
  updateCamera(.016,true);
  // The normal frame immediately updates region cells, population and shadows before render.
  showNotice("Salto de teste · "+d.label);
@@ -411,7 +412,7 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   frameStage = 'player/input';
 
-  if (started && !quickMenu.open() && !combat?.ended) {
+  if (started && input.enabled && !quickMenu.open() && !combat?.ended) {
     performTestJump();
     const look = input.consumeLook();
     cameraYaw -= look.x * 0.0026;
@@ -428,7 +429,7 @@ function animate() {
     }
     if(controls.drop)combat?.drop("eragon");
     const dropButton=document.getElementById("drop-tap");
-    if(dropButton)dropButton.hidden=!actor?.equipment;dropButton.textContent=actor?.equipment?.carriedBy?"GUARDAR":"SOLTAR";
+    if(dropButton){dropButton.hidden=!actor?.equipment;dropButton.textContent=actor?.equipment?.carriedBy?"GUARDAR":"SOLTAR";}
     const guarding=combat?.setGuard("eragon",controls.guard && !eragon.interactionLocked && eragon.grounded);
     if(guarding) {
       controls.sprint=false;controls.jump=false;
@@ -471,7 +472,7 @@ function animate() {
     }
   }
 
-  if(started&&!quickMenu.open()&&!combat?.ended){
+  if(started&&input.enabled&&!quickMenu.open()&&!combat?.ended){
     frameStage='saphira';saphira?.update(dt);recall?.update(dt);combat?.step(dt);
     const companion=combat?.actors.get("saphira"),threat=combat?.actors.get(companion?.target);
     if(companion?.mode==="defend"&&threat&&combat.distance(companion,threat)>4.5&&["idle","arrived","blocked"].includes(recall?.state))recall.request();
@@ -568,7 +569,7 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.8.2-quick-menu-inventory-test",
+  version: "0.9.0-reactive-inventory-preview",
   activeScene: "carvahall-first-autonomous-population",
   interiorDiagnostics:{snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus}))})},
   inventory:{snapshot:()=>inventory.snapshot()},

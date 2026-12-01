@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c09af4aff9e47ce3448c25d41e9ee1891ed2c781/elea/scene.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c43e11b0ecba83592964a737b5a5d21c46807d70/elea/scene.js" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./css/app.css?v=zarroc-hud-20261201a">
+  <link rel="stylesheet" href="./css/app.css?v=reactive-merged-20261201b">
   <script type="importmap">
     {
       "imports": {
@@ -54,7 +54,7 @@
       <div class="eyebrow">PRIMEIRO AMBIENTE</div>
       <h1>Carvahall</h1>
       <p>Carvahall reúne casas baixas de toras e interiores exploráveis, em um vale de Palancar com relevo irregular, materiais PBR, árvores e capim com níveis de detalhe. Eragon e os habitantes usam modelos humanos 3D rigados; Saphira aguarda seu modelo próprio.</p>
-      <div class="scene-state"><span></span> CINEMATIC V2 · QA VISUAL PENDENTE</div>
+      <div class="scene-state"><span></span> AMBIENTE POR ASSETS · QA VISUAL PENDENTE</div>
       <p><small>Recursos ambientais: <a href="https://polyhaven.com/" target="_blank" rel="noopener noreferrer">Powered by Poly Haven</a> · Tevy (CC0) · <a href="https://vinish.dev/free-3d-models/broadleaf-trees" target="_blank" rel="noopener noreferrer">Elm Tree by vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> (recoloured).</small></p>
     </section>
 
@@ -75,6 +75,7 @@
         <button data-quick="inventory" type="button">Inventário <kbd>I</kbd></button>
         <button data-quick="controls" type="button">Controles <kbd>H</kbd></button>
       </div>
+      <div class="quick-combat-hint" aria-label="Teclas de combate">F Atacar · B Defender · C Esquivar · G Guardar/soltar · Q Saphira</div>
       <div id="quick-destinations" class="quick-destinations" aria-label="Destinos de teste"></div>
     </nav>
     <dialog id="quick-dialog" class="quick-dialog" aria-labelledby="quick-title">
@@ -118,6 +119,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/boot.js?v=reactive-merged-20261201a"></script>
+  <script type="module" src="./src/boot.js?v=reactive-merged-20261201b"></script>
 </body>
 </html>
