@@ -180,3 +180,9 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] DPR móvel limitado, bloom não carregado no mobile, paralelização de etapas e diagnósticos de boot.
 - [ ] QA visual e funcional em Safari iOS e Chrome Android, FPS, memória, tempo de carregamento frio/quente e paridade desktop.
 - [ ] Reduzir peso dos GLBs sem substituir modelos ou perder materiais, rig e animações; medir antes/depois.
+
+
+## Controle vertical de câmera — amplitude e direção
+- [x] Mouse/arrasto para cima olha para cima; para baixo olha para baixo. Yaw preservado.
+- [x] Olhar até 88° acima do horizonte e ampliar visão para baixo. Limitar somente os polos para estabilidade; desacoplar elevação do olhar e órbita baixa para não afundar a câmera ao olhar o céu.
+- [ ] QA em jogo: mouse e toque, transição contínua entre órbita e olhar livre, retorno ao enquadramento de Eragon e obstruções em terreno/interiores.

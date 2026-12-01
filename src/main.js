@@ -110,6 +110,10 @@ let animationRunning = false;
 let animationFrameId = null;
 let cameraYaw = 0;
 let cameraPitch = 0.16;
+// Negative pitch looks up; positive pitch looks down. Avoid the exact vertical pole.
+const CAMERA_MIN_PITCH = -1.52;
+const CAMERA_MAX_PITCH = 1.45;
+const CAMERA_MIN_ORBIT_PITCH = -0.16;
 // Close third-person control calibration; final framing awaits in-game QA.
 const cameraDistance = 3.4;
 const clock = new THREE.Clock();
@@ -240,15 +244,33 @@ canvas.addEventListener("click", () => {
 
 function updateCamera(dt, snap = false) {
   const target = eragon.root.position.clone().add(new THREE.Vector3(0, eragon.height * 0.64, 0));
-  const horizontal = cameraDistance * Math.cos(cameraPitch);
+  // Keep the physical camera at the existing low orbit instead of sinking into
+  // the ground when the player looks high above Eragon.
+  const orbitPitch = Math.max(CAMERA_MIN_ORBIT_PITCH, cameraPitch);
+  const horizontal = cameraDistance * Math.cos(orbitPitch);
   const desired = new THREE.Vector3(
     target.x + Math.sin(cameraYaw) * horizontal,
-    target.y + 0.58 + Math.sin(cameraPitch) * cameraDistance,
+    target.y + 0.58 + Math.sin(orbitPitch) * cameraDistance,
     target.z + Math.cos(cameraYaw) * horizontal
   );
   if (snap) camera.position.copy(desired);
   else camera.position.lerp(desired, 1 - Math.exp(-10.5 * dt));
-  camera.lookAt(target);
+  if (cameraPitch >= CAMERA_MIN_ORBIT_PITCH) {
+    camera.lookAt(target);
+  } else {
+    // Blend continuously from the actor-facing direction to an almost vertical
+    // view of the sky, while retaining horizontal yaw and a stable world-up.
+    const direction = target.clone().sub(camera.position);
+    const horizontalLength = Math.hypot(direction.x, direction.z);
+    const baseElevation = Math.atan2(direction.y, horizontalLength);
+    const t = (CAMERA_MIN_ORBIT_PITCH - cameraPitch) / (CAMERA_MIN_ORBIT_PITCH - CAMERA_MIN_PITCH);
+    const elevation = THREE.MathUtils.lerp(baseElevation, Math.PI / 2 - 0.035, t);
+    const x = horizontalLength > 1e-6 ? direction.x / horizontalLength : -Math.sin(cameraYaw);
+    const z = horizontalLength > 1e-6 ? direction.z / horizontalLength : -Math.cos(cameraYaw);
+    camera.lookAt(camera.position.clone().add(new THREE.Vector3(
+      x * Math.cos(elevation), Math.sin(elevation), z * Math.cos(elevation)
+    )));
+  }
 }
 
 function startAnimation() {
@@ -272,7 +294,7 @@ function animate() {
   if (started) {
     const look = input.consumeLook();
     cameraYaw -= look.x * 0.0026;
-    cameraPitch = THREE.MathUtils.clamp(cameraPitch - look.y * 0.0021, -0.16, 0.82);
+    cameraPitch = THREE.MathUtils.clamp(cameraPitch + look.y * 0.0021, CAMERA_MIN_PITCH, CAMERA_MAX_PITCH);
 
     const controls = input.getState();
     eragon.update(dt, controls, cameraYaw, city?.heightAt);
