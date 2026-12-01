@@ -11,16 +11,16 @@ import { bindQuickMenu } from "./ui/quick-menu.js?v=palancar-south-0965e35";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
-import { WorldAudio } from "./core/world-audio.js?v=ambient-banks-20261201d";
+import { WorldAudio } from "./core/world-audio.js?v=palancar-birds-v1";
 import { InteractionSystem } from "./core/interactions.js?v=garrow-bedroom-56dcd85";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=injury-recovery-20261201";
 import { EragonActor } from "./player/eragon.js?v=injury-recovery-20261201";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1-wardrobe-v3-npc-transport-v1";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=palancar-birds-v1";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@74c7dc91b83c44b0ced8114cada754d2ff12d47e/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@320b918bb52e34cb14c795a0384f699735f50cfd/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -357,7 +357,7 @@ async function prepareWorld() {
     trackingShadows.update(eragon.root.position);
     renderPipeline.render();
 
-    setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "22 habitantes e 32 animais cadastrados. Fauna carrega separadamente; Saphira continua em proxy temporário.");
+    setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "22 habitantes, 32 animais terrestres e 41 aves cadastrados. A fauna carrega separadamente.");
     bootTimings.readyMs = performance.now() - bootStarted;
     onlineAvailable=!interiorPreview&&!saphiraLocalQA&&await serverProbe;
     if(onlineAvailable)lobby.show();
