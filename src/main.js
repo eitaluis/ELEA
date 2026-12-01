@@ -11,6 +11,7 @@ import { bindQuickMenu } from "./ui/quick-menu.js?v=zarroc-hud-20261201a";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey} from "./core/test-travel.js?v=garrow-jumps-99963cd";
 import { InputController } from "./core/input.js?v=mobile-wide-v1";
+import { WorldAudio } from "./core/world-audio.js?v=spatial-audio-20261201a";
 import { InteractionSystem } from "./core/interactions.js?v=garrow-bedroom-56dcd85";
 import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
@@ -76,6 +77,7 @@ scene.add(sun);
 const environmentSky=createEnvironmentSky(THREE,renderer,scene,sun,hemisphere);
 const renderPipeline=createRenderPipeline(THREE,renderer,scene,camera,{mobile:mobileQuality});
 const trackingShadows=createTrackingShadows(THREE,scene,sun,mobileQuality);
+const audio = new WorldAudio(THREE,{mobile:mobileQuality});
 
 // Shared renderer/lighting system; locality declares its own profile.
 async function applyEnvironmentProfile(profile) {
@@ -124,7 +126,7 @@ function stopOnline(){
   const el=document.getElementById("multiplayer-status");if(el)el.hidden=true;
 }
 function networkLost(){
-  stopOnline();stopAnimation();started=false;input.enabled=false;input.reset();
+  stopOnline();stopAnimation();audio.setPlaying(false);started=false;input.enabled=false;input.reset();
   document.exitPointerLock?.();loading.classList.remove("is-hidden");
   setLoading(100,"CONEXÃO ENCERRADA","Sessão desconectada","Recarregue para entrar novamente.");startButton.disabled=true;
 }
@@ -243,6 +245,7 @@ jumpSelect?.addEventListener("change",handleTestSelect);
 function performTestJump(){
  if(pendingTestJump===null)return;
  const key=pendingTestJump;pendingTestJump=null;
+ audio.resetTracking();
  const d=listTestDestinations().find(v=>v.key===key);
  if(!d||eragon.interactionLocked||interactions.poseState)return;
  const target=safeTestPoint(city,collisionWorld,d.position);if(!target)return;
@@ -298,6 +301,7 @@ async function prepareWorld() {
     });
 
     bootTimings.localityMs = performance.now() - bootStarted;
+    audio.setProfile(city.audioProfile || null);
     const npcPromise = (async () => {
     if (city.npcPopulation?.actors?.length) {
       npcs = new NpcRuntime(THREE, city.root || scene, city.npcPopulation, {
@@ -356,6 +360,8 @@ startButton.addEventListener("click", async () => {
   if(startButton.disabled||joining||disposed||started)return;
   const choice=onlineAvailable?lobby.values():{character:"eragon",online:false,invite:""};
   joining=true;lobby.busy(true);
+  // Resume the AudioContext within the user gesture on desktop or mobile.
+  void audio.unlock().catch(error=>console.warn("Audio unavailable:",error));
   try{
     if(choice.online){
       if(!choice.invite)throw Error("Informe seu convite individual.");
@@ -379,6 +385,7 @@ startButton.addEventListener("click", async () => {
   }catch(e){stopOnline();lobby.status(e.message);lobby.busy(false);joining=false;return;}
   lobby.hide();joining=false;
   started = true;
+  audio.setPlaying(true);
   input.enabled = true;
   if (input.mobile) document.body.classList.add("playing-mobile");
   clock.start();
@@ -536,6 +543,7 @@ function animate() {
   vitalsHud.update(vitals.snapshot());
   frameStage = 'camera/shadows';
   updateCamera(dt);
+  audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active});
   interiorLighting.update(guidedFlight.active?null:activeInterior);
   if (![...camera.position.toArray(), ...eragon.root.position.toArray()].every(Number.isFinite)) throw new Error('Posição inválida de câmera ou jogador');
   trackingShadows.update(eragon.root.position);
@@ -550,6 +558,7 @@ function animate() {
     console.error('ELEA frame failure',frameError,error);
     stopAnimation();
     stopOnline();
+    audio.setPlaying(false);
     started = false;
     input.enabled = false;
     loading.classList.remove('is-hidden');
@@ -566,8 +575,8 @@ function syncOrientation() {
   document.body.classList.toggle("mobile-portrait", portrait);
   if (!started) return;
   input.enabled = !suspended;
-  if (suspended) { input.reset(); stopAnimation(); clock.stop(); }
-  else if (!animationRunning) { clock.start(); startAnimation(); }
+  if (suspended) { input.reset(); stopAnimation(); clock.stop(); audio.setPlaying(false); }
+  else if (!animationRunning) { clock.start(); audio.setPlaying(true); startAnimation(); }
 }
 document.addEventListener("visibilitychange", syncOrientation);
 function onResize(){
@@ -585,6 +594,7 @@ canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
   stopAnimation();
   stopOnline();
+  audio.setPlaying(false);
   started = false;
   input.enabled = false;
   frameError = {stage:'webgl',message:'Contexto gráfico perdido. Recarregue a página.'};
@@ -595,19 +605,23 @@ canvas.addEventListener('webglcontextlost', event => {
 });
 
 window.addEventListener("contextmenu", (event) => event.preventDefault());
-window.addEventListener("pagehide",()=>{if(isOnline()){stopOnline();stopAnimation();started=false;input.enabled=false;input.reset();}});
+window.addEventListener("pagehide",()=>{audio.setPlaying(false);if(isOnline()){stopOnline();stopAnimation();started=false;input.enabled=false;input.reset();}});
 
 window.addEventListener("elea:interact", (event) => {
   const detail = event.detail || {};
   const target=interactions.getCurrentTarget();
-  if(multiplayer&&target?.action==="door.open"){multiplayer.openDoor(String(target.id));return;}
+  if(multiplayer&&target?.action==="door.open"){multiplayer.openDoor(String(target.id));audio.emit("interaction.door",{position:target.position||eragon.root.position});return;}
   if(multiplayer&&target&&!["sit","lie-down","__pose-exit"].includes(target.action)){showNotice("Interação indisponível no piloto online.");return;}
-  interactions.activate({
+  const played = interactions.activate({
     ...detail,
     actor: detail.actor || eragon,
     actors: { eragon, saphira },
     resources: vitals
   });
+  if(played!==false&&target){
+    const type=target.action==="door.open"||target.action==="door.toggle"?"interaction.door":target.action==="sit"||target.action==="lie-down"?"interaction.furniture":"interaction.object";
+    audio.emit(type,{position:target.position||eragon.root.position});
+  }
 });
 
 const resourceApi = {
@@ -634,6 +648,7 @@ window.ELEA_RUNTIME = {
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
+  audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:renderPipeline.snapshot() } : null },
   renderDiagnostics: {snapshot:()=>({...renderPipeline.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),player:eragon.root.position.toArray()})},
@@ -673,6 +688,7 @@ window.ELEA_RUNTIME = {
     if(jumpPanel)jumpPanel.hidden=true;
     interactions.dispose();
     vitalsHud.dispose();
+    audio.dispose();
     eragon.dispose();
     saphira?.dispose();
     npcs?.dispose();
