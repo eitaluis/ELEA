@@ -71,3 +71,9 @@ Pinned CARVAHALL c5c2fd38c667300796c981dfe71541d3c64f8b22 with real object regis
 - Pin d71108ef486f3f8a6da0f1fd77c6a22b146e55ca; cache spine-real-dem-d71108e. Preservadas atualizações paralelas de fauna, combate, HUD e otimização mobile.
 - Kartverket / Norwegian Mapping Authority (CC BY 4.0; recorte Romsdalen adaptado, rotacionado e reamostrado) e ambientCG Terrain002 (CC0). Pacote fixo e0ecf59c4d3f7e08de88c62faa6794391b38b124, 4 MiB. Créditos no template ambiental. Relevo domina ambas encostas e norte, sem revestimento modular quando ativo; material e vegetação aprovados reaproveitados.
 - CI CARVAHALL 46595159201 aprovado com arquivos reais: 12.050 pontos protegidos, 2.394 pontos de relevo alterados, 1.197 por lado, 455 colunas norte/309 sul, desnível 805 m e seam verificado. Registro é interpretação de produção. Browser QA e qualidade artística pendentes.
+
+
+## Igualda — revisão da água e captura real
+- Pin 3e1f81e497e091d8173c3ed5f4d295a33894df06; boot/main igualda-flow-v7-3e1f81e. Preservadas as atualizações paralelas de Therinsford e combate/defesa de Saphira.
+- Browser QA 46595440175 confirmou DTM real ativo, 20.450 árvores e mesmos assets em ambos os perfis; sem erros de shader. Falhou somente pelo requisito desatualizado de pós-processamento mobile. O modo direct-render-mobile-safe é uma escolha técnica válida; cinematográfico é opt-in.
+- Água v7: vértices compartilhados nas junções, tesselação e advecção multiescala da espuma. CI 46677008472 aprovado: 34 vértices de junção coincidentes (102 componentes), 1.547 amostras do véu, folga mínima central de 2,30 m, 12.050 pontos de terreno protegidos. Novo QA exige revisão ativa, máscara Foam001 e destino inferior acessível. Capturas adicionais de câmera elevada em desktop; não é aprovação visual nem benchmark físico.

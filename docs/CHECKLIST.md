@@ -264,3 +264,8 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Integrar DTM dominante nas encostas e norte, retirar revestimento modular quando ativo e preservar terreno físico sul, canal, destinos e alturas protegidas.
 - [x] CI com os dois binários reais e verificação da junção norte/sul.
 - [ ] Confirmar DTM ativo no navegador, ausência de fallback, composição panorâmica, floresta e desempenho em GPU física.
+
+## Igualda — revisão da água
+- [x] Corrigir junções do véu e fluxo visual usando assets aprovados; testes com DTM real e pin sincronizado.
+- [x] Atualizar QA para respeitar o modo mobile de baixo consumo.
+- [ ] Inspecionar novas capturas panorâmicas, verificar água e acabamento da montanha, medir FPS em dispositivo físico.

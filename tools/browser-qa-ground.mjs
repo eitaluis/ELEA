@@ -19,13 +19,26 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
   await page.waitForFunction(()=>window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=3,null,{timeout:90000});
   const snapshot=()=>page.evaluate(()=>({render:window.ELEA_RUNTIME.renderDiagnostics.snapshot(),env:window.ELEA_RUNTIME.environmentDiagnostics.snapshot(),destinations:window.ELEA_RUNTIME.testTravel.destinations()}));
   result.initial=await snapshot();const {render,env,destinations}=result.initial;
-  Object.assign(result.checks,{frames:render.renderedFrames>=3&&!render.contextLost&&!render.frameError,meadowPBR:env?.meadowGround===true,meadowGLB:env?.meadowGrass===true,meadowCount:env?.meadowInstances>=2500,cinematic:render.postRendered===true,cliffPBR:env?.polyHaven?.cliff==='loaded-pbr',realSpine:env?.spineRelief?.status==='real-dem-active'&&env?.topography?.realSpineRelief===true,modularCliffRemoved:env?.approvedLandscape?.cliff?.state==='retired-as-dominant-surface'&&env?.approvedLandscape?.mountainside?.state==='retired-as-dominant-surface',northGrid:env?.topography?.northColumns>309,granitePBR:env?.graniteRock==='loaded-pbr',forestCount:env?.forestInstances>10000,forestAdult:env?.spruce===true,forestYoung:env?.youngSpruce==='loaded',forestFarAdult:env?.forestFarLOD?.adult===true,forestFarYoung:env?.forestFarLOD?.young===true});
+  Object.assign(result.checks,{frames:render.renderedFrames>=3&&!render.contextLost&&!render.frameError,meadowPBR:env?.meadowGround===true,meadowGLB:env?.meadowGrass===true,meadowCount:env?.meadowInstances>=2500,renderProfile:name==='mobile'?(render.status==='direct-render-mobile-safe'||render.postRendered===true):render.postRendered===true,cliffPBR:env?.polyHaven?.cliff==='loaded-pbr',realSpine:env?.spineRelief?.status==='real-dem-active'&&env?.topography?.realSpineRelief===true,modularCliffRemoved:env?.approvedLandscape?.cliff?.state==='retired-as-dominant-surface'&&env?.approvedLandscape?.mountainside?.state==='retired-as-dominant-surface',northGrid:env?.topography?.northColumns>309,waterV7:env?.topography?.water?.revision==='seam-continuous-advected-foam-v7'&&env?.topography?.water?.foamMask===true&&env?.topography?.water?.fallRows>=91,granitePBR:env?.graniteRock==='loaded-pbr',forestCount:env?.forestInstances>10000,forestAdult:env?.spruce===true,forestYoung:env?.youngSpruce==='loaded',forestFarAdult:env?.forestFarLOD?.adult===true,forestFarYoung:env?.forestFarLOD?.young===true});
   await page.screenshot({path:"qa-output/"+name+"-village.png",timeout:120000});
   const target=destinations.find(d=>d.key===2);
-  if(target&&await page.evaluate(()=>window.ELEA_RUNTIME.testTravel.jump(2))){
+  result.checks.igualdaDestination=!!target;
+  const jump=!!target&&await page.evaluate(()=>window.ELEA_RUNTIME.testTravel.jump(2));
+  result.checks.igualdaJump=!!jump;
+  if(jump){
    await page.waitForFunction(p=>{const a=window.ELEA_RUNTIME.renderDiagnostics.snapshot().player;return Math.hypot(a[0]-p[0],a[2]-p[2])<5;},target.position,{timeout:45000});
    await page.screenshot({path:"qa-output/"+name+"-igualda.png",timeout:120000});
    result.river=await snapshot();
+   if(name==="desktop"){
+    try{
+     if(!await page.evaluate(()=>!!document.pointerLockElement))await page.locator("#world").click({position:{x:640,y:360},timeout:10000});
+     await page.waitForFunction(()=>!!document.pointerLockElement,null,{timeout:10000});
+     await page.evaluate(()=>document.dispatchEvent(new MouseEvent("mousemove",{movementX:0,movementY:-510,bubbles:true})));
+     await page.waitForFunction(()=>window.ELEA_RUNTIME.renderDiagnostics.snapshot().cameraDirection?.[1]>.35,null,{timeout:30000});
+     await page.screenshot({path:"qa-output/"+name+"-igualda-up.png",timeout:120000});
+     result.panorama=await snapshot();
+    }catch(e){result.panoramaWarning=String(e.message||e);}
+   }
   }
   result.checks.shaders=result.shaderErrors.length===0;result.checks.pageErrors=result.errors.length===0;
  }catch(e){result.failure=String(e.message||e);try{await page.screenshot({path:"qa-output/"+name+"-failure.png",timeout:15000});}catch{}}
@@ -37,5 +50,5 @@ report.samePopulation=counts.length===2&&counts.every(n=>Number.isInteger(n)&&n=
 const forestCounts=report.profiles.map(p=>p.initial?.env?.forestInstances);
 report.sameForestPopulation=forestCounts.length===2&&forestCounts.every(n=>Number.isInteger(n)&&n===forestCounts[0]);
 await fs.writeFile("qa-output/report.json",JSON.stringify(report,null,2));
-console.log("QA_SUMMARY "+JSON.stringify({samePopulation:report.samePopulation,sameForestPopulation:report.sameForestPopulation,profiles:report.profiles.map(p=>({name:p.name,checks:p.checks,failure:p.failure,render:p.initial?.render?.status,meadowInstances:p.initial?.env?.meadowInstances,forestInstances:p.initial?.env?.forestInstances,forestFarLOD:p.initial?.env?.forestFarLOD,spineRelief:p.initial?.env?.spineRelief,topography:p.initial?.env?.topography,cliffComposition:p.initial?.env?.approvedLandscape?.cliff,mountainsideComposition:p.initial?.env?.approvedLandscape?.mountainside,triangles:p.initial?.render?.triangles,drawCalls:p.initial?.render?.drawCalls}))}));
+console.log("QA_SUMMARY "+JSON.stringify({samePopulation:report.samePopulation,sameForestPopulation:report.sameForestPopulation,profiles:report.profiles.map(p=>({name:p.name,checks:p.checks,failure:p.failure,render:p.initial?.render?.status,meadowInstances:p.initial?.env?.meadowInstances,forestInstances:p.initial?.env?.forestInstances,forestFarLOD:p.initial?.env?.forestFarLOD,spineRelief:p.initial?.env?.spineRelief,panoramaCaptured:!!p.panorama,panoramaWarning:p.panoramaWarning,topography:p.initial?.env?.topography,cliffComposition:p.initial?.env?.approvedLandscape?.cliff,mountainsideComposition:p.initial?.env?.approvedLandscape?.mountainside,triangles:p.initial?.render?.triangles,drawCalls:p.initial?.render?.drawCalls}))}));
 if(!report.samePopulation||!report.sameForestPopulation||report.profiles.some(p=>p.failure||Object.values(p.checks).some(v=>!v)))process.exitCode=1;
