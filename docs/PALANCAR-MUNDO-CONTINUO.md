@@ -62,3 +62,7 @@ CARVAHALL `dbc0e140ce712784158dd2aaf70ea3e306f106d0`: reuso de mesa e cama já a
 
 ## Interiores comerciais — circulação
 CARVAHALL `a88d292cbff33caa203927bb0ad98999afed443f`: colisores dos móveis existentes e rotas revisadas de Horst, Morn e Sloan, pontos de aproximação liberados. 2.175 verificações geométricas sintéticas (trajetos fechados e conectividade da entrada); não substituem execução e QA WebGL. Sem novos assets, elenco ou mecânicas; preservada a revisão paralela do solo/capim. Acabamentos e diferenciação visual dos interiores continuam pendentes do gate visual.
+
+
+## Interiores — armazenamento e ferramentas aprovados
+CARVAHALL `b73c0a95e035854a31c910600bf38937d1906d15`: quatro modelos CC0 aprovados com placements e carregadores, 14 instâncias planejadas entre Seven Sheaves, Horst, Garrow e cinco residências. Colisores condicionais ao carregamento; 964 verificações geométricas de colocação e circulação. Pipeline v2 publica apenas entradas validadas e permite pacote parcial. Cesto só após redução a 5.000 triângulos; binários e WebGL não verificados. Não declarar interiores finalizados; layouts e luz individual ainda pendentes. Sem alterar NPCs, terreno ou câmera.
