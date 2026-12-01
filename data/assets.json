@@ -524,5 +524,21 @@
       "Grip and hip alignment not browser tested",
       "Test grant only, no narrative acquisition or damage in main"
     ]
+  },
+  "faunaCandidates": {
+    "source": "Vinish.dev — Animals and Farm Animals, CC BY 4.0 (user-approved candidates)",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "models": [
+      "horse",
+      "deer",
+      "sheep",
+      "goat",
+      "cow",
+      "donkey"
+    ],
+    "loader": "src/npc/fauna-models.js",
+    "status": "runtime-integrated-remote-or-local-exact-sha256; browser and visual QA pending",
+    "attribution": "Vinish.dev; original models, unmodified; gameplay transforms and technical death pose only"
   }
 }
