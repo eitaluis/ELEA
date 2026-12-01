@@ -6,6 +6,7 @@ on:
       - 'wardrobe-input/red-ilya-male-*.zip'
       - 'tools/wardrobe/inspect.py'
       - 'tools/wardrobe/fit.py'
+      - 'tools/wardrobe/optimize.py'
       - '.github/workflows/wardrobe-inspection.yml'
 permissions:
   contents: read
@@ -37,7 +38,7 @@ jobs:
         if: steps.input.outputs.ready == 'true'
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          sudo apt-get install -y blender python3-numpy python3-pil
           blender --version
           blender -b --python-use-system-env --python-exit-code 1 --python-expr "import numpy; print('NumPy', numpy.__version__)"
       - name: Inspect existing actors and approved outfit
@@ -45,11 +46,14 @@ jobs:
         run: blender -b --python-use-system-env --python-exit-code 1 --python tools/wardrobe/inspect.py
         env:
           PYTHONPATH: /usr/lib/python3/dist-packages
-      - name: Fit approved male outfit to Eragon (candidate only)
+      - name: Fit approved male outfit to Eragon and worker (candidates only)
         if: steps.input.outputs.ready == 'true'
         run: blender -b --python-use-system-env --python-exit-code 1 --python tools/wardrobe/fit.py
         env:
           PYTHONPATH: /usr/lib/python3/dist-packages
+      - name: Optimize wardrobe texture maps and verify geometry
+        if: steps.input.outputs.ready == 'true'
+        run: /usr/bin/python3 tools/wardrobe/optimize.py wardrobe-fit/eragon-fitted.glb wardrobe-fit/npc-worker-male-fitted.glb
       - name: Preserve review evidence
         if: always() && steps.input.outputs.ready == 'true'
         uses: actions/upload-artifact@v4

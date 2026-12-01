@@ -89,11 +89,21 @@ def fit(actor):
         return fit_axis(z,2.05,2.29354,shoulder_z+.025,neck.z+.018)
     def smoothstep(a,b,x):
         t=max(0.,min(1.,(x-a)/(b-a)));return t*t*(3-2*t)
+    arm_skin={}
+    for side in ('Left','Right'):
+        a=bone(side+'Arm'); e=bone(side+'ForeArm'); axis=(e-a).normalized(); length=(e-a).length
+        samples=[]
+        for v,w in zip(verts,weights):
+            if w.get(side+'Arm',0)+w.get(side+'ForeArm',0)<.65:continue
+            t=(v-a).dot(axis)/length
+            if -.04<=t<=1.2:samples.append((t,(v-a-axis*((v-a).dot(axis))).length))
+        if not samples:raise RuntimeError('Missing actual arm surface samples '+side)
+        arm_skin[side]=samples
     def sleeve_point(p):
         side='Left' if p.x>=0 else 'Right'; sign=1 if p.x>=0 else -1
         # The source front render shows short rolled sleeves in a steep A-pose.
         # Transform their longitudinal axis into the actual shoulder-elbow axis.
-        s0=Vector((.325,2.055));s1=Vector((.465,1.73))
+        s0=Vector((.345,2.025));s1=Vector((.46,1.735))
         sa=(s1-s0).normalized();sn=Vector((-sa.y,sa.x))
         a=bone(side+'Arm');e=bone(side+'ForeArm')
         t0=Vector((abs(a.x),a.z));t1=Vector((abs(e.x),e.z));ta=(t1-t0).normalized();tn=Vector((-ta.y,ta.x))
@@ -101,7 +111,17 @@ def fit(actor):
         along=d.dot(sa);across=d.dot(sn)
         q2=t0+ta*(along*(t1-t0).length/(s1-s0).length)+tn*(across*.68)
         frac=max(0.,min(1.,along/(s1-s0).length))
-        return Vector((sign*q2.x,lerp(a.y,e.y,frac)+(p.y-.015)*.68,q2.y))
+        q=Vector((sign*q2.x,lerp(a.y,e.y,frac)+(p.y-.04)*.78,q2.y))
+        axis=(e-a).normalized(); length=(e-a).length
+        u=(q-a).dot(axis)/length
+        radial=q-(a+axis*(u*length))
+        # Constrain the actual sleeve shell around the measured arm surface.
+        if .12<u<1.17:
+            radii=[r for t,r in arm_skin[side] if abs(t-u)<.13]
+            if radii and radial.length>1e-5:
+                floor=min(.095,max(radii)+.012)
+                if radial.length<floor:q=a+axis*(u*length)+radial.normalized()*floor
+        return q
     bpy.context.view_layer.update()
     before=set(bpy.data.objects)
     bpy.ops.import_scene.fbx(filepath=str(root/"wardrobe-source"/"All.fbx"),use_image_search=False)
@@ -132,7 +152,7 @@ def fit(actor):
             if piece in ("Tunic","Shoulders"):
                 q=Vector((src.x*xscale, torso_y_center+src.y*(torso_y_span/.518),torso_z(src.z)))
                 if piece=='Tunic':
-                    blend=smoothstep(.23,.37,abs(src.x))*smoothstep(1.48,1.67,src.z)
+                    blend=smoothstep(.19,.30,abs(src.x))*smoothstep(1.48,1.67,src.z)
                     q=q.lerp(sleeve_point(src),blend)
                     # Loosen the skirt of the tunic over the upper trousers.
                     hem=1-smoothstep(1.16306,1.60,src.z)
@@ -140,7 +160,7 @@ def fit(actor):
                 else:
                     # Keep shoulder mantle above sleeve roots, with extra clearance.
                     wing=smoothstep(.15,.38,abs(src.x))
-                    q.x*=1+.08*wing; q.z+=.015+.018*wing
+                    q.x*=1-.12*wing; q.z+=.006-.028*wing
             elif piece=="Pants":
                 z=fit_axis(src.z,slo.z,shi.z,boot_top-.045,hips.z+.035)
                 t=(src.z-slo.z)/(shi.z-slo.z)
@@ -268,5 +288,6 @@ def fit(actor):
         raise RuntimeError("Candidate GLB does not preserve exact runtime clip names: "+str(a))
     print("FIT_EXPORT",actor,json.dumps(report["export"]),flush=True)
 
-# Eragon first: no automatic production deployment.
+# Review both approved male body types; no automatic production deployment.
 fit("eragon")
+fit("npc-worker-male")
