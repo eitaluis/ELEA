@@ -1,0 +1,33 @@
+name: Browser QA - Palancar interiors
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/browser-qa-interiors.yml"
+      - "tools/browser-qa-interiors.mjs"
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install QA browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Check all interior zones
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/elea-qa-interior-server.log 2>&1 &
+          node tools/browser-qa-interiors.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: elea-palancar-interior-qa
+          path: qa-interiors/
+          if-no-files-found: warn

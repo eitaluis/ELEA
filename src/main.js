@@ -20,7 +20,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1-wardrobe-v3";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c281f7c692418493732c804c93d87d4a6ca384bc/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c20653d4991bfb369d680f0f2ea66e21c3d4e399/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -242,6 +242,19 @@ function handleTestKey(event){const key=testKey(event);if(key!==null&&requestTes
 function handleTestSelect(){const key=Number(jumpSelect.value);jumpSelect.value="";if(key)requestTestJump(key);}
 window.addEventListener("keydown",handleTestKey);
 jumpSelect?.addEventListener("change",handleTestSelect);
+// QA placement only, never available in production/online gameplay.
+function probeInterior(id){
+ if(!interiorPreview||isOnline()||!started||guidedFlight.active||eragon.interactionLocked||interactions.poseState)return null;
+ const room=city?.interiorZones?.find(r=>r.id===id);if(!room)return null;
+ const [x0,z0,x1,z1]=room.bounds,cx=(x0+x1)/2,cz=(z0+z1)/2,points=[];
+ for(let x=x0+.62;x<x1-.62;x+=.35)for(let z=z0+.62;z<z1-.62;z+=.35)points.push([x,z]);
+ points.sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cz)-Math.hypot(b[0]-cx,b[1]-cz));
+ for(const [x,z] of points){const q=safeTestPoint(city,collisionWorld,[x,room.floorY,z]);if(!q||roomAt([room],q)?.id!==id)continue;
+ input.reset();audio.resetTracking();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=true;eragon.root.position.set(q.x,q.y,q.z);cameraYaw=0;cameraPitch=.16;eragon.root.rotation.y=0;updateCamera(.016,true);
+ return [q.x,q.y,q.z];}
+ return null;
+}
+
 function performTestJump(){
  if(pendingTestJump===null)return;
  const key=pendingTestJump;pendingTestJump=null;
@@ -642,7 +655,7 @@ window.ELEA_RUNTIME = {
   version: "0.8.5-crossplay-pilot",
   multiplayer:{snapshot:()=>({available:onlineAvailable,online:isOnline(),character:selectedRider,peers:remoteActors?.peers.size||0,doors:[...openDoors]})},
   activeScene: "carvahall-first-autonomous-population",
-  interiorDiagnostics:{snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,lighting:interiorLighting.snapshot(),zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus,bounds:r.bounds,floorY:r.floorY,ceilingY:r.ceilingY,previewPlan:r.previewPlan||null}))})},
+  interiorDiagnostics:{...(interiorPreview?{probe:probeInterior}:{}),snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,lighting:interiorLighting.snapshot(),zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus,bounds:r.bounds,floorY:r.floorY,ceilingY:r.ceilingY,previewPlan:r.previewPlan||null}))})},
   inventory:{snapshot:()=>inventory.snapshot()},
   flightDiagnostics:{snapshot:()=>guidedFlight.snapshot()},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},

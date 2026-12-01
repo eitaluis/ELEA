@@ -70,3 +70,7 @@ CARVAHALL `b73c0a95e035854a31c910600bf38937d1906d15`: quatro modelos CC0 aprovad
 
 ## Prévia técnica dos interiores
 CARVAHALL `9760b8f5076e9c1335b29026e3677195ed03965c`: `?interiorPreview=1` ativa cinco plantas distintas, aberturas de janelas em toras e Garrow, e perfis temporários de iluminação por ambiente. ELEA mantém pool global de até duas luzes pontuais, apenas para ambiente atual, sem novos mapas de sombra. Modo solo; versão padrão não muda. 187 verificações geométricas na localidade. Sem execução WebGL ou aprovação visual final.
+
+
+## Recuperação dos modelos e QA dos interiores
+CARVAHALL `c20653d4991bfb369d680f0f2ea66e21c3d4e399`: pipeline de preparação aprovado usa empacotamento sem perdas quando possível, Blender oficial fixado e verificação glTF, revalidação do pacote parcial e logs por asset. Ainda sem confirmação dos novos binários. ELEA adiciona QA opt-in de todos os interiores desktop/mobile, posicionamento técnico validado por colisão, limites de câmera, luz e diagnóstico; não simula caminhada pela porta. Não altera layout aprovado, áudio paralelo ou multiplayer. Execução WebGL externa ainda não verificada. As plantas e iluminação da prévia aguardam aprovação explícita; não promover ao jogo padrão.
