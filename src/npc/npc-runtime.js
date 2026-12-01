@@ -2,6 +2,9 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
 import { FAUNA_PROFILES, makeLife, harm, consume, injurySpeed, assessFear } from "./survival.js?v=fauna-survival-v1";
 import { loadFaunaModel } from "./fauna-models.js?v=fauna-local-v1";
+import { ObjectReservations } from "./object-actions.mjs?v=transport-pilot-v1";
+import { createTransportSession } from "./transport-runtime.mjs?v=transport-pilot-v1";
+const TRANSPORT_MODELS={workerMale:"npc-worker-male",adultFemale:"npc-villager-female",elderFemale:"npc-healer-elder",youngFemale:"npc-young-villager"};
 
 const MODEL_URLS = {
   workerMale: new URL("../../assets/actors/npc-worker-male.glb?v=wardrobe-male-v3-20261201", import.meta.url).href,
@@ -20,6 +23,9 @@ export class NpcRuntime {
     this.T = THREE;
     this.population = population || { actors: [] };
     this.colliders = options.colliders || [];
+    this.getActionObjects = options.getActionObjects || (()=>[]);
+    this.objectReservations = new ObjectReservations();
+    this.transportStats={loaded:0,completed:0,cancelled:0,errors:{}};
     this.heightAt = options.heightAt || (() => 0);
     this.visibleDistance = options.visibleDistance || 165;
     this.simulationDistance = options.simulationDistance || 112;
@@ -157,7 +163,46 @@ export class NpcRuntime {
     this.stats.modelsIntegrated = true;
     this.stats.visualApproval = false;
     this.faunaReady = this._loadFauna(loader);
+    this.transportReady = this._loadTransportClips(loader);
     return { loadedVariants: loaded, actorCount: this.actors.length };
+  }
+
+  async _loadTransportClips(loader){
+    const keys=[...new Set(this.actors.filter(a=>!a.animal&&a.definition.transportTask).map(a=>a.group.userData.modelKey))];
+    await Promise.all(keys.map(async key=>{
+      try{
+        const file=TRANSPORT_MODELS[key];if(!file)throw Error("No transport library");
+        const gltf=await loader.loadAsync(new URL("../../assets/animations/npc-transport/"+file+".glb?v=transport-pilot-v1",import.meta.url).href);
+        if(this.disposed)return;
+        for(const actor of this.actors.filter(a=>!a.animal&&a.group.userData.modelKey===key&&a.definition.transportTask)){
+          for(const clip of gltf.animations){const name=clip.name.toLowerCase();if(!actor.actions.has(name))actor.actions.set(name,actor.mixer.clipAction(clip));}
+          actor.transportClipsReady=true;
+        }
+        this.transportStats.loaded++;
+      }catch(err){this.transportStats.errors[key]=String(err?.message||err);}
+    }));
+  }
+
+  _cancelTransport(actor,reason){
+    if(!actor.transport)return;
+    actor.transport.cancel(reason);actor.transport=null;actor.transportRetry=8;this.transportStats.cancelled++;
+  }
+
+  _tickTransport(actor,dt){
+    const task=actor.definition.transportTask;if(!task||!actor.transportClipsReady)return false;
+    actor.transportRetry=Math.max(0,(actor.transportRetry??2)-dt);
+    if(!actor.transport&&actor.transportRetry<=0){
+      const record=this.getActionObjects().find(r=>r.id===task.objectId);
+      if(record)actor.transport=createTransportSession(this,actor,record,task,cloneSkinnedModel);
+      if(!actor.transport){actor.transportRetry=4;return false;}
+    }
+    if(!actor.transport)return false;
+    const session=actor.transport,state=session.tick(dt);
+    if(state==="done"||state==="cancelled"){
+      if(state==="done")this.transportStats.completed++;else{this.transportStats.cancelled++;this.transportStats.errors[actor.definition.id]=session.action.reason;}
+      actor.transport=null;actor.transportRetry=task.cooldown||8;
+    }
+    return true;
   }
 
   async _loadFauna(loader) {
@@ -307,7 +352,7 @@ export class NpcRuntime {
       const p=this.root.worldToLocal(new this.T.Vector3(sourcePosition.x,sourcePosition.y,sourcePosition.z));
       actor.life.threat={x:p.x,z:p.z};
     }
-    if(actor.life.dead){actor.state="dead";actor.moving=false;this._deathPose(actor);}
+    if(actor.life.dead){this._cancelTransport(actor,"death");actor.state="dead";actor.moving=false;this._deathPose(actor);}
     return dealt;
   }
 
@@ -421,7 +466,8 @@ export class NpcRuntime {
 
   _tickActor(actor, dt, threats=[]) {
     if(actor.life.dead)return;
-    if(this._fearTick(actor,dt,threats))return;
+    if(this._fearTick(actor,dt,threats)){this._cancelTransport(actor,'fear');return;}
+    if(!actor.animal&&this._tickTransport(actor,dt))return;
     const node = actor.route[actor.routeIndex];
     const target = node.position || [0, 0, 0];
     const p = actor.group.position;
@@ -497,7 +543,7 @@ export class NpcRuntime {
       actor.visible = !!actor.visual && !actor.life.consumed && distance <= this.visibleDistance;
       if(!actor.visible)actor.directStimulus=0;
       actor.group.visible = actor.visible;
-      if (!actor.visible) continue;
+      if (!actor.visible){this._cancelTransport(actor,'out-of-range');continue;}
       visible++;
       if (actor.blockedTime > 0) blocked++;
       if (distance <= this.simulationDistance || this.farClock >= 0.16) {
@@ -512,6 +558,7 @@ export class NpcRuntime {
   snapshot() {
     return {
       ...this.stats,
+      transport:{...this.transportStats,errors:{...this.transportStats.errors}},
       fauna:{total:this.actors.filter(a=>a.animal).length,loaded:this.faunaLoaded,errors:{...this.faunaErrors},foodConsumed:this.foodConsumed},
       actors: this.actors.map((actor) => ({
         id: actor.definition.id,
@@ -536,7 +583,7 @@ export class NpcRuntime {
     if (this.disposed) return;
     this.disposed = true;
     this.faunaAbort.abort();
-    for (const actor of this.actors) actor.mixer?.stopAllAction();
+    for (const actor of this.actors){this._cancelTransport(actor,'dispose');actor.mixer?.stopAllAction();}
     this.root.parent?.remove(this.root);
     this.root.clear();
     for (const resource of this.labelResources) resource.dispose();

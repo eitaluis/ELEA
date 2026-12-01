@@ -18,9 +18,9 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
 import { EragonActor } from "./player/eragon.js?v=eragon-original-motion-20261201-wardrobe-v3";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1-wardrobe-v3";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1-wardrobe-v3-transport-pilot-v1";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c281f7c692418493732c804c93d87d4a6ca384bc/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@92738106270e86f5753dbed47601622b8eea8bfb/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -306,6 +306,7 @@ async function prepareWorld() {
     if (city.npcPopulation?.actors?.length) {
       npcs = new NpcRuntime(THREE, city.root || scene, city.npcPopulation, {
         colliders: city.colliders || [],
+        getActionObjects: city.getNpcActionObjects,
         heightAt: city.heightAt,
         visibleDistance: city.npcPopulation.settings?.visibleDistance,
         simulationDistance: city.npcPopulation.settings?.simulationDistance

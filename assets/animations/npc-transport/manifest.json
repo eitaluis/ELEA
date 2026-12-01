@@ -1,0 +1,41 @@
+{
+  "sourceRun": 46586775181,
+  "sourceArtifact": 15458220055,
+  "sourceArchiveSha256": "2907f0c82a81a72c9bb7cece67d18803d46e748275b18bae16894a9f252f67ae",
+  "clips": [
+    "Carry idle",
+    "Carry walk",
+    "Pick up (ground)",
+    "Put down / drop (ground)"
+  ],
+  "models": {
+    "npc-healer-elder": {
+      "bytes": 445476,
+      "sourceBytes": 7984036,
+      "sha256": "5ddbb000ae20676476a8940ab0c297b18cd9ae3b40b1c3de33e4faccabe24e37",
+      "sourceSha256": "a7027ea6b1d6415d17866eb2bb3a80753b2f2f609b5289357f1e26d71d67026d",
+      "jointTracksPerClip": 67
+    },
+    "npc-villager-female": {
+      "bytes": 445476,
+      "sourceBytes": 7148688,
+      "sha256": "b1c9e5dda1ab9b220f80f4d4f7685db9398a6f52ff6bdd2254d38da250d091ce",
+      "sourceSha256": "d2353d98376343a78188af86055301cc6d2d700bab73535669737dad66ef98e5",
+      "jointTracksPerClip": 67
+    },
+    "npc-worker-male": {
+      "bytes": 445476,
+      "sourceBytes": 11194980,
+      "sha256": "e947b1cc5edb0be6f2142c41bc6776d055212819dadde5b384494e1b23fc5b62",
+      "sourceSha256": "91ab114082597b1dd9c151491e610cf1bade0ae9d1619a2aa9c5a1530ba4a7fa",
+      "jointTracksPerClip": 67
+    },
+    "npc-young-villager": {
+      "bytes": 445476,
+      "sourceBytes": 7528748,
+      "sha256": "633e6975224cae48e02ee6b4eeffb414ed3645dd253f7905f893f192a80a8606",
+      "sourceSha256": "99f49ac1acc116c7a83cdb11759779167c67b002e6fbca2b65c8e7df3524f1a9",
+      "jointTracksPerClip": 67
+    }
+  }
+}

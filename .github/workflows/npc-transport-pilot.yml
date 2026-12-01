@@ -1,0 +1,20 @@
+name: NPC transport pilot - actual rig test
+on:
+  push:
+    branches: [feature/npc-transport-pilot]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts three@0.160.0
+          node tests/npc-object-actions.mjs
+          node tools/npc-actions/verify-tracks.mjs
+          node tests/npc-transport-pilot.mjs
+          for f in src/npc/npc-runtime.js src/main.js src/boot.js; do node --input-type=module --check < "$f"; done
