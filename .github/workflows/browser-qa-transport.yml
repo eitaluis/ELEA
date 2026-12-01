@@ -1,0 +1,27 @@
+name: Live Garrow transport QA
+on:
+  push:
+    branches: [fix/garrow-transport-live]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/qa-server.log 2>&1 &
+          node tools/browser-qa-transport.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-transport-review
+          path: qa-transport/
+          if-no-files-found: warn

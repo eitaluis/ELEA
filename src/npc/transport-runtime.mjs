@@ -17,17 +17,18 @@ export function sampleGrip(T,actor,clip,seconds,cloneVisual){
 }
 export function createTransportSession(runtime,actor,record,task,cloneVisual){
  const T=runtime.T,object=record.object,parent=object.parent;
- if(!parent||!record.commitPlacement||record.kind!=='basket'||!record.dimensions?.every(Number.isFinite))return null;
+ const reject=(reason,detail={})=>{actor.transportDiagnostic={reason,...detail};return null;};
+ if(!parent||!record.commitPlacement||record.kind!=='basket'||!record.dimensions?.every(Number.isFinite))return reject('invalid-object');
  const clips=Object.fromEntries(Object.values(C).map(n=>[n,actor.actions.get(n.toLowerCase())?.getClip()]));
- if(Object.values(clips).some(c=>!c))return null;
+ if(Object.values(clips).some(c=>!c))return reject('missing-clips');
  const duration=Object.fromEntries(Object.entries(clips).map(([n,c])=>[n,c.duration]));
  const original=object.position.clone(),originalYaw=object.rotation.y;
  const yaw=task.yaw||0,axis=new T.Vector3(0,1,0),rot=new T.Quaternion().setFromAxisAngle(axis,yaw);
  const pick=sampleGrip(T,actor,clips[C.pick],duration[C.pick]*1.5/3.4,cloneVisual);
  const put=sampleGrip(T,actor,clips[C.put],duration[C.put]*1.6/3.4,cloneVisual);
- if(!pick||!put||Math.abs(pick.span-record.dimensions[0])>.20||Math.abs(pick.mid.y-record.dimensions[1]*.60)>.14)return null;
+ if(!pick||!put||Math.abs(pick.span-record.dimensions[0])>.20||Math.abs(pick.mid.y-record.dimensions[1]*.60)>.14)return reject('grip-calibration',{pick:pick&&{mid:pick.mid.toArray(),span:pick.span},put:put&&{mid:put.mid.toArray(),span:put.span},dimensions:record.dimensions});
  const nearest=task.stations.map((s,i)=>({i,d:Math.hypot(original.x-s[0],original.z-s[1])})).sort((a,b)=>a.d-b.d)[0];
- if(!nearest||nearest.d>.08||task.stations.length!==2)return null;
+ if(!nearest||nearest.d>.08||task.stations.length!==2)return reject('station-mismatch',{original:original.toArray(),stations:task.stations});
  const dest=task.stations[1-nearest.i],settled=new T.Vector3(dest[0],original.y,dest[1]);
  const toRoot=p=>runtime.root.worldToLocal(parent.localToWorld(p.clone()));
  const sourceRoot=toRoot(original),destRoot=toRoot(settled);
@@ -42,7 +43,7 @@ export function createTransportSession(runtime,actor,record,task,cloneVisual){
  };
  const from=stance(sourceRoot,pick),to=stance(destRoot,put);
  // Verify reach/clearance before taking ownership. No bypass of normal collisions.
- if(runtime._blocked(actor,from.x,from.z)||runtime._blocked(actor,to.x,to.z))return null;
+ if(runtime._blocked(actor,from.x,from.z)||runtime._blocked(actor,to.x,to.z))return reject('stance-blocked',{from:from.toArray(),to:to.toArray(),blockers:runtime.colliders.filter(c=>c.active!==false&&[from,to].some(p=>p.x>c.minX-actor.radius&&p.x<c.maxX+actor.radius&&p.z>c.minZ-actor.radius&&p.z<c.maxZ+actor.radius)).map(c=>c.id)});
  let held=false,offset=null,elapsedBlocked=0,phase='approach';
  const current=()=>runtime.getActionObjects().some(r=>r===record)&&object.parent===parent;
  function play(name,loop){
@@ -110,6 +111,7 @@ export function createTransportSession(runtime,actor,record,task,cloneVisual){
   finish(){actor.moving=false;actor.blockedTime=0;runtime._setAnimation(actor,'Idle');}
  };
  const action=new TransportAction({actorId:actor.definition.id,objectId:record.id,destination:dest,adapter,reservations:runtime.objectReservations,clips:duration});
- if(!action.start())return null;
+ if(!action.start())return reject('reservation-refused');
+ actor.transportDiagnostic={reason:'started',from:from.toArray(),to:to.toArray(),dimensions:record.dimensions};
  return {action,follow,tick(dt){actor.mixer.update(dt);follow();const state=action.tick(dt);follow();phase=state;actor.state='transport-'+state;return state;},cancel(reason){action.cancel(reason);}};
 }
