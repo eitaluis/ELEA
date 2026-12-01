@@ -1,0 +1,29 @@
+[
+  {
+    "path": "assets/audio/nature/river.ogg",
+    "author": "deadrobotmusic",
+    "source": "https://freesound.org/s/687089/",
+    "license": "CC0-1.0",
+    "sha256": "1fe2688ebbe1ba16a1daab1e76c5c9ba0661d3d8dc7dd25b5f64fcbd8bf38fc2",
+    "bytes": 462644,
+    "status": "processed; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/waterfall.ogg",
+    "author": "Yoyodaman234",
+    "source": "https://freesound.org/s/348823/",
+    "license": "CC0-1.0",
+    "sha256": "9ec75a9640fe597626666cf78c905df9b95886723ad7992ecdce404992636fb2",
+    "bytes": 568345,
+    "status": "processed; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/flock.ogg",
+    "author": "Sacha.Julien",
+    "source": "https://freesound.org/s/759899/",
+    "license": "CC0-1.0",
+    "sha256": "2e63b0f1cefa2ce208817f4015a5f4b84c5f34afe1756566ccbc7c4024a2546a",
+    "bytes": 1477583,
+    "status": "processed; listening QA pending"
+  }
+]
