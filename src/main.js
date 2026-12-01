@@ -1,7 +1,7 @@
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
-import { CombatSystem } from "./core/combat.js?v=reactive-memory-20261201";
+import { CombatSystem } from "./core/combat.js?v=temporary-memory-20261201";
 import { CompanionRecall } from "./core/companion-recall.js?v=reactive-merged-20261201b";
 import { bindSceneEquipment } from "./core/equipment.js?v=work-actions-20261201b";
 import { RiderInventory } from "./core/rider-inventory.js?v=reactive-merged-20261201b";

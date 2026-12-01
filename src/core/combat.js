@@ -14,9 +14,38 @@ export class CombatSystem {
   alive(a) {return !!a && this.health(a)>0 && a.mode!=="dead"&&!a.life?.dead&&!a.life?.consumed;}
   targetable(a){return this.alive(a)&&a.canBeTarget?.()!==false;}
   injuryFactor(a){const ratio=this.health(a)/(a.life?.maxHealth||a.max||100);return ratio<.35?.48:ratio<.7?.77:1;}
-  remember(a,source,points){if(a?.kind!=="npc"||!source||source===a||!Number.isFinite(points)||points<=0)return;const old=a.memory.get(source.id)||0;a.memory.set(source.id,Math.min(100,old+points));}
-  memorySnapshot(){return Object.fromEntries([...this.actors.values()].filter(a=>a.kind==="npc").map(a=>[a.id,Object.fromEntries(a.memory)]));}
-  restoreMemory(data){if(!data||typeof data!=="object"||Array.isArray(data))return false;const staged=[];for(const a of this.actors.values()){if(a.kind!=="npc")continue;const entries=data[a.id]??{};if(!entries||typeof entries!=="object"||Array.isArray(entries))return false;const next=new Map();for(const [id,value] of Object.entries(entries)){if(!this.actors.has(id)||id===a.id||!Number.isFinite(value)||value<0||value>100)return false;next.set(id,value);}staged.push([a,next]);}for(const [a,m] of staged)a.memory=m;return true;}
+  // Seconds of active simulation, not wall-clock time. No permanent hostility or disk persistence.
+  memoryStrength(a,id){
+    const m=a?.memory.get(id);if(!m)return 0;
+    const age=Math.max(0,this.time-m.at);
+    if(age>=180)return 0;
+    return m.score*Math.min(1,(180-age)/150);
+  }
+  remember(a,source,points){
+    if(a?.kind!=="npc"||!source||source===a||!Number.isFinite(points)||points<=0)return;
+    a.memory.set(source.id,{score:Math.min(100,this.memoryStrength(a,source.id)+points),at:this.time});
+  }
+  memorySnapshot(){
+    return {version:2,at:this.time,actors:Object.fromEntries([...this.actors.values()].filter(a=>a.kind==="npc").map(a=>[a.id,Object.fromEntries([...a.memory].filter(([id])=>this.memoryStrength(a,id)>0).map(([id,m])=>[id,{score:m.score,at:m.at}]))]))};
+  }
+  restoreMemory(data){
+    // Session checkpoints only. Reject old numeric-only permanent memory format.
+    if(data?.version!==2||!Number.isFinite(data.at)||data.at<0||data.at>this.time||!data.actors||typeof data.actors!=="object"||Array.isArray(data.actors))return false;
+    const staged=[];
+    for(const a of this.actors.values()){
+      if(a.kind!=="npc")continue;
+      const entries=data.actors[a.id]??{};
+      if(!entries||typeof entries!=="object"||Array.isArray(entries))return false;
+      const next=new Map();
+      for(const [id,m] of Object.entries(entries)){
+        if(!this.actors.has(id)||id===a.id||!m||!Number.isFinite(m.score)||m.score<=0||m.score>100||!Number.isFinite(m.at)||m.at<0||m.at>data.at)return false;
+        if(this.time-m.at<180)next.set(id,{score:m.score,at:m.at});
+      }
+      staged.push([a,next]);
+    }
+    for(const [a,m] of staged)a.memory=m;
+    return true;
+  }
   position(a){return a.root.position;}
   distance(a,b){const p=this.position(a),q=this.position(b);return Math.hypot(p.x-q.x,p.z-q.z);}
   clear(a,b){
@@ -248,13 +277,15 @@ export class CombatSystem {
     if(this.ended)return false;
     const a=this.actors.get(id),b=this.actors.get(targetId);
     if(!this.alive(a)||!this.alive(b)||a===b||b.kind!=="npc"||b.mode!=="routine"||this.animationLocked(a)||this.animationLocked(b)||this.distance(a,b)>2.4||!this.clear(a,b))return false;
-    if((b.memory.get(a.id)||0)>=15||(a.memory.get(b.id)||0)>=15){if(a.kind==="player")this.notify(b.name+" prefere manter distância.");this.emit("refuse-greeting",a,b);return false;}
+    if(this.memoryStrength(b,a.id)>=15||this.memoryStrength(a,b.id)>=15){if(a.kind==="player")this.notify(b.name+" prefere manter distância.");this.emit("refuse-greeting",a,b);return false;}
     b.mode="social";b.target=a.id;b.until=this.time+3;this.face(b,a);
     if(a.kind==="npc"&&a.mode==="routine"){a.mode="social";a.target=b.id;a.until=b.until;this.face(a,b);}
     this.emit("social",a,b);if(a.kind==="player")this.notify(b.name+" cumprimenta Eragon.");return true;
   }
   step(dt){
-    this.time+=Math.max(0,Math.min(.1,dt||0));if(this.ended)return;
+    if(this.ended)return;
+    this.time+=Math.max(0,Math.min(.1,dt||0));
+    for(const a of this.actors.values())for(const [id,m] of a.memory)if(this.time-m.at>=180)a.memory.delete(id);
     for(const a of this.actors.values()){
       if(this.ended)break;
       if(a.kind==="animal")continue;
@@ -304,5 +335,5 @@ export class CombatSystem {
     if(a.mode==="flee")return {mode:"flee",dx:(p.x-q.x)/d,dz:(p.z-q.z)/d,speed:3.4*this.injuryFactor(a)};
     return null;
   }
-  snapshot(){return {time:this.time,ended:this.ended,actors:[...this.actors.values()].map(a=>({id:a.id,health:this.health(a),max:a.max,mode:a.mode,motion:a.motion?.kind||null,guarding:!!a.guarding,target:a.target,equipment:a.equipment?.id||null,memory:Object.fromEntries(a.memory)})),events:this.events.slice()};}
+  snapshot(){return {time:this.time,ended:this.ended,actors:[...this.actors.values()].map(a=>({id:a.id,health:this.health(a),max:a.max,mode:a.mode,motion:a.motion?.kind||null,guarding:!!a.guarding,target:a.target,equipment:a.equipment?.id||null,memory:Object.fromEntries([...a.memory.keys()].map(id=>[id,this.memoryStrength(a,id)]))})),events:this.events.slice()};}
 }

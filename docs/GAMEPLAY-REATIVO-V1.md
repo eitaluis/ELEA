@@ -47,3 +47,6 @@ Pin experimental CARVAHALL 7c94c7e, descendente da cena regional 8246c4c. Reutil
 
 ## Revisão M — memória social, ferimentos e contrato de vida comum
 NPCs lembram agressores diretos e eventos testemunhados (0–100); após retornar à rotina podem recusar saudação. Não iniciar agressão automática por proximidade. Ferimentos graves reduzem velocidade de fuga/luta. API memorySnapshot/restoreMemory valida valores e IDs antes de substituir; persistência em disco ainda não ligada à interface. CombatSystem pode compartilhar life de humano/animal com o runtime de sobrevivência; animais são alvos, nunca combatentes humanos, dano delegado ao callback de fauna e morte não encerra partida. Sem nova arte. Testes isolados ampliados.
+
+## Revisão N — memória temporária
+Pedido do usuário: nenhuma hostilidade permanente. Cada agressor tem memória temporária: 30 s de retenção, depois decaimento linear até zero aos 180 s desde a última ocorrência; novas agressões somam à intensidade remanescente, com limite 100. Expiração independente por agressor. Apenas tempo de simulação; menu/pausa não consomem prazo. Não persistir entre sessões. Snapshot v2 de diagnóstico/checkpoint inclui timestamps e não reinicia a duração; rejeita formato permanente v1. Sem criar agressão espontânea com base na memória. Valores provisórios de balanceamento.

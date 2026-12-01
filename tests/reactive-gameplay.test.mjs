@@ -121,9 +121,9 @@ const create=(colliders=[])=>{
  assert.ok(c.take("eragon","rack"));item.position.z=-5;tick(c,16);assert.equal(a.equipment,null);assert.equal(c.items.get("rack").reservedBy,null);
 }
 {
- const {c}=create();const a=c.actors.get("npc");c.damage("npc",20,"eragon");assert.equal(a.memory.get("eragon"),20);a.mode="routine";a.target=null;a.animation=null;a.motion=null;
+ const {c}=create();const a=c.actors.get("npc");c.damage("npc",20,"eragon");assert.equal(c.memoryStrength(a,"eragon"),20);a.mode="routine";a.target=null;a.animation=null;a.motion=null;
  a.root.position.z=-1;assert.equal(c.social("eragon","npc"),false);assert.equal(c.events.at(-1).type,"refuse-greeting");
- const saved=c.memorySnapshot();a.memory.clear();assert.ok(c.restoreMemory(saved));assert.equal(a.memory.get("eragon"),20);assert.equal(c.restoreMemory({npc:{eragon:101}}),false);assert.equal(a.memory.get("eragon"),20);
+ const saved=c.memorySnapshot();a.memory.clear();assert.ok(c.restoreMemory(saved));assert.equal(c.memoryStrength(a,"eragon"),20);assert.equal(c.restoreMemory({version:2,at:c.time,actors:{npc:{eragon:{score:101,at:0}}}}),false);assert.equal(c.memoryStrength(a,"eragon"),20);
 }
 {
  const {c}=create();const npc=c.actors.get("npc");npc.life={health:100,maxHealth:100,dead:false,consumed:false};
@@ -135,4 +135,20 @@ const create=(colliders=[])=>{
  c.requestAttack("eragon");tick(c,6);assert.equal(life.health,68);assert.equal(c.actors.get("npc").health,100);
  assert.equal(c.requestAttack("deer"),false);assert.equal(c.npcIntent("deer"),null);c.damage("deer",100,"eragon");assert.ok(life.dead);assert.equal(c.ended,false);assert.equal(c.damage("deer",1,"eragon"),0);
 }
-console.log("Reactive gameplay: all 19 scenarios passed.");
+{
+ const {c}=create();const npc=c.actors.get("npc"),r=c.actors.get("eragon");
+ c.remember(npc,r,100);
+ tick(c,600);assert.ok(Math.abs(c.memoryStrength(npc,"eragon")-100)<.001);
+ tick(c,1500);assert.ok(Math.abs(c.memoryStrength(npc,"eragon")-50)<.001);
+ const checkpoint=c.memorySnapshot();assert.ok(c.restoreMemory(checkpoint));
+ tick(c,1501);assert.equal(c.memoryStrength(npc,"eragon"),0);assert.equal(npc.memory.size,0);
+ assert.ok(c.restoreMemory(checkpoint));assert.equal(npc.memory.size,0);
+ assert.ok(c.social("eragon","npc"));
+}
+{
+ const {c}=create();const npc=c.actors.get("npc"),r=c.actors.get("eragon");
+ c.remember(npc,r,40);tick(c,2100);assert.ok(Math.abs(c.memoryStrength(npc,"eragon")-20)<.001);
+ c.remember(npc,r,20);assert.ok(Math.abs(c.memoryStrength(npc,"eragon")-40)<.001);
+ tick(c,3601);assert.equal(c.memoryStrength(npc,"eragon"),0);
+}
+console.log("Reactive gameplay: all 21 scenarios passed.");
