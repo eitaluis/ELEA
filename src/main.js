@@ -1,8 +1,8 @@
 import {createEnvironmentSky} from "./core/environment.js?v=water-cinematic-v1";
-import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=world-entry-safe-v3";
+import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=mobile-wide-v1";
 import * as THREE from "three";
-import { InputController } from "./core/input.js?v=elea-character-actions-20261130a";
-import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
+import { InputController } from "./core/input.js?v=mobile-wide-v1";
+import { InteractionSystem } from "./core/interactions.js?v=mobile-wide-v1";
 import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
 import { EragonActor } from "./player/eragon.js?v=elea-eragon-glb-20261130";
@@ -22,13 +22,18 @@ const startButton = document.getElementById("start-button");
 const errorMessage = document.getElementById("error-message");
 const worldNotice = document.getElementById("world-notice");
 
+const input = new InputController();
+const mobileQuality = input.mobile;
+document.body.classList.toggle("input-mobile", input.mobile);
+const bootStarted = performance.now();
+const bootTimings = {};
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: !mobileQuality,
   alpha: false,
-  powerPreference: "high-performance"
+  powerPreference: mobileQuality ? "default" : "high-performance"
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileQuality ? 1 : 1.35));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -58,7 +63,6 @@ sun.shadow.camera.top = 70;
 sun.shadow.camera.bottom = -70;
 scene.add(sun);
 const environmentSky=createEnvironmentSky(THREE,renderer,scene,sun,hemisphere);
-const mobileQuality=navigator.maxTouchPoints>0||window.matchMedia('(max-width: 760px)').matches;
 const renderPipeline=createRenderPipeline(THREE,renderer,scene,camera,{mobile:mobileQuality});
 const trackingShadows=createTrackingShadows(THREE,scene,sun,mobileQuality);
 
@@ -84,7 +88,6 @@ async function applyEnvironmentProfile(profile) {
   return await environmentSky.apply(profile);
 }
 
-const input = new InputController();
 const eragon = new EragonActor(THREE, scene);
 const vitals = new VitalsController();
 const vitalsHud = new VitalsHud(document.getElementById("vitals-hud"));
@@ -112,6 +115,8 @@ const cameraDistance = 3.4;
 const clock = new THREE.Clock();
 
 function setLoading(progress, status, title, message) {
+  const previous = parseFloat(loadingProgress.style.width) || 0;
+  if (progress < previous) return;
   loadingProgress.style.width = progress + "%";
   loadingStatus.textContent = status;
   if (title) loadingTitle.textContent = title;
@@ -140,16 +145,13 @@ async function prepareWorld() {
     );
 
     setLoading(10, "CARREGANDO MODELOS 3D", "Preparando Carvahall", "Carregando Eragon com rig e animações. Saphira segue temporariamente em proxy enquanto seu modelo próprio é desenvolvido.");
-    const [eragonStats, companion] = await Promise.all([
+    const actorsPromise = Promise.all([
       eragon.load((label, fraction) => {
         const progress = Number.isFinite(fraction) ? Math.min(30, 10 + Math.round(fraction * 20)) : 20;
         setLoading(progress, String(label || "MODELO 3D").toUpperCase(), "Preparando Carvahall", "Modelo de Eragon com malha, materiais, rig e clipes Idle/Walk/Run.");
       }),
       createSaphira(THREE, scene)
-    ]);
-    saphira = companion;
-
-    setLoading(36, "ERAGON 3D PRONTO", "Carregando o cenário", "Eragon usa modelo humano rigado. Saphira ainda aguarda seu modelo de dragão próprio.");
+    ]).then(result => { bootTimings.actorsMs = performance.now() - bootStarted; return { result }; }, error => ({ error }));
 
     setLoading(55, "CARREGANDO CENA INDEPENDENTE", "Montando o povoado", "Carvahall está em um repositório próprio e é carregado por uma versão fixada do módulo da cidade.");
     const localityResult = await cityModulePromise;
@@ -167,6 +169,8 @@ async function prepareWorld() {
       }
     });
 
+    bootTimings.localityMs = performance.now() - bootStarted;
+    const npcPromise = (async () => {
     if (city.npcPopulation?.actors?.length) {
       npcs = new NpcRuntime(THREE, city.root || scene, city.npcPopulation, {
         colliders: city.colliders || [],
@@ -176,8 +180,13 @@ async function prepareWorld() {
       });
       await npcs.ready;
     }
-
-    const skyStatus=await applyEnvironmentProfile(city.environmentProfile);
+    bootTimings.npcsMs = performance.now() - bootStarted;
+    })();
+    const skyPromise = applyEnvironmentProfile(city.environmentProfile).then(result => { bootTimings.environmentMs = performance.now() - bootStarted; return result; });
+    const [actorResult, , skyStatus] = await Promise.all([actorsPromise, npcPromise, skyPromise]);
+    if (actorResult.error) throw actorResult.error;
+    const [eragonStats, companion] = actorResult.result;
+    saphira = companion;
     trackingShadows.configure();
     await renderPipeline.initialize(city.environmentProfile?.cinematic);
     if(city.assetStatus){city.assetStatus.sky=skyStatus?.status==="loaded-hdr-pmrem";city.assetStatus.hdrEnvironment=skyStatus;}
@@ -198,11 +207,12 @@ async function prepareWorld() {
     renderPipeline.render();
 
     setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "Eragon e 12 habitantes usam modelos humanos Ara rigados. Saphira continua em proxy temporário; falta o modelo de dragão.");
+    bootTimings.readyMs = performance.now() - bootStarted;
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
     loadingMessage.textContent =
       "Eragon 3D: " + eragonStats.height.toFixed(2) + " m · Idle/Walk/Run. " +
-      "Use WASD e E para abrir portas, sentar, deitar e interagir com objetos.";
+      (input.mobile ? "Vire o celular na horizontal. Use o direcional, arraste para olhar e toque na ação contextual." : "Use WASD e E para abrir portas, sentar, deitar e interagir com objetos.");
   } catch (error) {
     setLoading(100, "NÃO FOI POSSÍVEL CARREGAR", "Falha ao preparar Carvahall", "Verifique a conexão e recarregue a página. Não foi possível carregar um dos modelos GLB locais.");
     showError(error?.message || String(error));
@@ -220,6 +230,7 @@ startButton.addEventListener("click", () => {
   animate();
   if (!animationRunning || !renderedFrames) return;
   loading.classList.add("is-hidden");
+  syncOrientation();
   input.requestPointerLock(canvas);
 });
 
@@ -326,14 +337,28 @@ function animate() {
   }
 }
 
+function syncOrientation() {
+  if (!input.mobile) return;
+  const portrait = window.matchMedia("(orientation: portrait)").matches;
+  const suspended = portrait || document.hidden;
+  document.body.classList.toggle("mobile-portrait", portrait);
+  if (!started) return;
+  input.enabled = !suspended;
+  if (suspended) { input.reset(); stopAnimation(); clock.stop(); }
+  else if (!animationRunning) { clock.start(); startAnimation(); }
+}
+document.addEventListener("visibilitychange", syncOrientation);
 function onResize(){
+  if (input.mobile) input.reset();
+  syncOrientation();
   camera.aspect=window.innerWidth/window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobileQuality?1:1.35));
   renderer.setSize(window.innerWidth,window.innerHeight);
   renderPipeline.resize();
 }
 window.addEventListener("resize",onResize);
+syncOrientation();
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
   stopAnimation();
@@ -371,13 +396,13 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.8.0-water-cinematic",
+  version: "0.8.1-mobile-landscape",
   activeScene: "carvahall-first-autonomous-population",
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:renderPipeline.snapshot() } : null },
-  renderDiagnostics: {snapshot:()=>({...renderPipeline.snapshot(),frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),player:eragon.root.position.toArray()})},
+  renderDiagnostics: {snapshot:()=>({...renderPipeline.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),player:eragon.root.position.toArray()})},
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),
@@ -418,6 +443,10 @@ window.ELEA_RUNTIME = {
     trackingShadows.dispose();
     environmentSky.dispose();
     window.removeEventListener('resize',onResize);
+    document.removeEventListener('visibilitychange',syncOrientation);
+    started = false;
+    input.enabled = false;
+    input.reset();
     renderer.dispose();
     window.clearTimeout(noticeTimer);
   }

@@ -27,8 +27,8 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
   if(!cinematicRequested){status='direct-render-safe';reason='Cinematic pipeline temporarily opt-in pending browser QA';return;}
   if(!renderer.capabilities.isWebGL2||!renderer.extensions.has("EXT_color_buffer_float")){reason="HDR render targets unsupported";status="direct-render-fallback";return;}
   try{
-   const [{EffectComposer},{RenderPass},{ShaderPass},{OutputPass},{UnrealBloomPass},{FXAAShader}]=await Promise.all([
-    import("three/addons/postprocessing/EffectComposer.js"),import("three/addons/postprocessing/RenderPass.js"),import("three/addons/postprocessing/ShaderPass.js"),import("three/addons/postprocessing/OutputPass.js"),import("three/addons/postprocessing/UnrealBloomPass.js"),import("three/addons/shaders/FXAAShader.js")]);
+   const [{EffectComposer},{RenderPass},{ShaderPass},{OutputPass},bloomModule,{FXAAShader}]=await Promise.all([
+    import("three/addons/postprocessing/EffectComposer.js"),import("three/addons/postprocessing/RenderPass.js"),import("three/addons/postprocessing/ShaderPass.js"),import("three/addons/postprocessing/OutputPass.js"),mobile?Promise.resolve(null):import("three/addons/postprocessing/UnrealBloomPass.js"),import("three/addons/shaders/FXAAShader.js")]);
    if(disposed)return;
    const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true,stencilBuffer:false});
    target.depthTexture=makeDepth();
@@ -63,10 +63,10 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
    grade.material.depthTest=false;grade.material.depthWrite=false;
    const renderGrade=grade.render.bind(grade);
    grade.render=(r,w,b,dt,mask)=>{grade.uniforms.uDepth.value=b.depthTexture;grade.uniforms.uNear.value=camera.near;grade.uniforms.uFar.value=camera.far;renderGrade(r,w,b,dt,mask);};
-   bloom=new UnrealBloomPass(new T.Vector2(1,1),.10,.25,1.35);bloom.enabled=!mobile;
+   if(bloomModule) bloom=new bloomModule.UnrealBloomPass(new T.Vector2(1,1),.10,.25,1.35);
    fxaa=new ShaderPass(FXAAShader);fxaa.material.depthTest=false;fxaa.material.depthWrite=false;
    const output=new OutputPass();
-   passes=[rp,grade,bloom,fxaa,output];for(const p of passes)composer.addPass(p);
+   passes=[rp,grade,bloom,fxaa,output].filter(Boolean);for(const p of passes)composer.addPass(p);
    configure(p);resize();status=mobile?"cinematic-mobile":"cinematic-desktop";
   }catch(e){free();reason=String(e.message||e);status="direct-render-fallback";console.warn("ELEA cinematic initialization",e);}
  }

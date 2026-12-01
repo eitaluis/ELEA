@@ -46,7 +46,7 @@ body { background: #a7b2ae; color: var(--ink); font-family: "DM Sans", sans-seri
 #mobile-controls { display: none; }
 #interact-tap[hidden] { display: none !important; }
 
-@media (hover: none) and (pointer: coarse), (max-width: 760px) {
+@media (pointer: coarse), (any-hover: none) and (any-pointer: coarse) {
   .topbar { inset-inline: 12px; }
   .brand-mark { width: 32px; height: 32px; }
   .brand strong { font-size: 12px; }
@@ -142,7 +142,7 @@ body { background: #a7b2ae; color: var(--ink); font-family: "DM Sans", sans-seri
 }
 .interaction-prompt.visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 
-@media (hover: none) and (pointer: coarse), (max-width: 760px) {
+@media (pointer: coarse), (any-hover: none) and (any-pointer: coarse) {
   .vitals-hud { top: 55px; right: 12px; width: 158px; gap: 7px; padding: 8px 9px; }
   .vital-heading, .vital-heading span:last-child { font-size: 7px; }
   .vital-track { height: 4px; }
@@ -170,6 +170,40 @@ body { background: #a7b2ae; color: var(--ink); font-family: "DM Sans", sans-seri
   backdrop-filter: blur(10px);
 }
 .world-notice.visible { opacity: 1; }
-@media (hover: none) and (pointer: coarse), (max-width: 760px) {
+@media (pointer: coarse), (any-hover: none) and (any-pointer: coarse) {
   .world-notice { bottom: 186px; font-size: 10px; }
 }
+
+/* Mobile landscape: compact adaptation of existing UI; device QA pending. */
+#rotate-notice { display: none; }
+body.input-mobile { overscroll-behavior: none; }
+body.input-mobile .bottom-hint, body.input-mobile .scene-card, body.input-mobile .brand small, body.input-mobile .location-tag i, body.input-mobile .location-detail { display: none; }
+body.input-mobile .topbar { inset: calc(env(safe-area-inset-top, 0px) + 8px) calc(env(safe-area-inset-right, 0px) + 12px) auto calc(env(safe-area-inset-left, 0px) + 12px); justify-content: flex-start; gap: 10px; }
+body.input-mobile .brand-mark { width: 29px; height: 29px; font-size: 19px; }
+body.input-mobile .brand strong { font-size: 11px; }
+body.input-mobile .location-tag { padding: 5px 7px; font-size: 8px; backdrop-filter: none; }
+body.input-mobile .vitals-hud { top: calc(env(safe-area-inset-top, 0px) + 8px); right: calc(env(safe-area-inset-right, 0px) + 12px); width: clamp(140px, 22vw, 210px); padding: 6px 8px; gap: 5px; backdrop-filter: none; }
+body.input-mobile .vital-row { gap: 3px; }
+body.input-mobile .vital-heading, body.input-mobile .vital-heading span:last-child { font-size: 8px; letter-spacing: .02em; }
+body.input-mobile #mobile-controls { display: none; }
+body.input-mobile.playing-mobile #mobile-controls { display: block; position: fixed; z-index: 8; inset: 0; pointer-events: none; }
+body.input-mobile #look-zone { position: absolute; inset: 0 0 0 35%; pointer-events: auto; touch-action: none; }
+body.input-mobile .move-pad { left: calc(env(safe-area-inset-left, 0px) + 16px); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); width: clamp(84px, 27vh, 118px); height: clamp(84px, 27vh, 118px); }
+body.input-mobile .move-ring, body.input-mobile .touch-actions button { backdrop-filter: none; }
+body.input-mobile .move-pad > span { display: none; }
+body.input-mobile .touch-actions { right: calc(env(safe-area-inset-right, 0px) + 14px); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); display: grid; grid-template-columns: repeat(2, minmax(56px, auto)); gap: 8px; pointer-events: none; }
+body.input-mobile .touch-actions button { min-height: 48px; min-width: 58px; padding: 7px 10px; font-size: 10px; letter-spacing: .04em; pointer-events: auto; user-select: none; -webkit-user-select: none; }
+body.input-mobile #interact-tap { grid-column: 1 / -1; grid-row: 1; justify-self: stretch; }
+body.input-mobile .interaction-prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); max-width: 43vw; padding: 6px 10px; font-size: 11px; letter-spacing: 0; backdrop-filter: none; }
+body.input-mobile .world-notice { top: calc(env(safe-area-inset-top, 0px) + 44px); bottom: auto; max-width: 45vw; font-size: 10px; padding: 6px 8px; backdrop-filter: none; }
+body.input-mobile .loading-screen { padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)); backdrop-filter: none; }
+body.input-mobile .loading-card { max-height: calc(100dvh - 16px); overflow: auto; padding: 12px 20px; }
+body.input-mobile .loading-logo { width: 32px; height: 32px; margin: 0 auto 8px; font-size: 22px; }
+body.input-mobile .loading-card h2 { font-size: 22px; margin: 6px 0; }
+body.input-mobile .loading-card p { font-size: 11px; line-height: 1.4; }
+body.input-mobile .loading-track { margin: 12px 0 6px; }
+body.input-mobile #start-button { margin-top: 12px; min-height: 44px; padding: 8px; }
+body.input-mobile.playing-mobile.mobile-portrait #rotate-notice { display: grid; position: fixed; inset: 0; z-index: 19; place-items: center; text-align: center; padding: 24px; background: rgba(13,21,24,.96); }
+#rotate-notice strong { font: 25px "Marcellus", serif; color: var(--gold); }
+#rotate-notice p { font-size: 13px; }
+body.input-mobile.playing-mobile.mobile-portrait #mobile-controls { display: none; }

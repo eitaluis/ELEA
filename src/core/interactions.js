@@ -197,6 +197,7 @@ export class InteractionSystem {
       this.promptElement.textContent = target
         ? (typeof target.prompt === "function" ? target.prompt() : target.prompt || ((target.label || "Interagir") + " · E"))
         : "";
+      if (document.body.classList.contains("input-mobile")) this.promptElement.textContent = this.promptElement.textContent.replace(/\s*[·•–-]\s*E\s*$/i, "");
       this.promptElement.classList.toggle("visible", available);
     }
   }

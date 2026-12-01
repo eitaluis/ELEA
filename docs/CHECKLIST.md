@@ -174,3 +174,9 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Pós-processamento em modo opt-in `?render=cinematic`, mantendo cena, HDRI, luzes e conteúdo; modo direto padrão até QA.
 - [x] Primeiro frame jogável antes de esconder o loading; captura de falha por estágio, perda de contexto e diagnóstico de posição/câmera.
 - [ ] Confirmar imagem não preta, entrada, movimento e efeitos em navegador real; não declarar causa definitiva sem reprodução.
+
+## Mobile horizontal — adaptação técnica
+- [x] Controles de toque, corrida alternável, reset de entrada, HUD compacto, áreas seguras e aviso de rotação.
+- [x] DPR móvel limitado, bloom não carregado no mobile, paralelização de etapas e diagnósticos de boot.
+- [ ] QA visual e funcional em Safari iOS e Chrome Android, FPS, memória, tempo de carregamento frio/quente e paridade desktop.
+- [ ] Reduzir peso dos GLBs sem substituir modelos ou perder materiais, rig e animações; medir antes/depois.

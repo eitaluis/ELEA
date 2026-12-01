@@ -13,7 +13,7 @@
   <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@3816b7ce8aa5091887ac7a59f30d38ef17074812/elea/scene.js" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./css/app.css?v=carvahall-mainline-1e2ab8e">
+  <link rel="stylesheet" href="./css/app.css?v=mobile-wide-v1">
   <script type="importmap">
     {
       "imports": {
@@ -32,7 +32,7 @@
         <span class="brand-mark">E</span>
         <span><strong>ELEA</strong><small>ALAGAËSIA · MUNDO EXPLORÁVEL</small></span>
       </a>
-      <div class="location-tag"><span class="live-dot"></span> CARVAHALL <i>·</i> PRIMEIRA CONSTRUÇÃO</div>
+      <div class="location-tag"><span class="live-dot"></span> CARVAHALL <i>·</i><span class="location-detail"> PRIMEIRA CONSTRUÇÃO</span></div>
     </header>
 
     <section id="vitals-hud" class="vitals-hud" aria-label="Vida e magia dos personagens">
@@ -74,11 +74,13 @@
         <span>MOVER</span>
       </div>
       <div class="touch-actions">
-        <button id="run-hold" type="button">CORRER</button>
+        <button id="run-hold" type="button" aria-pressed="false">CORRER</button>
         <button id="jump-tap" type="button">PULAR</button>
         <button id="interact-tap" type="button" hidden>INTERAGIR</button>
       </div>
     </div>
+
+    <div id="rotate-notice" role="status"><div><strong>Vire o celular</strong><p>Explore ELEA com a tela na horizontal.</p></div></div>
 
     <div id="interaction-prompt" class="interaction-prompt" role="status" aria-live="polite"></div>
     <div id="world-notice" class="world-notice" role="status" aria-live="polite"></div>
@@ -97,6 +99,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/boot.js?v=garrow-scale-3816b7c-entrysafe3"></script>
+  <script type="module" src="./src/boot.js?v=mobile-wide-v1"></script>
 </body>
 </html>
