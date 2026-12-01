@@ -238,3 +238,7 @@ body.input-mobile .quick-menu{top:calc(env(safe-area-inset-top,0px) + 44px);left
 body.input-mobile .quick-menu button{min-height:38px;padding:6px 9px}
 body.input-mobile .quick-menu kbd{display:none}
 body.mobile-portrait .quick-menu{display:none}
+
+.quick-combat-hint{font:10px "DM Sans",sans-serif;color:#d9d2bf;text-align:center;text-shadow:0 1px 4px #000;line-height:1.4;pointer-events:none}
+body.input-mobile .quick-combat-hint{display:none}
+#drop-tap[hidden]{display:none!important}

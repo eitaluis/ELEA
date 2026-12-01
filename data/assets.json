@@ -521,6 +521,188 @@
       "Heraldic symbol omitted pending exact source/rights",
       "Grip and hip alignment not browser tested",
       "Test grant only, no narrative acquisition or damage in main"
-    ]
-  }
+    ],
+    "combatPrototype": {
+      "damage": 34,
+      "reach": 2.05,
+      "windup": 0.6,
+      "recovery": 0.933,
+      "status": "development-branch-only"
+    }
+  },
+  "approvedAnimationSources": [
+    {
+      "id": "quaternius-ual1-standard",
+      "source": "https://quaternius.itch.io/universal-animation-library",
+      "creator": "Quaternius",
+      "license": "CC0-1.0 (included License.txt verified in user-provided ZIP)",
+      "package": "Universal Animation Library[Standard].zip",
+      "packageSizeReported": "15 MB",
+      "approvedOn": "2026-11-30",
+      "status": "approved-source-received-inspected-extracted-locally-not-committed-not-retargeted",
+      "use": "human in-place motion only; no source model replacement",
+      "zipSha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "glbSha256": "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997",
+      "glbBytes": 7618436,
+      "selected": [
+        "A_TPose",
+        "Death01",
+        "Hit_Chest",
+        "Hit_Head",
+        "Idle_Talking_Loop",
+        "PickUp_Table",
+        "Punch_Cross",
+        "Punch_Jab",
+        "Roll",
+        "Sitting_Enter",
+        "Sitting_Exit",
+        "Sword_Attack"
+      ],
+      "selectedGlbSha256": "5df2b8d8e82117a6db005c502c7a340ec8dce6d235c911a5af898dce6f2ad637",
+      "selectedGlbBytes": 2422060,
+      "sourceJointCount": 65,
+      "sourceClipCount": 43
+    },
+    {
+      "id": "quaternius-ual2-standard",
+      "source": "https://quaternius.itch.io/universal-animation-library-2",
+      "creator": "Quaternius",
+      "license": "CC0-1.0 (included License.txt verified in user-provided ZIP)",
+      "package": "Universal Animation Library 2[Standard].zip",
+      "packageSizeReported": "17 MB",
+      "approvedOn": "2026-11-30",
+      "status": "approved-source-received-inspected-extracted-locally-not-committed-not-retargeted",
+      "use": "human in-place motion only; no source model replacement",
+      "zipSha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "glbSha256": "8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8",
+      "glbBytes": 8091444,
+      "selected": [
+        "A_TPose",
+        "Farm_Harvest",
+        "Hit_Knockback",
+        "Idle_Shield_Loop",
+        "Melee_Hook",
+        "Sword_Block",
+        "Sword_Regular_A",
+        "Sword_Regular_Combo",
+        "TreeChopping_Loop"
+      ],
+      "selectedGlbSha256": "bda10994b9bd000265e29663e0bb0a78cd1b5fcb355192eadc633ed0b120ae2d",
+      "selectedGlbBytes": 2097604,
+      "sourceJointCount": 65,
+      "sourceClipCount": 43
+    }
+  ],
+  "retargetedCombatBundles": [
+    {
+      "rig": "adultFemale",
+      "file": "assets/animations/combat/adultFemale.json.gz",
+      "bytes": 161999,
+      "gitBlobSha": "c0bd8386e724bd04e1bad4f03a1bae99472e53d1",
+      "source": "quaternius-ual1-standard + quaternius-ual2-standard",
+      "license": "CC0-1.0",
+      "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
+      "sampleRate": 30,
+      "sourceClips": {
+        "attack-unarmed": "Punch_Jab",
+        "attack-armed": "Sword_Attack",
+        "hit": "Hit_Chest",
+        "death": "Death01",
+        "dodge": "Roll",
+        "attack-cross": "Punch_Cross",
+        "attack-hook": "Melee_Hook",
+        "block-armed": "Sword_Block",
+        "social": "Idle_Talking_Loop"
+      },
+      "notes": "Nine clips per rig. Existing corrected death clip preserved byte-for-byte at JSON track level. New clips numerically retargeted; browser/skinning QA pending. No continuous unarmed guard or multi-hit sword clip."
+    },
+    {
+      "rig": "elderFemale",
+      "file": "assets/animations/combat/elderFemale.json.gz",
+      "bytes": 162030,
+      "gitBlobSha": "5b53e77c6e4ecf3456d9a57fc554f090fb184b24",
+      "source": "quaternius-ual1-standard + quaternius-ual2-standard",
+      "license": "CC0-1.0",
+      "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
+      "sampleRate": 30,
+      "sourceClips": {
+        "attack-unarmed": "Punch_Jab",
+        "attack-armed": "Sword_Attack",
+        "hit": "Hit_Chest",
+        "death": "Death01",
+        "dodge": "Roll",
+        "attack-cross": "Punch_Cross",
+        "attack-hook": "Melee_Hook",
+        "block-armed": "Sword_Block",
+        "social": "Idle_Talking_Loop"
+      },
+      "notes": "Nine clips per rig. Existing corrected death clip preserved byte-for-byte at JSON track level. New clips numerically retargeted; browser/skinning QA pending. No continuous unarmed guard or multi-hit sword clip."
+    },
+    {
+      "rig": "eragon",
+      "file": "assets/animations/combat/eragon.json.gz",
+      "bytes": 162325,
+      "gitBlobSha": "399af799692ce23c495dd74516336378381bd761",
+      "source": "quaternius-ual1-standard + quaternius-ual2-standard",
+      "license": "CC0-1.0",
+      "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
+      "sampleRate": 30,
+      "sourceClips": {
+        "attack-unarmed": "Punch_Jab",
+        "attack-armed": "Sword_Attack",
+        "hit": "Hit_Chest",
+        "death": "Death01",
+        "dodge": "Roll",
+        "attack-cross": "Punch_Cross",
+        "attack-hook": "Melee_Hook",
+        "block-armed": "Sword_Block",
+        "social": "Idle_Talking_Loop"
+      },
+      "notes": "Nine clips per rig. Existing corrected death clip preserved byte-for-byte at JSON track level. New clips numerically retargeted; browser/skinning QA pending. No continuous unarmed guard or multi-hit sword clip."
+    },
+    {
+      "rig": "workerMale",
+      "file": "assets/animations/combat/workerMale.json.gz",
+      "bytes": 162051,
+      "gitBlobSha": "a322cb6fe3e7928bf7591adabf5c07c7e1c09fbc",
+      "source": "quaternius-ual1-standard + quaternius-ual2-standard",
+      "license": "CC0-1.0",
+      "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
+      "sampleRate": 30,
+      "sourceClips": {
+        "attack-unarmed": "Punch_Jab",
+        "attack-armed": "Sword_Attack",
+        "hit": "Hit_Chest",
+        "death": "Death01",
+        "dodge": "Roll",
+        "attack-cross": "Punch_Cross",
+        "attack-hook": "Melee_Hook",
+        "block-armed": "Sword_Block",
+        "social": "Idle_Talking_Loop"
+      },
+      "notes": "Nine clips per rig. Existing corrected death clip preserved byte-for-byte at JSON track level. New clips numerically retargeted; browser/skinning QA pending. No continuous unarmed guard or multi-hit sword clip."
+    },
+    {
+      "rig": "youngFemale",
+      "file": "assets/animations/combat/youngFemale.json.gz",
+      "bytes": 161609,
+      "gitBlobSha": "b05d3d46d8829bac7bdce078a70eb731b98c595b",
+      "source": "quaternius-ual1-standard + quaternius-ual2-standard",
+      "license": "CC0-1.0",
+      "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
+      "sampleRate": 30,
+      "sourceClips": {
+        "attack-unarmed": "Punch_Jab",
+        "attack-armed": "Sword_Attack",
+        "hit": "Hit_Chest",
+        "death": "Death01",
+        "dodge": "Roll",
+        "attack-cross": "Punch_Cross",
+        "attack-hook": "Melee_Hook",
+        "block-armed": "Sword_Block",
+        "social": "Idle_Talking_Loop"
+      },
+      "notes": "Nine clips per rig. Existing corrected death clip preserved byte-for-byte at JSON track level. New clips numerically retargeted; browser/skinning QA pending. No continuous unarmed guard or multi-hit sword clip."
+    }
+  ]
 }

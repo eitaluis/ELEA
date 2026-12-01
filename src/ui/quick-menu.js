@@ -12,7 +12,7 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel}){
       content.append(line(s.owned?"Arma: Zar’roc · "+(s.equipped?"na mão":"na bainha"):"Nenhum item adquirido. Eragon começa desarmado."));
       content.append(line("Modo de teste: a entrega por Brom ainda não está implementada. O equipamento de teste não altera a história."));
       if(!s.owned)content.append(button(s.busy?"Carregando…":"Adicionar Zar’roc para teste",async()=>{notice="";const p=inventory.grantTest();draw();try{if(!await p)notice="Não foi possível adicionar o item.";}catch(e){notice=e.message;}if(!disposed&&dialog.open&&active==="inventory")draw();},s.busy));
-      else {content.append(button(s.equipped?"Guardar espada":"Sacar espada",()=>{inventory.setEquipped(!s.equipped);draw();}),button("Remover item de teste",()=>{inventory.clearTest();draw();}));}
+      else {content.append(button(s.equipped?"Guardar espada":"Sacar espada",()=>{notice=inventory.setEquipped(!s.equipped)?"":"Aguarde o fim da ação atual.";draw();}),button("Remover item de teste",()=>{notice=inventory.clearTest()?"":"Aguarde o fim da ação atual.";draw();}));}
       if(notice)content.append(line(notice));
     }else if(active==="places"){
       title.textContent="Locais · Vale Palancar";content.append(line("Atalhos de desenvolvimento para pontos já validados na região. Não são viagens rápidas narrativas."));
@@ -20,7 +20,7 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel}){
       if(!destinations().length)content.append(line("Nenhum destino seguro disponível."));
     }else{
       title.textContent="Controles";
-      content.append(line("WASD — mover · Shift — correr · Espaço — saltar · E — interagir"),line("I — inventário · O — locais · H — controles · 1–9 — destinos disponíveis · Esc — fechar painel / liberar mouse"),line("No celular: use os botões e o direcional. O combate completo permanece na branch de desenvolvimento."));
+      content.append(line("WASD — mover · Shift — correr · Espaço — saltar · E — interagir"),line("I — inventário · O — locais · H — controles · 1–9 — destinos disponíveis · Esc — fechar painel / liberar mouse"),line("F/clique esquerdo — atacar · B/clique direito — defender · C — esquivar · G — guardar/soltar · Q — chamar Saphira. No celular: use os botões e o direcional."));
     }
   }
   function refresh(){list.replaceChildren();for(const d of destinations())list.append(button(d.key+" · "+d.label,()=>travel(d.key)));}

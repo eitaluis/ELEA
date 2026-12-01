@@ -1,0 +1,3 @@
+Quaternius — Universal Animation Library [Standard], CC0 1.0 Universal. https://quaternius.itch.io/universal-animation-library
+https://creativecommons.org/publicdomain/zero/1.0/
+Motion retargeted to ELEA's existing human rigs; original characters are not included in these animation bundles.

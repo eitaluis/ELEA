@@ -1,18 +1,21 @@
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
 import * as THREE from "three";
-import { RiderInventory } from "./core/rider-inventory.js?v=zarroc-hud-20261201a";
-import { bindQuickMenu } from "./ui/quick-menu.js?v=zarroc-hud-20261201a";
+import { CombatSystem } from "./core/combat.js?v=reactive-merged-20261201b";
+import { CompanionRecall } from "./core/companion-recall.js?v=reactive-merged-20261201b";
+import { bindSceneEquipment } from "./core/equipment.js?v=reactive-merged-20261201b";
+import { RiderInventory } from "./core/rider-inventory.js?v=reactive-merged-20261201b";
+import { bindQuickMenu } from "./ui/quick-menu.js?v=reactive-merged-20261201b";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey} from "./core/test-travel.js?v=garrow-jumps-99963cd";
-import { InputController } from "./core/input.js?v=mobile-wide-v1";
+import { InputController } from "./core/input.js?v=reactive-merged-20261201b";
 import { InteractionSystem } from "./core/interactions.js?v=palancar-interiors-e4cdc19";
-import { VitalsController } from "./core/vitals.js?v=elea-vitals-20261130a";
+import { VitalsController } from "./core/vitals.js?v=reactive-merged-20261201b";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=carter-locomotion-20261201a";
-import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
+import { EragonActor } from "./player/eragon.js?v=reactive-merged-20261201b";
+import { createSaphira } from "./player/saphira.js?v=reactive-merged-20261201b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=elea-npc-glb-20261130";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-merged-20261201b";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c43e11b0ecba83592964a737b5a5d21c46807d70/elea/scene.js";
 
@@ -108,6 +111,7 @@ let city = null;
 let npcs = null;
 let noticeTimer = 0;
 let saphira = null;
+let combat=null,recall=null,equipment=null;
 let started = false;
 let frameStage = 'prepare', renderedFrames = 0, frameError = null;
 let animationRunning = false;
@@ -116,7 +120,7 @@ let pendingTestJump=null;
 const jumpSelect=document.getElementById('test-destination');
 const jumpPanel=document.getElementById('test-travel');
 const inventory=new RiderInventory({THREE,eragon});
-const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled,destinations:listTestDestinations,travel:requestTestJump});
+const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled&&!combat?.ended,destinations:listTestDestinations,travel:requestTestJump});
 let cameraYaw = 0;
 let cameraPitch = 0.16;
 // Negative pitch looks up; positive pitch looks down. Avoid the exact vertical pole.
@@ -162,7 +166,8 @@ function registerTestDestinations(){
  quickMenu.refresh();
 }
 function requestTestJump(key){
- if(!started||!input.enabled||!animationRunning||quickMenu.open())return false;
+ if(!started||!input.enabled||!animationRunning||quickMenu.open()||combat?.ended)return false;
+ const actor=combat?.actors.get("eragon");if(actor&&(actor.pending||actor.motion||combat.animationLocked(actor)))return false;
  if(!listTestDestinations().some(d=>d.key===Number(key)))return false;
  if(eragon.interactionLocked||interactions.poseState){showNotice("Levante-se antes de saltar para outro lugar.");return false;}
  pendingTestJump=Number(key);return true;
@@ -174,15 +179,17 @@ jumpSelect?.addEventListener("change",handleTestSelect);
 function performTestJump(){
  if(pendingTestJump===null)return;
  const key=pendingTestJump;pendingTestJump=null;
+ const a=combat?.actors.get("eragon");if(a&&(a.pending||a.motion||combat.animationLocked(a)))return;
  const d=listTestDestinations().find(v=>v.key===key);
  if(!d||eragon.interactionLocked||interactions.poseState)return;
  const target=safeTestPoint(city,collisionWorld,d.position);if(!target)return;
- input.reset();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=true;
+ input.reset();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=true;eragon.airTime=0;eragon.landTime=0;
+ if(recall){recall.state="idle";recall.destination=null;recall.lastRequest=-Infinity;}
  eragon.root.position.set(target.x,target.y,target.z);
  cameraYaw=Number.isFinite(d.yaw)?d.yaw:0;cameraPitch=.16;eragon.root.rotation.y=cameraYaw;
  // Move the companion with the player without changing health, roster or world state.
  if(saphira?.root){let companion=null;for(const [dx,dz] of [[8,8],[8,-8],[-8,8],[-8,-8],[5,0],[0,5]]){const x=target.x+dx,z=target.z+dz;const candidate=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.8);if(candidate&&Math.abs(candidate.y-target.y)<3){companion=candidate;break;}}
- if(companion)saphira.root.position.set(companion.x,companion.y,companion.z);else saphira.root.position.set(target.x,target.y,target.z+1.5);}
+ if(companion)saphira.root.position.set(companion.x,companion.y,companion.z);else { /* Preserve existing safe companion position when no free point is found. */ }}
  updateCamera(.016,true);
  // The normal frame immediately updates region cells, population and shadows before render.
  showNotice("Salto de teste · "+d.label);
@@ -253,6 +260,47 @@ async function prepareWorld() {
       saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
     }
 
+    // Global systems; local scene supplies collision and actor data only.
+    combat = new CombatSystem({ vitals, colliders: city.colliders || [], notify: showNotice });
+    combat.bounds=city.regionBounds;combat.reachCheck=(p,q)=>canReachInterior(city?.interiorZones||[],p,q,"talk");
+    combat.register("eragon", { kind:"player", name:"Eragon", root:eragon.root,
+      hasClip:key=>eragon.combatAnimation?.clips.has(key)||false,
+      canAttack: () => !eragon.interactionLocked && eragon.grounded,
+      canMove: () => !eragon.interactionLocked && eragon.grounded,
+      heightAt: city.heightAt,
+      onMotion:()=>eragon.velocity.set(0,0,0),
+      onAttack:()=>eragon.velocity.set(0,0,0),
+      onHit:()=>showNotice("Eragon · ferido") });
+    if(!inventory.bindCombat(combat))throw Error("Falha ao registrar Zar’roc");
+    combat.register("saphira", { kind:"dragon", name:"Saphira", root:saphira.root, radius:2,
+      canAttack: () => (!recall || ["idle","arrived","blocked"].includes(recall.state)) && Math.abs(saphira.root.position.y-city.heightAt(saphira.root.position.x,saphira.root.position.z))<.5,
+      onHit:()=>showNotice("Saphira · ferida") });
+    // Generic test temperament; named profiles must be supplied by each locality.
+    for (const a of npcs?.actors || []) {
+      const id=a.definition.id;
+      const seed=Array.from(id).reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,7);
+      combat.register(id,{ root:a.group, name:a.definition.displayName || id, radius:a.radius,
+        courage:.25+(seed%70)/100, heightAt:city.heightAt, groundOffset:.04, ...(a.definition.combat || {}),
+        hasClip:key=>a.combatAnimation?.clips.has(key)||false,
+        isIdle:()=>!a.moving,
+        onHit:(amount,source)=>{if(source?.id==="eragon")showNotice((a.definition.displayName||id)+" · atingido");},
+        onDeath:()=>{if(a.label)a.label.visible=false;showNotice((a.definition.displayName||id)+" · caiu");} });
+    }
+    equipment = bindSceneEquipment({THREE,combat,interactions,city,notify:showNotice});
+    // NPC social interaction reuses the existing contextual interaction contract.
+    interactions.replaceSource("npc-social",(npcs?.actors || []).map(a=>({
+      id:"npc-greet-"+a.definition.id, action:"talk", label:"Cumprimentar "+a.definition.displayName,
+      shortLabel:"SAUDAR", getPosition:()=>a.group, maxDistance:2,
+      isAvailable:()=>!combat.ended && combat.actors.get(a.definition.id)?.mode==="routine" &&
+        combat.clear(combat.actors.get("eragon"),combat.actors.get(a.definition.id)),
+      perform:()=>combat.social("eragon",a.definition.id)
+    })));
+    recall = new CompanionRecall({ root:saphira.root, playerRoot:eragon.root,
+      heightAt:city.heightAt, colliders:city.colliders || [],
+      bounds:city.regionBounds || null,
+      occupied:(x,z,r)=>(npcs?.actors || []).some(a=>Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius),
+      canMove:()=>!combat.ended && vitals.snapshot().saphiraHealth.current>0,
+      notify:showNotice });
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
     updateCamera(0.016, true);
     city?.update(0.016,{player:eragon,camera});
@@ -364,15 +412,34 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   frameStage = 'player/input';
 
-  if (started && !quickMenu.open()) {
+  if (started && input.enabled && !quickMenu.open() && !combat?.ended) {
     performTestJump();
     const look = input.consumeLook();
     cameraYaw -= look.x * 0.0026;
     cameraPitch = THREE.MathUtils.clamp(cameraPitch + look.y * 0.0021, CAMERA_MIN_PITCH, CAMERA_MAX_PITCH);
 
     const controls = input.getState();
+    const actor=combat?.actors.get("eragon");
+    eragon.combatActor=actor;eragon.combatTime=combat?.time||0;
+    if(controls.dodge&&actor) {
+      const x=controls.axisX*Math.cos(cameraYaw)-controls.axisY*Math.sin(cameraYaw);
+      const z=-controls.axisX*Math.sin(cameraYaw)-controls.axisY*Math.cos(cameraYaw);
+      const moving=Math.hypot(x,z)>.1;
+      combat.requestDodge("eragon",moving?x:Math.sin(cameraYaw),moving?z:Math.cos(cameraYaw));
+    }
+    if(controls.drop)combat?.drop("eragon");
+    const dropButton=document.getElementById("drop-tap");
+    if(dropButton){dropButton.hidden=!actor?.equipment;dropButton.textContent=actor?.equipment?.carriedBy?"GUARDAR":"SOLTAR";}
+    const guarding=combat?.setGuard("eragon",controls.guard && !eragon.interactionLocked && eragon.grounded);
+    if(guarding) {
+      controls.sprint=false;controls.jump=false;
+      controls.axisX*=.45;controls.axisY*=.45;
+    }
+    if(actor?.motion || actor?.pending || (actor?.hasClip?.(actor.animation?.key)&&combat.animationLocked(actor))){controls.axisX=0;controls.axisY=0;controls.sprint=false;controls.jump=false;eragon.velocity.set(0,0,0);}
+
     const roomBeforeMove=roomAt(city?.interiorZones,eragon.root.position);
     eragon.update(dt, controls, cameraYaw, city?.heightAt);
+    if(guarding)eragon.root.rotation.y=cameraYaw;
     if(!eragon.interactionLocked)collisionWorld.resolve(eragon.root.position, 0.34);
     // Technical region boundary: prevent walking beyond available terrain.
     if (city?.regionBounds?.length === 4) {
@@ -395,7 +462,9 @@ function animate() {
       canReach:(target,position)=>canReachInterior(city?.interiorZones||[],eragon.root.position,position,target.action)
     });
 
-    if (controls.interact) {
+    if(controls.recall)recall?.request();
+    if(controls.attack&&!guarding&&combat&&!eragon.interactionLocked&&eragon.grounded)combat.playerAttack(cameraYaw);
+    if (controls.interact && !actor?.motion && !actor?.pending && !combat?.animationLocked(actor)) {
       // E emite a ação contextual comum; cada localidade registra seus próprios alvos.
       window.dispatchEvent(new CustomEvent("elea:interact", {
         detail: { actor: eragon, position: eragon.root.position.clone() }
@@ -403,17 +472,18 @@ function animate() {
     }
   }
 
-  frameStage = 'saphira';
-  saphira?.update(dt);
-  if (saphira?.root && typeof city?.heightAt === "function") {
-    saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
+  if(started&&input.enabled&&!quickMenu.open()&&!combat?.ended){
+    frameStage='saphira';saphira?.update(dt);recall?.update(dt);combat?.step(dt);
+    const companion=combat?.actors.get("saphira"),threat=combat?.actors.get(companion?.target);
+    if(companion?.mode==="defend"&&threat&&combat.distance(companion,threat)>4.5&&["idle","arrived","blocked"].includes(recall?.state))recall.request();
+    frameStage='locality';city?.update(dt,{player:eragon,camera});
+    frameStage='npcs';npcs?.update(dt,{player:eragon,camera,combat});
+    vitals.update(dt);
+  }else if(combat?.ended){
+    const a=combat.actors.get("eragon");
+    if(a?.mode==="dead"&&eragon.combatAnimation?.sync(a,combat.time))eragon.mixer?.update(dt);
   }
-  frameStage = 'locality';
-  city?.update(dt, { player: eragon, camera });
-  frameStage = 'npcs';
-  npcs?.update(dt, { player: eragon, camera });
-  frameStage = 'hud';
-  vitals.update(dt);
+  frameStage='hud';
   vitalsHud.update(vitals.snapshot());
   frameStage = 'camera/shadows';
   updateCamera(dt);
@@ -475,6 +545,7 @@ canvas.addEventListener('webglcontextlost', event => {
 window.addEventListener("contextmenu", (event) => event.preventDefault());
 
 window.addEventListener("elea:interact", (event) => {
+  if(!started||quickMenu.open()||combat?.ended)return;
   const detail = event.detail || {};
   interactions.activate({
     ...detail,
@@ -487,7 +558,8 @@ window.addEventListener("elea:interact", (event) => {
 const resourceApi = {
   snapshot: () => vitals.snapshot(),
   damage: (entity, amount, source = null, direction = "front") => {
-    const applied = vitals.damage(entity, amount, source);
+    const id=entity==="eragonHealth"?"eragon":entity==="saphiraHealth"?"saphira":entity;
+    const applied=combat?.actors.has(id)?combat.damage(id,amount,typeof source==="string"?source:null):vitals.damage(entity,amount,source);
     if (applied > 0 && entity === "eragon") eragon.reactToHit(direction);
     return applied;
   },
@@ -497,10 +569,14 @@ const resourceApi = {
 };
 
 window.ELEA_RUNTIME = {
-  version: "0.8.2-quick-menu-inventory-test",
+  version: "0.9.0-reactive-inventory-preview",
   activeScene: "carvahall-first-autonomous-population",
   interiorDiagnostics:{snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus}))})},
   inventory:{snapshot:()=>inventory.snapshot()},
+  combatDiagnostics:{snapshot:()=>combat?.snapshot()||null},
+  companionDiagnostics:{snapshot:()=>recall?.snapshot()||null},
+  equipmentDiagnostics:{snapshot:()=>equipment?.snapshot()||[]},
+  combatAnimationDiagnostics:{snapshot:()=>({eragon:eragon.combatAnimation?.snapshot()||null,npcs:(npcs?.actors||[]).map(a=>({id:a.definition.id,...a.combatAnimation?.snapshot()}))})},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
@@ -520,11 +596,12 @@ window.ELEA_RUNTIME = {
   vitals: resourceApi,
   actions: {
     eragon: {
-      attack: () => eragon.attack(),
+      attack: () => started&&!quickMenu.open()&&combat?.playerAttack(cameraYaw)||false,
       jump: () => eragon.jump(),
       setSprintArmed: (value) => eragon.setSprintArmed(value)
     },
     saphira: {
+      recall:()=>started&&!quickMenu.open()&&recall?.request()||false,
       takeoff: () => saphira?.takeoff() || false,
       land: () => saphira?.land() || false,
       roar: () => saphira?.roar() || false,
@@ -534,7 +611,7 @@ window.ELEA_RUNTIME = {
   },
   dispose: () => {
     stopAnimation();
-    quickMenu.dispose();inventory.dispose();
+    quickMenu.dispose();equipment?.dispose();inventory.dispose();combat=null;recall=null;
     pendingTestJump=null;
     window.removeEventListener('keydown',handleTestKey);
     jumpSelect?.removeEventListener('change',handleTestSelect);

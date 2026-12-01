@@ -166,3 +166,6 @@ Cinematic V2 usa um alvo linear HDR, grade fullscreen e conversão tonal/de cor 
 
 ## Zonas internas e câmera compartilhada
 `interiorZones`: lista de `{id,kind,bounds:[minX,minZ,maxX,maxZ],floorY,ceilingY,wallInset,cameraBlockers,profile,detailStatus}`. Eixos globais em metros; bounds referem-se às faces centrais das paredes. ELEA determina sala ativa pela posição do ator, limita câmera e raio de visão, evita enquadramento acima do teto e restaura órbita exterior ao sair. A localidade mantém teto/paredes renderizados e declara paredes internas no `cameraBlockers`; jamais cria câmera própria. Interações não-porta são filtradas por zona e divisórias; portas usam o contrato comum. Não é um sistema de portais/teleporte. Novos interiores precisam de QA visual e navegação.
+
+## Equipamento de combate
+O inventário do jogador registra itens privados via registerOwned/equipOwned; objetos da localidade podem usar combatItems. A mão e o perfil de dano compartilham posse; G guarda espada privada e solta ferramentas de mundo. Os itens privados não podem ser coletados por NPCs. Zar’roc só concedida em teste explícito até a entrega narrativa.

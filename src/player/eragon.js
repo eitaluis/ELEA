@@ -1,4 +1,6 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=reactive-animations-20261201i";
+import { COMBAT_CLIP_URLS } from "../core/combat-animation-catalog.js?v=reactive-animations-20261201i";
 import { loadEragonLocomotion, locomotionState } from "../core/eragon-locomotion.js?v=carter-locomotion-20261201a";
 
 const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb", import.meta.url).href;
@@ -31,6 +33,9 @@ export class EragonActor {
     this.actions = new Map();
     this.activeAction = null;
     this.loadPromise = null;
+    this.combatAnimation = null;
+    this.combatActor = null;
+    this.combatTime = 0;
   }
 
   async load(onProgress = null) {
@@ -82,6 +87,8 @@ export class EragonActor {
       const locomotion=await loadEragonLocomotion(this.THREE,model);
       if(locomotion.length){this.clips=[...this.clips,...locomotion];this.locomotionSource="carter-quaternius";}
       for (const clip of this.clips) this.actions.set(clip.name.toLowerCase(), this.mixer.clipAction(clip));
+      this.combatAnimation = new CombatAnimationDriver(this.THREE,this,model);
+      this.combatAnimation.install(await loadCombatClips(this.THREE,COMBAT_CLIP_URLS.eragon));
       this._setAnimation("Idle", 0);
       this.loaded = true;
       this.loading = false;
@@ -214,9 +221,13 @@ export class EragonActor {
       }
     }
 
-    const state=locomotionState({grounded:this.grounded,airTime:this.airTime,landTime:this.landTime,speed:horizontalSpeed,sprint:controls.sprint,pose:this.pose});
-    const fallback=this.pose||horizontalSpeed<=.1?"Idle":controls.sprint?"Run":"Walk";
-    this._setAnimation(this.actions.has(state.toLowerCase())?state:fallback, (state==="CarterJump"||state==="CarterLand")?.08:.15);
+    if(this.combatAnimation?.sync(this.combatActor,this.combatTime)){
+      // Combat driver takes precedence over locomotion.
+    }else{
+      const state=locomotionState({grounded:this.grounded,airTime:this.airTime,landTime:this.landTime,speed:horizontalSpeed,sprint:controls.sprint,pose:this.pose});
+      const fallback=this.pose||horizontalSpeed<=.1?"Idle":controls.sprint?"Run":"Walk";
+      this._setAnimation(this.actions.has(state.toLowerCase())?state:fallback, (state==="CarterJump"||state==="CarterLand")?.08:.15);
+    }
     this.mixer?.update(dt);
   }
 

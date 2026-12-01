@@ -13,7 +13,7 @@
   <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@c43e11b0ecba83592964a737b5a5d21c46807d70/elea/scene.js" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./css/app.css?v=zarroc-hud-20261201a">
+  <link rel="stylesheet" href="./css/app.css?v=reactive-merged-20261201b">
   <script type="importmap">
     {
       "imports": {
@@ -75,6 +75,7 @@
         <button data-quick="inventory" type="button">Inventário <kbd>I</kbd></button>
         <button data-quick="controls" type="button">Controles <kbd>H</kbd></button>
       </div>
+      <div class="quick-combat-hint" aria-label="Teclas de combate">F Atacar · B Defender · C Esquivar · G Guardar/soltar · Q Saphira</div>
       <div id="quick-destinations" class="quick-destinations" aria-label="Destinos de teste"></div>
     </nav>
     <dialog id="quick-dialog" class="quick-dialog" aria-labelledby="quick-title">
@@ -90,6 +91,11 @@
       <div class="touch-actions">
         <button id="run-hold" type="button" aria-pressed="false">CORRER</button>
         <button id="jump-tap" type="button">PULAR</button>
+        <button id="attack-tap" type="button">ATACAR</button>
+        <button id="guard-hold" type="button">DEFENDER</button>
+        <button id="dodge-tap" type="button">ESQUIVAR</button>
+        <button id="drop-tap" type="button" hidden>GUARDAR</button>
+        <button id="recall-tap" type="button">SAPHIRA</button>
         <button id="interact-tap" type="button" hidden>INTERAGIR</button>
       </div>
     </div>
@@ -113,6 +119,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/boot.js?v=palancar-assets-c43e11b"></script>
+  <script type="module" src="./src/boot.js?v=reactive-merged-20261201b"></script>
 </body>
 </html>
