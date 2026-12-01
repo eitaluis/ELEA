@@ -1,4 +1,4 @@
-// Original approved candidates. Remote fallback is verified against the user-supplied ZIP hashes.
+// Original approved candidates served exclusively from ELEA.
 const entries={
  horse:["animals/horse.glb","bc8afef82c9ffea7abc708e535efcdf46ba7264efadf1b8c0f1f9b9308445aa8",371828],
  deer:["animals/deer.glb","9865fcf9b742223429a1f90669e076fc4174cb814491ad6d1e05d88e474757f9",341420],
@@ -8,13 +8,13 @@ const entries={
  cow:["farm-animals/dairy-cow.glb","8a8966028a33e4a687327c2b42c1966c0c33f519a18c77a8d534a718d6d704dd",2618324]
 };
 export const FAUNA_MODELS=Object.freeze(Object.fromEntries(Object.entries(entries).map(([species,[path,sha256,bytes]])=>[species,{
- local:new URL("../../assets/animals/"+path.split("/").pop(),import.meta.url).href,
- remote:(path.startsWith("animals/")?"https://models.vinish.dev/":"https://vinish-models.pages.dev/")+path,sha256,bytes
+ local:new URL("../../assets/animals/"+path.split("/").pop(),import.meta.url).href
+ ,sha256,bytes
 }])));
 export async function loadFaunaModel(loader,species,signal){
  const entry=FAUNA_MODELS[species];if(!entry)throw Error("Unknown species "+species);
  let error;
- for(const url of [entry.local,entry.remote]){
+ for(const url of [entry.local]){
   const controller=new AbortController();
   const cancel=()=>controller.abort();signal?.addEventListener("abort",cancel,{once:true});
   if(signal?.aborted)controller.abort();
