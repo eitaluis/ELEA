@@ -21,7 +21,7 @@ export function createRoom({invites,now=Date.now,ttl=60000}={}){
     throw new Error("Configure exatamente três convites aleatórios distintos (32–128 caracteres base64url).");
   const hashes=invites.map(digest);
   const sessions=new Map();
-  let revision=0;
+  let revision=0;const doors=new Set();
   function sweep(){
     for(const [key,p] of sessions)if(now()-p.lastSeen>=ttl){sessions.delete(key);revision++;}
   }
@@ -33,7 +33,7 @@ export function createRoom({invites,now=Date.now,ttl=60000}={}){
   }
   function snapshot(){
     sweep();
-    return {protocol:PROTOCOL,revision,players:[...sessions.values()].map(p=>({id:p.id,character:p.character,state:p.state}))};
+    return {protocol:PROTOCOL,revision,doors:[...doors],players:[...sessions.values()].map(p=>({id:p.id,character:p.character,state:p.state}))};
   }
   return {
     join({invite,character,protocol}={}){
@@ -52,11 +52,13 @@ export function createRoom({invites,now=Date.now,ttl=60000}={}){
       revision++;
       return {token:key,id,character,...snapshot()};
     },
-    sync(key,{seq,state}={}){
+    sync(key,{seq,state,doors:requested=[]}={}){
       const p=authenticate(key);
       if(!Number.isSafeInteger(seq)||seq<0||seq<=p.lastSeq)throw new RoomError(409,"Sequência inválida.");
       if(now()-p.lastUpdate<50)throw new RoomError(429,"Atualizações muito frequentes.");
       const clean=sanitizeState(state);
+      if(!Array.isArray(requested)||requested.length>32||requested.some(id=>typeof id!=="string"||!/^[A-Za-z0-9_.:-]{1,120}$/.test(id)))throw new RoomError(400,"Portas inválidas.");
+      for(const id of requested)if(doors.size<512)doors.add(id);
       p.state=clean;p.lastSeq=seq;p.lastSeen=now();p.lastUpdate=now();revision++;
       return snapshot();
     },

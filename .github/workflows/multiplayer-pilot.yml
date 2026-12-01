@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --test server/room.test.mjs
+      - run: node --test server/*.test.mjs
       - run: |
           for file in src/multiplayer/*.mjs server/*.mjs; do node --check "$file"; done
           node --input-type=module --check < src/main.js

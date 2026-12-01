@@ -1,5 +1,7 @@
 import http from "node:http";
 import {createRoom,RoomError} from "./room.mjs";
+import {serveStatic} from "./static.mjs";
+import {pathToFileURL} from "node:url";
 const JSON_LIMIT=8192;
 function send(res,status,body){
   res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});
@@ -29,7 +31,7 @@ export function createApi({invites,origins,now,ttl}={}){
     if(req.method==="OPTIONS"){res.writeHead(204);res.end();return;}
     const path=(req.url||"").split("?")[0];
     if(req.method==="GET"&&path==="/health"){send(res,200,{ok:true,protocol:1});return;}
-    if(req.method!=="POST"||!["/api/join","/api/sync","/api/leave"].includes(path)){send(res,404,{error:"Rota inexistente."});return;}
+    if(req.method!=="POST"||!["/api/join","/api/sync","/api/leave"].includes(path)){if(await serveStatic(req,res))return;send(res,404,{error:"Rota inexistente."});return;}
     try{
       if(path==="/api/join"){
         const time=Date.now(),ip=req.socket.remoteAddress||"unknown";
@@ -47,7 +49,7 @@ export function createApi({invites,origins,now,ttl}={}){
   server.requestTimeout=10000;server.headersTimeout=10000;
   return server;
 }
-if(process.argv[1]&&import.meta.url===new URL("file://"+process.argv[1]).href){
-  const server=createApi({invites:JSON.parse(process.env.ELEA_INVITES||"[]"),origins:(process.env.ELEA_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean)});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const server=createApi({invites:JSON.parse(process.env.ELEA_INVITES||"[]"),origins:[...(process.env.ELEA_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean),...(process.env.RENDER_EXTERNAL_URL?[new URL(process.env.RENDER_EXTERNAL_URL).origin]:[])]});
   server.listen(Number(process.env.PORT)||8787,"0.0.0.0",()=>console.log("ELEA multiplayer pilot listening"));
 }

@@ -45,3 +45,19 @@ test("HTTP auth, CORS, three clients and shared transforms",async t=>{
   assert.deepEqual(response.body.players.find(p=>p.id===a.body.id).state,state);
   assert.equal((await post("/api/leave",{},c.body.token)).status,200);
 });
+
+test("doors stay open and late joiners see them",()=>{
+  const room=createRoom({invites});const a=join(room,0,"eragon");
+  room.sync(a.token,{seq:0,state,doors:["horst-door"]});
+  const b=join(room,1,"arya");assert.deepEqual(b.doors,["horst-door"]);
+  room.sync(b.token,{seq:0,state,doors:["horst-door"]});assert.equal(room.snapshot().doors.length,1);
+});
+test("static frontend excludes server and dotfiles",async t=>{
+  const api=createApi({invites,origins:["http://localhost:8787"]});
+  await new Promise(resolve=>api.listen(0,"127.0.0.1",resolve));
+  t.after(()=>new Promise(resolve=>api.close(resolve)));
+  const url="http://127.0.0.1:"+api.address().port;
+  const index=await fetch(url+"/");assert.equal(index.status,200);assert.match(await index.text(),/id="start-button"/);
+  const mod=await fetch(url+"/src/multiplayer/characters.mjs");assert.equal(mod.status,200);assert.match(mod.headers.get("content-type"),/javascript/);
+  for(const path of ["/server/.env","/server/room.mjs","/.git/config","/src/%2e%2e/server/.env"])assert.equal((await fetch(url+path)).status,404);
+});
