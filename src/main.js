@@ -1,16 +1,16 @@
 import {createEnvironmentSky} from "./core/environment.js?v=palancar-v2-6fb910f";
 import * as THREE from "three";
-import { bindSceneEquipment } from "./core/equipment.js?v=reactive-animation-20261130f";
-import { CombatSystem } from "./core/combat.js?v=reactive-animation-20261130f";
-import { CompanionRecall } from "./core/companion-recall.js?v=reactive-animation-20261130f";
-import { InputController } from "./core/input.js?v=reactive-animation-20261130f";
+import { bindSceneEquipment } from "./core/equipment.js?v=reactive-animations-20261201g";
+import { CombatSystem } from "./core/combat.js?v=reactive-animations-20261201g";
+import { CompanionRecall } from "./core/companion-recall.js?v=reactive-animations-20261201g";
+import { InputController } from "./core/input.js?v=reactive-animations-20261201g";
 import { InteractionSystem } from "./core/interactions.js?v=carvahall-poses-20261130b";
-import { VitalsController } from "./core/vitals.js?v=reactive-animation-20261130f";
+import { VitalsController } from "./core/vitals.js?v=reactive-animations-20261201g";
 import { VitalsHud } from "./ui/vitals-hud.js?v=elea-vitals-20261130a";
-import { EragonActor } from "./player/eragon.js?v=reactive-animation-20261130f";
-import { createSaphira } from "./player/saphira.js?v=reactive-animation-20261130f";
+import { EragonActor } from "./player/eragon.js?v=reactive-animations-20261201g";
+import { createSaphira } from "./player/saphira.js?v=reactive-animations-20261201g";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-animation-20261130f";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=reactive-animations-20261201g";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@302321b8227570a41a623ecc73c0f643e4fa7609/elea/scene.js";
 
@@ -193,6 +193,7 @@ async function prepareWorld() {
     // Global systems; local scene supplies collision and actor data only.
     combat = new CombatSystem({ vitals, colliders: city.colliders || [], notify: showNotice });
     combat.register("eragon", { kind:"player", name:"Eragon", root:eragon.root,
+      hasClip:key=>eragon.combatAnimation?.clips.has(key)||false,
       canAttack: () => !eragon.interactionLocked && eragon.grounded,
       canMove: () => !eragon.interactionLocked && eragon.grounded,
       heightAt: city.heightAt,
@@ -208,6 +209,7 @@ async function prepareWorld() {
       const seed=Array.from(id).reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,7);
       combat.register(id,{ root:a.group, name:a.definition.displayName || id, radius:a.radius,
         courage:.25+(seed%70)/100, heightAt:city.heightAt, groundOffset:.04, ...(a.definition.combat || {}),
+        hasClip:key=>a.combatAnimation?.clips.has(key)||false,
         isIdle:()=>!a.moving,
         onHit:(amount,source)=>{if(source?.id==="eragon")showNotice((a.definition.displayName||id)+" · atingido");},
         onDeath:()=>{if(a.label)a.label.visible=false;showNotice((a.definition.displayName||id)+" · caiu");} });
@@ -310,7 +312,7 @@ function animate() {
       controls.sprint=false;controls.jump=false;
       controls.axisX*=.45;controls.axisY*=.45;
     }
-    if(actor?.motion || actor?.pending){controls.axisX=0;controls.axisY=0;controls.sprint=false;controls.jump=false;eragon.velocity.set(0,0,0);}
+    if(actor?.motion || actor?.pending || (actor?.hasClip?.(actor.animation?.key)&&combat.animationLocked(actor))){controls.axisX=0;controls.axisY=0;controls.sprint=false;controls.jump=false;eragon.velocity.set(0,0,0);}
     eragon.update(dt, controls, cameraYaw, city?.heightAt);
     if(guarding)eragon.root.rotation.y=cameraYaw;
     collisionWorld.resolve(eragon.root.position, 0.34);
@@ -325,12 +327,12 @@ function animate() {
 
     if (controls.recall) recall?.request();
     if (controls.attack && !guarding && combat && !eragon.interactionLocked && eragon.grounded) {
-      if (!actor.pending && combat.time >= actor.cooldown) {
+      if (!actor.pending && !actor.motion && !combat.animationLocked(actor) && combat.time >= actor.cooldown) {
         eragon.root.rotation.y = cameraYaw;
-        if (combat.requestAttack("eragon")) showNotice("Eragon · ataque de teste");
+        combat.requestAttack("eragon");
       }
     }
-    if (controls.interact && !actor?.motion && !actor?.pending) {
+    if (controls.interact && !actor?.motion && !actor?.pending && !combat?.animationLocked(actor)) {
       // E emite a ação contextual comum; cada localidade registra seus próprios alvos.
       window.dispatchEvent(new CustomEvent("elea:interact", {
         detail: { actor: eragon, position: eragon.root.position.clone() }

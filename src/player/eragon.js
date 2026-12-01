@@ -1,6 +1,6 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=reactive-animation-20261130f";
-import { COMBAT_CLIP_URLS } from "../core/combat-animation-catalog.js?v=reactive-animation-20261130f";
+import { CombatAnimationDriver, loadCombatClips } from "../core/combat-animation.js?v=reactive-animations-20261201g";
+import { COMBAT_CLIP_URLS } from "../core/combat-animation-catalog.js?v=reactive-animations-20261201g";
 
 const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb", import.meta.url).href;
 

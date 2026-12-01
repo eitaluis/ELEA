@@ -30,17 +30,17 @@ export class CombatSystem {
     return true;
   }
   face(a,b){const p=this.position(a),q=this.position(b);a.root.rotation.y=Math.atan2(p.x-q.x,p.z-q.z);}
-  profile(a){if(a.kind==="dragon")return {reach:3.3,damage:32,windup:.45,recovery:1.25};if(a.equipment)return a.equipment.profile;return {reach:1.55,damage:12,windup:.22,recovery:.72};}
+  profile(a){if(a.kind==="dragon")return {reach:3.3,damage:32,windup:.45,recovery:1.25};if(a.equipment){const p=a.equipment.profile;return a.hasClip?.("attack-armed")?{...p,windup:.60,recovery:.933}:p;}return a.hasClip?.("attack-unarmed")?{reach:1.55,damage:12,windup:.30,recovery:.567}:{reach:1.55,damage:12,windup:.22,recovery:.72};}
   registerItem(id,{root,profile,available=()=>true,canTake=()=>true,onTake=()=>{},onDrop=()=>{}}){
     if(!root||!profile||!(profile.damage>0)||!(profile.reach>0)||!(profile.windup>=.1)||!(profile.recovery>=.2)||this.items.has(id))return false;
     this.items.set(id,{id,root,profile,available,canTake,onTake,onDrop,owner:null});return true;
   }
   take(id,itemId){
     const a=this.actors.get(id),item=this.items.get(itemId);
-    if(this.ended||!this.alive(a)||!item||item.owner||a.equipment||a.pending||a.motion||a.kind==="dragon"||!item.available()||!item.canTake(a)||this.distance(a,item)>1.8||!this.clear(a,item))return false;
+    if(this.ended||!this.alive(a)||!item||item.owner||a.equipment||a.pending||a.motion||(a.hasClip?.(a.animation?.key)&&this.animationLocked(a))||a.kind==="dragon"||!item.available()||!item.canTake(a)||this.distance(a,item)>1.8||!this.clear(a,item))return false;
     if(item.onTake(a)===false)return false;item.owner=id;a.equipment=item;return true;
   }
-  drop(id){const a=this.actors.get(id),item=a?.equipment;if(!item)return false;if(this.alive(a)&&(a.pending||a.motion))return false;if(item.onDrop(a)===false)return false;item.owner=null;a.equipment=null;return true;}
+  drop(id){const a=this.actors.get(id),item=a?.equipment;if(!item)return false;if(this.alive(a)&&(a.pending||a.motion||(a.hasClip?.(a.animation?.key)&&this.animationLocked(a))))return false;if(item.onDrop(a)===false)return false;item.owner=null;a.equipment=null;return true;}
   // Small collision-tested displacements, not teleports. The same rules apply to all humanoids.
   displaced(a){return !!a?.motion;}
   moveClear(a,x,z){
@@ -61,12 +61,15 @@ export class CombatSystem {
   animate(a,key,duration){
     a.animation={key,serial:(a.animationSerial=(a.animationSerial||0)+1),duration,until:this.time+duration};
   }
+  animationLocked(a){return !!(a?.animation&&this.time<a.animation.until&&["dodge","hit","attack-armed","attack-unarmed"].includes(a.animation.key));}
   requestDodge(id,dx,dz){
     const a=this.actors.get(id),length=Math.hypot(dx,dz);
-    if(this.ended||!this.alive(a)||a.kind==="dragon"||a.pending||a.motion||a.mode==="stagger"||this.time<(a.dodgeAt||0)||a.canAttack?.()===false||!Number.isFinite(length)||length<.01)return false;
-    a.guarding=false;a.dodgeAt=this.time+1.15;
-    a.motion={kind:"dodge",dx:dx/length,dz:dz/length,remaining:.28,speed:5.2};
-    this.animate(a,"dodge",.28);a.onMotion?.("dodge");this.emit("dodge",a);return true;
+    if(this.ended||!this.alive(a)||a.kind==="dragon"||a.pending||a.motion||this.animationLocked(a)||a.mode==="stagger"||this.time<(a.dodgeAt||0)||a.canAttack?.()===false||!Number.isFinite(length)||length<.01)return false;
+    const roll=a.hasClip?.("dodge")===true;
+    a.guarding=false;a.dodgeAt=this.time+(roll?1.65:1.15);
+    if(roll)a.root.rotation.y=Math.atan2(-dx,-dz);
+    a.motion={kind:"dodge",dx:dx/length,dz:dz/length,remaining:roll?.65:.28,speed:roll?2.24:5.2};
+    this.animate(a,"dodge",roll?1.467:.28);a.onMotion?.("dodge");this.emit("dodge",a);return true;
   }
   knockback(a,source,amount){
     if(!source||a.kind==="dragon"||!this.alive(a)||amount<3)return;
@@ -89,11 +92,11 @@ export class CombatSystem {
   }
   setGuard(id,enabled){
     const a=this.actors.get(id);if(!this.alive(a))return false;
-    a.guarding=Boolean(enabled)&&!a.pending&&!a.motion&&a.mode!=="stagger"&&!this.ended;return a.guarding;
+    a.guarding=Boolean(enabled)&&!a.pending&&!a.motion&&!this.animationLocked(a)&&a.mode!=="stagger"&&!this.ended;return a.guarding;
   }
   requestAttack(id,targetId=null){
     const a=this.actors.get(id), target=this.actors.get(targetId);
-    if(this.ended||!this.alive(a)||a.pending||a.motion||a.guarding||this.time<(a.animation?.key==="hit"?a.animation.until:0)||this.time<a.cooldown||a.canAttack?.()===false||a.mode==="stagger")return false;
+    if(this.ended||!this.alive(a)||a.pending||a.motion||a.guarding||this.animationLocked(a)||this.time<a.cooldown||a.canAttack?.()===false||a.mode==="stagger")return false;
     if(targetId&&(!this.alive(target)||target===a||(a.kind==="dragon"&&target.kind==="player")||(a.kind==="player"&&target.kind==="dragon")))return false;
     const profile=this.profile(a);
     if(target)this.face(a,target);
@@ -203,6 +206,7 @@ export class CombatSystem {
     const a=this.actors.get(id);
     if(!a)return null;
     if(a.motion)return {mode:a.motion.kind,dx:0,dz:0};
+    if(this.animationLocked(a)&&a.hasClip?.(a.animation.key))return {mode:a.animation.key,dx:0,dz:0};
     if(a.mode==="routine")return null;
     if(["dead","stagger","social"].includes(a.mode)||a.pending)return {mode:a.mode==="fight"?"attack":a.mode,dx:0,dz:0};
     const b=this.actors.get(a.target);if(!this.alive(b))return null;

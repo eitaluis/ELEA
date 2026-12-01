@@ -30,3 +30,6 @@ Branch gameplay/reactive-combat-v1. Não aprovado visualmente. Main preservada.
 
 ## Revisão G — fontes recebidas e inspecionadas
 ZIPs Quaternius Standard 1/2 chegaram, licença CC0 incluída confirmada. 21 entradas extraídas localmente (20 nomes únicos), 4095 canais preservados. Nenhum asset foi integrado ao jogo; catálogo permanece vazio. Arquivos alvo Ara ainda inacessíveis ao sandbox. Incompatibilidades de guarda, esquiva e translação vertical de pelve registradas em docs/ANIMACOES-COMBATE.md. Não alterar pin/terreno/iluminação durante esta etapa de preparação.
+
+## Revisão H — clipes humanos integrados
+25 clipes retargetados nos 5 rigs Ara, carregados por catálogo gzip. Soco, golpe armado, reação de impacto, morte e roll. Guarda visual/combos UAL2 pendentes. Integração na branch, QA browser pendente. A main permanece intacta e avançou em cenário/renderização; não fazer merge sem resolver divergências.

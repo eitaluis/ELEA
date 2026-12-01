@@ -75,4 +75,11 @@ const create=(colliders=[])=>{
  assert.ok(c.registerItem("bad",{root:root(0,-.5),profile:{damage:25,reach:2,windup:.2,recovery:.6},onTake:()=>false}));
  assert.equal(c.take("eragon","bad"),false);assert.equal(c.items.get("bad").owner,null);
 }
-console.log("Reactive gameplay: all 10 scenarios passed.");
+{
+ const {c}=create();const a=c.actors.get("eragon");a.hasClip=()=>true;
+ assert.ok(c.requestDodge("eragon",1,0));assert.equal(a.animation.duration,1.467);
+ tick(c,14);assert.ok(a.root.position.x>1.4&&a.root.position.x<1.5);
+ assert.equal(c.requestAttack("eragon"),false);tick(c,20);
+ assert.ok(c.requestAttack("eragon"));assert.equal(a.pending.profile.windup,.30);
+}
+console.log("Reactive gameplay: all 11 scenarios passed.");

@@ -544,5 +544,97 @@
       "sourceJointCount": 65,
       "sourceClipCount": 43
     }
+  ],
+  "retargetedCombatBundles": [
+    {
+      "rig": "adultFemale",
+      "file": "assets/animations/combat/adultFemale.json.gz",
+      "bytes": 92079,
+      "gitBlobSha": "3f8dfb5769ca48727c8d9f02a904f680aa900f7e",
+      "source": "quaternius-ual1-standard",
+      "license": "CC0-1.0",
+      "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
+      "sampleRate": 30,
+      "sourceClips": {
+        "attack-unarmed": "Punch_Jab",
+        "attack-armed": "Sword_Attack",
+        "hit": "Hit_Chest",
+        "death": "Death01",
+        "dodge": "Roll"
+      },
+      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated."
+    },
+    {
+      "rig": "elderFemale",
+      "file": "assets/animations/combat/elderFemale.json.gz",
+      "bytes": 92084,
+      "gitBlobSha": "96dc5e4eddd39fb45eac5ba4262905b7c64b79f8",
+      "source": "quaternius-ual1-standard",
+      "license": "CC0-1.0",
+      "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
+      "sampleRate": 30,
+      "sourceClips": {
+        "attack-unarmed": "Punch_Jab",
+        "attack-armed": "Sword_Attack",
+        "hit": "Hit_Chest",
+        "death": "Death01",
+        "dodge": "Roll"
+      },
+      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated."
+    },
+    {
+      "rig": "eragon",
+      "file": "assets/animations/combat/eragon.json.gz",
+      "bytes": 92260,
+      "gitBlobSha": "cafa14976becd4387af44474c5e0c9abbdb5053d",
+      "source": "quaternius-ual1-standard",
+      "license": "CC0-1.0",
+      "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
+      "sampleRate": 30,
+      "sourceClips": {
+        "attack-unarmed": "Punch_Jab",
+        "attack-armed": "Sword_Attack",
+        "hit": "Hit_Chest",
+        "death": "Death01",
+        "dodge": "Roll"
+      },
+      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated."
+    },
+    {
+      "rig": "workerMale",
+      "file": "assets/animations/combat/workerMale.json.gz",
+      "bytes": 92011,
+      "gitBlobSha": "8ec41c9d136b2d9dacd7598baf063bff009e335d",
+      "source": "quaternius-ual1-standard",
+      "license": "CC0-1.0",
+      "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
+      "sampleRate": 30,
+      "sourceClips": {
+        "attack-unarmed": "Punch_Jab",
+        "attack-armed": "Sword_Attack",
+        "hit": "Hit_Chest",
+        "death": "Death01",
+        "dodge": "Roll"
+      },
+      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated."
+    },
+    {
+      "rig": "youngFemale",
+      "file": "assets/animations/combat/youngFemale.json.gz",
+      "bytes": 91684,
+      "gitBlobSha": "5e8470c6050f4f0763704a6e5f3d3f1d65ec5425",
+      "source": "quaternius-ual1-standard",
+      "license": "CC0-1.0",
+      "status": "integrated-development-branch-numerical-skeleton-QA-not-browser-validated",
+      "sampleRate": 30,
+      "sourceClips": {
+        "attack-unarmed": "Punch_Jab",
+        "attack-armed": "Sword_Attack",
+        "hit": "Hit_Chest",
+        "death": "Death01",
+        "dodge": "Roll"
+      },
+      "notes": "Bone quaternion retarget by global calibrated direction and roll; Hips vertical translation only. Guard and UAL2-specific combos not yet integrated."
+    }
   ]
 }
