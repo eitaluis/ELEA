@@ -3,7 +3,7 @@ import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js"
 import { FAUNA_PROFILES, makeLife, harm, consume, injurySpeed, assessFear } from "./survival.js?v=fauna-survival-v1";
 import { loadFaunaModel } from "./fauna-models.js?v=fauna-local-v1";
 import { ObjectReservations } from "./object-actions.mjs?v=transport-pilot-v1";
-import { createTransportSession } from "./transport-runtime.mjs?v=transport-pilot-v1";
+import { createTransportSession } from "./transport-runtime.mjs?v=transport-basket-contact-v2";
 const TRANSPORT_MODELS={workerMale:"npc-worker-male",adultFemale:"npc-villager-female",elderFemale:"npc-healer-elder",youngFemale:"npc-young-villager"};
 
 const MODEL_URLS = {
@@ -190,11 +190,12 @@ export class NpcRuntime {
 
   _tickTransport(actor,dt){
     const task=actor.definition.transportTask;if(!task||!actor.transportClipsReady)return false;
-    actor.transportRetry=Math.max(0,(actor.transportRetry??2)-dt);
+    actor.transportRetry=Math.max(0,(actor.transportRetry??0)-dt);
     if(!actor.transport&&actor.transportRetry<=0){
       const record=this.getActionObjects().find(r=>r.id===task.objectId);
       if(record)actor.transport=createTransportSession(this,actor,record,task,cloneSkinnedModel);
-      if(!actor.transport){actor.transportRetry=4;return false;}
+      else actor.transportDiagnostic={reason:'waiting-for-object',objectId:task.objectId};
+      if(!actor.transport){actor.transportRetry=record?2:.3;return false;}
     }
     if(!actor.transport)return false;
     const session=actor.transport,state=session.tick(dt);
@@ -568,6 +569,7 @@ export class NpcRuntime {
         kind:actor.animal?"animal":"human", species:actor.definition.species||null,
         health:actor.life.health,maxHealth:actor.life.maxHealth,fear:actor.life.fear,dead:actor.life.dead,consumed:actor.life.consumed,
         visible: actor.visible,
+        transport:actor.definition.transportTask?{clipsReady:!!actor.transportClipsReady,retry:actor.transportRetry??null,diagnostic:actor.transportDiagnostic||null,session:actor.transport?.action.state||null}:null,
         position: [actor.group.position.x, actor.group.position.y, actor.group.position.z]
       }))
     };

@@ -18,7 +18,7 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=injury-recovery-20261201";
 import { EragonActor } from "./player/eragon.js?v=injury-recovery-20261201";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1-wardrobe-v3-npc-transport-v1";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1-wardrobe-v3-npc-transport-v1-basketcontact2";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@74c7dc91b83c44b0ced8114cada754d2ff12d47e/elea/scene.js";
 
@@ -688,7 +688,16 @@ window.ELEA_RUNTIME = {
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   saphiraPreview:{snapshot:()=>saphiraPreviewController?.snapshot()||{active:false,localOnly:true}},
-  npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
+  npcDiagnostics: { snapshot: () => npcs?.snapshot() || null, ...(interiorPreview?{
+    // QA-only fixed-step advance of the real world runtime, independent of
+    // software WebGL FPS. No hook in normal gameplay or online sessions.
+    advanceTransportQA(seconds){
+      if(isOnline()||!started||!npcs||roomAt(city?.interiorZones||[],eragon.root.position)?.id!=='garrow-barn')return null;
+      const count=Math.max(0,Math.min(120,Math.round(Number(seconds)*60)||0));
+      for(let i=0;i<count;i++)npcs.update(1/60,{player:eragon,saphira,camera});
+      return {npc:npcs.snapshot(),objects:(city.getNpcActionObjects?.()||[]).map(o=>({id:o.id,position:o.object.position.toArray(),dimensions:o.dimensions,collider:o.collider?.active}))};
+    }
+  }:{}) },
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:renderPipeline.snapshot() } : null },
