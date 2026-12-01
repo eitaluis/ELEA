@@ -3,9 +3,10 @@ import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=mobile-memory-v1";
 import * as THREE from "three";
+import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=companion-defense-20261201";
 import {CompanionRecall} from "./core/companion-recall.js?v=reactive-controls-20261201";
-import {createReactiveWorld} from "./core/reactive-world.js?v=companion-defense-20261201";
+import {createReactiveWorld} from "./core/reactive-world.js?v=forge-pickup-20261201";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
 import {createLobby} from "./multiplayer/lobby.mjs?v=saphira-native-h12-8861447-20261201";
@@ -23,7 +24,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-memory-v1";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@3e1f81e497e091d8173c3ed5f4d295a33894df06/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@f13259b6111e95fa4cfcc71fb9285b5541ba26f9/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -154,7 +155,7 @@ const interactions = new InteractionSystem({
 const collisionWorld = new CollisionWorld();
 let city = null;
 let npcs = null;
-let combat=null,recall=null,defense=null;
+let combat=null,recall=null,defense=null,equipment=null;
 const reactiveActive=()=>started&&input.enabled&&!isOnline()&&selectedRider==="eragon"&&!guidedFlight.active&&!saphiraLocalQA&&!interiorPreview&&!nativeSaphiraInstance&&!document.hidden;
 function recallSaphira(){
  if(!reactiveActive()||quickMenu.open()||combat?.ended||vitals.ratio("eragon")<=0||vitals.ratio("saphira")<=0)return false;
@@ -388,6 +389,7 @@ async function prepareWorld() {
         (npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius),
       canMove:()=>reactiveActive()&&!quickMenu.open()&&!combat?.ended&&vitals.ratio("saphira")>0&&vitals.ratio("eragon")>0&&saphira.stats?.status==="temporary-neutral-proxy",notify:showNotice});
     if(recall)defense=new CompanionDefense({combat,recall,active:()=>reactiveActive()&&!quickMenu.open()&&saphira.stats?.status==="temporary-neutral-proxy",notify:showNotice});
+    equipment=bindSceneEquipment({THREE,city,combat,interactions,npcs,notify:showNotice,active:reactiveActive});
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
     updateCamera(0.016, true);
     city?.update(0.016,{player:eragon,camera});
@@ -593,15 +595,15 @@ function animate() {
     const attackButton=document.getElementById("attack-tap");if(attackButton)attackButton.hidden=!reactiveActive()||!!combat?.ended;
     const ca=localCombat?.actors.get("eragon");
     const available=!!localCombat&&!localCombat.ended;
-    for(const [id,show] of [["guard-hold",available],["dodge-tap",available],["recall-tap",available&&!!recall],["stow-tap",available&&inventory.owned]]){
+    for(const [id,show] of [["guard-hold",available],["dodge-tap",available],["recall-tap",available&&!!recall],["stow-tap",available&&(inventory.owned||!!ca?.equipment)]]){
       const b=document.getElementById(id);if(b)b.hidden=!show;
     }
-    const stow=document.getElementById("stow-tap");if(stow)stow.textContent=inventory.equipped?"GUARDAR":"SACAR";
+    const stow=document.getElementById("stow-tap");if(stow)stow.textContent=ca?.equipment&&!ca.equipment.carriedBy?"DEVOLVER":inventory.equipped?"GUARDAR":"SACAR";
     if(available){
       localCombat.setGuard("eragon",controls.guard);
       if(ca.guarding){eragon.root.rotation.y=cameraYaw;controls.axisX=controls.axisY=0;controls.sprint=controls.jump=false;eragon.velocity.set(0,0,0);}
       if(controls.dodge)dodgeEragon(controls.axisX,controls.axisY);
-      if(controls.stow&&inventory.owned)inventory.setEquipped(!inventory.equipped);
+      if(controls.stow){if(ca.equipment&&!ca.equipment.carriedBy)localCombat.drop("eragon");else if(inventory.owned)inventory.setEquipped(!inventory.equipped);}
       if(controls.recall)recallSaphira();
     }
     eragon.combatActor=localCombat?.ended&&ca?.mode!=="dead"?null:ca||null;eragon.combatTime=localCombat?.time||0;
@@ -767,6 +769,7 @@ window.ELEA_RUNTIME = {
   activeScene: "carvahall-first-autonomous-population",
   interiorDiagnostics:{...(interiorPreview?{probe:probeInterior}:{}),snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,lighting:interiorLighting.snapshot(),zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus,bounds:r.bounds,floorY:r.floorY,ceilingY:r.ceilingY,previewPlan:r.previewPlan||null}))})},
   inventory:{snapshot:()=>inventory.snapshot()},
+  equipmentDiagnostics:{snapshot:()=>equipment?.snapshot()||[]},
   companionDiagnostics:{snapshot:()=>({...(recall?.snapshot()||{}),defense:defense?.snapshot()||null})},
   combatDiagnostics:{snapshot:()=>({enabled:reactiveActive(),state:combat?.snapshot()||null,eragonRig:eragon.rigCompatibility||null,eragonClips:eragon.combatAnimation?.snapshot()||null})},
   flightDiagnostics:{snapshot:()=>guidedFlight.snapshot()},
@@ -810,7 +813,7 @@ window.ELEA_RUNTIME = {
   dispose: () => {
     disposed=true;stopOnline();lobby.dispose();
     stopAnimation();
-    quickMenu.dispose();inventory.dispose();combat=null;recall=null;defense=null;
+    quickMenu.dispose();equipment?.dispose();equipment=null;inventory.dispose();combat=null;recall=null;defense=null;
     pendingTestJump=null;guidedFlight.cancel();
     window.removeEventListener('keydown',handleTestKey);
     jumpSelect?.removeEventListener('change',handleTestSelect);

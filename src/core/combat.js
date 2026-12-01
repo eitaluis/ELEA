@@ -66,10 +66,10 @@ export class CombatSystem {
   }
   face(a,b){const p=this.position(a),q=this.position(b);a.root.rotation.y=Math.atan2(p.x-q.x,p.z-q.z);}
   profile(a){if(a.kind==="dragon")return {reach:3.3,damage:32,windup:.45,recovery:1.25};if(a.equipment){const p=a.equipment.profile;return a.hasClip?.("attack-armed")?{...p,windup:.60,recovery:.933}:p;}return a.hasClip?.("attack-unarmed")?{reach:1.55,damage:12,windup:.30,recovery:.567}:{reach:1.55,damage:12,windup:.22,recovery:.72};}
-  registerItem(id,{root,profile,available=()=>true,canTake=()=>true,onTake=()=>{},onDrop=()=>{},pickup=null}){
+  registerItem(id,{root,profile,available=()=>true,canTake=()=>true,onTake=()=>{},onDrop=()=>{},onReserve=()=>true,onRelease=()=>{},pickup=null}){
     if(!root||!profile||!(profile.damage>0)||!(profile.reach>0)||!(profile.windup>=.1)||!(profile.recovery>=.2)||this.items.has(id))return false;
     if(pickup&&(![pickup.distance,pickup.minHeight,pickup.maxHeight,pickup.contact,pickup.duration].every(Number.isFinite)||pickup.distance<=0||pickup.distance>1.8||pickup.minHeight>pickup.maxHeight||pickup.contact<=0||pickup.contact>=pickup.duration))return false;
-    this.items.set(id,{id,root,profile,available,canTake,onTake,onDrop,pickup,owner:null,reservedBy:null});return true;
+    this.items.set(id,{id,root,profile,available,canTake,onTake,onDrop,onReserve,onRelease,pickup,owner:null,reservedBy:null});return true;
   }
   // Carried items are private inventory, never world pickups.
   equipOwned(id,itemId){
@@ -97,14 +97,14 @@ export class CombatSystem {
     const a=this.actors.get(id),item=this.items.get(itemId);
     if(!this.canTakeItem(a,item))return false;
     if(!item.pickup)return this.finishTake(a,item);
-    const p=item.pickup;this.face(a,item);item.reservedBy=a.id;
+    const p=item.pickup;if(item.onReserve(a)===false)return false;this.face(a,item);item.reservedBy=a.id;
     a.pickupAction={itemId,at:this.time+p.contact};a.lastPunch=null;a.queuedAttack=null;
     this.animate(a,"pickup",p.duration);a.onMotion?.("pickup");this.emit("pickup-start",a,null,{item:itemId});return true;
   }
   cancelPickup(a,clearAnimation=true){
     if(!a?.pickupAction)return;
     const item=this.items.get(a.pickupAction.itemId);
-    if(item?.reservedBy===a.id)item.reservedBy=null;
+    if(item?.reservedBy===a.id){item.reservedBy=null;if(item.owner!==a.id)item.onRelease(a); }
     a.pickupAction=null;if(clearAnimation&&a.animation?.key==="pickup")a.animation=null;
   }
   advancePickup(a){
@@ -114,7 +114,7 @@ export class CombatSystem {
     if(ok)this.emit("pickup",a,null,{item:item.id});
     this.cancelPickup(a,!ok);
   }
-  drop(id){const a=this.actors.get(id),item=a?.equipment;if(!item)return false;if(this.alive(a)&&(a.pending||a.motion||((item.carriedBy||a.hasClip?.(a.animation?.key))&&this.animationLocked(a))))return false;if(item.onDrop(a)===false)return false;item.owner=null;a.equipment=null;a.lastPunch=null;a.queuedAttack=null;return true;}
+  drop(id){const a=this.actors.get(id),item=a?.equipment;if(!item)return false;if(this.alive(a)&&(a.pending||a.motion||((item.carriedBy||a.hasClip?.(a.animation?.key))&&this.animationLocked(a))))return false;if(item.onDrop(a)===false)return false;item.owner=null;item.onRelease(a);a.equipment=null;a.lastPunch=null;a.queuedAttack=null;return true;}
   // Small collision-tested displacements, not teleports. The same rules apply to all humanoids.
   displaced(a){return !!a?.motion;}
   moveClear(a,x,z){
@@ -294,7 +294,7 @@ export class CombatSystem {
     for(const a of this.actors.values()){
       if(this.ended)break;
       if(a.kind==="animal")continue;
-      if(!this.alive(a)){this.cancelPickup(a);if(a.mode!=="dead"){a.mode="dead";a.onDeath?.();if(a.kind!=="npc")this.ended=true;}continue;}
+      if(!this.alive(a)){this.cancelPickup(a);if(a.mode!=="dead"){a.mode="dead";this.drop(a.id);a.onDeath?.();if(a.kind!=="npc")this.ended=true;}continue;}
       this.advanceMotion(a,Math.max(0,Math.min(.1,dt||0)));
       this.advancePickup(a);
       if(a.pending&&a.pending.at<=this.time){

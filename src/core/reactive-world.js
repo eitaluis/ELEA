@@ -1,4 +1,4 @@
-import {CombatSystem} from "./combat.js?v=companion-defense-20261201";
+import {CombatSystem} from "./combat.js?v=forge-pickup-20261201";
 // Bridge to the shared NPC and survival runtime. No duplicate actor health.
 export function createReactiveWorld({vitals,city,npcs,eragon,saphira,inventory,notify,active,reachCheck}){
   const combat=new CombatSystem({vitals,colliders:city.colliders||[],notify});

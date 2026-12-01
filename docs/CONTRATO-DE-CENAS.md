@@ -181,3 +181,6 @@ Zonas podem declarar `previewLights` com `position:[x,y,z]`, `color` inteiro RGB
 
 ### Destinos de teste extensíveis
 Chaves inteiras positivas únicas, estáveis e ordenadas; teclado 1–9, Shift+1–9 para chaves 10–18, menu Locais e seletor touch para todas as chaves (inclusive futuras >18). Descartar duplicados e destinos inseguros. Não sobrescrever 9 (voo técnico solo) enquanto existir. Cada extensão fornece seus destinos; estados temporários explicitamente rotulados.
+
+### Ferramentas de coleta experimental
+A localidade pode declarar combatItems com id, object3D existente, profile, pickup (distance/minHeight/maxHeight/contact/duration), gripRotation. ELEA registra E/toque e reserva no mesmo ObjectReservations usado pelo transporte NPC. Só rigs com clip pickup válido e bone WeaponR único podem coletar; no contato revalida distância da mão e do bone do cabo. G devolve a ferramenta de bancada ao suporte (não solta no chão). Sem duplicação de meshes. Dano/cancelamento/dispose liberam reserva. Sem tool genérico final/IK.
