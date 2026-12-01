@@ -66,3 +66,7 @@ CARVAHALL `a88d292cbff33caa203927bb0ad98999afed443f`: colisores dos móveis exis
 
 ## Interiores — armazenamento e ferramentas aprovados
 CARVAHALL `b73c0a95e035854a31c910600bf38937d1906d15`: quatro modelos CC0 aprovados com placements e carregadores, 14 instâncias planejadas entre Seven Sheaves, Horst, Garrow e cinco residências. Colisores condicionais ao carregamento; 964 verificações geométricas de colocação e circulação. Pipeline v2 publica apenas entradas validadas e permite pacote parcial. Cesto só após redução a 5.000 triângulos; binários e WebGL não verificados. Não declarar interiores finalizados; layouts e luz individual ainda pendentes. Sem alterar NPCs, terreno ou câmera.
+
+
+## Prévia técnica dos interiores
+CARVAHALL `9760b8f5076e9c1335b29026e3677195ed03965c`: `?interiorPreview=1` ativa cinco plantas distintas, aberturas de janelas em toras e Garrow, e perfis temporários de iluminação por ambiente. ELEA mantém pool global de até duas luzes pontuais, apenas para ambiente atual, sem novos mapas de sombra. Modo solo; versão padrão não muda. 187 verificações geométricas na localidade. Sem execução WebGL ou aprovação visual final.

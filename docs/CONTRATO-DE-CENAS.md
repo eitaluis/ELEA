@@ -173,3 +173,7 @@ Alvos `sit`/`lie-down` podem declarar `posePosition` além de `position` (aproxi
 
 ### Rota técnica aérea opcional
 `flightTestRoute` fornece id, label, points (XYZ), landing (XYZ) e `technical:true`. O ELEA executa o percurso guiado somente no menu de QA. Não é contrato de montaria final, não cria outro controlador na localidade.
+
+
+### Prévia técnica de luz interna (opt-in)
+Zonas podem declarar `previewLights` com `position:[x,y,z]`, `color` inteiro RGB, `intensity` 0–8, `range` 0–6 m, e `previewPlan` para diagnóstico. Somente `?interiorPreview=1` (solo) habilita a revisão. ELEA valida posições na zona e reutiliza duas luzes sem sombras; a localidade não instala outro motor de iluminação. É uma aproximação de teste, não iluminação final, sem garantia de ausência de vazamento de luz através de paredes. O modo padrão ignora os campos.

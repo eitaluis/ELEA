@@ -1,3 +1,4 @@
+import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-single-pass-v2";
@@ -18,7 +19,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=fauna-local-v1-wardrobe-v3";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@b73c0a95e035854a31c910600bf38937d1906d15/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@9760b8f5076e9c1335b29026e3677195ed03965c/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -50,6 +51,8 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
+const interiorPreview=new URLSearchParams(location.search).get("interiorPreview")==="1";
+const interiorLighting=createInteriorLightingPreview(THREE,scene,interiorPreview);
 // Blue fallback remains visible until the cloud panorama has loaded.
 scene.background = new THREE.Color(0x91b7d0);
 scene.fog = new THREE.Fog(0xb4c9d5, 1350, 5600);
@@ -335,7 +338,7 @@ async function prepareWorld() {
 
     setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "22 habitantes e 32 animais cadastrados. Fauna carrega separadamente; Saphira continua em proxy temporário.");
     bootTimings.readyMs = performance.now() - bootStarted;
-    onlineAvailable=await serverProbe;
+    onlineAvailable=!interiorPreview&&await serverProbe;
     if(onlineAvailable)lobby.show();
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
@@ -533,6 +536,7 @@ function animate() {
   vitalsHud.update(vitals.snapshot());
   frameStage = 'camera/shadows';
   updateCamera(dt);
+  interiorLighting.update(guidedFlight.active?null:activeInterior);
   if (![...camera.position.toArray(), ...eragon.root.position.toArray()].every(Number.isFinite)) throw new Error('Posição inválida de câmera ou jogador');
   trackingShadows.update(eragon.root.position);
   frameStage = 'render';
@@ -624,7 +628,7 @@ window.ELEA_RUNTIME = {
   version: "0.8.5-crossplay-pilot",
   multiplayer:{snapshot:()=>({available:onlineAvailable,online:isOnline(),character:selectedRider,peers:remoteActors?.peers.size||0,doors:[...openDoors]})},
   activeScene: "carvahall-first-autonomous-population",
-  interiorDiagnostics:{snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus}))})},
+  interiorDiagnostics:{snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,lighting:interiorLighting.snapshot(),zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus,bounds:r.bounds,floorY:r.floorY,ceilingY:r.ceilingY,previewPlan:r.previewPlan||null}))})},
   inventory:{snapshot:()=>inventory.snapshot()},
   flightDiagnostics:{snapshot:()=>guidedFlight.snapshot()},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
@@ -678,6 +682,7 @@ window.ELEA_RUNTIME = {
     city?.dispose();
     renderPipeline.dispose();
     trackingShadows.dispose();
+    interiorLighting.dispose();
     environmentSky.dispose();
     window.removeEventListener('resize',onResize);
     document.removeEventListener('visibilitychange',syncOrientation);

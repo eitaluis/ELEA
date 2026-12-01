@@ -1,0 +1,7 @@
+// Shared opt-in technical lighting preview. Stable two-light pool, no shadow textures.
+export function validPreviewLights(room){if(!room||!Array.isArray(room.previewLights)||!Array.isArray(room.bounds))return [];const [x0,z0,x1,z1]=room.bounds;return room.previewLights.filter(s=>Array.isArray(s.position)&&s.position.length===3&&s.position.every(Number.isFinite)&&s.position[0]>x0&&s.position[0]<x1&&s.position[2]>z0&&s.position[2]<z1&&s.position[1]>room.floorY&&s.position[1]<room.ceilingY&&Number.isInteger(s.color)&&s.color>=0&&s.color<=0xffffff&&Number.isFinite(s.intensity)&&s.intensity>=0&&s.intensity<=8&&Number.isFinite(s.range)&&s.range>0&&s.range<=6).slice(0,2);}
+export function createInteriorLightingPreview(T,scene,enabled=false){
+ const lights=enabled?Array.from({length:2},()=>{const l=new T.PointLight(0xffffff,0,4,2);l.castShadow=false;l.name="TEMPORARY interior review light";scene.add(l);return l;}):[];
+ let activeRoom=null,count=0;
+ return {update(room){const sources=enabled?validPreviewLights(room):[];activeRoom=enabled?room?.id||null:null;count=sources.length;lights.forEach((l,i)=>{const s=sources[i];l.intensity=s?s.intensity:0;if(s){l.position.fromArray(s.position);l.color.setHex(s.color);l.distance=s.range;}});},snapshot(){return {enabled,activeRoom,count,poolSize:lights.length,temporary:true};},dispose(){for(const l of lights)scene.remove(l);count=0;activeRoom=null;}};
+}
