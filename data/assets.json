@@ -487,23 +487,62 @@
       "id": "quaternius-ual1-standard",
       "source": "https://quaternius.itch.io/universal-animation-library",
       "creator": "Quaternius",
-      "license": "CC0-1.0 (official pack page; verify included license before redistribution)",
+      "license": "CC0-1.0 (included License.txt verified in user-provided ZIP)",
       "package": "Universal Animation Library[Standard].zip",
       "packageSizeReported": "15 MB",
       "approvedOn": "2026-11-30",
-      "status": "approved-source-binary-not-retrieved",
-      "use": "human in-place motion only; no source model replacement"
+      "status": "approved-source-received-inspected-extracted-locally-not-committed-not-retargeted",
+      "use": "human in-place motion only; no source model replacement",
+      "zipSha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "glbSha256": "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997",
+      "glbBytes": 7618436,
+      "selected": [
+        "A_TPose",
+        "Death01",
+        "Hit_Chest",
+        "Hit_Head",
+        "Idle_Talking_Loop",
+        "PickUp_Table",
+        "Punch_Cross",
+        "Punch_Jab",
+        "Roll",
+        "Sitting_Enter",
+        "Sitting_Exit",
+        "Sword_Attack"
+      ],
+      "selectedGlbSha256": "5df2b8d8e82117a6db005c502c7a340ec8dce6d235c911a5af898dce6f2ad637",
+      "selectedGlbBytes": 2422060,
+      "sourceJointCount": 65,
+      "sourceClipCount": 43
     },
     {
       "id": "quaternius-ual2-standard",
       "source": "https://quaternius.itch.io/universal-animation-library-2",
       "creator": "Quaternius",
-      "license": "CC0-1.0 (official pack page; verify included license before redistribution)",
+      "license": "CC0-1.0 (included License.txt verified in user-provided ZIP)",
       "package": "Universal Animation Library 2[Standard].zip",
       "packageSizeReported": "17 MB",
       "approvedOn": "2026-11-30",
-      "status": "approved-source-binary-not-retrieved",
-      "use": "human in-place motion only; no source model replacement"
+      "status": "approved-source-received-inspected-extracted-locally-not-committed-not-retargeted",
+      "use": "human in-place motion only; no source model replacement",
+      "zipSha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "glbSha256": "8cee20ab1bc55130092447e810e26df22dd2803eccc54f52137a7d54d7ab88a8",
+      "glbBytes": 8091444,
+      "selected": [
+        "A_TPose",
+        "Farm_Harvest",
+        "Hit_Knockback",
+        "Idle_Shield_Loop",
+        "Melee_Hook",
+        "Sword_Block",
+        "Sword_Regular_A",
+        "Sword_Regular_Combo",
+        "TreeChopping_Loop"
+      ],
+      "selectedGlbSha256": "bda10994b9bd000265e29663e0bb0a78cd1b5fcb355192eadc633ed0b120ae2d",
+      "selectedGlbBytes": 2097604,
+      "sourceJointCount": 65,
+      "sourceClipCount": 43
     }
   ]
 }

@@ -12,3 +12,14 @@ Aprovação do usuário: 30/11/2026, ambas as bibliotecas Quaternius UAL 1 e 2. 
 5. QA navegador: ataque de mãos vazias e arma, guarda, esquiva, hit interrupt, queda e pose final, retomar locomoção; verificar alinhamento de golpe com dano, mão/arma, colisão e desempenho mobile. Comparar screenshots antes/depois sem alterar cenário/câmera. Corrigir timing por clip, não marcar aprovado visualmente sem inspeção.
 ## Estado
 Fonte aprovada, driver integrado no código, fonte binária indisponível, retarget e QA pendentes. O catálogo intencionalmente não contém links inexistentes. Saphira precisa de rig/animacões próprios.
+
+## Atualização — arquivos recebidos do usuário
+Ambos ZIPs Standard recebidos e lidos em sandbox. License.txt confirma CC0 1.0 Universal. Cada GLB sem root motion contém 65 joints e 43 entradas de animação. Extraídos 12 clipes UAL1 e 9 UAL2 (inclui A_TPose nos dois); 4095 canais comparados, samples idênticos aos originais. Pacote local ELEA-Quaternius-clipes-selecionados.zip, 1500909 bytes, contém os dois GLBs de fonte e licenças. Não está no repositório nem no runtime; manifesto contém hashes e nomes. Nenhum binário Ara foi acessível pelo conector (fetch_file base64 vazio / fetch_blob falhou), e rede raw.githubusercontent.com falhou por DNS. Retarget não executado. O próximo insumo necessário são os cinco GLBs atuais de assets/actors, não outra cópia dos ZIPs Quaternius.
+
+### Seleção e incompatibilidades de timing
+- Punch_Jab 0.867 s; Punch_Cross 1 s; Sword_Attack 1.533 s; Sword_Regular_A 0.433 s; Hit_Chest 0.333 s; Death01 2.4 s.
+- Sword_Block 1.233 s é um bloqueio armado pontual, não uma guarda desarmada em loop. Não mapear automaticamente para guard.
+- Roll 1.467 s não deve ser acelerado até a esquiva atual de 0.28 s; requer ajuste de mecânica ou seleção de passo evasivo alternativo.
+- Death01 e Roll incluem canais de tradução da pelve. O contrato atual de tracks exclusivamente quaternion não garante pose/altura correta; permitir somente tradução vertical retargetada de pelve após validar o eixo e sem deslocamento horizontal do ator.
+- UAL2 fornece Melee_Hook e combos; ataques múltiplos exigem hit windows por golpe, não usar combo inteiro como um hit.
+- Os outros clipes aprovados são fontes futuras para coleta, conversa, sentar/levantar e rotinas. Não adicionar ações ao runtime sem sincronização de interação.
