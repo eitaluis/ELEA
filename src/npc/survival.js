@@ -5,7 +5,12 @@ export const FAUNA_PROFILES=Object.freeze({
  cow:{health:160,alert:10,panic:5,dragon:23,nutrition:42},
  sheep:{health:65,alert:13,panic:7,dragon:24,nutrition:16},
  goat:{health:70,alert:15,panic:8,dragon:26,nutrition:17},
- donkey:{health:110,alert:12,panic:6,dragon:24,nutrition:27}
+ donkey:{health:110,alert:12,panic:6,dragon:24,nutrition:27},
+ hen:{health:18,alert:8,panic:4,dragon:22,nutrition:4},
+ rooster:{health:22,alert:9,panic:4,dragon:22,nutrition:5},
+ songbird:{health:5,alert:18,panic:9,dragon:40,nutrition:1},
+ eagle:{health:35,alert:25,panic:12,dragon:50,nutrition:6},
+ owl:{health:24,alert:20,panic:10,dragon:42,nutrition:4}
 });
 export function makeLife(definition){
  const max=FAUNA_PROFILES[definition.species]?.health||100;
