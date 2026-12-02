@@ -3,6 +3,7 @@ import path from "node:path";
 import {chromium} from "playwright";
 const output=path.resolve("docs/qa/east-forest");
 await fs.mkdir(output,{recursive:true});
+for(const name of await fs.readdir(output)){if(/^(game-|scene-).*\.jpg$/.test(name)||name==="capture.json")await fs.rm(path.join(output,name));}
 const browser=await chromium.launch({headless:true,args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 const base="http://127.0.0.1:8765";
 const errors=[];
