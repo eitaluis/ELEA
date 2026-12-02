@@ -371,6 +371,7 @@ export class WorldAudio {
     else this.tracks.delete("eragon");
     let sheepCount=0,sx=0,sy=0,sz=0;
     for(const [index,actor] of (npcs?.actors||[]).entries()){
+      if(actor.encounter)continue; // No human/animal Foley on private creatures; authored calls pending.
       if(!actor.group.visible||!actor.visual||actor.life?.dead||actor.life?.consumed)continue;
       const position=actor.group.getWorldPosition(this.temp),isAnimal=actor.animal;
       const distance=Math.hypot(position.x-p.x,position.z-p.z);
