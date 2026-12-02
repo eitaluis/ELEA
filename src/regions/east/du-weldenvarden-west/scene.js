@@ -50,6 +50,7 @@ async function material(T,id,repeat=1){
 function treeGeometry(T,seed){
  const rand=random(seed),p=[],uv=[],idx=[];
  function tube(points,radii,sides,phase=0,flare=false){
+  points=points.map(v=>new T.Vector3(v.x*2.5,v.y*45,v.z*2.5));radii=radii.map(r=>r*2.5);
   const start=p.length/3;let length=0;
   for(let j=0;j<points.length;j++){
    if(j)length+=points[j].distanceTo(points[j-1]);
@@ -58,10 +59,10 @@ function treeGeometry(T,seed){
    const a=new T.Vector3().crossVectors(direction,axis).normalize(),b=new T.Vector3().crossVectors(a,direction).normalize();
    for(let k=0;k<=sides;k++){
     const th=k/sides*Math.PI*2,r=radii[j]*(1+.09*Math.sin(5*th+phase)+.045*Math.cos(9*th+phase+j*.21)+(flare&&j<3?.33*(1-j/3)*Math.pow(Math.abs(Math.cos(th*3+phase)),5):0));
-    const v=points[j].clone().addScaledVector(a,r*Math.cos(th)).addScaledVector(b,r*Math.sin(th));p.push(v.x,v.y,v.z);uv.push(k/sides*2*Math.PI*radii[0]/.55,length/3);
+    const v=points[j].clone().addScaledVector(a,r*Math.cos(th)).addScaledVector(b,r*Math.sin(th));p.push(v.x,v.y,v.z);uv.push(k/sides*2*Math.PI*radii[0]/1.7,length/1.7);
    }
   }
-  for(let j=0;j<points.length-1;j++)for(let k=0;k<sides;k++){const a=start+j*(sides+1)+k,b=a+1,c=a+sides+1,d=c+1;idx.push(a,b,c,b,d,c);}
+  for(let j=0;j<points.length-1;j++)for(let k=0;k<sides;k++){const a=start+j*(sides+1)+k,b=a+1,c=a+sides+1,d=c+1;idx.push(a,c,b,b,c,d);}
  }
  const V=(x,y,z)=>new T.Vector3(x,y,z),phase=rand()*6.28;
  const trunk=[V(0,-.07,0),V(0,0,0),V(.025,.035,-.015),V(.03,.13,0),V(-.035,.28,.015),V(.01,.50,.025),V(.055,.72,0),V(.02,.89,-.04),V(.015,1,0)];
@@ -84,7 +85,8 @@ function treeGeometry(T,seed){
   fp.push(cx-dz*w,cy,cz+dx*w,cx+dz*w,cy,cz-dx*w,cx+dx*l,cy+.008+rand()*.013,cz+dz*l);
   const color=colors[Math.floor(rand()*3)];for(let v=0;v<3;v++)fc.push(color.r,color.g,color.b);
  }
- const leaves=new T.BufferGeometry();leaves.setAttribute("position",new T.Float32BufferAttribute(fp,3));leaves.setAttribute("color",new T.Float32BufferAttribute(fc,3));leaves.computeVertexNormals();return {wood,leaves};
+ const leaves=new T.BufferGeometry();for(let i=0;i<fp.length;i+=3){fp[i]*=2.5;fp[i+1]*=45;fp[i+2]*=2.5;}
+ leaves.setAttribute("position",new T.Float32BufferAttribute(fp,3));leaves.setAttribute("color",new T.Float32BufferAttribute(fc,3));leaves.computeVertexNormals();return {wood,leaves};
 }
 function instance(T,root,geo,mat,items,transform){
  const mesh=new T.InstancedMesh(geo,mat,items.length),o=new T.Object3D();
@@ -113,7 +115,7 @@ export async function createEleaScene({THREE:T,worldRoot,onProgress=()=>{}}){
   const trees=forestLayout(),colliders=forestColliders(trees);
   const leaves=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide});
   for(let i=0;i<4;i++){
-   const g=treeGeometry(T,7123+i*411),items=trees.filter(t=>t.variant===i),xf=(o,t)=>{o.position.set(t.x,t.y,t.z);o.rotation.set(0,t.yaw,0);o.scale.set(t.radius,t.h,t.radius);};
+   const g=treeGeometry(T,7123+i*411),items=trees.filter(t=>t.variant===i),xf=(o,t)=>{o.position.set(t.x,t.y,t.z);o.rotation.set(0,t.yaw,0);o.scale.set(t.radius/2.5,t.h/45,t.radius/2.5);};
    instance(T,root,g.wood,bark,items,xf);instance(T,root,g.leaves,leaves,items,xf);
   }
   onProgress("Instanciando raízes e rochas",.65);
