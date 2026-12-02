@@ -27,7 +27,7 @@ export class CompanionDefense {
   }
   canBite(target,resolving=false){
     const [player,dragon]=this.actors(),c=this.combat;
-    if(!this.active()||c.ended||!this.recall||!c.alive(dragon)||!this.hostile(target)||target.id!==this.targetId||!this.warned||c.time-this.warnedAt<.8||(!resolving&&this.bites>=1)||!this.grounded(dragon))return false;
+    if(!this.active()||c.ended||!this.recall||this.recall.temporaryProxy===false||!c.alive(dragon)||!this.hostile(target)||target.id!==this.targetId||!this.warned||c.time-this.warnedAt<.8||(!resolving&&this.bites>=1)||!this.grounded(dragon))return false;
     return c.distance(player,dragon)<=13&&c.distance(dragon,target)<=c.profile(dragon).reach+target.radius&&c.clear(dragon,target);
   }
   stop(reason="idle"){
@@ -48,7 +48,8 @@ export class CompanionDefense {
       this.incident=hit.serial;this.targetId=target.id;
     }
     dragon.mode="defend";dragon.target=target.id;dragon.until=c.time+15;
-    if(!this.grounded(dragon)||c.distance(player,dragon)>13){
+    const approach=this.recall.temporaryProxy===false?this.recall.nearDistance+8:13;
+    if(!this.grounded(dragon)||c.distance(player,dragon)>approach){
       this.state="approach";
       if(!this.recall.inProgress()&&c.time>=this.nextRequest){
         this.nextRequest=c.time+3;this.recall.request();
@@ -56,7 +57,7 @@ export class CompanionDefense {
       return;
     }
     // No pursuit into houses, no warning through a wall and no collateral attacks.
-    if(c.distance(dragon,target)>12||!c.clear(dragon,target)){this.state="standby";return;}
+    if(c.distance(dragon,target)>(this.recall.temporaryProxy===false?approach+12:12)||!c.clear(dragon,target)){this.state="standby";return;}
     if(!this.warned){
       this.warned=true;this.warnedAt=c.time;this.state="warning";
       c.emit("companion-warning",dragon,target);this.notify("Saphira tenta afastar o agressor.");
@@ -72,5 +73,5 @@ export class CompanionDefense {
     }else if(this.state!=="defending")this.state="standby";
   }
   reset(){this.stop();this.incident=this.actors()[0]?.lastAggression?.serial||0;const player=this.actors()[0];if(player)player.lastAggression=null;this.nextRequest=0;}
-  snapshot(){return {state:this.state,target:this.targetId,warned:this.warned,bites:this.bites,suspended:this.suspended,temporaryProxy:true};}
+  snapshot(){return {state:this.state,target:this.targetId,warned:this.warned,bites:this.bites,suspended:this.suspended,temporaryProxy:this.recall?.temporaryProxy!==false};}
 }

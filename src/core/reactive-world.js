@@ -1,4 +1,4 @@
-import {CombatSystem} from "./combat.js?v=forge-pickup-20261201";
+import {CombatSystem} from "./combat.js?v=saphira-native-recall-20261202";
 // Bridge to the shared NPC and survival runtime. No duplicate actor health.
 export function createReactiveWorld({vitals,city,npcs,eragon,saphira,inventory,notify,active,reachCheck}){
   const combat=new CombatSystem({vitals,colliders:city.colliders||[],notify});
@@ -9,7 +9,7 @@ export function createReactiveWorld({vitals,city,npcs,eragon,saphira,inventory,n
     hasClip:key=>eragon.combatAnimation?.clips.has(key)===true,
     onMotion:()=>eragon.velocity.set(0,0,0),onDeath:()=>eragon.velocity.set(0,0,0)});
   // The existing dragon controller owns feeding, flight and bite; no duplicate attack path.
-  if(saphira?.root)combat.register("saphira",{name:"Saphira",kind:"dragon",root:saphira.root,radius:2,canAttack:()=>false,canMove:()=>false});
+  if(saphira?.root)combat.register("saphira",{name:"Saphira",kind:"dragon",root:saphira.root,radius:2,forwardYawOffset:Math.PI/2,canAttack:()=>false,canMove:()=>false});
   for(const actor of npcs?.actors||[]){
     const def=actor.definition;
     const interrupt=()=>{npcs._cancelTransport(actor,"combat");actor.life.threat=null;actor.life.fear=0;actor.moving=false;};

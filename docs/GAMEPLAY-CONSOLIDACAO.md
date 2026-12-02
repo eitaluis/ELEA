@@ -11,3 +11,6 @@ Lógica de piloto solo, somente proxy técnico: dano real de NPC contra Eragon r
 
 ## Ferramenta da forja — integração técnica
 CARVAHALL f13259b6111e95fa4cfcc71fb9285b5541ba26f9 expõe os dois meshes originais da ferramenta de teste sem criar novo asset. O pin preserva a revisão concorrente da água de Igualda (sem alteração de alturas). E/toque inicia coleta somente se rig validado tiver pickup; reserva compartilhada com NPCs, contato físico revalidado, encaixe em WeaponR e devolução com G/toque. Se o rig de Eragon atualizado não for compatível, ou a mão não alcançar o cabo, a ação falha em segurança. QA de encaixe e disponibilidade no jogo real pendente. A ferramenta não tem inventário persistente nem soltura ao chão.
+
+## Saphira nativa — 02/12/2026
+Removido bloqueio do combate solo causado pela presença do modelo H12. Chamado e proteção usam controlador comum com configuração proporcional à candidata, somente se Fly passa checagem técnica. Corrigido eixo +X do proxy e da candidata; sem mordida automática H12 enquanto alcance da cabeça não validado. A fonte privada existe; servidor autorizado e render real ainda não confirmados. Modelo, roupas e atividades NPC atuais preservados.

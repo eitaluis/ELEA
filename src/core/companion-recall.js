@@ -1,9 +1,10 @@
 // Shared telepathic recall; provisional proxy movement, no final dragon rig or animation.
 export class CompanionRecall {
-  constructor({root,playerRoot,heightAt=()=>0,colliders=[],bounds=null,occupied=()=>false,groundSafe=()=>true,canMove=()=>true,notify=()=>{},radius=5.8,cruiseHeight=20}){
-    Object.assign(this,{root,playerRoot,heightAt,colliders,bounds,occupied,groundSafe,canMove,notify,radius,cruiseHeight});
+  constructor({root,playerRoot,heightAt=()=>0,colliders=[],bounds=null,occupied=()=>false,groundSafe=()=>true,canMove=()=>true,notify=()=>{},radius=5.8,cruiseHeight=20,nearDistance=10,rings=[7,10,14,19,25,32,40],walkLimit=16,headingOffset=0,replanDistance=5,temporaryProxy=true}){
+    Object.assign(this,{root,playerRoot,heightAt,colliders,bounds,occupied,groundSafe,canMove,notify,radius,cruiseHeight,nearDistance,rings,walkLimit,headingOffset,replanDistance,temporaryProxy});
     this.state="idle";this.destination=null;this.replan=0;this.elapsed=0;this.lastRequest=-Infinity;
   }
+  configure(config){if(this.inProgress())return false;Object.assign(this,config);this.reset();return true;}
   ground(x,z){const y=this.heightAt(x,z);return Number.isFinite(y)?y:0;}
   dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
   clear(x,z,occupancy=true){
@@ -23,7 +24,7 @@ export class CompanionRecall {
   choose(){
     const p=this.playerRoot.position,from=this.root.position;
     let best=null,score=Infinity;
-    for(const d of [7,10,14,19,25,32,40]){
+    for(const d of this.rings){
       for(let i=0;i<24;i++){
         const angle=i*Math.PI/12;
         const x=p.x+Math.cos(angle)*d,z=p.z+Math.sin(angle)*d;
@@ -46,19 +47,19 @@ export class CompanionRecall {
     this.lastRequest=this.elapsed;
     if(this.state!=="idle"&&this.state!=="arrived"&&this.state!=="blocked"){this.replan=0;return true;}
     const p=this.root.position,t=this.playerRoot.position;
-    if(this.dist(p,t)<=10&&this.clear(p.x,p.z,false)&&Math.abs(p.y-this.ground(p.x,p.z))<.2){this.state="arrived";this.notify("Saphira já está próxima.");return true;}
+    if(this.dist(p,t)<=this.nearDistance&&this.clear(p.x,p.z)&&Math.abs(p.y-this.ground(p.x,p.z))<.2){this.state="arrived";this.notify("Saphira já está próxima.");return true;}
     this.destination=this.choose();
     if(!this.destination){this.state="blocked";this.notify("Saphira não encontrou espaço seguro para pousar.");return false;}
     if(!this.clear(p.x,p.z,false)&&Math.abs(p.y-this.ground(p.x,p.z))<1){this.state="blocked";this.notify("Saphira não tem espaço livre para decolar.");return false;}
     this.replan=.4;
-    this.state=Math.abs(p.y-this.ground(p.x,p.z))<.2&&this.dist(p,this.destination)<16&&this.lineClear(p,this.destination)?"walk":"takeoff";
+    this.state=Math.abs(p.y-this.ground(p.x,p.z))<.2&&this.dist(p,this.destination)<this.walkLimit&&this.lineClear(p,this.destination)?"walk":"takeoff";
     this.notify("Saphira ouviu seu chamado.");
     return true;
   }
   turn(dx,dz,dt){
     if(Math.hypot(dx,dz)<.01)return;
     // ELEA actor convention -Z. Proxy visual facing is handled by its adapter.
-    const yaw=Math.atan2(-dx,-dz);
+    const yaw=Math.atan2(-dx,-dz)+this.headingOffset;
     let delta=yaw-this.root.rotation.y;
     delta=Math.atan2(Math.sin(delta),Math.cos(delta));
     this.root.rotation.y+=delta*Math.min(1,dt*5);
@@ -87,7 +88,7 @@ export class CompanionRecall {
     if(this.replan<=0){
       this.replan=.5;
       const t=this.playerRoot.position;
-      if(!this.destination||!this.clear(this.destination.x,this.destination.z)||!this.playerAtPlan||this.dist(t,this.playerAtPlan)>5){
+      if(!this.destination||!this.clear(this.destination.x,this.destination.z)||!this.playerAtPlan||this.dist(t,this.playerAtPlan)>this.replanDistance){
         const next=this.choose();
         if(next){const changed=!this.destination||this.dist(this.destination,next)>.5;this.destination=changed?next:this.destination;if(changed&&this.state==="land")this.state="takeoff";}
         else if(this.state==="walk"){this.state="blocked";this.notify("Saphira aguarda um local livre.");return;}
@@ -118,5 +119,5 @@ export class CompanionRecall {
     }
   }
   arrive(){this.state="arrived";this.notify("Saphira chegou.");}
-  snapshot(){return {state:this.state,destination:this.destination?{...this.destination}:null,distanceToEragon:this.dist(this.root.position,this.playerRoot.position),temporaryProxy:true};}
+  snapshot(){return {state:this.state,destination:this.destination?{...this.destination}:null,distanceToEragon:this.dist(this.root.position,this.playerRoot.position),temporaryProxy:this.temporaryProxy,radius:this.radius,nearDistance:this.nearDistance};}
 }

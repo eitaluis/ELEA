@@ -4,9 +4,9 @@ import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=mobile-memory-v1";
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
-import {CompanionDefense} from "./core/companion-defense.js?v=companion-defense-20261201";
-import {CompanionRecall} from "./core/companion-recall.js?v=reactive-controls-20261201";
-import {createReactiveWorld} from "./core/reactive-world.js?v=forge-pickup-20261201";
+import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
+import {CompanionRecall} from "./core/companion-recall.js?v=saphira-native-recall-20261202";
+import {createReactiveWorld} from "./core/reactive-world.js?v=saphira-native-recall-20261202";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
 import {createLobby} from "./multiplayer/lobby.mjs?v=saphira-native-h12-8861447-20261201";
@@ -156,9 +156,11 @@ const collisionWorld = new CollisionWorld();
 let city = null;
 let npcs = null;
 let combat=null,recall=null,defense=null,equipment=null;
-const reactiveActive=()=>started&&input.enabled&&!isOnline()&&selectedRider==="eragon"&&!guidedFlight.active&&!saphiraLocalQA&&!interiorPreview&&!nativeSaphiraInstance&&!document.hidden;
+const reactiveActive=()=>started&&input.enabled&&!isOnline()&&selectedRider==="eragon"&&!guidedFlight.active&&!saphiraLocalQA&&!interiorPreview&&!document.hidden;
+const companionReady=()=>!!nativeSaphiraInstance?nativeSaphiraInstance.capabilities?.flight===true:saphira?.stats?.status==="temporary-neutral-proxy";
 function recallSaphira(){
  if(!reactiveActive()||quickMenu.open()||combat?.ended||vitals.ratio("eragon")<=0||vitals.ratio("saphira")<=0)return false;
+ if(!companionReady()){showNotice("Saphira: clipe de voo compatível ainda indisponível.");return false;}
  return recall?.request()||false;
 }
 function dodgeEragon(axisX=0,axisY=0){
@@ -384,11 +386,11 @@ async function prepareWorld() {
       return Number.isFinite(y)&&Math.abs(y-p.y)<.65&&canReachInterior(city?.interiorZones||[],p,{x,y,z},"talk");
     };
     if(saphira?.root)recall=new CompanionRecall({root:saphira.root,playerRoot:eragon.root,heightAt:city.heightAt,colliders:city.colliders||[],bounds:city.regionBounds,
-      radius:5.8,groundSafe:(x,z,r)=>!!safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],r),
+      radius:5.8,headingOffset:Math.PI/2,groundSafe:(x,z,r)=>!!safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],r),
       occupied:(x,z,r)=>Math.hypot(eragon.root.position.x-x,eragon.root.position.z-z)<r+.34||
         (npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius),
-      canMove:()=>reactiveActive()&&!quickMenu.open()&&!combat?.ended&&vitals.ratio("saphira")>0&&vitals.ratio("eragon")>0&&saphira.stats?.status==="temporary-neutral-proxy",notify:showNotice});
-    if(recall)defense=new CompanionDefense({combat,recall,active:()=>reactiveActive()&&!quickMenu.open()&&saphira.stats?.status==="temporary-neutral-proxy",notify:showNotice});
+      canMove:()=>reactiveActive()&&!quickMenu.open()&&!combat?.ended&&vitals.ratio("saphira")>0&&vitals.ratio("eragon")>0&&companionReady(),notify:showNotice});
+    if(recall)defense=new CompanionDefense({combat,recall,active:()=>reactiveActive()&&!quickMenu.open()&&companionReady(),notify:showNotice});
     equipment=bindSceneEquipment({THREE,city,combat,interactions,npcs,notify:showNotice,active:reactiveActive});
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
     updateCamera(0.016, true);
@@ -444,7 +446,7 @@ startButton.addEventListener("click", async () => {
     if(privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-native-h12-8861447-20261201");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-native-recall-20261202");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality});
       if(disposed){loaded.dispose();return;}
       nativeSaphiraFactory=loaded;
@@ -467,6 +469,8 @@ startButton.addEventListener("click", async () => {
     if(onlineAvailable)selectLocalActor(THREE,eragon,saphira,selectedRider);
     if(placement&&nativeModule){
       nativeSaphiraInstance=nativeModule.attachNativeSaphira(saphira,nativeSaphiraFactory,placement);
+      recall?.configure(nativeSaphiraInstance.capabilities.recallConfig);
+      defense?.reset();
       eragon.root.position.set(placement.player.x,placement.player.y,placement.player.z);
       cameraYaw=Math.atan2(placement.player.x-placement.ground.x,placement.player.z-placement.ground.z);
       eragon.root.rotation.y=cameraYaw;cameraPitch=.16;updateCamera(.016,true);
@@ -480,7 +484,7 @@ startButton.addEventListener("click", async () => {
       registerTestDestinations();
       multiplayer.start(()=>({scene:"palancar",rider:actorState(eragon.root),dragon:actorState(saphira.root)}));
     }
-  }catch(e){stopOnline();nativeSaphiraInstance?.dispose();nativeSaphiraInstance=null;nativeSaphiraFactory?.dispose();nativeSaphiraFactory=null;nativeSaphiraPlacement=null;lobby.status(e.message);lobby.busy(false);joining=false;return;}
+  }catch(e){stopOnline();nativeSaphiraInstance?.dispose();nativeSaphiraInstance=null;nativeSaphiraFactory?.dispose();nativeSaphiraFactory=null;nativeSaphiraPlacement=null;recall?.configure({radius:5.8,nearDistance:10,rings:[7,10,14,19,25,32,40],walkLimit:16,cruiseHeight:20,headingOffset:Math.PI/2,replanDistance:5,temporaryProxy:true});lobby.status(e.message);lobby.busy(false);joining=false;return;}
   lobby.clearInvite();lobby.hide();joining=false;
   started = true;
   audio.setPlaying(true);
@@ -595,7 +599,7 @@ function animate() {
     const attackButton=document.getElementById("attack-tap");if(attackButton)attackButton.hidden=!reactiveActive()||!!combat?.ended;
     const ca=localCombat?.actors.get("eragon");
     const available=!!localCombat&&!localCombat.ended;
-    for(const [id,show] of [["guard-hold",available],["dodge-tap",available],["recall-tap",available&&!!recall],["stow-tap",available&&(inventory.owned||!!ca?.equipment)]]){
+    for(const [id,show] of [["guard-hold",available],["dodge-tap",available],["recall-tap",available&&!!recall&&companionReady()],["stow-tap",available&&(inventory.owned||!!ca?.equipment)]]){
       const b=document.getElementById(id);if(b)b.hidden=!show;
     }
     const stow=document.getElementById("stow-tap");if(stow)stow.textContent=ca?.equipment&&!ca.equipment.carriedBy?"DEVOLVER":inventory.equipped?"GUARDAR":"SACAR";
@@ -645,9 +649,10 @@ function animate() {
 
   frameStage = 'saphira';
   saphira?.update(dt);
-  nativeSaphiraInstance?.update(dt);
   saphiraPreviewController?.update(dt);
   if(!guidedFlight.active)recall?.update(dt);
+  nativeSaphiraInstance?.setRecallState(recall?.state||"idle");
+  nativeSaphiraInstance?.update(dt);
   if (!guidedFlight.active && !recall?.inProgress() && saphira?.root && typeof city?.heightAt === "function") {
     saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
   }
@@ -776,7 +781,7 @@ window.ELEA_RUNTIME = {
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   saphiraPreview:{snapshot:()=>saphiraPreviewController?.snapshot()||{active:false,localOnly:true}},
-  saphiraNative:{snapshot:()=>({configured:privateSaphiraAvailable,loaded:!!nativeSaphiraFactory,local:!!nativeSaphiraInstance,remote:[...(remoteActors?.peers.values()||[])].filter(p=>!!p.dragonVisual).length})},
+  saphiraNative:{snapshot:()=>({configured:privateSaphiraAvailable,loaded:!!nativeSaphiraFactory,local:!!nativeSaphiraInstance,motion:nativeSaphiraInstance?.snapshot()||null,remote:[...(remoteActors?.peers.values()||[])].filter(p=>!!p.dragonVisual).length})},
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },

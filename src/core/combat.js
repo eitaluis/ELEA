@@ -64,7 +64,7 @@ export class CombatSystem {
     }
     return true;
   }
-  face(a,b){const p=this.position(a),q=this.position(b);a.root.rotation.y=Math.atan2(p.x-q.x,p.z-q.z);}
+  face(a,b){const p=this.position(a),q=this.position(b);a.root.rotation.y=Math.atan2(p.x-q.x,p.z-q.z)+(a.forwardYawOffset||0);}
   profile(a){if(a.kind==="dragon")return {reach:3.3,damage:32,windup:.45,recovery:1.25};if(a.equipment){const p=a.equipment.profile;return a.hasClip?.("attack-armed")?{...p,windup:.60,recovery:.933}:p;}return a.hasClip?.("attack-unarmed")?{reach:1.55,damage:12,windup:.30,recovery:.567}:{reach:1.55,damage:12,windup:.22,recovery:.72};}
   registerItem(id,{root,profile,available=()=>true,canTake=()=>true,onTake=()=>{},onDrop=()=>{},onReserve=()=>true,onRelease=()=>{},pickup=null}){
     if(!root||!profile||!(profile.damage>0)||!(profile.reach>0)||!(profile.windup>=.1)||!(profile.recovery>=.2)||this.items.has(id))return false;
@@ -206,6 +206,7 @@ export class CombatSystem {
     a.onAttack?.();this.emit("attack",a,target,{clip:a.kind==="dragon"?null:key});return true;
   }
   inArc(a,b,reach,yaw=a.root.rotation.y){
+    yaw-=a.forwardYawOffset||0;
     const p=this.position(a),q=this.position(b),dx=q.x-p.x,dz=q.z-p.z,dist=Math.hypot(dx,dz);
     return dist<=reach+(b.radius||0)&&this.clear(a,b)&&(dist<.05||(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/dist>=.45);
   }

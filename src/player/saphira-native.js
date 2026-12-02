@@ -1,5 +1,6 @@
 // Shared native visual; one downloaded model, independent skinned instances.
 // H12 is an approved candidate for integration, not a final actor or collision rig.
+import {nativeFlightClip,nativeRecallConfig,recallAnimation} from "./saphira-motion.js?v=saphira-native-recall-20261202";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=saphira-local-h12-20261201";
@@ -35,6 +36,8 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch}){
  let boneCount=0,meshCount=0,disposed=false;
  base.traverse(o=>{if(o.isBone)boneCount++;if(o.isMesh){meshCount++;o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;}});
  if(!clip||boneCount!==350||!meshCount){releaseShared(base);throw Error("Rig de Saphira incompatível.");}
+ const rootNames=[];base.traverse(o=>{if(!o.parent||o.parent===base||o.isBone&&!o.parent?.isBone)rootNames.push(o.name);});
+ const flight=nativeFlightClip(gltf.animations,rootNames);
  const instances=new Set();
  const stats={status:"native-saphira-h12-candidate",finalAsset:false,boneCount,meshCount,fileBytes:bytes.byteLength,clips:gltf.animations.map(a=>a.name),distribution:"authorized-private-server",quality:mobile?"mobile":"desktop"};
  function create(){
@@ -43,11 +46,16 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch}){
   root.name="Saphira H12 · visual";root.userData.eleaSaphiraNative=true;
   // GLB faces -Z; shared companion runtime uses +X as forward.
   visual.rotation.y=-Math.PI/2;root.add(visual);
-  mixer.clipAction(clip).play();mixer.update(0);root.updateMatrixWorld(true);
+  const idleAction=mixer.clipAction(clip),flightAction=flight?mixer.clipAction(flight):null;
+  let activeAction=idleAction,action="idle";idleAction.play();mixer.update(0);root.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(root,true);
   if(!Number.isFinite(box.min.y)){mixer.stopAllAction();root.remove(visual);throw Error("Limites de Saphira inválidos.");}
   visual.position.y-=box.min.y;
-  const instance={root,update(dt){mixer.update(dt);},dispose(){
+  const radius=Math.max(36,Math.hypot(Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),Math.max(Math.abs(box.min.z),Math.abs(box.max.z)))+2);
+  const instance={root,capabilities:{flight:!!flightAction,flightClip:flight?.name||null,radius,recallConfig:nativeRecallConfig(radius)},
+   setRecallState(state){const requested=recallAnimation(state),next=requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
+   snapshot(){return {animation:action,flight:!!flightAction,flightClip:flight?.name||null,radius};},
+   update(dt){mixer.update(dt);},dispose(){
    if(!instances.delete(instance))return;
    mixer.stopAllAction();mixer.uncacheRoot(visual);
    const skeletons=new Set();visual.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skeletons.add(o.skeleton);});
@@ -69,5 +77,5 @@ export function attachNativeSaphira(actor,factory,placement){
  actor.root.add(instance.root);actor.root.name="Saphira · H12";
  actor.root.position.set(placement.ground.x,placement.ground.y,placement.ground.z);
  actor.stats=factory.stats;actor.clips=factory.clips;
- return {update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
+ return {capabilities:instance.capabilities,setRecallState:state=>instance.setRecallState(state),snapshot:()=>instance.snapshot(),update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
 }
