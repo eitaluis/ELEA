@@ -55,3 +55,10 @@ assert(bootToken&&mainToken&&bootToken===mainToken);
 const registryToken=source=>/region-preview\.mjs\?v=([\w-]+)/.exec(source)?.[1];
 assert(registryToken(boot)&&registryToken(boot)===registryToken(main));
 console.log(JSON.stringify({treeGeometry:detail,needleAlphaCoverage:alpha.filter(x=>x>96).length/alpha.length,regionPreviewNavigation:"passed"},null,2));
+
+const replacement=JSON.parse(fs.readFileSync(dir+"v2/manifest.json"));
+const required=["pine_bark","bark_brown_02","tree_bark_03","forest_leaves_02","forrest_ground_03","ground024","fir_tree_01","single_root","moss_01"];
+assert(required.every(id=>replacement.assets.some(a=>a.id===id)));
+let replacementBytes=0;
+for(const a of replacement.assets){assert.equal(a.license,"CC0-1.0");for(const f of a.files){const data=fs.readFileSync(dir+"v2/"+f.name);assert.equal(data.length,f.bytes);assert.equal(crypto.createHash("sha256").update(data).digest("hex"),f.sha256);replacementBytes+=data.length;}}
+console.log(JSON.stringify({replacementAssets:required,replacementBytes,pending:replacement.pending.map(a=>a.id)}));
