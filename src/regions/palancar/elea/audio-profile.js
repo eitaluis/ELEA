@@ -4,7 +4,13 @@ import {roadX,riverX,riverHalfWidth,surfaceWeights} from "./modules/topography.j
 // Local acoustic metadata only. ELEA owns audio rendering, gesture-unlock and actor cues.
 // Production interpretation: classification is derived from the current terrain layout.
 export const CARVAHALL_AUDIO_PROFILE={
-  version:"technical-soundscape-1",
+  version:"biome-soundscape-2",
+  acousticAt(x,z){
+    const [,forest,,cliff]=surfaceWeights(x,z);
+    const canopy=Math.max(0,Math.min(1,forest));
+    const exposure=Math.max(0,Math.min(1,cliff));
+    return {canopy,exposure,zone:canopy>.48?"woodland":exposure>.45?"exposed-rock":"open"};
+  },
   surfaceAt(x,z,room=null){
     if(room){
       const kind=String(room.kind||"");

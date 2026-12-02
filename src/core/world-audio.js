@@ -46,6 +46,8 @@ export class WorldAudio {
     this.stepVoices=new Map();
     this.recordedBeds=new Map();
     this.listenerRoom=null;
+    this.acousticState={canopy:0,exposure:0,zone:"open"};
+    this.nextAcousticSample=0;
   }
 
   async unlock(){
@@ -125,7 +127,7 @@ export class WorldAudio {
   setMuted(value){this.muted=!!value;this._applyMaster();}
   setVolume(value){this.volume=clamp(Number(value)||0,0,1);this._applyMaster();}
   setProfile(profile){this.profile=profile||null;this.resetTracking();}
-  resetTracking(){this.tracks.clear();this.animalClock.clear();}
+  resetTracking(){this.tracks.clear();this.animalClock.clear();this.nextAcousticSample=0;this.acousticState={canopy:0,exposure:0,zone:"open"};}
   async _loadBank(){
     const ids=[...new Set(Object.values(bank).flat())];
     let cursor=0;
@@ -340,9 +342,19 @@ export class WorldAudio {
     const resolveSurface=(position,room)=>sceneProfile?.surfaceAt?.(position.x,position.z,room)||"dirt";
     const room=interior||null;
     const wind=this.beds.wind,water=this.beds.water,time=this.context.currentTime;
+    // Regional acoustic metadata is sampled at low frequency, not once per frame.
+    if(this.elapsed>=this.nextAcousticSample){
+      const local=sceneProfile?.acousticAt?.(p.x,p.z,p.y)||{};
+      this.acousticState={canopy:clamp(Number(local.canopy)||0,0,1),exposure:clamp(Number(local.exposure)||0,0,1),zone:local.zone||"open"};
+      this.nextAcousticSample=this.elapsed+.5;
+    }
+    const {canopy,exposure}=this.acousticState;
+    const indoors=!!room&&!String(room.id||"").startsWith("out");
     const gust=.75+.25*Math.sin(this.elapsed*.37)+.12*Math.sin(this.elapsed*1.1);
-    if(wind)wind.lo.frequency.setTargetAtTime(room?280:460+180*gust,time,.7);
-    this._mixBed("wind","ambience.wind",(room?.id?.005:.022)*gust,time);
+    const windCutoff=indoors?260:520+240*exposure-210*canopy+95*gust;
+    const windLevel=(indoors?.004:Math.max(.008,.022+.012*exposure-.012*canopy))*gust;
+    if(wind)wind.lo.frequency.setTargetAtTime(windCutoff,time,.8);
+    this._mixBed("wind","ambience.wind",windLevel,time);
     let waterLevel=0,waterKind="ambience.river";
     if(typeof sceneProfile?.waterAt==="function"){
       const source=sceneProfile.waterAt(p.x,p.z,p.y);
@@ -384,7 +396,7 @@ export class WorldAudio {
     }
   }
 
-  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,animalCallVariants:Object.fromEntries(Object.entries(bank).filter(([key])=>key.startsWith("animal.call:")).map(([key,ids])=>[key.slice(12),ids.filter(id=>this.samples.has(id)).length])),recordedAmbience:[...this.recordedBeds.keys()],sampleEvents:this.sampleEvents,sampleFailures:[...this.sampleFailures],profile:!!this.profile};}
+  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,animalCallVariants:Object.fromEntries(Object.entries(bank).filter(([key])=>key.startsWith("animal.call:")).map(([key,ids])=>[key.slice(12),ids.filter(id=>this.samples.has(id)).length])),recordedAmbience:[...this.recordedBeds.keys()],acousticZone:{...this.acousticState},sampleEvents:this.sampleEvents,sampleFailures:[...this.sampleFailures],profile:!!this.profile};}
 
   dispose(){
     this.setPlaying(false);
