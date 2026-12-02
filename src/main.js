@@ -2,7 +2,7 @@ import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createLivingLight} from "./core/living-light.js?v=cinematic-living-light-v2a-20261202";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
-import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-atmosphere-v1-20261202";
+import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-water-atmosphere-v3-20261202";
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
@@ -13,7 +13,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=saphira-native-h12-8861447-20261201";
 import { RiderInventory } from "./core/rider-inventory.js?v=reactive-core-20261201";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=east-forest-v3";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=utgard-trail-20261202";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=cinematic-water-atmosphere-v3-20261202";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";

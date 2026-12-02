@@ -4,7 +4,7 @@ import {therinsfordPlan} from "./therinsford-plan.js";
 import {configureTerrainMaterials} from "./terrain-materials.js";
 import {SOUTH,bridgeSpan,southDestinations} from "./south-palancar.js";
 import {FALLS,PADS,REGION_BOUNDS,CORE_END_Z,GARROW_DISTANCE_METERS,garrowRoadAnchor,roadSamples,heightAt,walkHeightAt,analyticHeight,roadX,riverX,riverHalfWidth,surfaceWeights,GRID_X,GRID_Z,meshX,smooth,gridXAt,terrainVertexHeight,spineReliefActive} from "./topography.js";
-import {buildWater} from "./water.js";
+import {buildWater} from "./water.js?v=cinematic-water-atmosphere-v3-20261202";
 import {FARM,fieldMask} from "./rural-layout.js";
 export function buildCarvahallLandscape(T,root,materials,foamTexture=null){
  const geos=[],owned=[],meshes=[];

@@ -39,14 +39,23 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=n
    target.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);target.depthTexture.minFilter=T.NearestFilter;target.depthTexture.magFilter=T.NearestFilter;
    material=new T.ShaderMaterial({
     depthWrite:false,depthTest:false,toneMapped:true,
-    uniforms:{uScene:{value:target.texture},uDepth:{value:target.depthTexture},uPixel:{value:new T.Vector2(1,1)},uNear:{value:camera.near},uFar:{value:camera.far},uContrast:{value:1.12},uSaturation:{value:1.06},uVignette:{value:.08},uAO:{value:.28},uBloom:{value:.10},uSplitTone:{value:.16},uSamples:{value:mobile?4:8},uInvProjection:{value:new T.Matrix4()},uCameraWorld:{value:new T.Matrix4()},uFogColor:{value:new T.Color()},uFogDensity:{value:0},uFogFalloff:{value:.022},uFogBase:{value:0},uOutdoor:{value:1},uSunUv:{value:new T.Vector2()},uShaftStrength:{value:0},uShaftVisible:{value:0},uShaftColor:{value:new T.Color()},uShaftSamples:{value:mobile?4:8}},
+    uniforms:{uScene:{value:target.texture},uDepth:{value:target.depthTexture},uPixel:{value:new T.Vector2(1,1)},uNear:{value:camera.near},uFar:{value:camera.far},uContrast:{value:1.12},uSaturation:{value:1.06},uVignette:{value:.08},uAO:{value:.28},uBloom:{value:.10},uSplitTone:{value:.16},uSamples:{value:mobile?4:8},uInvProjection:{value:new T.Matrix4()},uCameraWorld:{value:new T.Matrix4()},uFogColor:{value:new T.Color()},uFogDensity:{value:0},uFogFalloff:{value:.022},uFogBase:{value:0},uOutdoor:{value:1},uSunUv:{value:new T.Vector2()},uShaftStrength:{value:0},uShaftVisible:{value:0},uShaftColor:{value:new T.Color()},uSunDirection:{value:new T.Vector3(0,1,0)},uShaftSamples:{value:mobile?4:8}},
     vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`uniform sampler2D uScene,uDepth;uniform vec2 uPixel;uniform float uNear,uFar,uContrast,uSaturation,uVignette,uAO,uBloom,uSplitTone;uniform int uSamples,uShaftSamples;uniform mat4 uInvProjection,uCameraWorld;uniform vec3 uFogColor,uShaftColor;uniform float uFogDensity,uFogFalloff,uFogBase,uOutdoor,uShaftStrength,uShaftVisible;uniform vec2 uSunUv;varying vec2 vUv;
+    fragmentShader:`uniform sampler2D uScene,uDepth;uniform vec2 uPixel;uniform float uNear,uFar,uContrast,uSaturation,uVignette,uAO,uBloom,uSplitTone;uniform int uSamples,uShaftSamples;uniform mat4 uInvProjection,uCameraWorld;uniform vec3 uFogColor,uShaftColor,uSunDirection;uniform float uFogDensity,uFogFalloff,uFogBase,uOutdoor,uShaftStrength,uShaftVisible;uniform vec2 uSunUv;varying vec2 vUv;
     float eleaLum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
     float linearZ(float d){return uNear*uFar/max(.00001,uFar-d*(uFar-uNear));}
     vec3 sceneAt(vec2 uv){return texture2D(uScene,clamp(uv,0.,1.)).rgb;}
     vec3 bright(vec3 c){return c*smoothstep(1.1,2.8,eleaLum(c));}
-    float lowlandDensity(float y){return exp(-max(0.,y-uFogBase)*uFogFalloff);}
+    // Integral of the clamped exponential density across the complete camera ray.
+    float densityPrimitive(float h){
+      return h<=0.?h:(1.-exp(-h*uFogFalloff))/uFogFalloff;
+    }
+    float meanAirDensity(float a,float b){
+      a-=uFogBase;b-=uFogBase;
+      float dy=b-a;
+      if(abs(dy)<.1)return exp(-max(0.,(a+b)*.5)*uFogFalloff);
+      return clamp((densityPrimitive(b)-densityPrimitive(a))/dy,0.,1.);
+    }
     vec3 worldAt(vec2 uv,float depth){
       vec4 v=uInvProjection*vec4(uv*2.-1.,depth*2.-1.,1.);
       return (uCameraWorld*vec4(v.xyz/max(v.w,.000001),1.)).xyz;
@@ -55,9 +64,19 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=n
       vec3 c=sceneAt(vUv);float d=texture2D(uDepth,vUv).r,z=linearZ(d);
       if(uOutdoor>.5&&uFogDensity>0.&&d<1.&&z>8.){
         vec3 eye=uCameraWorld[3].xyz,hit=worldAt(vUv,d);
-        float density=(lowlandDensity(mix(eye.y,hit.y,.167))+lowlandDensity(mix(eye.y,hit.y,.5))+lowlandDensity(mix(eye.y,hit.y,.833)))/3.;
-        float fog=1.-exp(-uFogDensity*density*min(length(hit-eye),3000.)*smoothstep(8.,60.,z));
-        c=mix(c,uFogColor,min(fog,.58));
+        vec3 deltaWorld=hit-eye;
+        float distanceWorld=max(length(deltaWorld),.001);
+        float density=meanAirDensity(eye.y,hit.y);
+        float optical=uFogDensity*density*min(distanceWorld,3000.)*smoothstep(8.,60.,z);
+        float fog=1.-exp(-optical);
+        // Bounded directional scattering inspired by Rayleigh + forward Mie phase.
+        // Not a full physical atmosphere solver; no additional buffers.
+        float mu=clamp(dot(deltaWorld/distanceWorld,uSunDirection),-1.,1.);
+        float rayleigh=.75*(1.+mu*mu);
+        float g=.65;
+        float mie=(1.-g*g)/pow(max(.12,1.+g*g-2.*g*mu),1.5);
+        vec3 air=mix(uFogColor*(.86+.14*rayleigh),uShaftColor*.78,min(.23,mie*.045));
+        c=mix(c,air,min(fog,.58));
       }
       if(d<.99999&&z<55.){
        float occ=0.,radius=clamp(22./max(1.,z),2.,9.);
@@ -108,9 +127,12 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=n
   u.uCameraWorld.value.copy(camera.matrixWorld);
   u.uOutdoor.value=inside?0:1;
   shaftVisible=false;
-  if(sun&&!inside&&u.uShaftStrength.value>0){
+  if(sun){
     sun.getWorldPosition(sunWorld);sun.target.getWorldPosition(sunTarget);
     sunDir.copy(sunWorld).sub(sunTarget).normalize();
+    u.uSunDirection.value.copy(sunDir);
+  }
+  if(sun&&!inside&&u.uShaftStrength.value>0){
     camera.getWorldPosition(cameraWorld);
     sunView.copy(cameraWorld).addScaledVector(sunDir,1000).applyMatrix4(camera.matrixWorldInverse);
     if(sunView.z<-.1){
@@ -142,7 +164,7 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=n
    }else{renderer.setRenderTarget(null);renderer.render(scene,camera);}
   }finally{renderMs=performance.now()-now;drawCalls=renderer.info.render.calls;triangles=renderer.info.render.triangles;renderer.info.autoReset=previous;}
  }
- return {initialize,configure,render,resize,setInterior(value){inside=!!value;},snapshot:()=>({status,reason,scale,postRendered:rendered,bloom:!!target&&!mobile,contactAO:!!target,heightFog:!!target&&!classic,solarShafts:!!target&&!classic,shaftVisible,interior:inside,postAA:false,avgFrameMs:averageMs||null,cpuRenderSubmitMs:renderMs,drawCalls,triangles}),dispose(){disposed=true;free();cssGrade(false);}};
+ return {initialize,configure,render,resize,setInterior(value){inside=!!value;},snapshot:()=>({status,reason,scale,postRendered:rendered,bloom:!!target&&!mobile,contactAO:!!target,heightFog:!!target&&!classic,atmosphereModel:target&&!classic?"integrated-height-density-directional-scatter":"disabled",solarShafts:!!target&&!classic,shaftVisible,interior:inside,postAA:false,avgFrameMs:averageMs||null,cpuRenderSubmitMs:renderMs,drawCalls,triangles}),dispose(){disposed=true;free();cssGrade(false);}};
 }
 // Keep the existing light's direction, but focus a small shadow volume around the active player.
 export function createTrackingShadows(T,scene,sun,mobile=false){
