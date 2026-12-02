@@ -2,7 +2,7 @@ name: Igualda geology comparison - internal preview
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [preview/igualda-geology-v9]
     paths:
       - ".github/workflows/igualda-geology-preview.yml"
       - "tools/prepare-igualda-geology-preview.mjs"
