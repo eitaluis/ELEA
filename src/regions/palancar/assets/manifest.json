@@ -1,0 +1,1539 @@
+{
+  "schemaVersion": "1.3.0",
+  "locality": "carvahall",
+  "policy": "Environment assets remain Tevy CC0 pinned assets. The 12 Carvahall NPCs now use four integrated Ara human GLB archetypes from the ELEA shared runtime, and Eragon uses the integrated Ara GLB candidate. Their provenance is recorded in ELEA/assets/actors/LICENSE-Ara-MakeHuman-CMU.txt. Visual QA in game remains pending. Saphira remains a separate temporary technical proxy; no unsuitable dragon asset was substituted.",
+  "approvedAssets": [
+    {
+      "id": "tevy-norway-spruce-v1",
+      "name": "Norway Spruce",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/norway-spruce",
+      "license": "CC0-1.0",
+      "format": "GLB / glTF 2.0, meshopt + KTX2",
+      "dimensionsMeters": [
+        9.99,
+        20.59,
+        9.08
+      ],
+      "trianglesByLod": [
+        41432,
+        14282,
+        2520
+      ],
+      "files": [
+        "https://tevy.dev/models/norway-spruce/v1/lod0.glb",
+        "https://tevy.dev/models/norway-spruce/v1/lod1.glb",
+        "https://tevy.dev/models/norway-spruce/v1/lod2.glb"
+      ],
+      "status": "approved-integrated-via-pinned-remote-urls",
+      "integration": "Shared GLTFLoader with MeshoptDecoder and KTX2Loader. Desktop loads LOD0/1/2; mobile loads LOD1/2. Instances are placed along the outer valley/woodland edge and follow terrain elevation.",
+      "visualQa": "Not yet browser-inspected in this commit."
+    },
+    {
+      "id": "tevy-wild-grass-clump-v1",
+      "name": "Wild Grass Clump",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/grass-clump",
+      "license": "CC0-1.0",
+      "format": "GLB / glTF 2.0, meshopt + KTX2",
+      "dimensionsMeters": [
+        0.93,
+        0.71,
+        0.99
+      ],
+      "trianglesByLod": [
+        4916,
+        718,
+        72
+      ],
+      "files": [
+        "https://tevy.dev/models/grass-clump/v1/lod0.glb",
+        "https://tevy.dev/models/grass-clump/v1/lod1.glb",
+        "https://tevy.dev/models/grass-clump/v1/lod2.glb"
+      ],
+      "status": "approved-integrated-via-pinned-remote-urls",
+      "integration": "48 deterministic scattered clumps, avoiding the road, Anora and building footprints. Distance LOD; mobile loads LOD1/2.",
+      "visualQa": "Not yet browser-inspected in this commit."
+    },
+    {
+      "id": "tevy-meadow-ground-v1",
+      "name": "Meadow Ground",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/materials/meadow-ground",
+      "license": "CC0-1.0",
+      "format": "KTX2 PBR",
+      "tileSizeMeters": [
+        2,
+        2
+      ],
+      "maps": [
+        "color-1k.ktx2",
+        "normal-1k.ktx2",
+        "orm-1k.ktx2"
+      ],
+      "files": [
+        "https://tevy.dev/materials/meadow-ground/v1/color-2k.ktx2",
+        "https://tevy.dev/materials/meadow-ground/v1/normal-2k.ktx2",
+        "https://tevy.dev/materials/meadow-ground/v1/orm-2k.ktx2",
+        "https://tevy.dev/materials/meadow-ground/v1/color-1k.ktx2",
+        "https://tevy.dev/materials/meadow-ground/v1/normal-1k.ktx2",
+        "https://tevy.dev/materials/meadow-ground/v1/orm-1k.ktx2"
+      ],
+      "status": "approved-integrated-via-pinned-remote-urls",
+      "integration": "Main Palancar terrain material. UVs are now measured in world metres (one repeat per 2 m) and material repeat remains 1×1, avoiding the previous double tiling. Desktop uses 2K KTX2; mobile uses 1K KTX2. Three.js sampler state is explicitly marked needsUpdate.",
+      "visualQa": "Not yet browser-inspected in this commit."
+    },
+    {
+      "id": "tevy-spruce-forest-floor-v1",
+      "name": "Spruce Forest Floor",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/materials/forest-floor",
+      "license": "CC0-1.0",
+      "format": "KTX2 PBR",
+      "tileSizeMeters": [
+        2,
+        2
+      ],
+      "maps": [
+        "color-1k.ktx2",
+        "normal-1k.ktx2",
+        "orm-1k.ktx2"
+      ],
+      "files": [
+        "https://tevy.dev/materials/forest-floor/v1/color-2k.ktx2",
+        "https://tevy.dev/materials/forest-floor/v1/normal-2k.ktx2",
+        "https://tevy.dev/materials/forest-floor/v1/orm-2k.ktx2",
+        "https://tevy.dev/materials/forest-floor/v1/color-1k.ktx2",
+        "https://tevy.dev/materials/forest-floor/v1/normal-1k.ktx2",
+        "https://tevy.dev/materials/forest-floor/v1/orm-1k.ktx2"
+      ],
+      "status": "approved-integrated-via-pinned-remote-urls",
+      "integration": "Terrain-conforming forest-edge transition patches. Geometry UVs express world metres (one repeat per 2 m); material repeat remains 1×1. Desktop uses 2K KTX2 and mobile 1K.",
+      "visualQa": "Not yet browser-inspected in this commit."
+    },
+    {
+      "id": "tevy-forested-mountain-ridge-v1",
+      "name": "Forested Mountain Ridge",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/mountain-ridge",
+      "license": "CC0-1.0",
+      "format": "GLB / glTF 2.0, meshopt + KTX2",
+      "dimensionsMeters": [
+        4001.48,
+        476.44,
+        1859.61
+      ],
+      "trianglesByLod": [
+        11999
+      ],
+      "files": [
+        "https://tevy.dev/models/mountain-ridge/v1/lod1.glb"
+      ],
+      "status": "approved-integrated-via-pinned-remote-url",
+      "integration": "Six overlapping copies of the higher-detail LOD1 are distributed around the distant valley horizon to avoid a single isolated mountain. Each copy is scaled and oriented around Palancar.",
+      "visualQa": "Not yet browser-inspected in this commit."
+    },
+    {
+      "id": "tevy-meadow-grass-patch-v1",
+      "name": "Meadow Grass Patch",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/meadow-grass-patch",
+      "license": "CC0-1.0",
+      "format": "GLB / glTF 2.0, meshopt + KTX2",
+      "dimensionsMeters": [
+        1.89,
+        0.76,
+        1.95
+      ],
+      "trianglesByLod": [
+        11024,
+        2030,
+        304
+      ],
+      "files": [
+        "https://tevy.dev/models/meadow-grass-patch/v1/lod0.glb",
+        "https://tevy.dev/models/meadow-grass-patch/v1/lod1.glb",
+        "https://tevy.dev/models/meadow-grass-patch/v1/lod2.glb"
+      ],
+      "status": "approved-integrated-instanced-field",
+      "integration": "900 deterministic meadow patches conform to the rolling heightfield. Batched InstancedMesh LODs: desktop LOD0/1/2; mobile LOD1/2. Same spatial density on both platforms.",
+      "visualQa": "Browser visual inspection still pending."
+    },
+    {
+      "id": "tevy-forest-gravel-road-v1",
+      "name": "Forest Gravel Road",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/materials/dirt-road",
+      "license": "CC0-1.0",
+      "format": "KTX2 PBR",
+      "tileSizeMeters": [
+        4,
+        4
+      ],
+      "maps": [
+        "color-2k.ktx2 or color-1k.ktx2",
+        "normal-2k.ktx2 or normal-1k.ktx2",
+        "orm-2k.ktx2 or orm-1k.ktx2"
+      ],
+      "files": [
+        "https://tevy.dev/materials/dirt-road/v1/color-2k.ktx2",
+        "https://tevy.dev/materials/dirt-road/v1/normal-2k.ktx2",
+        "https://tevy.dev/materials/dirt-road/v1/orm-2k.ktx2",
+        "https://tevy.dev/materials/dirt-road/v1/color-1k.ktx2",
+        "https://tevy.dev/materials/dirt-road/v1/normal-1k.ktx2",
+        "https://tevy.dev/materials/dirt-road/v1/orm-1k.ktx2"
+      ],
+      "status": "approved-integrated-pbr-road",
+      "integration": "Road ribbon UVs repeat in 4 m world-space intervals; two darker wheel tracks and grassy center strip replace the previous single-color procedural brown material.",
+      "visualQa": "Browser visual inspection still pending."
+    },
+    {
+      "id": "tevy-scattered-cumulus-v1",
+      "name": "Scattered Cumulus",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/skies/scattered-cumulus",
+      "license": "CC0-1.0",
+      "format": "Ultra HDR JPEG panorama",
+      "resolution": [
+        2048,
+        1024
+      ],
+      "file": "https://tevy.dev/skies/scattered-cumulus/v1/2k.jpg",
+      "status": "approved-integrated-as-equirectangular-background",
+      "integration": "Loaded with Three.js r160 TextureLoader as the SDR JPEG base layer, mapped EquirectangularReflectionMapping and assigned to scene.background. HDR gain-map interpretation is not claimed; directional and hemispheric lights provide scene illumination.",
+      "visualQa": "Browser visual inspection still pending."
+    }
+  ],
+  "approvedProductionDirection": {
+    "id": "carvahall-low-log-houses",
+    "approvedOn": "2026-11-30",
+    "features": [
+      "casas térreas e baixas de toras",
+      "telhados baixos alternando palha e shingles",
+      "varandas largas de madeira",
+      "chaminés com fumaça",
+      "interiores integrados e exploráveis",
+      "forja, taverna e açougue com fachadas próprias"
+    ],
+    "status": "implemented-in-original-procedural-threejs-modules"
+  },
+  "researchedCandidates": [
+    {
+      "id": "mint-wooden-log-cabin",
+      "name": "Wooden Log Cabin",
+      "source": "https://mint.gg/free-3d-models/wooden-log-cabin",
+      "license": "CC0-1.0",
+      "status": "researched-only-not-downloaded-or-integrated",
+      "fit": "Referência de forma e material de paredes de toras/varanda; GLB é um mesh estático e não comprova interior ou porta móvel."
+    },
+    {
+      "id": "innerscene-log-cabin-3x3",
+      "name": "Log cabin 3 x 3 m, apex roof",
+      "source": "https://www.innerscene.com/tools/library/3d-parts/log-cabin-3-x-3-m-apex-roof-ed7532ac",
+      "license": "CC0",
+      "status": "researched-only-not-downloaded-or-integrated",
+      "fit": "Toras intertravadas, telhado shingle, porta e janelas; descrito como cabana genérica de jardim, não casa habitada pronta para Carvahall."
+    },
+    {
+      "id": "tevy-timber-framed-house",
+      "name": "Timber-Framed House",
+      "source": "https://tevy.dev/models/timber-frame-house",
+      "license": "CC0-1.0",
+      "status": "researched-rejected-as-residential-baseline",
+      "fit": "Interior caminhável e partes móveis, mas dois pisos e enxaimel não correspondem ao perfil textual."
+    },
+    {
+      "id": "faezeh-medieval-farmer-outfits",
+      "name": "3D medieval outfits farmer character clothing",
+      "source": "https://www.cgtrader.com/3d-models/character/clothing/3d-medieval-outfits-farmer-character-clothing",
+      "creator": "Faezeh-najafi",
+      "license": "CGTrader Royalty Free",
+      "status": "researched-only-not-downloaded-or-purchased",
+      "fit": "Melhor silhueta realista encontrada: túnica longa, calças e ligaduras nas pernas; 3 outfits, thick/thin FBX/OBJ, 4K PBR, A-pose, fit Genesis 8. High-poly sem retopologia, arquivo informado 183 MB; exige retopo, weight transfer e proteção de fonte para distribuição."
+    },
+    {
+      "id": "quaternius-modular-character-outfits-fantasy",
+      "name": "Modular Character Outfits - Fantasy",
+      "source": "https://quaternius.itch.io/modular-character-outfits-fantasy",
+      "creator": "Quaternius",
+      "license": "CC0-1.0",
+      "status": "researched-only-not-downloaded-or-integrated",
+      "fit": "12 outfits/62 peças modulares, 3 variantes de textura, rig Humanoid/retarget; boa modularidade/licença pública. Estilo stylized/fantasy não corresponde diretamente ao alvo naturalista."
+    },
+    {
+      "id": "turbosquid-medieval-peasant-rigged-2376612",
+      "name": "Medieval Peasant Rigged",
+      "source": "https://www.turbosquid.com/3d-models/medieval-peasant-rigged-3d-model-2376612",
+      "creator": "3d_molier International",
+      "license": "TurboSquid Standard 3D Model License",
+      "status": "researched-reference-not-selected",
+      "fit": "Personagem completo realista com rosto visível, roupa rural, rig e PBR; 19,853 polygons, 19,021 vertices, $189; 3ds Max 2020; skeleton/compatibilidade Ara não verificados e restrições para WebGL/open redistribution."
+    },
+    {
+      "id": "grab3d-medieval-villager",
+      "name": "Medieval Villager",
+      "source": "https://grab3d.com/models/characters/medieval-villager/",
+      "creator": "Grab3D",
+      "license": "CC0-1.0",
+      "status": "researched-reference-not-selected-for-mobile",
+      "fit": "Personagem completo CC0, 1.75m, versões GLB/FBX/BLEND/USDZ/OBJ; rigged Walk/Run. Aparência stylized; 647,846 triangles high / 323,923 light. Exige grande simplificação para crowd mobile."
+    },
+    {
+      "id": "benny-medieval-village-npcs",
+      "name": "Medieval Village NPCs",
+      "source": "https://elliottfhotmailfr.itch.io/medieval-village-npcs",
+      "creator": "BennyTheHeal",
+      "license": "Commercial-use license with no standalone redistribution",
+      "status": "researched-rejected-as-art-direction",
+      "fit": "22 NPCs humanoides, 14 clips, 20 props, ~10k tris each, 1K; visual stylized and AI-assisted, no raw asset redistribution."
+    },
+    {
+      "id": "tevy-norway-spruce",
+      "name": "Norway Spruce",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/norway-spruce",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        9.99,
+        20.59,
+        9.08
+      ],
+      "triangles": 41432,
+      "lods": [
+        41432,
+        14282,
+        2520
+      ],
+      "sizeBytes": 4500000,
+      "status": "researched-previewed-not-approved",
+      "fit": "Árvore-base candidata para bordas de floresta; 20,6 m, ramos pendentes; aparência de árvores ancestrais ainda precisa ser comparada ao texto."
+    },
+    {
+      "id": "tevy-wild-grass-clump",
+      "name": "Wild Grass Clump",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/grass-clump",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        0.93,
+        0.71,
+        0.99
+      ],
+      "triangles": 4916,
+      "lods": [
+        4916,
+        718,
+        72
+      ],
+      "sizeBytes": 862000,
+      "status": "researched-previewed-not-approved",
+      "fit": "Gramíneas mistas, verde a palha e espigas; boa candidata para tufos dispersos."
+    },
+    {
+      "id": "tevy-meadow-grass-patch",
+      "name": "Meadow Grass Patch",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/meadow-grass-patch",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        1.89,
+        0.76,
+        1.95
+      ],
+      "triangles": 11024,
+      "lods": [
+        11024,
+        2030,
+        304
+      ],
+      "sizeBytes": 907000,
+      "status": "researched-previewed-not-approved",
+      "fit": "Patch denso de capim de campo, 40–70 cm, com hastes secas e sementes."
+    },
+    {
+      "id": "tevy-meadow-ground",
+      "name": "Meadow Ground",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/materials/meadow-ground",
+      "license": "CC0-1.0",
+      "format": "KTX2",
+      "tileMeters": 2,
+      "resolutions": [
+        "2K",
+        "1K"
+      ],
+      "sizesBytes": [
+        5700000,
+        1500000
+      ],
+      "maps": [
+        "Color",
+        "Normal(OpenGL)",
+        "ORM"
+      ],
+      "status": "researched-previewed-not-approved",
+      "fit": "Verde/amarelo, palha morta e terra nua; melhor candidata para base de solo no vale."
+    },
+    {
+      "id": "tevy-desert-sand",
+      "name": "Desert Sand",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/materials/desert-sand",
+      "license": "CC0-1.0",
+      "format": "KTX2",
+      "tileMeters": 4,
+      "resolutions": [
+        "2K",
+        "1K"
+      ],
+      "sizesBytes": [
+        5600000,
+        1500000
+      ],
+      "maps": [
+        "Color",
+        "Normal(OpenGL)",
+        "ORM"
+      ],
+      "status": "researched-previewed-not-approved",
+      "fit": "Areia fina quente com ondulações discretas; uso em trechos expostos, não no vale inteiro."
+    },
+    {
+      "id": "tevy-spruce-forest-floor",
+      "name": "Spruce Forest Floor",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/materials/forest-floor",
+      "license": "CC0-1.0",
+      "format": "KTX2",
+      "tileMeters": 2,
+      "resolutions": [
+        "2K",
+        "1K"
+      ],
+      "sizesBytes": [
+        5700000,
+        1500000
+      ],
+      "maps": [
+        "Color",
+        "Normal(OpenGL)",
+        "ORM"
+      ],
+      "status": "researched-previewed-not-approved",
+      "fit": "Humus escuro, agulhas, musgo, galhos e cones; transição para mata/Spine."
+    },
+    {
+      "id": "tevy-granite-rock-face",
+      "name": "Granite Rock Face",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/materials/granite-rock",
+      "license": "CC0-1.0",
+      "format": "KTX2",
+      "tileMeters": 2,
+      "resolutions": [
+        "2K",
+        "1K"
+      ],
+      "sizesBytes": [
+        5300000,
+        1400000
+      ],
+      "maps": [
+        "Color",
+        "Normal(OpenGL)",
+        "ORM"
+      ],
+      "status": "researched-previewed-not-approved",
+      "fit": "Granito cinza, líquen e musgo; candidato para afloramentos e penhascos."
+    },
+    {
+      "id": "tevy-forest-gravel-road",
+      "name": "Forest Gravel Road",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/materials/dirt-road",
+      "license": "CC0-1.0",
+      "format": "KTX2",
+      "tileMeters": 4,
+      "resolutions": [
+        "2K",
+        "1K"
+      ],
+      "sizesBytes": [
+        5700000,
+        1500000
+      ],
+      "maps": [
+        "Color",
+        "Normal(OpenGL)",
+        "ORM"
+      ],
+      "status": "researched-previewed-not-approved",
+      "fit": "Estrada compactada com dois rastros e faixa gramada central; precisa ser validada contra a trilha rural do texto."
+    },
+    {
+      "id": "tevy-forested-mountain-ridge",
+      "name": "Forested Mountain Ridge",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/mountain-ridge",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        4001.48,
+        476.44,
+        1859.61
+      ],
+      "triangles": 39999,
+      "lods": [
+        39999,
+        11999,
+        3000
+      ],
+      "sizeBytes": 1400000,
+      "status": "researched-previewed-not-approved",
+      "fit": "Cordilheira de meia distância, 4 km de extensão, crista rochosa, ravinas e floresta inferior; candidata a horizonte da Espinha."
+    },
+    {
+      "id": "tevy-alpine-mountain-peak",
+      "name": "Alpine Mountain Peak",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/mountain-peak",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        3201.43,
+        747.97,
+        3037.36
+      ],
+      "triangles": 39999,
+      "lods": [
+        39999,
+        12000,
+        3000
+      ],
+      "sizeBytes": 2100000,
+      "status": "researched-previewed-not-approved",
+      "fit": "Pico alpino com cristas, neve e encostas florestadas; candidato distante, sem trazer neve indevida ao povoado."
+    },
+    {
+      "id": "tevy-mountain-horizon-ring",
+      "name": "Mountain Horizon Ring",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/models/mountain-backdrop",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        4000,
+        477.5,
+        4000
+      ],
+      "triangles": 2304,
+      "lods": [
+        2304,
+        1152,
+        576
+      ],
+      "sizeBytes": 729000,
+      "status": "researched-preview-not-verified",
+      "fit": "Anel 360° com três camadas de montanhas; preview específico falhou, portanto não recomendo aprovação ainda."
+    },
+    {
+      "id": "tevy-scattered-cumulus",
+      "name": "Scattered Cumulus",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/skies/scattered-cumulus",
+      "license": "CC0-1.0",
+      "format": "Ultra HDR JPEG",
+      "resolution": [
+        2048,
+        1024
+      ],
+      "sizesBytes": [
+        126000,
+        42000
+      ],
+      "sunElevationDegrees": 45,
+      "status": "researched-previewed-not-approved",
+      "fit": "Céu azul diurno com cumulus dispersos; HDR leve, compatível com cena clara do capítulo."
+    },
+    {
+      "id": "tevy-clear-noon",
+      "name": "Clear Noon",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/skies/clear-noon",
+      "license": "CC0-1.0",
+      "format": "Ultra HDR JPEG",
+      "resolution": [
+        2048,
+        1024
+      ],
+      "sizesBytes": [
+        41000,
+        16000
+      ],
+      "sunElevationDegrees": 68,
+      "status": "researched-previewed-not-approved",
+      "fit": "Céu de verão sem nuvens, azul profundo e horizonte hazy; opção de fundo extremamente leve."
+    },
+    {
+      "id": "tevy-golden-hour",
+      "name": "Golden Hour",
+      "creator": "Tevy",
+      "source": "https://tevy.dev/skies/golden-hour",
+      "license": "CC0-1.0",
+      "format": "Ultra HDR JPEG",
+      "resolution": [
+        2048,
+        1024
+      ],
+      "sizesBytes": [
+        118000,
+        40000
+      ],
+      "sunElevationDegrees": 5,
+      "status": "researched-preview-not-verified",
+      "fit": "Sol muito baixo e quente; adequado a amanhecer/entardecer, não à vista pouco depois do meio-dia."
+    },
+    {
+      "id": "vinish-fire-dragon",
+      "name": "Fire Dragon",
+      "creator": "Vinish.dev",
+      "source": "https://vinish.dev/free-3d-models/dragons",
+      "license": "CC BY 4.0",
+      "format": "GLB",
+      "dimensionsMeters": [
+        7.99,
+        8.18,
+        3.8
+      ],
+      "triangles": 68041,
+      "sizeBytes": 3000000,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Fly",
+        "Roar",
+        "Attack"
+      ],
+      "status": "researched-previewed-not-approved",
+      "fit": "Dragão ocidental quadrúpede rigado. Estrutura mais adequada que o Ice Dragon; cor vermelho/laranja precisa virar azul-safira e escala jovem deve ser ajustada após conferir rig e anatomia."
+    }
+  ],
+  "proceduralModules": [
+    {
+      "id": "carvahall-log-architecture",
+      "source": "elea/modules/architecture.js",
+      "status": "implemented-after-user-approval-and-ground-conformed",
+      "license": "original project code"
+    },
+    {
+      "id": "palancar-rolling-heightfield",
+      "source": "elea/modules/landscape.js",
+      "status": "implemented-multi-frequency-uneven-terrain",
+      "license": "original project code"
+    },
+    {
+      "id": "carvahall-materials",
+      "source": "elea/modules/materials.js",
+      "status": "procedural-fallback-retained-for-load-failure",
+      "license": "original project code"
+    },
+    {
+      "id": "carvahall-natural-assets-loader",
+      "source": "elea/modules/natural-assets.js",
+      "status": "implemented-pinned-cc0-remote-assets-with-lod-and-fallback",
+      "license": "original project code"
+    },
+    {
+      "id": "carvahall-late-autumn-profile",
+      "source": "elea/modules/autumn.js",
+      "status": "code-integrated-pending-browser-qa",
+      "license": "original project code"
+    }
+  ],
+  "excludedLegacySources": [
+    "CARVAHALL legacy-archive branch",
+    "old ELLESMERA build",
+    "old TRONJHEIM build",
+    "all previous locality scenes, code, assets, screenshots and visual decisions"
+  ],
+  "authorizedTechnicalTests": [
+    {
+      "id": "red-ilya-peasant-outfit-ara-skinning",
+      "subject": "Red_Ilya Medieval Peasant Outfit Free",
+      "scope": "Teste técnico isolado de adaptação/transferência de skin weights ao corpo Ara; sem integração ou publicação.",
+      "userAuthorizedOn": "2026-11-30",
+      "bodyReference": "Carvahall_Outfit_Fit_Test_Ara_reference.glb",
+      "bodyArtifact": "https://github.com/eitaluis/CARVAHALL/actions/runs/46491997121",
+      "status": "completed-technical-pass-visual-fit-rejected",
+      "result": "Skin weights transferidos às quatro peças; seis clipes avaliados; capuz invade região da face e há intervalo de aproximadamente 25 cm entre calças e botas. GLB de teste mantido fora do repositório e da cena."
+    }
+  ],
+  "developmentPreviews": [
+    {
+      "id": "carvahall-original-male-worker-outfit-preview-v01",
+      "name": "Original male rural worker outfit — Ara preview v0.1",
+      "status": "superseded-by-v018-preview",
+      "createdOn": "2026-11-30",
+      "files": {
+        "glb": "Carvahall_Ara_Male_Worker_Outfit_PREVIEW_v01.glb",
+        "reviewBundle": "Carvahall_Ara_Original_Outfit_Preview_v01.zip",
+        "imageBoard": "Carvahall_Ara_Outfit_Preview_Board_v01.png"
+      },
+      "design": [
+        "sage wool knee-length tunic",
+        "undyed linen collar and cuffs",
+        "charcoal-brown wool trousers",
+        "linen leg wraps",
+        "brown leather boots",
+        "simple leather belt and aged-brass buckle"
+      ],
+      "technical": {
+        "body": "Ara technical reference",
+        "heightMeters": 1.7557,
+        "joints": 66,
+        "pieces": 17,
+        "vertices": 3768,
+        "triangles": 6396,
+        "textureMaps": 5,
+        "textureResolution": "512x512",
+        "glbBytes": 5032756,
+        "weightSumMaxError": 1.1920928955078125e-7,
+        "maxReferencedJointIndex": 63,
+        "sampledClips": [
+          "Idle",
+          "Walk",
+          "Run",
+          "Sit down (chair)",
+          "Sit idle (chair)",
+          "Stand up (chair)"
+        ]
+      },
+      "limitations": [
+        "Shoulder/underarm and sleeve-to-torso visual junction need refinement",
+        "Boot silhouette remains simplified",
+        "Fabric folds, fine stitching and weathering not completed",
+        "Runtime, continuous playback visual QA and mobile performance not tested"
+      ],
+      "approval": "User approved development of a first preview only; final visual approval and integration remain pending.",
+      "productionIntegrated": false,
+      "supersededBy": "carvahall-original-male-worker-outfit-preview-v018"
+    },
+    {
+      "id": "carvahall-original-male-worker-outfit-preview-v018",
+      "name": "Original male rural worker outfit — Ara preview v0.18",
+      "status": "preview-created-awaiting-user-final-visual-review",
+      "createdOn": "2026-11-30",
+      "files": {
+        "glb": "Carvahall_Ara_Male_Worker_Outfit_PREVIEW_v18.glb",
+        "reviewBundle": "Carvahall_Ara_Original_Outfit_Preview_v018.zip",
+        "imageBoard": "Carvahall_Ara_Outfit_Preview_Board_v018.png",
+        "validation": "Carvahall_Ara_Outfit_v018_validation.json"
+      },
+      "design": [
+        "sage wool tunic approaching knee length",
+        "undyed linen collar and cuffs",
+        "charcoal-brown fitted wool trousers",
+        "calf-high brown leather boots",
+        "undyed linen wraps over boot shafts",
+        "simple leather belt and aged-brass buckle",
+        "face uncovered; no hood"
+      ],
+      "technical": {
+        "body": "Ara technical reference",
+        "bodyHeightMeters": 1.7557,
+        "skinJoints": 66,
+        "drawGroups": 6,
+        "vertices": 5821,
+        "triangles": 9915,
+        "glbBytes": 5256180,
+        "imageCount": 12,
+        "materialCount": 13,
+        "maxSkinWeightSumError": 1.1920928955078125e-7,
+        "maxReferencedJointIndex": 63,
+        "clipsSampled": [
+          "Idle",
+          "Walk",
+          "Run",
+          "Sit down (chair)",
+          "Sit idle (chair)",
+          "Stand up (chair)"
+        ],
+        "animationPoseSamples": 42,
+        "bodySurfaceSamplesPerPose": 45000
+      },
+      "limitations": [
+        "Shoulder/collar/sleeve construction seam remains visible and needs aesthetic review",
+        "Trouser and boot opening transition still requires continuous playback review",
+        "Trousers remain relatively close-fitting; fabric folds, fine seams and wear not final",
+        "Renders are static bind-pose diagnostic images with approximate colors, not final PBR output",
+        "No continuous Three.js runtime playback or mobile performance QA"
+      ],
+      "approval": "User approved continued refinement of the preview only; final visual approval and integration remain pending.",
+      "productionIntegrated": false
+    }
+  ],
+  "environmentIntegration": {
+    "date": "2026-11-30",
+    "terrain": {
+      "dimensionsMeters": [
+        280,
+        320
+      ],
+      "segments": [
+        140,
+        160
+      ],
+      "method": "Heightfield procedural multi-frequência com ondulações, lombadas, depressões e elevação progressiva nas bordas do vale.",
+      "riverChannel": "Depressão longitudinal suave sob o curso do Anora.",
+      "conformance": "Casas, telhados, chaminés, portas, pisos, mobiliário ancorado e pontos de interação recebem a elevação local. Eragon acompanha a altura do terreno em movimento e no salto.",
+      "classification": "Interpretação de produção; não representa topografia métrica canônica.",
+      "textureScaleMeters": 2,
+      "uvFix": "The previous geometry UV span (8×10) was multiplied again by 140×160 texture repeat, shrinking the pattern excessively. UVs now cover actual world dimensions/2 m and the KTX2 sampler repeats 1×1.",
+      "vegetation": "A 900-instance meadow grass field complements the Meadow Ground base texture; additional wild-grass tufts and the tree-line remain separate. Instanced LOD batching reduces draw calls.",
+      "road": "Forest Gravel Road PBR replaces the flat brown road material. Road UV V spans 48 repeats over the approximately 192 m path; U covers the complete 5.1 m road width."
+    },
+    "loaders": {
+      "threeJs": "0.160.0",
+      "gltfLoader": "Three.js r160 GLTFLoader",
+      "ktx2Loader": "Three.js r160 KTX2Loader + Basis transcoder",
+      "meshoptDecoder": "Three.js r160 MeshoptDecoder",
+      "externalCors": "Tevy documents permissive CORS for direct browser loading.",
+      "fallback": "Procedural materials and original vegetation remain available when a remote asset fails."
+    },
+    "performance": {
+      "textureResolution": "1K KTX2",
+      "desktop": "PBR ground/road use 2K KTX2; meadow grass uses instanced LOD0/1/2.",
+      "mobile": "PBR ground/road use 1K KTX2; same meadow grass density with instanced LOD1/2.",
+      "mountain": "LOD2 only.",
+      "caveat": "Browser texture/model load, visual appearance, FPS and memory still require live QA.",
+      "meadowGrassInstances": 900
+    },
+    "validation": "The double-tiling cause was corrected and the environment pipeline updated. Browser/WebGL visual QA and mobile performance checks remain open.",
+    "atmosphere": {
+      "sky": "Kloofendal HDR via ELEA; prior JPEG removed",
+      "horizon": "continuous procedural mountains, clustered conifers; radial ridge removed",
+      "fog": {
+        "color": "#b9c7d0",
+        "near": 210,
+        "far": 4900
+      },
+      "cameraFar": 7200,
+      "lighting": "shared runtime profile; HDR-dependent light energy"
+    },
+    "lateAutumn": {
+      "status": "code-integrated-pending-browser-qa",
+      "approval": "Claude conversation: late autumn with frost and dry grass; palette, light and fog on previously approved assets authorized.",
+      "source": "Eragon, Palancar Valley and Dragon Tales; Eldest, Roran (height of falls only).",
+      "palette": "Desaturate and warm meadow and grass base color in existing shaders; retain alpha, normal/ORM, texture scale, model counts and LOD.",
+      "frost": "Not yet visually integrated; no claim of ice or snow cover.",
+      "newAssets": "No new external asset introduced; HDRI, rock, river and waterfall candidates require exact selection."
+    }
+  },
+  "integratedActorModels": [
+    {
+      "id": "eragon-carvahall-period",
+      "repository": "eitaluis/ELEA",
+      "path": "assets/actors/eragon.glb",
+      "license": "MakeHuman CC0 1.0; CMU mocap use allowed in commercial/non-commercial products; motion data may not be resold alone",
+      "heightMeters": 1.71,
+      "triangles": 42948,
+      "bones": 69,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run"
+      ],
+      "status": "integrated-candidate-awaiting-in-game-visual-QA",
+      "role": "shared player model; not final visual sign-off"
+    },
+    {
+      "id": "carvahall-worker-male",
+      "repository": "eitaluis/ELEA",
+      "path": "assets/actors/npc-worker-male.glb",
+      "license": "MakeHuman CC0 1.0; CMU mocap use allowed in commercial/non-commercial products; motion data may not be resold alone",
+      "heightMeters": 1.76,
+      "triangles": 41544,
+      "bones": 66,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run"
+      ],
+      "status": "integrated-candidate-awaiting-in-game-visual-QA",
+      "role": "workerMale archetype"
+    },
+    {
+      "id": "carvahall-villager-female",
+      "repository": "eitaluis/ELEA",
+      "path": "assets/actors/npc-villager-female.glb",
+      "license": "MakeHuman CC0 1.0; CMU mocap use allowed in commercial/non-commercial products; motion data may not be resold alone",
+      "heightMeters": 1.6,
+      "triangles": 27664,
+      "bones": 66,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run"
+      ],
+      "status": "integrated-candidate-awaiting-in-game-visual-QA",
+      "role": "adultFemale archetype"
+    },
+    {
+      "id": "carvahall-healer-elder",
+      "repository": "eitaluis/ELEA",
+      "path": "assets/actors/npc-healer-elder.glb",
+      "license": "MakeHuman CC0 1.0; CMU mocap use allowed in commercial/non-commercial products; motion data may not be resold alone",
+      "heightMeters": 1.57,
+      "triangles": 27130,
+      "bones": 66,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run"
+      ],
+      "status": "integrated-candidate-awaiting-in-game-visual-QA",
+      "role": "elderFemale archetype"
+    },
+    {
+      "id": "carvahall-young-villager",
+      "repository": "eitaluis/ELEA",
+      "path": "assets/actors/npc-young-villager.glb",
+      "license": "MakeHuman CC0 1.0; CMU mocap use allowed in commercial/non-commercial products; motion data may not be resold alone",
+      "heightMeters": 1.51,
+      "triangles": 28708,
+      "bones": 66,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run"
+      ],
+      "status": "integrated-candidate-awaiting-in-game-visual-QA",
+      "role": "youngFemale archetype"
+    }
+  ],
+  "environmentV2": {
+    "status": "code-integrated-pending-live-qa",
+    "approval": "2026-11-30 explicit approval of six Poly Haven IDs and procedural geography",
+    "period": "Eragon pre-first-snowfall; Eldest Roran for fall height",
+    "classification": "original production interpretation; compressed horizontal geography",
+    "approvedPolyHaven": [
+      {
+        "role": "sky",
+        "id": "kloofendal_38d_partly_cloudy_puresky",
+        "source": "https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky",
+        "license": "CC0 1.0",
+        "resolution": "desktop 2k/mobile 1k; rock 1k",
+        "status": "runtime loader; binary and CORS not verified"
+      },
+      {
+        "role": "soil",
+        "id": "dry_mud_field_001",
+        "source": "https://polyhaven.com/a/dry_mud_field_001",
+        "license": "CC0 1.0",
+        "resolution": "desktop 2k/mobile 1k; rock 1k",
+        "status": "runtime loader; binary and CORS not verified"
+      },
+      {
+        "role": "forest",
+        "id": "forest_ground_04",
+        "source": "https://polyhaven.com/a/forest_ground_04",
+        "license": "CC0 1.0",
+        "resolution": "desktop 2k/mobile 1k; rock 1k",
+        "status": "runtime loader; binary and CORS not verified"
+      },
+      {
+        "role": "bank",
+        "id": "rocks_ground_02",
+        "source": "https://polyhaven.com/a/rocks_ground_02",
+        "license": "CC0 1.0",
+        "resolution": "desktop 2k/mobile 1k; rock 1k",
+        "status": "runtime loader; binary and CORS not verified"
+      },
+      {
+        "role": "cliff",
+        "id": "mossy_rock",
+        "source": "https://polyhaven.com/a/mossy_rock",
+        "license": "CC0 1.0",
+        "resolution": "desktop 2k/mobile 1k; rock 1k",
+        "status": "runtime loader; binary and CORS not verified"
+      },
+      {
+        "role": "rocks",
+        "id": "rock_moss_set_01",
+        "source": "https://polyhaven.com/a/rock_moss_set_01",
+        "license": "CC0 1.0",
+        "resolution": "desktop 2k/mobile 1k; rock 1k",
+        "status": "runtime loader; binary and CORS not verified"
+      }
+    ],
+    "terrain": "continuous 7.2 km square adaptive grid, 2m local, level building pads, west riverbed",
+    "water": "animated PBR water with flow, foam, 805m regional cascade, mist",
+    "performance": "deterministic instancing and LOD; same actor roster",
+    "limitations": "DNS prevented download. New terrain maps blend albedo; existing meadow normal/roughness retained. No browser QA. No final visual approval."
+  },
+  "waterCinematic": {
+    "approval": "2026-11-30 water and cinematic pass, explicit implementation approval",
+    "status": "code-integrated-pending-webgl-qa",
+    "water": "Original procedural two-layer flow normals, Fresnel alpha, interpolated water-bank section, depth color and spray; environmental reflections via ELEA; no planar reflection pass",
+    "geology": "Localized northern escarpment sculpt, cool layered rock fallback, approved Mossy Rock color/normal/roughness via API",
+    "period": "Eragon, Palancar Valley; Eldest, Roran; preserve ~805m height",
+    "limitations": "Remote binary access and WebGL not verified; other new terrain channels remain albedo blends."
+  },
+  "waterCinematicRevision": {
+    "status": "approved-direction-refinement-code-pending-webgl-qa",
+    "source": "User capture and approved Vettisfossen/realistic water/cinematic shader references",
+    "geology": "localized north shoulder setbacks, irregular buttresses and gullies; procedural world-space slate macrostructure and derivative normals; existing approved texture channels retained",
+    "water": "nonperiodic flow noise, detached transparent spray curtain, no change to river height or route",
+    "newAssets": false,
+    "limitations": "No remote binary verification or visual QA in execution environment."
+  },
+  "garrowFarm": {
+    "status": "integrated-awaiting-visual-QA",
+    "source": "original procedural geometry, approved 9x7m house and 10x8m barn",
+    "materials": [
+      {
+        "id": "white_plaster_rough_01",
+        "source": "https://polyhaven.com/a/white_plaster_rough_01",
+        "license": "CC0",
+        "runtime": "official API; lazy 1K/2K diffuse/normal/roughness; metrics in runtime diagnostics; downloads unverified"
+      },
+      {
+        "id": "wood_planks_grey",
+        "source": "https://polyhaven.com/a/wood_planks_grey",
+        "license": "CC0",
+        "runtime": "official API; lazy 1K/2K diffuse/normal/roughness; metrics in runtime diagnostics; downloads unverified"
+      },
+      {
+        "id": "red_brick",
+        "source": "https://polyhaven.com/a/red_brick",
+        "license": "CC0",
+        "runtime": "official API; lazy 1K/2K diffuse/normal/roughness; metrics in runtime diagnostics; downloads unverified"
+      },
+      {
+        "id": "wood_floor_worn",
+        "source": "https://polyhaven.com/a/wood_floor_worn",
+        "license": "CC0",
+        "runtime": "official API; lazy 1K/2K diffuse/normal/roughness; metrics in runtime diagnostics; downloads unverified"
+      }
+    ],
+    "elm": {
+      "source": "https://vinish.dev/free-3d-models/broadleaf-trees",
+      "url": "https://vinish-models.pages.dev/broadleaf-trees/elm-tree.glb",
+      "author": "vinish.dev",
+      "license": "CC BY 4.0",
+      "modification": "recoloured foliage, scaled",
+      "trianglesReported": 13180,
+      "bytesReported": "708 KB",
+      "instances": 4,
+      "status": "runtime loader configured; binary/CORS unverified"
+    }
+  },
+  "assetOrientedEnvironment": {
+    "approval": "2026-12-01 user approved 13 candidates and dense forest",
+    "status": "prepared-binaries-integrated-pending-runtime-and-visual-QA",
+    "assets": [
+      {
+        "name": "Alpine Mountain Peak",
+        "source": "https://tevy.dev/models/mountain-peak",
+        "license": "CC0 1.0",
+        "catalogBytes": 204000,
+        "status": "prepared binary referenced by immutable package; runtime QA pending"
+      },
+      {
+        "name": "Forested Mountain Ridge",
+        "source": "https://tevy.dev/models/mountain-ridge",
+        "license": "CC0 1.0",
+        "catalogBytes": 136000,
+        "status": "prepared binary referenced by immutable package; runtime QA pending"
+      },
+      {
+        "name": "Granite Cliff Face",
+        "source": "https://tevy.dev/models/cliff-face",
+        "license": "CC0 1.0",
+        "catalogBytes": 235000,
+        "status": "prepared binary referenced by immutable package; runtime QA pending"
+      },
+      {
+        "name": "Mossy Granite Outcrop",
+        "source": "https://tevy.dev/models/rock-outcrop",
+        "license": "CC0 1.0",
+        "catalogBytes": 825000,
+        "status": "prepared binary referenced by immutable package; runtime QA pending"
+      },
+      {
+        "name": "Scree Slope",
+        "source": "https://tevy.dev/models/scree-slope",
+        "license": "CC0 1.0",
+        "catalogBytes": 268000,
+        "status": "prepared binary referenced by immutable package; runtime QA pending"
+      },
+      {
+        "name": "Granite River Boulder",
+        "source": "https://tevy.dev/models/granite-river-boulder",
+        "license": "CC0 1.0",
+        "catalogBytes": 366000,
+        "status": "prepared binary referenced by immutable package; runtime QA pending"
+      },
+      {
+        "name": "Young Norway Spruce",
+        "source": "https://tevy.dev/models/young-spruce",
+        "license": "CC0 1.0",
+        "catalogBytes": 1000000,
+        "status": "prepared binary referenced by immutable package; runtime QA pending"
+      },
+      {
+        "name": "Fallen Spruce Log",
+        "source": "https://tevy.dev/models/fallen-log",
+        "license": "CC0 1.0",
+        "catalogBytes": 443000,
+        "status": "prepared binary referenced by immutable package; runtime QA pending"
+      },
+      {
+        "name": "granite-rock",
+        "source": "https://tevy.dev/materials/granite-rock",
+        "license": "CC0 1.0",
+        "status": "prepared binary referenced by immutable package; runtime QA pending"
+      },
+      {
+        "name": "frost-grass",
+        "source": "https://tevy.dev/materials/frost-grass",
+        "license": "CC0 1.0",
+        "status": "prepared binary referenced by immutable package; runtime QA pending"
+      },
+      {
+        "name": "Terrain001",
+        "source": "https://ambientcg.com/view?id=Terrain001",
+        "license": "CC0 1.0",
+        "status": "prepared binary referenced by immutable package; runtime QA pending"
+      },
+      {
+        "name": "Mountainside",
+        "source": "https://polyhaven.com/a/mountainside",
+        "license": "CC0 1.0",
+        "status": "prepared binary referenced by immutable package; runtime QA pending"
+      },
+      {
+        "name": "Foam001",
+        "source": "https://ambientcg.com/view?id=Foam001",
+        "license": "CC0 1.0",
+        "status": "prepared binary referenced by immutable package; runtime QA pending"
+      }
+    ],
+    "notes": "Existing terrain and height sampler retained; distant mesh composition is scenery pending physical integration. No new unapproved assets. No offline binary inspection because DNS blocked. Catalog sizes approximate, not measured. Forest batches split into 160m spatial cells with same placements; camera-motion gated matrix updates, actual FPS pending. Granite albedo on outer rock faces if Mossy Rock is loaded; frost color mask only, not full PBR blend.",
+    "preparedPackage": {
+      "sourceCommit": "e8ce041dca89748067d77d335e0c68c3292b2926",
+      "report": "assets/prepared/palancar-v1/preparation-report.json",
+      "workflowRun": 46573733598,
+      "license": "CC0 1.0",
+      "bytes": 25223598,
+      "outputFiles": 26,
+      "sourceTerrain": {
+        "width": 1024,
+        "height": 1024,
+        "format": "uint16 little-endian row-major",
+        "originalRange": [
+          0.4310007095336914,
+          899.4133911132812
+        ],
+        "originalShape": [
+          1024,
+          1024
+        ],
+        "channel": "mesh height",
+        "orientation": "source axes; world registration pending",
+        "sourceFormat": "stl",
+        "sourceAxes": {
+          "column": 0,
+          "row": 1,
+          "up": 2
+        },
+        "sourceMin": [
+          -2497.558837890625,
+          -2497.55908203125,
+          0.4310007095336914
+        ],
+        "sourceMax": [
+          2497.558837890625,
+          2497.55908203125,
+          899.4133911132812
+        ],
+        "sourceVertexSamples": 6279174,
+        "rasterCoverage": 1,
+        "nominalSourceExtentMeters": [
+          5000,
+          5000,
+          2000
+        ]
+      },
+      "mountainsideTriangles": 57999,
+      "limitations": "Runtime CDN reachability and WebGL not inspected from chat. Terrain001 is blended into outer northern terrain only; source axes registration is production interpretation. Existing waterfall geometry remains pending visual review."
+    }
+  },
+  "garrowInterior": {
+    "status": "approved-models-runtime-integrated-preparation-pending",
+    "approval": "user 2026-12-01",
+    "assets": [
+      {
+        "key": "table",
+        "id": "wooden_table_02",
+        "author": "Serhii Khromov",
+        "license": "CC0",
+        "source": "https://polyhaven.com/a/wooden_table_02",
+        "format": "glTF 1K -> prepared GLB",
+        "triLimit": 1000,
+        "sourceByteBudget": 8388608,
+        "preparedOnly": false,
+        "actualMeasurements": "pending successful preparation report/browser QA"
+      },
+      {
+        "key": "stool",
+        "id": "wooden_stool_02",
+        "author": "Kuutti Siitonen",
+        "license": "CC0",
+        "source": "https://polyhaven.com/a/wooden_stool_02",
+        "format": "glTF 1K -> prepared GLB",
+        "triLimit": 15000,
+        "sourceByteBudget": 8388608,
+        "preparedOnly": false,
+        "actualMeasurements": "pending successful preparation report/browser QA"
+      },
+      {
+        "key": "lantern",
+        "id": "wooden_lantern_01",
+        "author": "James Ray Cock",
+        "license": "CC0",
+        "source": "https://polyhaven.com/a/wooden_lantern_01",
+        "format": "glTF 1K -> prepared GLB",
+        "triLimit": 12000,
+        "sourceByteBudget": 8388608,
+        "preparedOnly": false,
+        "actualMeasurements": "pending successful preparation report/browser QA"
+      },
+      {
+        "key": "bowl",
+        "id": "wooden_bowl_02",
+        "author": "Kuutti Siitonen",
+        "license": "CC0",
+        "source": "https://polyhaven.com/a/wooden_bowl_02",
+        "format": "glTF 1K -> prepared GLB",
+        "triLimit": 8000,
+        "sourceByteBudget": 8388608,
+        "preparedOnly": false,
+        "actualMeasurements": "pending successful preparation report/browser QA"
+      },
+      {
+        "key": "bed",
+        "id": "wooden-bed",
+        "author": "Tevy",
+        "license": "CC0",
+        "source": "https://tevy.dev/models/wooden-bed",
+        "format": "GLB v1 LOD1",
+        "triLimit": 4200,
+        "sourceByteBudget": 8388608,
+        "preparedOnly": false,
+        "actualMeasurements": "pending successful preparation report/browser QA"
+      },
+      {
+        "key": "dresser",
+        "id": "chest-of-drawers",
+        "author": "Tevy",
+        "license": "CC0",
+        "source": "https://tevy.dev/models/chest-of-drawers",
+        "format": "GLB v1 LOD2",
+        "triLimit": 3000,
+        "sourceByteBudget": 8388608,
+        "preparedOnly": false,
+        "actualMeasurements": "pending successful preparation report/browser QA"
+      },
+      {
+        "key": "nightstand",
+        "id": "WoodenTable_02",
+        "author": "Fran Calvente",
+        "license": "CC0",
+        "source": "https://polyhaven.com/a/WoodenTable_02",
+        "format": "glTF 1K -> prepared GLB",
+        "triLimit": 3500,
+        "sourceByteBudget": 8388608,
+        "preparedOnly": false,
+        "actualMeasurements": "pending successful preparation report/browser QA"
+      },
+      {
+        "key": "shelf",
+        "id": "Shelf_01",
+        "author": "Gabriel Radić",
+        "license": "CC0",
+        "source": "https://polyhaven.com/a/Shelf_01",
+        "format": "glTF 1K -> prepared GLB",
+        "triLimit": 1000,
+        "sourceByteBudget": 8388608,
+        "preparedOnly": false,
+        "actualMeasurements": "pending successful preparation report/browser QA"
+      },
+      {
+        "key": "stone",
+        "id": "stone_01",
+        "author": "Dario Barresi / Rico Cilliers",
+        "license": "CC0",
+        "source": "https://polyhaven.com/a/stone_01",
+        "format": "glTF 1K -> prepared GLB",
+        "triLimit": 1800,
+        "sourceByteBudget": 8388608,
+        "preparedOnly": true,
+        "actualMeasurements": "pending successful preparation report/browser QA"
+      },
+      {
+        "key": "shell",
+        "id": "lambis_shell",
+        "author": "Kuutti Siitonen",
+        "license": "CC0",
+        "source": "https://polyhaven.com/a/lambis_shell",
+        "format": "glTF 1K -> prepared GLB",
+        "triLimit": 2500,
+        "sourceByteBudget": 8388608,
+        "preparedOnly": true,
+        "actualMeasurements": "pending successful preparation report/browser QA"
+      },
+      {
+        "key": "pan",
+        "id": "brass_pan_01",
+        "author": "Rico Cilliers",
+        "license": "CC0",
+        "source": "https://polyhaven.com/a/brass_pan_01",
+        "format": "glTF 1K -> prepared GLB",
+        "triLimit": 5500,
+        "sourceByteBudget": 8388608,
+        "preparedOnly": false,
+        "actualMeasurements": "pending successful preparation report/browser QA"
+      },
+      {
+        "key": "pot",
+        "id": "brass_pot_01",
+        "author": "Rico Cilliers",
+        "license": "CC0",
+        "source": "https://polyhaven.com/a/brass_pot_01",
+        "format": "glTF 1K -> prepared GLB",
+        "triLimit": 5500,
+        "sourceByteBudget": 8388608,
+        "preparedOnly": false,
+        "actualMeasurements": "pending successful preparation report/browser QA"
+      }
+    ],
+    "notes": "Twelve approved assets; runtime uses SHA-256 checked isolated prepared branch when available, otherwise official 1K/pinned Tevy except heavy stone/shell. Furniture fallbacks remain until success. No unapproved root model, no new animation."
+  },
+  "igualdaUpper": {
+    "status": "technical-refinement-pending-visual-qa",
+    "source": "Eragon Palancar Valley / Flight of Destiny; Eldest Wounds of the Present",
+    "grounding": "rotated footprint; channel exclusion",
+    "fall": "wind-curved detached single sheet with approved foam",
+    "upper": "provisional glen and natural clearing, reused approved models; no refugee camp",
+    "flight": "technical route only"
+  },
+  "villageInteriorReuse": {
+    "status": "existing-approved-asset-reuse-runtime-not-visual-validated",
+    "sources": [
+      "wooden_table_02",
+      "wooden-bed"
+    ],
+    "scope": "7 existing tables (5 houses, 2 tavern), 5 existing beds; original layouts retained, proxy shown until model load",
+    "license": "CC0",
+    "newAssets": 0
+  },
+  "meadowRefinement": {
+    "status": "approved-asset-refinement-pending-visual-QA",
+    "source": "Eragon, Palancar Valley; user screenshot 01/12/2026",
+    "models": "existing Tevy Meadow Grass Patch and Wild Grass Clump; no new assets",
+    "terrain": "macro variation with rotated diffuse sample and irregular soil blending; existing PBR normal stronger",
+    "layout": "deterministic 2.6m jittered grid, variable clump height and density, spatial batches 32m, same placement both devices",
+    "limitations": "Real WebGL and GPU cost pending; no geometry height changes."
+  },
+  "palancarStorageProps": {
+    "status": "approved-placement-and-loaders-integrated-binaries-unverified",
+    "approval": "user 2026-12-01",
+    "assets": [
+      {
+        "key": "barrel",
+        "id": "wooden-barrel",
+        "provider": "tevy",
+        "lod": 1,
+        "author": "Tevy",
+        "triLimit": 4300,
+        "license": "CC0",
+        "source": "https://tevy.dev/models/wooden-barrel",
+        "byteBudget": 8388608
+      },
+      {
+        "key": "sack",
+        "id": "tied-burlap-sack",
+        "provider": "tevy",
+        "lod": 1,
+        "author": "Tevy",
+        "triLimit": 1500,
+        "license": "CC0",
+        "source": "https://tevy.dev/models/tied-burlap-sack",
+        "byteBudget": 8388608
+      },
+      {
+        "key": "basket",
+        "id": "wicker_basket_01",
+        "author": "Kuutti Siitonen",
+        "triLimit": 5000,
+        "preparedOnly": true,
+        "license": "CC0",
+        "source": "https://polyhaven.com/a/wicker_basket_01",
+        "byteBudget": 8388608
+      },
+      {
+        "key": "hammer",
+        "id": "cross_pein_hammer",
+        "author": "Tics",
+        "triLimit": 3000,
+        "license": "CC0",
+        "source": "https://polyhaven.com/a/cross_pein_hammer",
+        "byteBudget": 8388608
+      }
+    ],
+    "placement": "three barrels Seven Sheaves, hammer Horst, four barn storage props, differentiated small props in five homes",
+    "notes": "colliders activate only when loaded; 1K Poly Haven; basket requires prepared decimation. Actual binary weight and QA pending."
+  },
+  "forestReconstruction": {
+    "status": "approved-direction-reconstruction-pending-browser-QA",
+    "assets": "Existing Norway Spruce, Young Norway Spruce, forest floor and previously integrated rocks/logs; no new external asset",
+    "layout": "seeded non-periodic biome masks; high-density core, upper glen, outer belt; road, field, settlement and water exclusion",
+    "farLOD": "runtime offscreen raster of approved GLB, crossed cards, original bounds, depth-tested alpha; fallback existing geometry",
+    "parity": "same deterministic positions and horizon when supported; quality thresholds differ",
+    "limitations": "No new tree collision system, deadwood placement not changed; no new botanical species; browser and performance QA pending."
+  },
+  "spineMaterialRevision": {
+    "status": "approved-material-composition-fix-pending-webgl-and-visual-QA",
+    "source": "Eragon, Palancar Valley; screenshot feedback 01/12/2026",
+    "assets": "Existing approved Mossy Rock and Granite Rock Face; original source textures unchanged",
+    "changes": "Removed synthetic contour/fissure overlay and procedural derivative normal, real triplanar albedo at two scales, vertex palette no longer double-tints cliff, real normal and roughness channels, visual wetness at Igualda",
+    "scope": "Material only; terrain heights, collisions, forest population and waterfall unchanged",
+    "limitations": "Granite is a visual approximation to slate. Existing geometry remains coarse; no new rock models. Shader compilation and appearance pending browser QA."
+  },
+  "igualdaCliffComposition": {
+    "status": "superseded-when-real-dem-active",
+    "assets": "Prepared Granite Cliff Face LOD2 (1998 triangles) and Mountainside (57999), approved CC0, existing scree/outcrop/boulders and ridge unchanged",
+    "method": "dequantize normalized integer GLB attributes before world transform; map actual rock geometry and UVs to northern escarpment front, embed backs, preserve waterfall corridor, bounded batches; fallback uses corrected grounded meshes",
+    "limitations": "Visual cladding on steep inaccessible face, not a new collision surface. Exact visual coverage and physical GPU cost not yet validated. Dimensions and arrangement are production interpretation."
+  },
+  "regionalForest": {
+    "status": "approved-tree-reuse-technical-integration-visual-QA-pending",
+    "sources": "Existing approved Norway spruce and young spruce; same baked far LOD as Carvahall; no new source assets",
+    "placement": "shared book-informed biome mask, 8m jittered candidate spacing, 256m streamed cells; quantitative density interpretive",
+    "limitations": "No new broadleaf models. Cottonwoods, rowan and elm representation require dedicated approval/verification. No browser FPS/visual QA in this session."
+  },
+  "realSpineRelief": {
+    "status": "integrated-pending-browser-and-visual-QA",
+    "sourceCommit": "e0ecf59c4d3f7e08de88c62faa6794391b38b124",
+    "workflow": 46594428733,
+    "assets": {
+      "kartverket": {
+        "source": {
+          "url": "https://hoydedata.no/arcgis/rest/services/las_dtm_somlos/ImageServer/exportImage?bbox=121246.04752792885%2C6944309.917237649%2C131490.51464685783%2C6954554.384356577&bboxSR=25833&imageSR=25833&size=1600%2C1600&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+          "bytes": 11078071,
+          "sha256": "dd5fd29cb8544349658de2920b8589d2dfd50434d81e009931adc4166ebc03d3"
+        },
+        "license": "CC BY 4.0",
+        "attribution": "Kartverket / Norwegian Mapping Authority; adapted, rotated and resampled for ELEA",
+        "sourceCRS": "EPSG:25833",
+        "sourceBounds": [
+          121246.04752792887,
+          6944309.917237648,
+          131490.51464685786,
+          6954554.384356577
+        ],
+        "sourcePixelSize": [
+          6.402791949330622,
+          6.402791949330712
+        ],
+        "reference": [
+          7.7288,
+          62.4824
+        ],
+        "worldBounds": [
+          -3600,
+          -3600,
+          3600,
+          3600
+        ],
+        "rowDirection": "game +Z",
+        "columnDirection": "game +X",
+        "sourceService": "National seamless DTM; actual export resampled, not 1 m game geometry",
+        "previousErrors": [],
+        "width": 1024,
+        "height": 1024,
+        "min": 0,
+        "max": 1792.510009765625,
+        "bytes": 2097152,
+        "sha256": "2e8b921e7ca9f18636e7d24998413d9852748d3523c86fb6a34fb4cce0826365",
+        "file": "Kartverket-Romsdalen.u16le"
+      },
+      "terrain002": {
+        "source": {
+          "url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Terrain002_1K.stl",
+          "bytes": 104652984,
+          "sha256": "060317238d56b056b58a53cb2fe68791a9813af263d1ada7cb8e850d325cebdc"
+        },
+        "license": "CC0 1.0",
+        "attribution": "ambientCG / Lennart Demes",
+        "coverage": 1,
+        "sourceSamples": 6279174,
+        "sourceAxes": {
+          "up": 2,
+          "column": 0,
+          "row": 1
+        },
+        "orientation": "source axes; production complement",
+        "nominalExtent": [
+          5000,
+          5000,
+          2000
+        ],
+        "width": 1024,
+        "height": 1024,
+        "min": 0,
+        "max": 2000,
+        "bytes": 2097152,
+        "sha256": "f75c611f9df7a7121e68c68a967393fb1986e34f183f882fc06827f5676e4e3b",
+        "file": "Terrain002.u16le"
+      }
+    },
+    "geometry": "Real DTM dominates the northern and lateral mountain terrain, with Terrain002 at distant margins; fine columns in northern core and seam shared with southern original grid. Reuses approved rock and forest PBR.",
+    "fallback": "Previous terrain and cliff composition only if both new data files cannot be validated",
+    "constraints": "805m Igualda, protected Anora/road/village, upper glen, southern corridor; same terrain/forest layout desktop/mobile",
+    "attribution": "Kartverket / Norwegian Mapping Authority, CC BY 4.0; rotated, resampled and adapted. Terrain002 ambientCG / Lennart Demes, CC0.",
+    "limitations": "Source relief is a geographic analogy, not canonical geography. Exact placement, waterfall appearance and GPU performance pending visual QA."
+  },
+  "therinsford": {
+    "status": "technical-blockout-not-final",
+    "homes": 14,
+    "commercial": 3,
+    "humans": 13,
+    "visuals": "existing generic human candidates and existing procedural materials; no new final assets",
+    "sources": [
+      "Eragon: A Name of Power",
+      "Eragon: Therinsford"
+    ],
+    "qa": "numeric geometry, mock construction and routes only; WebGL pending",
+    "approvedProps": "14 beds, 14 tables, 14 dressers, 2 sacks, 1 hammer; existing prepared GLBs, lazy load",
+    "horsePreview": "3 generic existing horse slots; no definitive named coats",
+    "bridge": "temporary rail/support structure"
+  },
+  "igualdaWaterRefinement": {
+    "status": "integrated-pending-webgl-and-visual-QA",
+    "source": "Eragon, Palancar Valley; Eldest, Wounds of the Present",
+    "assets": "Approved Foam001 mask and existing water pipeline; no new source assets",
+    "changes": "Shared river/fall seam vertices, denser fall rows, accelerated time-of-fall UV advection, multiscale foam breakup. Terrain, fall planform, water heights and population unchanged.",
+    "limitations": "Free-fall flow shader is a visual approximation, not a fluid simulation. Actual appearance and GPU cost pending."
+  },
+  "spineMaterialRevisionV8": {
+    "status": "integrated-pending-browser-and-visual-QA",
+    "source": "Approved Mossy Rock, Granite Rock Face and autumn lighting; QA capture 46677285125",
+    "changes": "Three scales of photographic triplanar mapping, rotated macro sampling, distance-faded normals, bounded terrain-horizon visibility from existing heightfield, cooler lower-intensity approved light profile",
+    "limits": "Horizon visibility modulates terrain albedo as approximate ambient exposure, not a full shadow map. No new assets, geometry or population changes."
+  }
+}

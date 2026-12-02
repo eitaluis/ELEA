@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {ActionObjectIndex} from '../elea/modules/action-object-index.mjs';
+const i=new ActionObjectIndex(),mesh={},collider={active:true};
+const first=i.register('barn-basket',{object:mesh,collider,kind:'basket'});
+assert.equal(i.list()[0].object,mesh);assert.equal(i.list()[0].collider,collider);
+assert.throws(()=>i.register('barn-basket',{object:{}}));assert.equal(i.list().length,1);
+i.clear();assert.equal(i.list().length,0);
+const second=i.register('barn-basket',{object:{},collider});assert(second.generation>first.generation);
+assert.notEqual(first.object,second.object);assert.equal(second.id,first.id);
+console.log('Action object handles: identity, duplicate protection, unload, reload OK');

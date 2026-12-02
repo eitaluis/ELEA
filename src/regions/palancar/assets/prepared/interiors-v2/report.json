@@ -1,0 +1,185 @@
+{
+  "version": 2,
+  "status": "prepared",
+  "assets": {
+    "table": {
+      "id": "wooden_table_02",
+      "source": "https://polyhaven.com/a/wooden_table_02",
+      "license": "CC0",
+      "bytes": 484344,
+      "sha256": "3c7fa186c56f69aceba6f521c6d119a0daf4c3e1a2a45d9602ff7cce995a90e5",
+      "triangles": 196,
+      "extensions": [],
+      "method": "lossless-glb"
+    },
+    "stool": {
+      "id": "wooden_stool_02",
+      "source": "https://polyhaven.com/a/wooden_stool_02",
+      "license": "CC0",
+      "bytes": 2654476,
+      "sha256": "3bfeec30ab533798dc8ef87be176b46f5301a19f222c9e01dfdfec21238a3360",
+      "triangles": 11146,
+      "extensions": [],
+      "method": "lossless-glb"
+    },
+    "lantern": {
+      "id": "wooden_lantern_01",
+      "source": "https://polyhaven.com/a/wooden_lantern_01",
+      "license": "CC0",
+      "bytes": 3765136,
+      "sha256": "68d5c8d9fabfcf83092850a4e52d7a638e58ea83b6f71b8de5cbd71816b67b97",
+      "triangles": 8321,
+      "extensions": [],
+      "method": "lossless-glb"
+    },
+    "bowl": {
+      "id": "wooden_bowl_02",
+      "source": "https://polyhaven.com/a/wooden_bowl_02",
+      "license": "CC0",
+      "bytes": 2510356,
+      "sha256": "2baa6ce2dac7a64de63a353e153bda2701f48e64220080b365b3f5d847aac713",
+      "triangles": 4666,
+      "extensions": [],
+      "method": "lossless-glb"
+    },
+    "bed": {
+      "id": "wooden-bed",
+      "source": "https://tevy.dev/models/wooden-bed",
+      "license": "CC0",
+      "bytes": 285276,
+      "sha256": "7e548201ba0a53b15558210af57c6e670c2dc7db6222f0ca7d264bc893c253b4",
+      "triangles": 4000,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "method": "revalidated-previous"
+    },
+    "dresser": {
+      "id": "chest-of-drawers",
+      "source": "https://tevy.dev/models/chest-of-drawers",
+      "license": "CC0",
+      "bytes": 622816,
+      "sha256": "cb77928e0f31760729fff3534145a6eb486651b40dd2e17c05c1547b2e0a446f",
+      "triangles": 2496,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "method": "revalidated-previous"
+    },
+    "nightstand": {
+      "id": "WoodenTable_02",
+      "source": "https://polyhaven.com/a/WoodenTable_02",
+      "license": "CC0",
+      "bytes": 502336,
+      "sha256": "5caf368afbd494c125b0d17ffb85d7dbc88e140a6473e2c43a393d21f71eda71",
+      "triangles": 1514,
+      "extensions": [],
+      "method": "lossless-glb"
+    },
+    "shelf": {
+      "id": "Shelf_01",
+      "source": "https://polyhaven.com/a/Shelf_01",
+      "license": "CC0",
+      "bytes": 604500,
+      "sha256": "d4a7135e945bc755f80878db0e375fd1f179b01d2431d850b021448a4ae61713",
+      "triangles": 182,
+      "extensions": [],
+      "method": "lossless-glb"
+    },
+    "stone": {
+      "id": "stone_01",
+      "source": "https://polyhaven.com/a/stone_01",
+      "license": "CC0",
+      "bytes": 2555220,
+      "sha256": "f9e0583abfa02c4d868c71e9d44cca6278ee4e3cfd98bec45da5fcb4dbbb587b",
+      "triangles": 1656,
+      "extensions": [],
+      "method": "blender-4.2.9"
+    },
+    "shell": {
+      "id": "lambis_shell",
+      "source": "https://polyhaven.com/a/lambis_shell",
+      "license": "CC0",
+      "bytes": 1999500,
+      "sha256": "66389b124285d40c698940da96c96faab6fa040e06481c660459f8c1edcaf3af",
+      "triangles": 2300,
+      "extensions": [],
+      "method": "blender-4.2.9"
+    },
+    "pan": {
+      "id": "brass_pan_01",
+      "source": "https://polyhaven.com/a/brass_pan_01",
+      "license": "CC0",
+      "bytes": 1614972,
+      "sha256": "54d677f1a02ea3c5c054f9112afeb77fb8c348772213ef0573fd5a13bb2145f0",
+      "triangles": 4340,
+      "extensions": [],
+      "method": "lossless-glb"
+    },
+    "pot": {
+      "id": "brass_pot_01",
+      "source": "https://polyhaven.com/a/brass_pot_01",
+      "license": "CC0",
+      "bytes": 1522512,
+      "sha256": "777eb58acac7aad23ac3aceec7734a3e452ec04b5e9b36f901482eb329005600",
+      "triangles": 3760,
+      "extensions": [],
+      "method": "lossless-glb"
+    },
+    "barrel": {
+      "id": "wooden-barrel",
+      "source": "https://tevy.dev/models/wooden-barrel",
+      "license": "CC0",
+      "bytes": 263748,
+      "sha256": "0c175b827b442a21fce5a34b9d52af01c18c42a488ed6af562e0d481f0d1e9e6",
+      "triangles": 4118,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "method": "revalidated-previous"
+    },
+    "sack": {
+      "id": "tied-burlap-sack",
+      "source": "https://tevy.dev/models/tied-burlap-sack",
+      "license": "CC0",
+      "bytes": 1011328,
+      "sha256": "5423fa532cf88a42af4eec3c554bd5ca595f4adf8a502d1ad21e9d8e560a2fdc",
+      "triangles": 1416,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "method": "revalidated-previous"
+    },
+    "basket": {
+      "id": "wicker_basket_01",
+      "source": "https://polyhaven.com/a/wicker_basket_01",
+      "license": "CC0",
+      "bytes": 2277316,
+      "sha256": "7d63037e2357aa077ab631ff15d2560194ae141f77fa68aa06e788c4f0373795",
+      "triangles": 4599,
+      "extensions": [],
+      "method": "blender-4.2.9"
+    },
+    "hammer": {
+      "id": "cross_pein_hammer",
+      "source": "https://polyhaven.com/a/cross_pein_hammer",
+      "license": "CC0",
+      "bytes": 1507684,
+      "sha256": "1c28a46eb14636573622bf92c5750c27e2e85f0dc4f9a8868cd07aaf13906748",
+      "triangles": 2124,
+      "extensions": [],
+      "method": "lossless-glb"
+    }
+  },
+  "errors": {},
+  "sourceCommit": "c20653d4991bfb369d680f0f2ea66e21c3d4e399",
+  "converterRevision": "lossless-or-official-blender-4.2.9"
+}

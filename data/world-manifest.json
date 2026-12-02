@@ -10,10 +10,18 @@
   "runtime": {
     "entry": "index.html",
     "engine": "Three.js 0.160.0",
-    "activeScene": "carvahall-empty-blockout",
+    "activeScene": "carvahall",
     "sharedActors": [
-      {"id": "eragon", "module": "src/player/eragon.js", "visualStatus": "temporary-neutral-blockout"},
-      {"id": "saphira", "module": "src/player/saphira.js", "visualStatus": "temporary-neutral-blockout"}
+      {
+        "id": "eragon",
+        "module": "src/player/eragon.js",
+        "visualStatus": "temporary-neutral-blockout"
+      },
+      {
+        "id": "saphira",
+        "module": "src/player/saphira.js",
+        "visualStatus": "temporary-neutral-blockout"
+      }
     ],
     "input": "src/core/input.js"
   },
@@ -35,12 +43,19 @@
       "id": "carvahall",
       "name": "Carvahall — reconstrução nova",
       "type": "settlement-region",
-      "repository": null,
-      "entryInElea": "src/scenes/carvahall/empty.js",
-      "integrationStatus": "empty-technical-blockout",
+      "repository": "eitaluis/ELEA",
+      "entryInElea": "src/regions/palancar/elea/scene.js",
+      "integrationStatus": "monorepo-migrated-awaiting-browser-qa",
       "globalOriginMeters": null,
       "boundsMeters": null,
-      "initialSpawn": {"positionMeters": [0, 0, 0], "status": "temporary-test-origin-not-canonical"},
+      "initialSpawn": {
+        "positionMeters": [
+          0,
+          0,
+          0
+        ],
+        "status": "temporary-test-origin-not-canonical"
+      },
       "travelEnabled": false,
       "connectedScenes": []
     },
@@ -82,13 +97,48 @@
     }
   ],
   "destinations": [
-    {"id": "carvahall", "label": "Carvahall", "status": "planned-from-zero", "travelEnabled": false},
-    {"id": "teirm", "label": "Teirm", "status": "planned-from-zero", "travelEnabled": false},
-    {"id": "narda", "label": "Narda", "status": "planned-from-zero", "travelEnabled": false},
-    {"id": "ellesmera", "label": "Ellesméra", "status": "planned-from-zero", "travelEnabled": false},
-    {"id": "tronjheim", "label": "Tronjheim", "status": "planned-from-zero", "travelEnabled": false},
-    {"id": "uru-baen-ilirea", "label": "Urû'baen / Ilirea", "status": "planned-from-zero", "travelEnabled": false},
-    {"id": "aberon", "label": "Aberon", "status": "planned-from-zero", "travelEnabled": false}
+    {
+      "id": "carvahall",
+      "label": "Carvahall",
+      "status": "planned-from-zero",
+      "travelEnabled": false
+    },
+    {
+      "id": "teirm",
+      "label": "Teirm",
+      "status": "planned-from-zero",
+      "travelEnabled": false
+    },
+    {
+      "id": "narda",
+      "label": "Narda",
+      "status": "planned-from-zero",
+      "travelEnabled": false
+    },
+    {
+      "id": "ellesmera",
+      "label": "Ellesméra",
+      "status": "planned-from-zero",
+      "travelEnabled": false
+    },
+    {
+      "id": "tronjheim",
+      "label": "Tronjheim",
+      "status": "planned-from-zero",
+      "travelEnabled": false
+    },
+    {
+      "id": "uru-baen-ilirea",
+      "label": "Urû'baen / Ilirea",
+      "status": "planned-from-zero",
+      "travelEnabled": false
+    },
+    {
+      "id": "aberon",
+      "label": "Aberon",
+      "status": "planned-from-zero",
+      "travelEnabled": false
+    }
   ],
   "notes": [
     "Nenhuma cena antiga foi migrada.",

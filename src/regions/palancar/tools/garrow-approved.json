@@ -1,0 +1,109 @@
+[
+  {
+    "key": "table",
+    "id": "wooden_table_02",
+    "author": "Serhii Khromov",
+    "triLimit": 1000
+  },
+  {
+    "key": "stool",
+    "id": "wooden_stool_02",
+    "author": "Kuutti Siitonen",
+    "triLimit": 15000
+  },
+  {
+    "key": "lantern",
+    "id": "wooden_lantern_01",
+    "author": "James Ray Cock",
+    "triLimit": 12000
+  },
+  {
+    "key": "bowl",
+    "id": "wooden_bowl_02",
+    "author": "Kuutti Siitonen",
+    "triLimit": 8000
+  },
+  {
+    "key": "bed",
+    "id": "wooden-bed",
+    "provider": "tevy",
+    "lod": 1,
+    "author": "Tevy",
+    "triLimit": 4200
+  },
+  {
+    "key": "dresser",
+    "id": "chest-of-drawers",
+    "provider": "tevy",
+    "lod": 2,
+    "author": "Tevy",
+    "triLimit": 3000
+  },
+  {
+    "key": "nightstand",
+    "id": "WoodenTable_02",
+    "author": "Fran Calvente",
+    "triLimit": 3500
+  },
+  {
+    "key": "shelf",
+    "id": "Shelf_01",
+    "author": "Gabriel Radić",
+    "triLimit": 1000
+  },
+  {
+    "key": "stone",
+    "id": "stone_01",
+    "author": "Dario Barresi / Rico Cilliers",
+    "triLimit": 1800,
+    "preparedOnly": true
+  },
+  {
+    "key": "shell",
+    "id": "lambis_shell",
+    "author": "Kuutti Siitonen",
+    "triLimit": 2500,
+    "preparedOnly": true
+  },
+  {
+    "key": "pan",
+    "id": "brass_pan_01",
+    "author": "Rico Cilliers",
+    "triLimit": 5500
+  },
+  {
+    "key": "pot",
+    "id": "brass_pot_01",
+    "author": "Rico Cilliers",
+    "triLimit": 5500
+  },
+  {
+    "key": "barrel",
+    "id": "wooden-barrel",
+    "provider": "tevy",
+    "lod": 1,
+    "author": "Tevy",
+    "triLimit": 4300
+  },
+  {
+    "key": "sack",
+    "id": "tied-burlap-sack",
+    "provider": "tevy",
+    "lod": 1,
+    "author": "Tevy",
+    "triLimit": 1500
+  },
+  {
+    "key": "basket",
+    "id": "wicker_basket_01",
+    "author": "Kuutti Siitonen",
+    "triLimit": 5000,
+    "preparedOnly": true
+  },
+  {
+    "key": "hammer",
+    "id": "cross_pein_hammer",
+    "author": "Tics",
+    "triLimit": 3000
+  }
+]

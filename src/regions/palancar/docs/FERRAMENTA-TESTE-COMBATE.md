@@ -1,0 +1,2 @@
+# Ferramenta existente da forja — teste técnico
+O objeto horst-tool-test agrupa exclusivamente dois meshes já existentes na cena atual, preservando transformações de mundo. Nenhum novo modelo/material. A localidade fornece perfil, cabo e parâmetros de coleta; ELEA controla reserva, dano e devolução. Disponibilidade depende de clip compatível e contato físico validado. Não representa martelo final, IK ou coleta do chão. Base 3e1f81e497e091d8173c3ed5f4d295a33894df06. QA visual pendente.

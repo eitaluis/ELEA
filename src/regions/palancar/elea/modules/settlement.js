@@ -1,0 +1,81 @@
+import {buildBridgeStructure} from "./therinsford-bridge.js";
+import {buildTherinsford} from "./therinsford-blockout.js";
+import {fetchSpineRelief} from "./spine-relief.js";
+import {southDestinations} from "./south-palancar.js";
+import {upperDestinations,upperFlightRoute} from "./upper-spine.js";
+import {loadPolyHavenEnvironment} from "./polyhaven.js";
+import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,heightAt as terrainHeightAt} from "./topography.js";
+import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palancar.js";
+import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js";
+import { createCarvahallMaterials } from "./materials.js";
+import { buildCarvahallLandscape } from "./landscape.js";
+import { buildCarvahallArchitecture } from "./architecture.js";
+import { addCarvahallNaturalAssets } from "./natural-assets.js";
+
+export async function buildCarvahallBlockout(THREE, root, notify = () => {}, renderer = null, onProgress = () => {}, worldScene = root.parent) {
+  const materials = createCarvahallMaterials(THREE);
+  const [prepared,spine]=renderer?await Promise.all([fetchPreparedTerrain(),fetchSpineRelief()]):[{values:null,status:"not-requested-no-renderer"},{data:null,status:"not-requested-no-renderer"}];
+  setPreparedTerrain(prepared.values);setSpineRelief(spine.data);
+  // Foam texture is an optional color mask; it never affects collision.
+  let foamTexture=null,foamStatus="not-requested";
+  if(renderer){
+   let late=false,timer;
+   try{const pending=new THREE.TextureLoader().loadAsync(PREPARED_BASE+"Foam001-mask.png").then(texture=>{if(late){texture.dispose();throw Error("late foam");}return texture;});
+    foamTexture=await Promise.race([pending,new Promise((_,reject)=>{timer=setTimeout(()=>{late=true;reject(Error("foam timeout"));},10000);})]);
+    foamTexture.colorSpace=THREE.NoColorSpace;foamTexture.wrapS=foamTexture.wrapT=THREE.RepeatWrapping;foamTexture.needsUpdate=true;foamStatus="prepared-mask-loaded";
+   }catch(e){foamStatus="procedural-fallback: "+String(e.message||e);}finally{clearTimeout(timer);}
+  }
+  const landscape = buildCarvahallLandscape(THREE, root, materials,foamTexture);
+  const mobile=typeof navigator!=="undefined"&&(navigator.maxTouchPoints>0||(typeof window!=="undefined"&&window.matchMedia("(max-width: 760px)").matches));
+  const loadNatural=()=>addCarvahallNaturalAssets(THREE,root,renderer,landscape.heightAt,onProgress,worldScene),loadPoly=()=>loadPolyHavenEnvironment(THREE,root,renderer,mobile?"mobile":"desktop",onProgress);
+  const [naturalAssets,poly]=renderer?(mobile?[await loadNatural(),await loadPoly()]:await Promise.all([loadNatural(),loadPoly()])):[{status:{},update(){},dispose(){}},{status:{},surfaceMaterials:{},metrics:{},skyFile:null,dispose(){}}];
+  const granite=naturalAssets.graniteMaterial,frost=naturalAssets.frostMaterial;
+  landscape.setSurfaceMaterials({...poly.surfaceMaterials,...(!poly.surfaceMaterials.cliff?.map&&granite?{cliff:{map:granite.map,normalMap:granite.normalMap,roughnessMap:granite.roughnessMap,orm:true,tile:2}}:{}),...(poly.surfaceMaterials.cliff?.map&&granite?{granite:{map:granite.map}}:{}),...(frost?{frost:{map:frost.map}}:{})});
+  if(poly.rocksLoaded)landscape.disableFallbackRocks();
+
+  if (naturalAssets.meadowMaterial) landscape.setGroundMaterial(naturalAssets.meadowMaterial);
+  if (naturalAssets.roadMaterial) landscape.setRoadMaterial(naturalAssets.roadMaterial);
+  if (naturalAssets.status?.spruce) landscape.disableFallbackTrees();
+  if (naturalAssets.status?.grass || naturalAssets.status?.meadowGrass) landscape.disableFallbackGrass();
+  if (naturalAssets.status?.ridge) landscape.disableFallbackMountains();
+
+  const architecture = buildCarvahallArchitecture(THREE, root, materials, notify, landscape.heightAt,renderer);
+  const garrow=createGarrowFarm(THREE,root,landscape.heightAt,renderer,notify);
+  const therinsford=buildTherinsford(THREE,root,materials,landscape.heightAt,roadX,notify,renderer);
+  const bridge=buildBridgeStructure(THREE,root,materials,roadX,landscape.heightAt,terrainHeightAt);
+
+  return {
+    colliders: [...architecture.colliders,...garrow.colliders,...therinsford.colliders,...bridge.colliders],
+    interactables: [...architecture.interactables,...garrow.interactables,...therinsford.interactables],
+    combatItems:architecture.combatItems,
+    getNpcActionObjects:()=>[...architecture.getNpcActionObjects(),...garrow.getNpcActionObjects()],
+    testDestinations:[...farmTestDestinations(landscape.heightAt),...upperDestinations(),...southDestinations(roadX,riverX,landscape.heightAt),...therinsford.testDestinations],
+    flightTestRoute:upperFlightRoute(),
+    interiorZones:[...architecture.interiorZones,...garrow.interiorZones,...therinsford.interiorZones],
+    pointsOfInterest: [...architecture.pointsOfInterest,...landscape.pointsOfInterest],
+    walkableSurfaces: [
+      { id: "palancar-valley-rolling-ground", type: "terrain", bounds: [...REGION_BOUNDS], heightAt: therinsford.heightAt }
+    ],
+    heightAt: therinsford.heightAt,
+    assetStatus: {spineRelief:{status:spine.status,sourceCommit:spine.sourceCommit,reason:spine.reason??null},preparedPackage:{sha:PREPARED_SHA,terrain:prepared.status,foam:foamStatus},...naturalAssets.status,polyHaven:poly.status,polyHavenFiles:poly.metrics,topography:landscape.stats,garrow:garrow.status,therinsford:therinsford.status,therinsfordBridge:bridge.status,villageFurniture:architecture.furnitureStatus,get ruralVegetation(){return naturalAssets.status.ruralVegetation;},get regionalForest(){return naturalAssets.status.ruralVegetation?.trees;}},
+    skyFile: poly.skyFile,
+    update(dt, context = {}) {
+      landscape.update(dt, context);
+      architecture.update(dt, context);
+      garrow.update(dt,context);
+      therinsford.update(dt,context);
+      naturalAssets.update(context.camera, dt);
+    },
+    dispose() {
+      bridge.dispose();
+      therinsford.dispose();
+      garrow.dispose();
+      architecture.dispose();
+      landscape.dispose();
+      naturalAssets.dispose();
+      poly.dispose();
+      materials.dispose();
+      root.clear();
+    }
+  };
+}

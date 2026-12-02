@@ -1,0 +1,75 @@
+{
+  "status": "prepared",
+  "assets": {
+    "kartverket": {
+      "source": {
+        "url": "https://hoydedata.no/arcgis/rest/services/las_dtm_somlos/ImageServer/exportImage?bbox=121246.04752792885%2C6944309.917237649%2C131490.51464685783%2C6954554.384356577&bboxSR=25833&imageSR=25833&size=1600%2C1600&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image",
+        "bytes": 11078071,
+        "sha256": "dd5fd29cb8544349658de2920b8589d2dfd50434d81e009931adc4166ebc03d3"
+      },
+      "license": "CC BY 4.0",
+      "attribution": "Kartverket / Norwegian Mapping Authority; adapted, rotated and resampled for ELEA",
+      "sourceCRS": "EPSG:25833",
+      "sourceBounds": [
+        121246.04752792887,
+        6944309.917237648,
+        131490.51464685786,
+        6954554.384356577
+      ],
+      "sourcePixelSize": [
+        6.402791949330622,
+        6.402791949330712
+      ],
+      "reference": [
+        7.7288,
+        62.4824
+      ],
+      "worldBounds": [
+        -3600,
+        -3600,
+        3600,
+        3600
+      ],
+      "rowDirection": "game +Z",
+      "columnDirection": "game +X",
+      "sourceService": "National seamless DTM; actual export resampled, not 1 m game geometry",
+      "previousErrors": [],
+      "width": 1024,
+      "height": 1024,
+      "min": 0.0,
+      "max": 1792.510009765625,
+      "bytes": 2097152,
+      "sha256": "2e8b921e7ca9f18636e7d24998413d9852748d3523c86fb6a34fb4cce0826365",
+      "file": "Kartverket-Romsdalen.u16le"
+    },
+    "terrain002": {
+      "source": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Terrain002_1K.stl",
+        "bytes": 104652984,
+        "sha256": "060317238d56b056b58a53cb2fe68791a9813af263d1ada7cb8e850d325cebdc"
+      },
+      "license": "CC0 1.0",
+      "attribution": "ambientCG / Lennart Demes",
+      "coverage": 1.0,
+      "sourceSamples": 6279174,
+      "sourceAxes": {
+        "up": 2,
+        "column": 0,
+        "row": 1
+      },
+      "orientation": "source axes; production complement",
+      "nominalExtent": [
+        5000,
+        5000,
+        2000
+      ],
+      "width": 1024,
+      "height": 1024,
+      "min": 0.0,
+      "max": 2000.0,
+      "bytes": 2097152,
+      "sha256": "f75c611f9df7a7121e68c68a967393fb1986e34f183f882fc06827f5676e4e3b",
+      "file": "Terrain002.u16le"
+    }
+  }
+}

@@ -1,0 +1,405 @@
+{
+  "license": "CC0 1.0",
+  "status": "prepared",
+  "checks": {
+    "Terrain001": {
+      "status": "prepared",
+      "input": {
+        "source": "https://upload.wikimedia.org/wikipedia/commons/0/08/Terrain001_1K.stl",
+        "bytes": 104652984,
+        "sha256": "eb4aa6b5b863417e465bfe3adb36ad6e649887f30e5f923d2f69565d87a0b679"
+      },
+      "output": {
+        "width": 1024,
+        "height": 1024,
+        "format": "uint16 little-endian row-major",
+        "originalRange": [
+          0.4310007095336914,
+          899.4133911132812
+        ],
+        "originalShape": [
+          1024,
+          1024
+        ],
+        "channel": "mesh height",
+        "orientation": "source axes; world registration pending",
+        "sourceFormat": "stl",
+        "sourceAxes": {
+          "column": 0,
+          "row": 1,
+          "up": 2
+        },
+        "sourceMin": [
+          -2497.558837890625,
+          -2497.55908203125,
+          0.4310007095336914
+        ],
+        "sourceMax": [
+          2497.558837890625,
+          2497.55908203125,
+          899.4133911132812
+        ],
+        "sourceVertexSamples": 6279174,
+        "rasterCoverage": 1.0,
+        "nominalSourceExtentMeters": [
+          5000,
+          5000,
+          2000
+        ]
+      },
+      "previousErrors": [
+        "https://ambientcg.com/get?file=Terrain001_2K.exr: HTTP Error 400: Bad Request",
+        "https://ambientcg.com/get?file=Terrain001_4K.exr: HTTP Error 400: Bad Request",
+        "obj https://ambientcg.com/get?file=Terrain001_1K.obj: HTTP Error 400: Bad Request"
+      ]
+    },
+    "Foam001": {
+      "status": "prepared",
+      "input": {
+        "source": "https://ambientcg.com/get?file=Foam001_1K-JPG.zip",
+        "bytes": 8711902,
+        "sha256": "b95d3699ae2c4f3c534a6a0ddef252805837166039a6a2f0cd772022c47918f7"
+      },
+      "channel": "Foam001_1K-JPG_Opacity.jpg",
+      "output": "512x512 grayscale mask; opacity preferred"
+    },
+    "Mountainside": {
+      "status": "prepared",
+      "input": {
+        "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/mountainside/mountainside_1k.gltf",
+        "bytes": 2776,
+        "sha256": "73241a50748582e6a13b2462afbd57d18a1bae5ffef777b3119d064709604fcd"
+      },
+      "output": {
+        "triangles": 57999,
+        "extensions": []
+      }
+    },
+    "tevy/models/mountain-peak/v1/lod2.glb": {
+      "status": "prepared",
+      "source": "https://tevy.dev/models/mountain-peak/v1/lod2.glb",
+      "bytes": 208420,
+      "sha256": "5cca82861c41317c72984ace94fe5be7718b6ae0e4e2ecfe03758e3ef639f3cf",
+      "triangles": 3000,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "tevy/models/mountain-ridge/v1/lod2.glb": {
+      "status": "prepared",
+      "source": "https://tevy.dev/models/mountain-ridge/v1/lod2.glb",
+      "bytes": 139668,
+      "sha256": "d50373f2ed4f043b315f23080d467d104cdd2ff34603c1706fe482edafa82714",
+      "triangles": 3000,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "tevy/models/cliff-face/v1/lod2.glb": {
+      "status": "prepared",
+      "source": "https://tevy.dev/models/cliff-face/v1/lod2.glb",
+      "bytes": 240536,
+      "sha256": "0fe4a8ec4e9748925e34fe1f665ddd05da082eb61b085e6cb60f642470d9b792",
+      "triangles": 1998,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "tevy/models/rock-outcrop/v1/lod1.glb": {
+      "status": "prepared",
+      "source": "https://tevy.dev/models/rock-outcrop/v1/lod1.glb",
+      "bytes": 845036,
+      "sha256": "33f480f681515a4328d991900ddc53d3a6b45b9caa41615f151c9df9de173a4c",
+      "triangles": 4500,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "tevy/models/scree-slope/v1/lod2.glb": {
+      "status": "prepared",
+      "source": "https://tevy.dev/models/scree-slope/v1/lod2.glb",
+      "bytes": 274092,
+      "sha256": "d48d3a5661b79bfa471d14374775bef79aa5607b0b09790b8d1f1f2a74c555d0",
+      "triangles": 3200,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "tevy/models/granite-river-boulder/v1/lod1.glb": {
+      "status": "prepared",
+      "source": "https://tevy.dev/models/granite-river-boulder/v1/lod1.glb",
+      "bytes": 374492,
+      "sha256": "6e47c436ae950c79450866c5c83aa167c507ea55d352788eab6fb8bae343c18c",
+      "triangles": 1262,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "tevy/models/fallen-log/v1/lod1.glb": {
+      "status": "prepared",
+      "source": "https://tevy.dev/models/fallen-log/v1/lod1.glb",
+      "bytes": 453492,
+      "sha256": "00d1219213595eb56af1fe860d635df1cd4a50246338c3099456c322e03e417b",
+      "triangles": 2500,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "tevy/models/young-spruce/v1/lod0.glb": {
+      "status": "prepared",
+      "source": "https://tevy.dev/models/young-spruce/v1/lod0.glb",
+      "bytes": 1088660,
+      "sha256": "13b6e8804fca9fc62bac48634dc8978c49855c692ecefdf03f7d69ebc6739fe3",
+      "triangles": 7259,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "tevy/models/young-spruce/v1/lod1.glb": {
+      "status": "prepared",
+      "source": "https://tevy.dev/models/young-spruce/v1/lod1.glb",
+      "bytes": 328396,
+      "sha256": "7e8b0f8f9af441d9fae9ac155e4a8c94bb69162c8586704f72a55a063abfc402",
+      "triangles": 1650,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "tevy/models/young-spruce/v1/lod2.glb": {
+      "status": "prepared",
+      "source": "https://tevy.dev/models/young-spruce/v1/lod2.glb",
+      "bytes": 100776,
+      "sha256": "e5cff7768bc0debd6173bb5363723d64165e5befee041d5eea79127c862ec164",
+      "triangles": 532,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "tevy/materials/granite-rock/v1/color-1k.ktx2": {
+      "status": "prepared",
+      "source": "https://tevy.dev/materials/granite-rock/v1/color-1k.ktx2",
+      "bytes": 262879,
+      "sha256": "d7bc96727b5db1d01e16fad66d67d0f47d62be0158c20772160ac4d8fe69a3a9",
+      "width": 1024,
+      "height": 1024
+    },
+    "tevy/materials/granite-rock/v1/normal-1k.ktx2": {
+      "status": "prepared",
+      "source": "https://tevy.dev/materials/granite-rock/v1/normal-1k.ktx2",
+      "bytes": 694090,
+      "sha256": "e5bd2771d0d058d7fd8b3d04feab73666af2ac7ce0a55db110f23aa13ee78a8c",
+      "width": 1024,
+      "height": 1024
+    },
+    "tevy/materials/granite-rock/v1/orm-1k.ktx2": {
+      "status": "prepared",
+      "source": "https://tevy.dev/materials/granite-rock/v1/orm-1k.ktx2",
+      "bytes": 539993,
+      "sha256": "e3a822ff6aa63a65034eb3af365495a1071e67eb335a49bff59b5776bd19b657",
+      "width": 1024,
+      "height": 1024
+    },
+    "tevy/materials/granite-rock/v1/color-2k.ktx2": {
+      "status": "prepared",
+      "source": "https://tevy.dev/materials/granite-rock/v1/color-2k.ktx2",
+      "bytes": 936014,
+      "sha256": "33a7483cc0744ab033514bb520e59e04efc771f85793a9218ac13924fb3ed1f6",
+      "width": 2048,
+      "height": 2048
+    },
+    "tevy/materials/granite-rock/v1/normal-2k.ktx2": {
+      "status": "prepared",
+      "source": "https://tevy.dev/materials/granite-rock/v1/normal-2k.ktx2",
+      "bytes": 2643551,
+      "sha256": "4ddf708fa5ce7d0c5f4ec983b4ac9db2acc462e92256695576ccb74dd5532424",
+      "width": 2048,
+      "height": 2048
+    },
+    "tevy/materials/granite-rock/v1/orm-2k.ktx2": {
+      "status": "prepared",
+      "source": "https://tevy.dev/materials/granite-rock/v1/orm-2k.ktx2",
+      "bytes": 1974076,
+      "sha256": "de26c48722a6f6db6b61511005620f4d40ba01f1ed1f11bf63b037517ddf9ef0",
+      "width": 2048,
+      "height": 2048
+    },
+    "tevy/materials/frost-grass/v1/color-1k.ktx2": {
+      "status": "prepared",
+      "source": "https://tevy.dev/materials/frost-grass/v1/color-1k.ktx2",
+      "bytes": 273662,
+      "sha256": "dff876e6260d55b5d1ebd899c46bc75f882d437aafe88007c6013b9b6e068629",
+      "width": 1024,
+      "height": 1024
+    },
+    "tevy/materials/frost-grass/v1/normal-1k.ktx2": {
+      "status": "prepared",
+      "source": "https://tevy.dev/materials/frost-grass/v1/normal-1k.ktx2",
+      "bytes": 753928,
+      "sha256": "7447082ba9117f6994f61c01b8ccb9fd34755b17926676426c8f9e74790d7462",
+      "width": 1024,
+      "height": 1024
+    },
+    "tevy/materials/frost-grass/v1/orm-1k.ktx2": {
+      "status": "prepared",
+      "source": "https://tevy.dev/materials/frost-grass/v1/orm-1k.ktx2",
+      "bytes": 549779,
+      "sha256": "c3d41791fe821d371ae76da63122aded5dda815f4180277b37ad08d8722112c6",
+      "width": 1024,
+      "height": 1024
+    },
+    "tevy/materials/frost-grass/v1/color-2k.ktx2": {
+      "status": "prepared",
+      "source": "https://tevy.dev/materials/frost-grass/v1/color-2k.ktx2",
+      "bytes": 976196,
+      "sha256": "5d22360e3fb691cc30d32ab788bc8cca3aa645872a2016776210de30970bc867",
+      "width": 2048,
+      "height": 2048
+    },
+    "tevy/materials/frost-grass/v1/normal-2k.ktx2": {
+      "status": "prepared",
+      "source": "https://tevy.dev/materials/frost-grass/v1/normal-2k.ktx2",
+      "bytes": 2914606,
+      "sha256": "d48ce10bd51e3da3ff9d773a3996643590802d81fff546eff9b71e2eb8949029",
+      "width": 2048,
+      "height": 2048
+    },
+    "tevy/materials/frost-grass/v1/orm-2k.ktx2": {
+      "status": "prepared",
+      "source": "https://tevy.dev/materials/frost-grass/v1/orm-2k.ktx2",
+      "bytes": 2041503,
+      "sha256": "c9bf4cc7de9e44e7e26caea4aa88216d9f7449aab7f21f607f1110089dd155f7",
+      "width": 2048,
+      "height": 2048
+    },
+    "Tevy": {
+      "status": "prepared",
+      "files": 22
+    }
+  },
+  "outputs": {
+    "Foam001-mask.png": {
+      "bytes": 166326,
+      "sha256": "b6a7176bfbcd193eb97e1d25d781cbc6db22a830e34d9a570c9f966bfe8e3703"
+    },
+    "Mountainside-lod.glb": {
+      "bytes": 4345588,
+      "sha256": "33550c883022ccf11ace7f5ed947d927f4797c81eb125e8273f6ce092faa94d7"
+    },
+    "Terrain001-height.json": {
+      "bytes": 687,
+      "sha256": "4332e8c6a313cf8c9dd5704473735812145b8b08d0373abf57ad978d9151571d"
+    },
+    "Terrain001-height.u16le": {
+      "bytes": 2097152,
+      "sha256": "0ee99f62f003c9c2b5070702020f02498f0b92c941a9a9307f9efb7a90264dd9"
+    },
+    "tevy/materials/frost-grass/v1/color-1k.ktx2": {
+      "bytes": 273662,
+      "sha256": "dff876e6260d55b5d1ebd899c46bc75f882d437aafe88007c6013b9b6e068629"
+    },
+    "tevy/materials/frost-grass/v1/color-2k.ktx2": {
+      "bytes": 976196,
+      "sha256": "5d22360e3fb691cc30d32ab788bc8cca3aa645872a2016776210de30970bc867"
+    },
+    "tevy/materials/frost-grass/v1/normal-1k.ktx2": {
+      "bytes": 753928,
+      "sha256": "7447082ba9117f6994f61c01b8ccb9fd34755b17926676426c8f9e74790d7462"
+    },
+    "tevy/materials/frost-grass/v1/normal-2k.ktx2": {
+      "bytes": 2914606,
+      "sha256": "d48ce10bd51e3da3ff9d773a3996643590802d81fff546eff9b71e2eb8949029"
+    },
+    "tevy/materials/frost-grass/v1/orm-1k.ktx2": {
+      "bytes": 549779,
+      "sha256": "c3d41791fe821d371ae76da63122aded5dda815f4180277b37ad08d8722112c6"
+    },
+    "tevy/materials/frost-grass/v1/orm-2k.ktx2": {
+      "bytes": 2041503,
+      "sha256": "c9bf4cc7de9e44e7e26caea4aa88216d9f7449aab7f21f607f1110089dd155f7"
+    },
+    "tevy/materials/granite-rock/v1/color-1k.ktx2": {
+      "bytes": 262879,
+      "sha256": "d7bc96727b5db1d01e16fad66d67d0f47d62be0158c20772160ac4d8fe69a3a9"
+    },
+    "tevy/materials/granite-rock/v1/color-2k.ktx2": {
+      "bytes": 936014,
+      "sha256": "33a7483cc0744ab033514bb520e59e04efc771f85793a9218ac13924fb3ed1f6"
+    },
+    "tevy/materials/granite-rock/v1/normal-1k.ktx2": {
+      "bytes": 694090,
+      "sha256": "e5bd2771d0d058d7fd8b3d04feab73666af2ac7ce0a55db110f23aa13ee78a8c"
+    },
+    "tevy/materials/granite-rock/v1/normal-2k.ktx2": {
+      "bytes": 2643551,
+      "sha256": "4ddf708fa5ce7d0c5f4ec983b4ac9db2acc462e92256695576ccb74dd5532424"
+    },
+    "tevy/materials/granite-rock/v1/orm-1k.ktx2": {
+      "bytes": 539993,
+      "sha256": "e3a822ff6aa63a65034eb3af365495a1071e67eb335a49bff59b5776bd19b657"
+    },
+    "tevy/materials/granite-rock/v1/orm-2k.ktx2": {
+      "bytes": 1974076,
+      "sha256": "de26c48722a6f6db6b61511005620f4d40ba01f1ed1f11bf63b037517ddf9ef0"
+    },
+    "tevy/models/cliff-face/v1/lod2.glb": {
+      "bytes": 240536,
+      "sha256": "0fe4a8ec4e9748925e34fe1f665ddd05da082eb61b085e6cb60f642470d9b792"
+    },
+    "tevy/models/fallen-log/v1/lod1.glb": {
+      "bytes": 453492,
+      "sha256": "00d1219213595eb56af1fe860d635df1cd4a50246338c3099456c322e03e417b"
+    },
+    "tevy/models/granite-river-boulder/v1/lod1.glb": {
+      "bytes": 374492,
+      "sha256": "6e47c436ae950c79450866c5c83aa167c507ea55d352788eab6fb8bae343c18c"
+    },
+    "tevy/models/mountain-peak/v1/lod2.glb": {
+      "bytes": 208420,
+      "sha256": "5cca82861c41317c72984ace94fe5be7718b6ae0e4e2ecfe03758e3ef639f3cf"
+    },
+    "tevy/models/mountain-ridge/v1/lod2.glb": {
+      "bytes": 139668,
+      "sha256": "d50373f2ed4f043b315f23080d467d104cdd2ff34603c1706fe482edafa82714"
+    },
+    "tevy/models/rock-outcrop/v1/lod1.glb": {
+      "bytes": 845036,
+      "sha256": "33f480f681515a4328d991900ddc53d3a6b45b9caa41615f151c9df9de173a4c"
+    },
+    "tevy/models/scree-slope/v1/lod2.glb": {
+      "bytes": 274092,
+      "sha256": "d48d3a5661b79bfa471d14374775bef79aa5607b0b09790b8d1f1f2a74c555d0"
+    },
+    "tevy/models/young-spruce/v1/lod0.glb": {
+      "bytes": 1088660,
+      "sha256": "13b6e8804fca9fc62bac48634dc8978c49855c692ecefdf03f7d69ebc6739fe3"
+    },
+    "tevy/models/young-spruce/v1/lod1.glb": {
+      "bytes": 328396,
+      "sha256": "7e8b0f8f9af441d9fae9ac155e4a8c94bb69162c8586704f72a55a063abfc402"
+    },
+    "tevy/models/young-spruce/v1/lod2.glb": {
+      "bytes": 100776,
+      "sha256": "e5cff7768bc0debd6173bb5363723d64165e5befee041d5eea79127c862ec164"
+    }
+  }
+}

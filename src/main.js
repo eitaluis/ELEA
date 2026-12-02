@@ -24,7 +24,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-residency-v2";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@47ac92d1149f845e95a5c784af3f980770419c52/elea/scene.js";
+const CARVAHALL_SCENE_URL = "./regions/palancar/elea/scene.js?v=monorepo-v1";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -319,7 +319,7 @@ async function prepareWorld() {
     ]).then(result => { bootTimings.actorsMs = performance.now() - bootStarted; return { result }; }, error => ({ error }));
 
     const actorsPromise = mobileQuality ? null : loadActors();
-    setLoading(55, "CARREGANDO CENA INDEPENDENTE", "Montando o povoado", "Carvahall está em um repositório próprio e é carregado por uma versão fixada do módulo da cidade.");
+    setLoading(55, "CARREGANDO CENA INDEPENDENTE", "Montando o povoado", "Palancar é carregado pelo módulo regional do ELEA.");
     const localityResult = await cityModulePromise;
     if (localityResult.error) throw localityResult.error;
     const locality = localityResult.module;
