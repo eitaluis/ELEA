@@ -12,11 +12,13 @@ if (loadingStatus) loadingStatus.textContent = "INICIANDO MOTOR 3D";
 if (loadingProgress) loadingProgress.style.width = "4%";
 if (startButton) startButton.disabled = true;
 
+// Regional preload starts after the import map has been registered.
+const regionPreload=document.createElement("link");regionPreload.rel="modulepreload";regionPreload.crossOrigin="anonymous";regionPreload.href=new URLSearchParams(location.search).get("region")==="du-weldenvarden-west"?"./src/regions/east/du-weldenvarden-west/scene.js?v=east-forest-v2":"./src/regions/palancar/elea/scene.js?v=monorepo-west-prep-v1";document.head.append(regionPreload);
 // Two animation frames give the browser an opportunity to paint the loading UI first.
 requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
-      await import("./main.js?v=east-forest-v1");
+      await import("./main.js?v=east-forest-v2");
     } catch (error) {
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
       if (loadingMessage) loadingMessage.textContent = "O motor 3D não pôde ser carregado. Verifique a conexão e tente novamente.";
