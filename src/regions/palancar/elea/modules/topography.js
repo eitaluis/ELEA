@@ -1,5 +1,6 @@
 import {therinsfordGrade} from "./therinsford-plan.js";
 import {spineWeight,registeredSpineHeight} from "./spine-relief.js";
+import {createIgualdaRegistration} from "./igualda-registration.js";
 import {SOUTH,southernRoad,utgardRelief,bridgeDeck,roadGrade} from "./south-palancar.js";
 import {forestBiome,regionalForestBiome} from "./forest-biome.js";
 import {samplePreparedTerrain} from "./prepared-palancar.js";
@@ -27,9 +28,10 @@ export const riverHalfWidth=z=>mix(localRiverHalfWidth(z),6.5+.6*Math.sin(z*.001
  + 5.5*smooth(FALLS.crestZ-24,FALLS.crestZ+22,z)*(1-smooth(FALLS.baseZ+16,FALLS.baseZ+76,z))*(.87+.13*Math.sin(z*.11));
 function southRiverGradeIntegral(z){const u=clamp((z-600)/800);return 800*(u*u*u-.5*u*u*u*u)+Math.max(0,z-1400);}
 export const riverY=z=>-2.3-z*.004+FALLS.height*smooth(FALLS.baseZ,FALLS.crestZ,z)+.00365*southRiverGradeIntegral(z);
-let preparedTerrain=null,spineRelief=null;
+let preparedTerrain=null,spineRelief=null,igualdaRegistration=null;
+export const igualdaRegistrationStats=()=>igualdaRegistration?.stats??null;
 export const spineReliefActive=()=>spineRelief!==null;
-export function setSpineRelief(data){if(data!==null&&(!data.kartverket||!data.terrain002||![data.kartverket,data.terrain002].every(v=>v instanceof Uint16Array&&v.length===1024*1024)))throw Error('Invalid Spine data');spineRelief=data;}
+export function setSpineRelief(data){if(data!==null&&(!data.kartverket||!data.terrain002||![data.kartverket,data.terrain002].every(v=>v instanceof Uint16Array&&v.length===1024*1024)))throw Error('Invalid Spine data');spineRelief=data;igualdaRegistration=data?createIgualdaRegistration(data.kartverket,{crestX:riverX(FALLS.crestZ),baseX:riverX(FALLS.baseZ),crestZ:FALLS.crestZ,baseZ:FALLS.baseZ,crestY:riverY(FALLS.crestZ),baseY:riverY(FALLS.baseZ)}):null;}
 export function setPreparedTerrain(values){if(values!==null&&(!(values instanceof Uint16Array)||values.length!==1024*1024))throw Error("Invalid Terrain001 samples");preparedTerrain=values;}
 // Temporary pass grading: undulating road and rise before the southern plain.
 export function utgardTrailLift(x,z,road,river,riverWidth){
@@ -74,6 +76,7 @@ export function analyticHeight(x,z){
  if(spineRelief){
   const weight=spineWeight(x,z,d,w,Math.abs(x-roadX(z)));
   if(weight>0)y=mix(y,registeredSpineHeight(spineRelief,x,z,water,d,w),weight);
+  if(igualdaRegistration)y=igualdaRegistration.blend(y,x,z,d,w,Math.abs(x-roadX(z)));
  }
  // Technical registration of the natural upper glen, not a canonical map.
  for(const [key,p] of Object.entries(UPPER_SITES)){

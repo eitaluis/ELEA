@@ -1,0 +1,49 @@
+name: Igualda registered terrain comparison V10
+on:
+  workflow_dispatch:
+  push:
+    branches: [preview/igualda-registration-v10]
+    paths:
+      - ".github/workflows/igualda-registration-preview.yml"
+      - "src/regions/palancar/elea/modules/igualda-registration.js"
+      - "src/regions/palancar/elea/modules/topography.js"
+      - "src/regions/palancar/tests/igualda-registration.mjs"
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, registered]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Select exact baseline or registered terrain
+        run: |
+          if [ "${{ matrix.variant }}" = "baseline" ]; then
+            git show 92ec1a0f4f76116512971e41b610c15a6cba059f:src/regions/palancar/elea/modules/topography.js > src/regions/palancar/elea/modules/topography.js
+          fi
+          node --experimental-default-type=module tests/palancar-monorepo.mjs
+          node --experimental-default-type=module src/regions/palancar/tests/igualda-registration.mjs ${{ matrix.variant }}
+          node --experimental-default-type=module src/regions/palancar/tests/real-spine-relief.mjs src/regions/palancar/assets/prepared/spine-v2 src/regions/palancar/assets/prepared/palancar-v1
+      - name: Install QA browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Render the same internal ELEA runtime
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/elea-qa-server.log 2>&1 &
+          node tools/browser-qa-ground.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: igualda-v10-${{ matrix.variant }}
+          path: qa-output/
+          if-no-files-found: warn
