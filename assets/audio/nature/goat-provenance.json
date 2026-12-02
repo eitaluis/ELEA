@@ -1,0 +1,106 @@
+[
+  {
+    "path": "assets/audio/nature/goat-01.ogg",
+    "source": "https://freesound.org/s/411815/",
+    "author": "SamuelGremaud",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      6.2,
+      7.75
+    ],
+    "bytes": 17877,
+    "sha256": "d4e1c7801d5c01348e949e3432c27c20cb6654173b28ef789abc6b8358a9e97a",
+    "status": "spectral selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/goat-02.ogg",
+    "source": "https://freesound.org/s/411815/",
+    "author": "SamuelGremaud",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      9.3,
+      10.85
+    ],
+    "bytes": 18512,
+    "sha256": "dd22c27f0e2ce6536d488749ca53205d9d245c08b53909feebb507b63301efe4",
+    "status": "spectral selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/goat-03.ogg",
+    "source": "https://freesound.org/s/411815/",
+    "author": "SamuelGremaud",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      13.4,
+      14.65
+    ],
+    "bytes": 16306,
+    "sha256": "008fecf902a813aab32e5ea2844bb773f93b3d603a1e3e4eb521b70ff24da084",
+    "status": "spectral selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/goat-04.ogg",
+    "source": "https://freesound.org/s/411815/",
+    "author": "SamuelGremaud",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      17.15,
+      18.65
+    ],
+    "bytes": 18295,
+    "sha256": "d38452c42b19f9c9015924d56c95b3ce8ca2fcf65a07425613cead3727901e15",
+    "status": "spectral selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/goat-05.ogg",
+    "source": "https://freesound.org/s/411815/",
+    "author": "SamuelGremaud",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      31.75,
+      33.15
+    ],
+    "bytes": 17362,
+    "sha256": "33fbc7e9c4aec109b914a88b579dce3e36e2ebecc347816568e7bee49f91dfd5",
+    "status": "spectral selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/goat-06.ogg",
+    "source": "https://freesound.org/s/411815/",
+    "author": "SamuelGremaud",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      34.25,
+      35.7
+    ],
+    "bytes": 17676,
+    "sha256": "9bdd3d1b6e6f35493b3b7d731b5f606408660a1d40d53663f02bed8f8f463f34",
+    "status": "spectral selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/goat-07.ogg",
+    "source": "https://freesound.org/s/411815/",
+    "author": "SamuelGremaud",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      42.15,
+      43.05
+    ],
+    "bytes": 12355,
+    "sha256": "a52e55025e3aa9d011647c314273e233610b7fe770c4b0299276fe779b131d2d",
+    "status": "spectral selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/goat-08.ogg",
+    "source": "https://freesound.org/s/411815/",
+    "author": "SamuelGremaud",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      47.0,
+      48.05
+    ],
+    "bytes": 12850,
+    "sha256": "59fae76438abafb674877844146dd142958018c843966f447791d1904b104db2",
+    "status": "spectral selection; listening QA pending"
+  }
+]
