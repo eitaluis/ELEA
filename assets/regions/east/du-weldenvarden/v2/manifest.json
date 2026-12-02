@@ -1,0 +1,189 @@
+{
+  "assets": [
+    {
+      "id": "pine_bark",
+      "source": "https://polyhaven.com/a/pine_bark",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "pine_bark_nor_gl.jpg",
+          "bytes": 388518,
+          "sha256": "6da559ab4554b901af96729d4458b899676f23614f2c203ed101230e92d2b2bb"
+        },
+        {
+          "name": "pine_bark_diff.jpg",
+          "bytes": 253258,
+          "sha256": "74446245399333005260c6b3f55e35282251cf7d4bc005e9e473707f68b90fd5"
+        },
+        {
+          "name": "pine_bark_rough.jpg",
+          "bytes": 144430,
+          "sha256": "dbe216b27b81fac46f1bf7a56360a97a75d353133baf7de22bb994927e12f573"
+        }
+      ]
+    },
+    {
+      "id": "bark_brown_02",
+      "source": "https://polyhaven.com/a/bark_brown_02",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "bark_brown_02_rough.jpg",
+          "bytes": 192149,
+          "sha256": "2200ae6e9076b2bb4f3ff531dc18818b0956d57dd119d4b5a52c536f2075e63e"
+        },
+        {
+          "name": "bark_brown_02_diff.jpg",
+          "bytes": 337870,
+          "sha256": "26e680d9aeb3d49a1a91dfc109647ea69c67bf2766b0a26dbe29565c732a8919"
+        },
+        {
+          "name": "bark_brown_02_nor_gl.jpg",
+          "bytes": 370228,
+          "sha256": "b37de420c0ca65f753a5b6608e808a31703527629c341780bdf8e3f3594f19f7"
+        }
+      ]
+    },
+    {
+      "id": "tree_bark_03",
+      "source": "https://polyhaven.com/a/tree_bark_03",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "tree_bark_03_rough.jpg",
+          "bytes": 117990,
+          "sha256": "7f3b5c471106f4ea4b69b7e7700bce6d6281db793a461b98842b83fac5ff8b67"
+        },
+        {
+          "name": "tree_bark_03_diff.jpg",
+          "bytes": 384686,
+          "sha256": "7e898834f20ef9bc672feef4f545fc819624493b2d504fc83808e83c392c875d"
+        },
+        {
+          "name": "tree_bark_03_nor_gl.jpg",
+          "bytes": 435589,
+          "sha256": "cb3cda72e7a021cdb9836be0648437f9a9b215dd6e269d8a5257cc4e4a87a985"
+        }
+      ]
+    },
+    {
+      "id": "forest_leaves_02",
+      "source": "https://polyhaven.com/a/forest_leaves_02",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "forest_leaves_02_nor_gl.jpg",
+          "bytes": 575730,
+          "sha256": "89f751cc005d7e039660e7a28c7f844c9c021038cd2d14f77acc46d5eab7864e"
+        },
+        {
+          "name": "forest_leaves_02_rough.jpg",
+          "bytes": 202960,
+          "sha256": "435668856e708a4ba4380de00249774199785715edbb57cdf62d517005a136d1"
+        },
+        {
+          "name": "forest_leaves_02_diff.jpg",
+          "bytes": 451551,
+          "sha256": "3eb2aacf878670895ee0aa9d6418c7e0bb6421f6268dcd068954da073e6d04d7"
+        }
+      ]
+    },
+    {
+      "id": "forrest_ground_03",
+      "source": "https://polyhaven.com/a/forrest_ground_03",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "forrest_ground_03_rough.jpg",
+          "bytes": 225680,
+          "sha256": "f5e1a9b48b4e98ae25135e748107a8f14569f41fa848a29654dc854c69fad848"
+        },
+        {
+          "name": "forrest_ground_03_diff.jpg",
+          "bytes": 469880,
+          "sha256": "4157ae635b142433ec9f9ab3bed5aa615da9f9c78371debe671d2e564216ddba"
+        },
+        {
+          "name": "forrest_ground_03_nor_gl.jpg",
+          "bytes": 570886,
+          "sha256": "14cca9a820b8f6322873f2a673d48407f9f5f2a26ccea1ced66a406a63687620"
+        }
+      ]
+    },
+    {
+      "id": "single_root",
+      "source": "https://polyhaven.com/a/single_root",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "single_root.glb",
+          "bytes": 2106264,
+          "sha256": "4c1eb9a0fa8222c6722a210fa8afc95b3745b95782281d3a2af0fb2de1baf65c"
+        }
+      ]
+    },
+    {
+      "id": "moss_01",
+      "source": "https://polyhaven.com/a/moss_01",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "moss_01.glb",
+          "bytes": 912816,
+          "sha256": "9fbda1df0026af82f7edaa6fbfe481fb53c1258b5d75ff6564342d2b8016158e"
+        }
+      ]
+    },
+    {
+      "id": "fir_tree_01",
+      "source": "https://polyhaven.com/a/fir_tree_01",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "fir_tree_01_twig.png",
+          "bytes": 1094008,
+          "sha256": "ba519718377c4844eaa64bb87604a3168c17406c25b3cf0f185e69e36e28ecb4"
+        }
+      ]
+    },
+    {
+      "id": "ground024",
+      "source": "https://ambientcg.com/view?id=Ground024",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "ground024_nor_gl.jpg",
+          "bytes": 2632942,
+          "sha256": "a9fef33810ec7d7336886998f6818e1b7c1a4a065d0e09ce3f5af2386392067c"
+        },
+        {
+          "name": "ground024_rough.jpg",
+          "bytes": 663250,
+          "sha256": "bc6341a03d90a2e9707446871082482168f271fab92a38c18f193dc9921f8b72"
+        },
+        {
+          "name": "ground024_diff.jpg",
+          "bytes": 1659933,
+          "sha256": "e1814ec5ed772066736baf0a475af8bbffc8771cfabef399f0c80eb51ae519f9"
+        }
+      ]
+    }
+  ],
+  "failures": [],
+  "pending": [
+    {
+      "id": "pine_trees_pack",
+      "author": "LOLIPOP",
+      "source": "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2",
+      "license": "CC BY",
+      "reason": "authenticated download required"
+    },
+    {
+      "id": "tree_roots",
+      "author": "falk lochmann",
+      "source": "https://sketchfab.com/3d-models/tree-roots-961841eefc0c4896a42648cc8d480482",
+      "license": "CC BY",
+      "reason": "authenticated download required"
+    }
+  ]
+}
