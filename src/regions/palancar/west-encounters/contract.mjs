@@ -6,13 +6,13 @@ export function prepareEncounterRoster({pack,layout,authorization,verifiedSpecie
  const out=[],seen=new Set();
  for(const [i,s] of pack.species.entries()){
   if(!s.candidate?.visualApproved||!s.candidate.rightsCleared||!s.candidate.binaryVerified||!verifiedSpecies.has(s.id))continue;
-  const slots=layout.slots.filter(p=>p.group===i+1);
+  const slots=layout.slots.filter(p=>p.group===(s.group||i+1));
   if(slots.length!==s.count)continue;
   for(const slot of slots){
    if(seen.has(slot.id)||!insideWest(slot.home,10)||!slot.route.every((n,j)=>segmentInside(n.position,slot.route[(j+1)%slot.route.length].position)))continue;
    seen.add(slot.id);
    out.push({id:slot.id,kind:"encounter",species:s.id,displayName:s.name,visualKey:"encounter:"+s.id,zone:layout.zone.id,
-    route:slot.route,territory:slot.territory,radius:.25,heightM:s.heightM,temperament:s.temperament,
+    route:slot.route,territory:slot.territory,radius:.25,heightM:s.heightM,temperament:s.temperament,speed:s.speed,shortFlight:s.shortFlight===true,facingYaw:s.facingYaw,clipMap:s.clips,
     capabilities:{captureSupported:true,captureEnabled:false,powersEnabled:false,commandsEnabled:false,edible:false},
     persistentIdentity:slot.id,ownership:{ownerId:null,state:"wild"}});
   }
