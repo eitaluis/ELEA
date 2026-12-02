@@ -45,4 +45,11 @@ function setup({courage=.45,dragonZ=50,wall=false}={}){
  harm();disable();defense.update();assert.equal(recall.calls,0);
  assert.equal(defense.suspended,true);assert.equal(n.health,100);
 }
-console.log("Companion defense: 5 scenarios passed.");
+{
+ const {c,d,n,recall,defense,harm}=setup({courage:1,dragonZ:-49});
+ recall.temporaryProxy=false;recall.nearDistance=54;
+ harm();defense.update();assert.equal(defense.warned,true);
+ for(let i=0;i<25;i++){c.step(.05);defense.update();}
+ assert.equal(d.pending,null);assert.equal(n.health,100);
+}
+console.log("Companion defense: 6 scenarios passed.");

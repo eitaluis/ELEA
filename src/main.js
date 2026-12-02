@@ -414,7 +414,7 @@ async function prepareWorld() {
     if(saphiraLocalQA){
       startButton.disabled=true;
       try{
-        const {installLocalSaphiraPreview}=await import("./player/saphira-local-preview.js?v=saphira-local-h12-20261201");
+        const {installLocalSaphiraPreview}=await import("./player/saphira-local-preview.js?v=saphira-safe-placement-20261202");
         if(!disposed)saphiraPreviewController=installLocalSaphiraPreview({
           THREE,actor:saphira,player:eragon,city,startButton,
           safePoint:(point,radius)=>safeTestPoint(city,collisionWorld,point,radius),
@@ -446,11 +446,11 @@ startButton.addEventListener("click", async () => {
     if(privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-native-recall-20261202");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-safe-placement-20261202");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality});
       if(disposed){loaded.dispose();return;}
       nativeSaphiraFactory=loaded;
-      nativeSaphiraPlacement=nativeModule.placeNativeSaphira;
+      nativeSaphiraPlacement=(city,origin,safePoint)=>nativeModule.placeNativeSaphira(city,origin,safePoint,loaded.placementRadius());
       if(choice.character==="eragon"){
         placement=nativeSaphiraPlacement(city,eragon.root.position,(point,radius)=>safeTestPoint(city,collisionWorld,point,radius));
         if(!placement)throw Error("Não foi encontrada uma clareira para Saphira adulta.");

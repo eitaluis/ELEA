@@ -10,19 +10,21 @@ export function validateLocalGlb(buffer){
   if(!j.skins?.length||!j.animations?.some(a=>a.name===CLIP))throw Error("Use a Saphira H12 desktop ou mobile, ou versão compatível.");
   return j;
 }
-export function findPreviewPlacement(city,origin,safePoint){
+export function findPreviewPlacement(city,origin,safePoint,radius=36){
   if(!Array.isArray(city?.regionBounds)||city.regionBounds.length!==4||!origin)return null;
-  const [minX,minZ,maxX,maxZ]=city.regionBounds,r=36;
+  const [minX,minZ,maxX,maxZ]=city.regionBounds,r=Math.max(36,Number.isFinite(radius)?radius:36);
   const anchors=[[origin.x,origin.z],...(city.testDestinations||[]).filter(d=>Array.isArray(d.position)).map(d=>[d.position[0],d.position[2]])];
-  for(const [ax,az] of anchors)for(const d of [48,72,96,128,180,250,0])for(let i=0;i<(d?12:1);i++){
+  for(const [ax,az] of anchors)for(const d of [r+12,r+36,r+60,r+92,r+144,r+214,0])for(let i=0;i<(d?12:1);i++){
     const x=ax+Math.cos(i*Math.PI/6)*d,z=az+Math.sin(i*Math.PI/6)*d;
     if(x-r<minX||x+r>maxX||z-r<minZ||z+r>maxZ)continue;
     const ground=safePoint([x,city.heightAt(x,z),z],r);
     if(!ground)continue;
     const ys=[];
-    for(const dx of [-12,0,12])for(const dz of [-14,0,14,24])ys.push(city.heightAt(x+dx,z+dz));
+    for(const dx of [-r*.7,0,r*.7])for(const dz of [-r*.7,0,r*.7])ys.push(city.heightAt(x+dx,z+dz));
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;ys.push(city.heightAt(x+Math.cos(a)*r,z+Math.sin(a)*r));}
     if(ys.some(y=>!Number.isFinite(y))||Math.max(...ys)-Math.min(...ys)>4)continue;
-    for(const [dx,dz] of [[25,-22],[-25,-22],[28,10],[-28,10]]){
+    for(const a of [-Math.PI/4,-Math.PI*3/4,Math.PI/8,Math.PI*7/8,0,Math.PI/2,Math.PI,-Math.PI/2]){
+      const dx=Math.cos(a)*(r+5),dz=Math.sin(a)*(r+5);
       const player=safePoint([x+dx,city.heightAt(x+dx,z+dz),z+dz],.34);
       if(player)return {ground,player};
     }

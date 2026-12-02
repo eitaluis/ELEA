@@ -3,7 +3,7 @@
 import {nativeFlightClip,nativeRecallConfig,recallAnimation} from "./saphira-motion.js?v=saphira-native-recall-20261202";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
-import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=saphira-local-h12-20261201";
+import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=saphira-safe-placement-20261202";
 const CLIP="Ground_Compact_H11_Test";
 
 function releaseShared(root){
@@ -64,10 +64,12 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch}){
   }};
   instances.add(instance);return instance;
  }
- return {stats,clips:gltf.animations,create,dispose(){if(disposed)return;disposed=true;for(const i of [...instances])i.dispose();releaseShared(base);}};
+ let measuredRadius=null;
+ function placementRadius(){if(measuredRadius===null){const probe=create();try{measuredRadius=probe.capabilities.radius;}finally{probe.dispose();}}return measuredRadius;}
+ return {stats,clips:gltf.animations,create,placementRadius,dispose(){if(disposed)return;disposed=true;for(const i of [...instances])i.dispose();releaseShared(base);}};
 }
-export function placeNativeSaphira(city,origin,safePoint){
- return findPreviewPlacement(city,origin,safePoint);
+export function placeNativeSaphira(city,origin,safePoint,radius=36){
+ return findPreviewPlacement(city,origin,safePoint,radius);
 }
 export function attachNativeSaphira(actor,factory,placement){
  const originals=actor.root.children.map(o=>[o,o.visible]);

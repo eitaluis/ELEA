@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {findPreviewPlacement} from "../src/player/saphira-local-preview.js";
+const city={regionBounds:[-200,-200,200,200],heightAt:()=>0};
+const safe=(point,radius)=>({x:point[0],y:point[1],z:point[2]});
+const p=findPreviewPlacement(city,{x:0,z:0},safe,45);
+assert.ok(p);assert.ok(Math.hypot(p.player.x-p.ground.x,p.player.z-p.ground.z)>=49.999);
+assert.ok(Math.abs(p.ground.x)+45<=200&&Math.abs(p.ground.z)+45<=200);
+assert.equal(findPreviewPlacement({...city,regionBounds:[-20,-20,20,20]},{x:0,z:0},safe,45),null);
+assert.equal(findPreviewPlacement({...city,heightAt:(x,z)=>x*2},{x:0,z:0},safe,45),null);
+console.log("Native placement checks passed.");
