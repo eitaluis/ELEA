@@ -1,3 +1,4 @@
+import {activeRegion} from "./core/region-preview.mjs?v=east-forest-v3";
 // Lightweight entrypoint: let the HTML/CSS paint before loading the 3D runtime.
 const loadingTitle = document.getElementById("loading-title");
 const loadingMessage = document.getElementById("loading-message");
@@ -13,12 +14,12 @@ if (loadingProgress) loadingProgress.style.width = "4%";
 if (startButton) startButton.disabled = true;
 
 // Regional preload starts after the import map has been registered.
-const regionPreload=document.createElement("link");regionPreload.rel="modulepreload";regionPreload.crossOrigin="anonymous";regionPreload.href=new URLSearchParams(location.search).get("region")==="du-weldenvarden-west"?"./src/regions/east/du-weldenvarden-west/scene.js?v=east-forest-v2":"./src/regions/palancar/elea/scene.js?v=monorepo-west-prep-v1";document.head.append(regionPreload);
+const regionPreload=document.createElement("link");regionPreload.rel="modulepreload";regionPreload.crossOrigin="anonymous";regionPreload.href=activeRegion(location.search).scene.replace(/^\.\//,"./src/");document.head.append(regionPreload);
 // Two animation frames give the browser an opportunity to paint the loading UI first.
 requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
-      await import("./main.js?v=east-forest-v2");
+      await import("./main.js?v=east-forest-v3");
     } catch (error) {
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
       if (loadingMessage) loadingMessage.textContent = "O motor 3D não pôde ser carregado. Verifique a conexão e tente novamente.";
