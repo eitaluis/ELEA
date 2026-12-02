@@ -28,7 +28,7 @@ export function forestLayout(){
 }
 const box=(x,z,r)=>({minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r});
 export function forestColliders(trees){return trees.map(t=>box(t.x,t.z,t.radius*2.45));}
-export function testSpawns(){return [-160,-35,140].map((x,i)=>({key:21+i,id:"dwv-qa-"+i,label:["Du Weldenvarden · entrada (prévia)","Du Weldenvarden · trilha (prévia)","Du Weldenvarden · bosque antigo (prévia)"][i],position:[x,heightAt(x,trail(x)),trail(x)],yaw:-Math.PI/2}));}
+export function testSpawns(){return [-160,-35,140].map((x,i)=>({key:21+i,id:"dwv-qa-"+i,label:["Du Weldenvarden · entrada (prévia)","Du Weldenvarden · trilha (prévia)","Du Weldenvarden · bosque antigo (prévia)"][i],position:[x,heightAt(x,trail(x)),trail(x)],yaw:-Math.PI/2,regionLabel:"Du Weldenvarden",shortLabel:["Entrada","Trilha","Bosque antigo"][i]}));}
 
 function terrainGeometry(T){
  const p=[],uv=[],ind=[];
@@ -47,7 +47,7 @@ async function material(T,id,repeat=1){
 }
 // Original sculpted tapered ring geometry; buttress flares and curved roots are
 // continuous bark geometry, not primitive cylinders or isolated cone crowns.
-function treeGeometry(T,seed,low=false){
+export function treeGeometry(T,seed,low=false){
  const rand=random(seed),p=[],uv=[],idx=[];
  function tube(points,radii,sides,phase=0,flare=false){
   points=points.map(v=>new T.Vector3(v.x*2.5,v.y*45,v.z*2.5));radii=radii.map(r=>r*2.5);
@@ -70,24 +70,72 @@ function treeGeometry(T,seed,low=false){
  tube(trunk,[1.12,1.02,.83,.67,.53,.39,.27,.12,.015],20,phase,true);
  for(let i=0;i<7;i++){const th=phase+i*6.283/7+(rand()-.5)*.3,L=1.8+rand()*.6,c=Math.cos(th),s=Math.sin(th);tube([V(c*.45,.028,s*.45),V(c*1.05,.016,s*1.05),V(c*1.65,.003,s*1.65),V(c*L,-.015,s*L)],[.38,.30,.18,.025],8,th);}
  const foliage=[];
- for(let tier=0;tier<9;tier+=low?2:1){
-  const y=.48+tier*.056,r=(2.65-tier*.22)*(1+rand()*.12),n=5+(tier%2);
+ // Shared skeleton across LODs. Irregular whorls, curved primaries, tapering secondary branches.
+ for(let tier=0;tier<11;tier++){
+  const branchRand=random(seed+7919*(tier+1)),y=.46+tier*.049+(branchRand()-.5)*.023;
+  const r=(3.35-tier*.255)*(1+branchRand()*.19),n=5+(tier%3);
   for(let j=0;j<n;j++){
-   const a=phase+tier*.71+j*6.283/n,c=Math.cos(a),s=Math.sin(a);
-   const end=V(c*r,y+.03,s*r);tube([V(0,y,0),V(c*r*.35,y-.018,s*r*.35),V(c*r*.73,y+.002,s*r*.73),end],[.16,.11,.065,.012],7,a);
-   for(let q=0;q<8;q++){const t=.35+q*.085,side=q%2?1:-1;foliage.push({x:c*r*t+s*side*.24,y:y+.012+(q%3)*.006,z:s*r*t-c*side*.24,angle:a+side*.65,size:.35+rand()*.27});}
+   const a=phase+tier*.83+j*6.283/n+(branchRand()-.5)*.34,c=Math.cos(a),s=Math.sin(a);
+   const reach=r*(.78+branchRand()*.36),rise=.014+branchRand()*.035;
+   const main=[V(0,y,0),V(c*reach*.3,y-.022,s*reach*.3),V(c*reach*.66,y-.014,s*reach*.66),V(c*reach,y+rise,s*reach)];
+   tube(main,[.18,.12,.055,.009],low?5:9,a);
+   for(let q=0;q<9;q++){
+    const t=.26+q*.081,side=q%2?1:-1,beta=a+side*(.54+branchRand()*.42);
+    const start=V(c*reach*t,y-.015+rise*t*t,s*reach*t);
+    const len=(.75-.38*t)*(.78+branchRand()*.55),end=V(start.x+Math.cos(beta)*len,start.y+.012+branchRand()*.018,start.z+Math.sin(beta)*len);
+    if(!low||q%2===0)tube([start,start.clone().lerp(end,.55).add(V(0,-.004,0)),end],[.047,.022,.006],low?4:6,beta);
+    for(let k=0;k<3;k++){
+     const origin=start.clone().lerp(end,.28+k*.32),bearing=beta+(k-1)*.50+(branchRand()-.5)*.30;
+     const length=(.38+branchRand()*.36)*(1-.16*k),width=.20+branchRand()*.16;
+     const roll=(branchRand()-.5)*.75;
+     if(!low||k===1)foliage.push({origin,bearing,length,width,roll});
+    }
+   }
+   // Needle spray near each primary tip, independent from the branchlet LOD.
+   foliage.push({origin:main[2].clone().lerp(main[3],.66),bearing:a,length:.73,width:.36,roll:.25});
   }
  }
  const wood=new T.BufferGeometry();wood.setAttribute("position",new T.Float32BufferAttribute(p,3));wood.setAttribute("uv",new T.Float32BufferAttribute(uv,2));wood.setIndex(idx);wood.computeVertexNormals();
- const fp=[],fc=[],colors=[new T.Color(0x233c27),new T.Color(0x3b5833),new T.Color(0x52633a)];
- for(const f of foliage)for(let k=0;k<(low?5:16);k++){
-  const a=f.angle+(rand()-.5)*2.3,l=f.size*(.35+rand()*.8),cx=f.x+(rand()-.5)*.28,cy=f.y+(rand()-.5)*.014,cz=f.z+(rand()-.5)*.28,dx=Math.cos(a),dz=Math.sin(a),w=.055+rand()*.03;
-  fp.push(cx-dz*w,cy,cz+dx*w,cx+dz*w,cy,cz-dx*w,cx+dx*l,cy+.008+rand()*.013,cz+dz*l);
-  const color=colors[Math.floor(rand()*3)];for(let v=0;v<3;v++)fc.push(color.r,color.g,color.b);
+ const fp=[],fu=[],fi=[],fc=[],colors=[new T.Color(0x9cab83),new T.Color(0x889d71),new T.Color(0xb7b68a)];
+ // Each card follows an actual twig in 3D. Crossed planes preserve volume viewed from below.
+ for(const f of foliage){
+  const center=new T.Vector3(f.origin.x*2.5,f.origin.y*45,f.origin.z*2.5);
+  const along=new T.Vector3(Math.cos(f.bearing),.24,Math.sin(f.bearing)).normalize().multiplyScalar(f.length*2.5);
+  const side=new T.Vector3(-Math.sin(f.bearing),0,Math.cos(f.bearing));
+  const normal=new T.Vector3().crossVectors(along,side).normalize();
+  const color=colors[Math.floor(rand()*colors.length)];
+  for(let k=0;k<(low?1:2);k++){
+   const angle=f.roll+k*Math.PI/2;
+   const cross=side.clone().multiplyScalar(Math.cos(angle)*f.width*2.5).addScaledVector(normal,Math.sin(angle)*f.width*2.5);
+   const tip=center.clone().add(along),i=fp.length/3;
+   for(const v of [center.clone().sub(cross),center.clone().add(cross),tip.clone().add(cross),tip.clone().sub(cross)]){fp.push(v.x,v.y,v.z);fc.push(color.r,color.g,color.b);}
+   fu.push(0,0,0,1,1,1,1,0);fi.push(i,i+1,i+2,i,i+2,i+3);
+  }
  }
- const leaves=new T.BufferGeometry();for(let i=0;i<fp.length;i+=3){fp[i]*=2.5;fp[i+1]*=45;fp[i+2]*=2.5;}
- leaves.setAttribute("position",new T.Float32BufferAttribute(fp,3));leaves.setAttribute("color",new T.Float32BufferAttribute(fc,3));leaves.computeVertexNormals();return {wood,leaves};
+ const leaves=new T.BufferGeometry();leaves.setAttribute("position",new T.Float32BufferAttribute(fp,3));leaves.setAttribute("uv",new T.Float32BufferAttribute(fu,2));leaves.setAttribute("color",new T.Float32BufferAttribute(fc,3));leaves.setIndex(fi);leaves.computeVertexNormals();return {wood,leaves};
 }
+// Original needle-spray texture (not a new downloaded asset). Fine needles and woody twig,
+// alpha-tested, mipmapped; used by both LODs and both device profiles.
+export function needleTexture(T){
+ const n=256,data=new Uint8Array(n*n*4),rand=random(94133);
+ function stroke(x0,y0,x1,y1,w,r,g,b){
+  const steps=Math.ceil(Math.hypot(x1-x0,y1-y0)*1.6);
+  for(let i=0;i<=steps;i++){const t=i/Math.max(1,steps),x=x0+(x1-x0)*t,y=y0+(y1-y0)*t,rad=Math.max(.65,w*(1-.65*t));
+   for(let yy=Math.floor(y-rad);yy<=Math.ceil(y+rad);yy++)for(let xx=Math.floor(x-rad);xx<=Math.ceil(x+rad);xx++){
+    if(xx<0||yy<0||xx>=n||yy>=n)continue;const a=Math.round(255*Math.max(0,Math.min(1,rad+.45-Math.hypot(xx-x,yy-y)))),p=(yy*n+xx)*4;
+    if(a>data[p+3]){data[p]=r;data[p+1]=g;data[p+2]=b;data[p+3]=a;}
+   }
+  }
+ }
+ stroke(4,128,251,130,2.4,103,82,49);
+ for(let i=0;i<78;i++){
+  const x=10+i*2.9,side=i%2?1:-1,t=x/255,len=(.52+.48*Math.sin(Math.PI*t))*(39+rand()*72),dy=side*len;
+  const r=39+Math.floor(rand()*35),g=66+Math.floor(rand()*46),b=27+Math.floor(rand()*25);
+  stroke(x,128+(rand()-.5)*7,Math.min(253,x+13+rand()*31),128+dy,1.5+rand()*.7,r,g,b);
+ }
+ const tex=new T.DataTexture(data,n,n,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;return tex;
+}
+
 function instance(T,root,geo,mat,items,transform){
  const mesh=new T.InstancedMesh(geo,mat,items.length),o=new T.Object3D();
  items.forEach((it,i)=>{transform(o,it);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});
@@ -114,7 +162,7 @@ export async function createEleaScene({THREE:T,worldRoot,onProgress=()=>{}}){
   owned.add(bark);owned.add(ground);
   const terrain=new T.Mesh(terrainGeometry(T),ground);terrain.receiveShadow=true;root.add(terrain);
   const trees=forestLayout(),colliders=forestColliders(trees),treeBatches=[],detailBatches=[];
-  const leaves=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide});
+  const leaves=new T.MeshStandardMaterial({map:needleTexture(T),vertexColors:true,roughness:.92,side:T.DoubleSide,alphaTest:.38});
   for(let i=0;i<4;i++){
    const g=treeGeometry(T,7123+i*411),lo=treeGeometry(T,7123+i*411,true),items=trees.filter(t=>t.variant===i),xf=(o,t)=>{o.position.set(t.x,t.y,t.z);o.rotation.set(0,t.yaw,0);o.scale.set(t.radius/2.5,t.h/45,t.radius/2.5);};
    for(const cell of cells(items)){
@@ -132,6 +180,6 @@ export async function createEleaScene({THREE:T,worldRoot,onProgress=()=>{}}){
   });
   scanInstances(T,root,scans[0].scene,rootsA,2.4,detailBatches);scanInstances(T,root,scans[1].scene,rootsB,3.4,detailBatches);scanInstances(T,root,scans[2].scene,rocks,2.4,detailBatches);
   const destinations=testSpawns();worldRoot.add(root);onProgress("Floresta preparada",1);
-  return {id:"du-weldenvarden-west",version:"0.1.0-visual-preview",root,colliders,walkableSurfaces:[{mesh:terrain,bounds:[-LIMIT,-LIMIT,LIMIT,LIMIT]}],heightAt,regionBounds:[-LIMIT,-LIMIT,LIMIT,LIMIT],spawnPoints:[destinations[0]],testDestinations:destinations,pointsOfInterest:destinations.map(d=>({id:d.id,name:d.label,position:d.position})),portals:[],interactables:[],audioProfile:{surfaceAt:()=>"dirt"},environmentProfile:{fallbackSky:0x9aac9c,fog:{color:0x9aaa92,near:75,far:385},hemisphere:{sky:0xb8d0bd,ground:0x534e39,intensity:1.12},sun:{color:0xffe7c4,intensity:2.05,position:[-105,150,75]},exposure:1.02},assetStatus:{terrain:"heightfield-triangulated",trees:trees.length,treeDesign:"original-approved-direction-pending-visual-QA",bark:"knotted_pine_bark",ground:"forest_floor",roots:"pine_roots + root_cluster_01",rocks:"rock_moss_set_01",fauna:"not-yet-integrated"},update(dt,context){const p=context?.player?.root?.position;if(!p)return;for(const b of treeBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<115;b.near.forEach(m=>m.visible=near);b.far.forEach(m=>m.visible=!near);}for(const b of detailBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<150;b.mesh.visible=near;}},dispose};
+  return {id:"du-weldenvarden-west",version:"0.2.0-visual-preview",root,colliders,walkableSurfaces:[{mesh:terrain,bounds:[-LIMIT,-LIMIT,LIMIT,LIMIT]}],heightAt,regionBounds:[-LIMIT,-LIMIT,LIMIT,LIMIT],spawnPoints:[destinations[0]],testDestinations:destinations,pointsOfInterest:destinations.map(d=>({id:d.id,name:d.label,position:d.position})),portals:[],interactables:[],audioProfile:{surfaceAt:()=>"dirt"},environmentProfile:{fallbackSky:0x9aac9c,fog:{color:0x9aaa92,near:75,far:385},hemisphere:{sky:0xb8d0bd,ground:0x534e39,intensity:1.12},sun:{color:0xffe7c4,intensity:2.05,position:[-105,150,75]},exposure:1.02},assetStatus:{terrain:"heightfield-triangulated",trees:trees.length,treeDesign:"original-branchlets-and-needle-sprays-pending-visual-QA",bark:"knotted_pine_bark",ground:"forest_floor",roots:"pine_roots + root_cluster_01",rocks:"rock_moss_set_01",fauna:"not-yet-integrated"},update(dt,context){const p=context?.player?.root?.position;if(!p)return;for(const b of treeBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<115;b.near.forEach(m=>m.visible=near);b.far.forEach(m=>m.visible=!near);}for(const b of detailBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<150;b.mesh.visible=near;}},dispose};
  }catch(error){dispose();throw error;}
 }
