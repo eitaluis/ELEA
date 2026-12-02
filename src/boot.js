@@ -19,7 +19,7 @@ const regionPreload=document.createElement("link");regionPreload.rel="moduleprel
 requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
-      await import("./main.js?v=biome-audio-registry-20261202");
+      await import("./main.js?v=cinematic-atmosphere-v1-20261202");
     } catch (error) {
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
       if (loadingMessage) loadingMessage.textContent = "O motor 3D não pôde ser carregado. Verifique a conexão e tente novamente.";

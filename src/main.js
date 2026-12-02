@@ -1,7 +1,7 @@
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
-import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=mobile-memory-v1";
+import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-atmosphere-v1-20261202";
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
@@ -87,7 +87,7 @@ sun.shadow.camera.top = 70;
 sun.shadow.camera.bottom = -70;
 scene.add(sun);
 const environmentSky=createEnvironmentSky(THREE,renderer,scene,sun,hemisphere);
-const renderPipeline=createRenderPipeline(THREE,renderer,scene,camera,{mobile:mobileQuality});
+const renderPipeline=createRenderPipeline(THREE,renderer,scene,camera,{mobile:mobileQuality,sun});
 const trackingShadows=createTrackingShadows(THREE,scene,sun,mobileQuality);
 const audio = new WorldAudio(THREE,{mobile:mobileQuality});
 
@@ -378,7 +378,9 @@ async function prepareWorld() {
     const [eragonStats, companion] = actorResult.result;
     saphira = companion;
     trackingShadows.configure();
-    await renderPipeline.initialize(city.environmentProfile?.cinematic);
+    const regionalCinema=city.environmentProfile?.cinematic||{};
+    const fogBase=city.spawnPoints?.[0]?.position?.[1]??0;
+    await renderPipeline.initialize({...regionalCinema,heightFog:{base:fogBase,...regionalCinema.heightFog}});
     if(city.assetStatus){city.assetStatus.sky=skyStatus?.status==="loaded-hdr-pmrem";city.assetStatus.hdrEnvironment=skyStatus;}
     interactions.replaceSource(city.id, city.interactables || []);
     interactions.replaceSource("fauna-survival",npcs?.feedingTargets(()=>saphira,feedSaphira)||[]);
@@ -687,6 +689,7 @@ function animate() {
   trackingShadows.update(eragon.root.position);
   frameStage = 'render';
   if (renderer.getContext().isContextLost()) throw new Error('Contexto WebGL perdido');
+  renderPipeline.setInterior(!!activeInterior&&!guidedFlight.active);
   renderPipeline.render(dt);
   renderedFrames++;
   frameStage = 'presented';

@@ -1,8 +1,11 @@
 // One scene target and one fullscreen pass; no composer depth aliasing.
-export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
+export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=null}={}){
  let target=null,material=null,geometry=null,quadScene=null,quadCamera=null,scale=mobile?.78:1;
  let profile={},status="direct-render",reason=null,lastFrame=0,averageMs=0,slowFrames=0,sampleCount=0,renderMs=0,drawCalls=0,triangles=0,disposed=false,validateGpu=true,rendered=false;
  const size=new T.Vector2(),mode=new URLSearchParams(window.location.search).get("render"),canvas=renderer.domElement,originalFilter=canvas.style.filter;
+ const sunWorld=new T.Vector3(),sunTarget=new T.Vector3(),sunDir=new T.Vector3(),sunView=new T.Vector3(),cameraWorld=new T.Vector3();
+ const classic=mode==="classic";
+ let fogBase=0,inside=false,shaftVisible=false;
  function cssGrade(enabled){canvas.style.filter=enabled?`contrast(${Math.min(1.10,profile.contrast??1.06)}) saturate(${Math.min(1.08,profile.saturation??1.04)})`:originalFilter;}
  function free(){target?.dispose();material?.dispose();geometry?.dispose();target=material=geometry=quadScene=quadCamera=null;rendered=false;}
  function fallback(message){renderer.setRenderTarget(null);free();reason=message;status="direct-render-graded-fallback";cssGrade(true);}
@@ -17,6 +20,14 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
   const u=material.uniforms;
   u.uContrast.value=p.contrast??1.12;u.uSaturation.value=p.saturation??1.06;u.uVignette.value=p.vignette??.08;
   u.uAO.value=(p.ao??.28)*(mobile?.65:1);u.uBloom.value=mobile?0:(p.bloom??.10);u.uSplitTone.value=p.splitTone??.16;
+  const h=p.heightFog||{},r=p.godRays||{};
+  fogBase=Number.isFinite(h.base)?h.base:0;
+  u.uFogDensity.value=classic?0:Math.max(0,Math.min(.012,h.density??.0022));
+  u.uFogFalloff.value=Math.max(.001,Math.min(.1,h.falloff??.022));
+  u.uFogBase.value=fogBase;
+  u.uFogColor.value.set(h.color??scene.fog?.color??0x9aafc3);
+  u.uShaftStrength.value=classic?0:Math.max(0,Math.min(.25,r.strength??.14))*(mobile?.55:1);
+  u.uShaftColor.value.copy(sun?.color??new T.Color(0xffe4ba));
  }
  async function initialize(p={}){
   free();profile=p;cssGrade(false);if(disposed)return;reason=null;
@@ -28,15 +39,26 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
    target.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);target.depthTexture.minFilter=T.NearestFilter;target.depthTexture.magFilter=T.NearestFilter;
    material=new T.ShaderMaterial({
     depthWrite:false,depthTest:false,toneMapped:true,
-    uniforms:{uScene:{value:target.texture},uDepth:{value:target.depthTexture},uPixel:{value:new T.Vector2(1,1)},uNear:{value:camera.near},uFar:{value:camera.far},uContrast:{value:1.12},uSaturation:{value:1.06},uVignette:{value:.08},uAO:{value:.28},uBloom:{value:.10},uSplitTone:{value:.16},uSamples:{value:mobile?4:8}},
+    uniforms:{uScene:{value:target.texture},uDepth:{value:target.depthTexture},uPixel:{value:new T.Vector2(1,1)},uNear:{value:camera.near},uFar:{value:camera.far},uContrast:{value:1.12},uSaturation:{value:1.06},uVignette:{value:.08},uAO:{value:.28},uBloom:{value:.10},uSplitTone:{value:.16},uSamples:{value:mobile?4:8},uInvProjection:{value:new T.Matrix4()},uCameraWorld:{value:new T.Matrix4()},uFogColor:{value:new T.Color()},uFogDensity:{value:0},uFogFalloff:{value:.022},uFogBase:{value:0},uOutdoor:{value:1},uSunUv:{value:new T.Vector2()},uShaftStrength:{value:0},uShaftVisible:{value:0},uShaftColor:{value:new T.Color()},uShaftSamples:{value:mobile?4:8}},
     vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`uniform sampler2D uScene,uDepth;uniform vec2 uPixel;uniform float uNear,uFar,uContrast,uSaturation,uVignette,uAO,uBloom,uSplitTone;uniform int uSamples;varying vec2 vUv;
+    fragmentShader:`uniform sampler2D uScene,uDepth;uniform vec2 uPixel;uniform float uNear,uFar,uContrast,uSaturation,uVignette,uAO,uBloom,uSplitTone;uniform int uSamples,uShaftSamples;uniform mat4 uInvProjection,uCameraWorld;uniform vec3 uFogColor,uShaftColor;uniform float uFogDensity,uFogFalloff,uFogBase,uOutdoor,uShaftStrength,uShaftVisible;uniform vec2 uSunUv;varying vec2 vUv;
     float eleaLum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
     float linearZ(float d){return uNear*uFar/max(.00001,uFar-d*(uFar-uNear));}
     vec3 sceneAt(vec2 uv){return texture2D(uScene,clamp(uv,0.,1.)).rgb;}
     vec3 bright(vec3 c){return c*smoothstep(1.1,2.8,eleaLum(c));}
+    float lowlandDensity(float y){return exp(-max(0.,y-uFogBase)*uFogFalloff);}
+    vec3 worldAt(vec2 uv,float depth){
+      vec4 v=uInvProjection*vec4(uv*2.-1.,depth*2.-1.,1.);
+      return (uCameraWorld*vec4(v.xyz/max(v.w,.000001),1.)).xyz;
+    }
     void main(){
       vec3 c=sceneAt(vUv);float d=texture2D(uDepth,vUv).r,z=linearZ(d);
+      if(uOutdoor>.5&&uFogDensity>0.&&d<1.&&z>8.){
+        vec3 eye=uCameraWorld[3].xyz,hit=worldAt(vUv,d);
+        float density=(lowlandDensity(mix(eye.y,hit.y,.167))+lowlandDensity(mix(eye.y,hit.y,.5))+lowlandDensity(mix(eye.y,hit.y,.833)))/3.;
+        float fog=1.-exp(-uFogDensity*density*min(length(hit-eye),3000.)*smoothstep(8.,60.,z));
+        c=mix(c,uFogColor,min(fog,.58));
+      }
       if(d<.99999&&z<55.){
        float occ=0.,radius=clamp(22./max(1.,z),2.,9.);
        for(int i=0;i<8;i++){if(i>=uSamples)break;float angle=float(i)*2.399963;vec2 off=vec2(cos(angle),sin(angle))*uPixel*radius*(.55+.45*float(i+1)/8.);
@@ -45,6 +67,24 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
        c*=1.-clamp(occ/float(uSamples)*uAO*(1.-smoothstep(28.,55.,z)),0.,.32);
       }
       if(uBloom>.001){vec2 r=uPixel*3.5;vec3 glow=bright(sceneAt(vUv+vec2(r.x,0.)))+bright(sceneAt(vUv-vec2(r.x,0.)))+bright(sceneAt(vUv+vec2(0.,r.y)))+bright(sceneAt(vUv-vec2(0.,r.y)));c+=glow*uBloom*.25;}
+      // Screen-space solar shafts: depth-masked sky samples, not physical volumetric scattering.
+      if(uOutdoor>.5&&uShaftVisible>.5&&uShaftStrength>.001){
+        vec2 delta=uSunUv-vUv;float radial=1.-smoothstep(.06,.72,length(delta));
+        if(radial>.001){
+          float light=0.,weights=0.;
+          for(int i=0;i<8;i++){if(i>=uShaftSamples)break;
+            float t=(float(i)+.5)/float(uShaftSamples);
+            vec2 uv=vUv+delta*t*.94;
+            float w=1.-t*.55;
+            if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){
+              float sky=step(.9999998,texture2D(uDepth,uv).r);
+              light+=sky*w;
+            }
+            weights+=w;
+          }
+          c+=uShaftColor*radial*(light/max(weights,.001))*uShaftStrength;
+        }
+      }
       float lum=eleaLum(c);c=mix(vec3(lum),c,uSaturation);
       float shadow=1.-smoothstep(.06,.48,lum),highlight=smoothstep(.22,1.15,lum);
       c*=mix(vec3(1.),vec3(.83,.96,1.13),shadow*uSplitTone);
@@ -60,6 +100,27 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
    configure(p);resize();status=mobile?"cinematic-single-pass-mobile":"cinematic-single-pass-desktop";
   }catch(e){fallback(String(e.message||e));console.warn("ELEA cinematic init",e);}
  }
+ function updateAtmosphere(){
+  if(!material)return;
+  const u=material.uniforms;
+  camera.updateMatrixWorld();
+  u.uInvProjection.value.copy(camera.projectionMatrixInverse);
+  u.uCameraWorld.value.copy(camera.matrixWorld);
+  u.uOutdoor.value=inside?0:1;
+  shaftVisible=false;
+  if(sun&&!inside&&u.uShaftStrength.value>0){
+    sun.getWorldPosition(sunWorld);sun.target.getWorldPosition(sunTarget);
+    sunDir.copy(sunWorld).sub(sunTarget).normalize();
+    camera.getWorldPosition(cameraWorld);
+    sunView.copy(cameraWorld).addScaledVector(sunDir,1000).applyMatrix4(camera.matrixWorldInverse);
+    if(sunView.z<-.1){
+      sunView.applyMatrix4(camera.projectionMatrix);
+      shaftVisible=Math.abs(sunView.x)<1.2&&Math.abs(sunView.y)<1.2;
+      u.uSunUv.value.set(sunView.x*.5+.5,sunView.y*.5+.5);
+    }
+  }
+  u.uShaftVisible.value=shaftVisible?1:0;
+ }
  function render(dt=0){
   const now=performance.now();
   if(lastFrame&&dt>0){const elapsed=now-lastFrame;if(elapsed<180){averageMs=averageMs?averageMs*.94+elapsed*.06:elapsed;sampleCount++;if(sampleCount>90&&averageMs>43)slowFrames++;else slowFrames=Math.max(0,slowFrames-1);if(target&&slowFrames>45&&scale>.62){scale=Math.max(.62,scale-.14);slowFrames=0;resize();}}}
@@ -70,6 +131,7 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
     try{
      const gl=renderer.getContext();
      if(validateGpu)for(let i=0;i<8&&gl.getError()!==gl.NO_ERROR;i++){}
+     updateAtmosphere();
      renderer.setRenderTarget(target);
      if(validateGpu&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("Cinematic framebuffer incomplete");
      renderer.clear();renderer.render(scene,camera);
@@ -80,7 +142,7 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false}={}){
    }else{renderer.setRenderTarget(null);renderer.render(scene,camera);}
   }finally{renderMs=performance.now()-now;drawCalls=renderer.info.render.calls;triangles=renderer.info.render.triangles;renderer.info.autoReset=previous;}
  }
- return {initialize,configure,render,resize,snapshot:()=>({status,reason,scale,postRendered:rendered,bloom:!!target&&!mobile,contactAO:!!target,postAA:false,avgFrameMs:averageMs||null,cpuRenderSubmitMs:renderMs,drawCalls,triangles}),dispose(){disposed=true;free();cssGrade(false);}};
+ return {initialize,configure,render,resize,setInterior(value){inside=!!value;},snapshot:()=>({status,reason,scale,postRendered:rendered,bloom:!!target&&!mobile,contactAO:!!target,heightFog:!!target&&!classic,solarShafts:!!target&&!classic,shaftVisible,interior:inside,postAA:false,avgFrameMs:averageMs||null,cpuRenderSubmitMs:renderMs,drawCalls,triangles}),dispose(){disposed=true;free();cssGrade(false);}};
 }
 // Keep the existing light's direction, but focus a small shadow volume around the active player.
 export function createTrackingShadows(T,scene,sun,mobile=false){
