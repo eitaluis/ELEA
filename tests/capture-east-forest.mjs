@@ -28,10 +28,25 @@ try{
  await page.screenshot({path:output+"/game-entrance.jpg",type:"jpeg",quality:82,timeout:30000});
  metadata.gameplay=await page.evaluate(()=>({activeScene:ELEA_RUNTIME.activeScene,render:ELEA_RUNTIME.renderDiagnostics.snapshot(),assets:ELEA_RUNTIME.environmentDiagnostics.snapshot()}));
  metadata.views.push("game-entrance.jpg");
+ const active=metadata.gameplay.assets?.replacementAssets?.active||[];
+ if(!["pine_bark","fir_tree_01","single_root","moss_01","ground024","forest_leaves_02","forrest_ground_03"].every(id=>active.includes(id)))throw Error("Replacement assets not active: "+JSON.stringify(active));
+ if(metadata.gameplay.render.contextLost||metadata.gameplay.render.frameError)throw Error("Rendering diagnostics report failure");
  const accepted=await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(23));
  if(accepted){await page.waitForTimeout(1600);await page.screenshot({path:output+"/game-grove.jpg",type:"jpeg",quality:82,timeout:30000});metadata.views.push("game-grove.jpg");}
 }catch(e){metadata.gameplay={error:String(e),loading:await page.locator("#loading-message").textContent().catch(()=>null),errors};console.log("Game capture:",metadata.gameplay);}
 await page.close();
+// Same game, touch-sized viewport, direct render for a realistic mobile memory budget.
+const mobile=await context.newPage();
+await mobile.setViewportSize({width:844,height:390});
+try{
+ await mobile.goto(base+"/?publicPreview=1&region=du-weldenvarden-west&render=direct",{waitUntil:"domcontentloaded",timeout:30000});
+ await mobile.waitForFunction(()=>!document.querySelector("#start-button").disabled,null,{timeout:120000});
+ await mobile.locator("#start-button").click({timeout:20000});
+ await mobile.waitForFunction(()=>document.querySelector("#loading").classList.contains("is-hidden")&&window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>0,null,{timeout:60000});
+ await mobile.evaluate(()=>document.exitPointerLock?.());
+ await mobile.screenshot({path:output+"/game-small-viewport.jpg",type:"jpeg",quality:82,timeout:30000});
+ metadata.views.push("game-small-viewport.jpg");metadata.smallViewport=await mobile.evaluate(()=>({render:ELEA_RUNTIME.renderDiagnostics.snapshot(),assets:ELEA_RUNTIME.environmentDiagnostics.snapshot()}));
+}catch(e){metadata.smallViewport={error:String(e)};console.log("small viewport:",String(e));}finally{await mobile.close();}
 const html=`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:#121b17}canvas{display:block}</style><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head><body><script type="module">
 import * as T from "three";
 import {createEleaScene,forestLayout,heightAt} from "/src/regions/east/du-weldenvarden-west/scene.js";
