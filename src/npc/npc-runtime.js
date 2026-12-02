@@ -1,3 +1,4 @@
+import {encounterPose,canLoadEncounter} from "./encounter-motion.mjs?v=west-private-v1";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {limitModelTextures,nearbySpecies} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
 import {verifyRig} from "../core/rig-compatibility.js?v=reactive-clips-20261201";
@@ -121,15 +122,16 @@ export class NpcRuntime {
     group.scale.setScalar(definition.scale || 1);
     group.rotation.y = route[0].yaw || 0;
 
-    const animal = definition.kind === "animal";
-    group.visible = !animal;
-    const label = animal ? null : this._label(definition);
+    const animal = definition.kind === "animal",encounter=definition.kind==="encounter";
+    group.visible = !animal&&!encounter;
+    const label = animal||encounter ? null : this._label(definition);
     if (label) group.add(label);
     this.root.add(group);
 
     return {
       definition,
       animal,
+      encounter,
       life: makeLife(definition),
       group,
       label,
@@ -144,7 +146,7 @@ export class NpcRuntime {
       time: index * 0.39,
       blockedTime: 0,
       moving: false,
-      visible: !animal,
+      visible: !animal&&!encounter,
       mixer: null,
       clips: [],
       actions: new Map(),
@@ -183,7 +185,7 @@ export class NpcRuntime {
       return key;
     });
 
-    for (const actor of this.actors.filter(a => !a.animal)) {
+    for (const actor of this.actors.filter(a => !a.animal&&!a.encounter)) {
       const key = this.modelLibrary.has(actor.definition.visualKey)
         ? actor.definition.visualKey
         : "workerMale";
@@ -285,7 +287,7 @@ export class NpcRuntime {
       const bounds = new this.T.Box3().setFromObject(visual);
       const size = bounds.getSize(new this.T.Vector3());
       const center = bounds.getCenter(new this.T.Vector3());
-      if (!Number.isFinite(size.y) || size.y < (actor.definition.bird ? 0.035 : actor.animal ? 0.15 : 1.2)) {
+      if (!Number.isFinite(size.y) || size.y < (actor.encounter ? .001 : actor.definition.bird ? 0.035 : actor.animal ? 0.15 : 1.2)) {
         throw new Error("Modelo de NPC inválido: " + key);
       }
 
@@ -298,7 +300,8 @@ export class NpcRuntime {
       });
       const facing = new this.T.Group();
       facing.name = "NPC · facing correction";
-      facing.rotation.y = Math.PI;
+      facing.rotation.y = actor.encounter?(actor.definition.facingYaw??Math.PI):Math.PI;
+      if(actor.encounter)facing.scale.setScalar(actor.definition.heightM/size.y);
       facing.add(visual);
       actor.group.add(facing);
       actor.visual = facing;
@@ -311,10 +314,48 @@ export class NpcRuntime {
       for (const clip of actor.clips) {
         actor.actions.set(clip.name.toLowerCase(), actor.mixer.clipAction(clip));
       }
-      if(!actor.animal){actor.combatAnimation=new CombatAnimationDriver(this.T,actor,visual);actor.combatAnimation.install(this.combatClips.get(key)||[]);}
+      if(actor.encounter){for(const [alias,name] of Object.entries(actor.definition.clipMap||{})){const action=actor.actions.get(String(name).toLowerCase());if(action)actor.actions.set(alias.toLowerCase(),action);}}
+      if(!actor.animal&&!actor.encounter){actor.combatAnimation=new CombatAnimationDriver(this.T,actor,visual);actor.combatAnimation.install(this.combatClips.get(key)||[]);}
       this._setAnimation(actor, "Idle", 0);
   }
 
+  setEncounterClock(ms){
+    if(Number.isFinite(ms)){this.encounterClock={ms,at:performance.now()};}
+  }
+  addEncounterActors(definitions,models){
+    if(this.disposed||!this.encounterClock)return 0;
+    this.removeEncounterActors();
+    for(const [key,source] of models){
+      this.modelLibrary.set(key,{scene:source.scene,animations:source.animations});
+    }
+    for(const def of definitions){
+      if(!canLoadEncounter(def)||!models.has(def.visualKey)||this.actors.some(a=>a.definition.id===def.id))continue;
+      const actor=this._createActor(def,this.actors.length);
+      try{this._attachVisual(actor,def.visualKey,models.get(def.visualKey));this.actors.push(actor);}
+      catch(e){actor.mixer?.stopAllAction();this.root.remove(actor.group);console.warn("Encounter attach failed",def.id,e);}
+    }
+    this.stats.total=this.actors.length;return this.actors.filter(a=>a.encounter).length;
+  }
+  removeEncounterActors(){
+    for(const actor of this.actors.filter(a=>a.encounter)){actor.mixer?.stopAllAction();this.root.remove(actor.group);}
+    this.actors=this.actors.filter(a=>!a.encounter);
+    for(const [key,model] of this.modelLibrary){if(key.startsWith("encounter:")){this._disposeModel(model);this.modelLibrary.delete(key);}}
+    this.stats.total=this.actors.length;
+  }
+  _tickEncounter(actor,dt,playerPos){
+    if(!this.encounterClock||!actor.visual){actor.visible=false;actor.group.visible=false;return false;}
+    const t=(this.encounterClock.ms+Math.max(0,performance.now()-this.encounterClock.at))/1000;
+    const p=encounterPose(actor.definition,t);
+    if(!p){actor.visible=false;actor.group.visible=false;return false;}
+    actor.group.position.set(p.x,this.heightAt(p.x,p.z)+.04+p.height,p.z);
+    const dist=playerPos?actor.group.position.distanceTo(playerPos):Infinity;
+    actor.group.visible=actor.visible=dist<=75;
+    actor.state=p.mode;actor.moving=p.moving;
+    actor.group.rotation.y=p.yaw;
+    if(!p.moving&&dist<5&&playerPos){this._face(actor,playerPos.x-p.x,playerPos.z-p.z,dt);actor.state="observe";}
+    if(actor.visible){this._setAnimation(actor,p.moving?(p.mode==="fly"?"Fly":"Walk"):"Idle");actor.mixer?.update(dt);}
+    return actor.visible;
+  }
   _birdLOD(actor,distance) {
     if(!actor.definition.bird||actor.life.dead||!actor.visual)return;
     const key="animal:"+actor.definition.species;
@@ -425,7 +466,7 @@ export class NpcRuntime {
 
   damage(id,amount,source=null,sourcePosition=null) {
     const actor=this.actors.find(a=>a.definition.id===id);
-    if(!actor)return 0;
+    if(!actor||actor.encounter)return 0;
     const dealt=harm(actor.life,amount,source);
     if(dealt>0&&sourcePosition){
       const p=this.root.worldToLocal(new this.T.Vector3(sourcePosition.x,sourcePosition.y,sourcePosition.z));
@@ -441,7 +482,7 @@ export class NpcRuntime {
     const p=this.root.worldToLocal(world.clone());
     const yaw=attacker.root.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw);
     const candidates=this.actors.filter(a=>{
-      if(a.life.dead||!a.visual||!a.visible)return false;
+      if(a.encounter||a.life.dead||!a.visual||!a.visible)return false;
       const q=a.group.position,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);
       return d>0.05&&d<1.65+a.radius&&Math.abs(q.y-p.y)<1.3&&(dx*fx+dz*fz)/d>.55&&this._clearPath(p,q);
     }).sort((a,b)=>a.group.position.distanceToSquared(p)-b.group.position.distanceToSquared(p));
@@ -651,6 +692,7 @@ export class NpcRuntime {
     let moving = 0;
     let blocked = 0;
     for (const actor of this.actors) {
+      if(actor.encounter){if(this._tickEncounter(actor,dt,playerPos)){visible++;if(actor.moving)moving++;}continue;}
       const distance = playerPos ? actor.group.position.distanceTo(playerPos) : 0;
       actor.visible = !!actor.visual && !actor.life.consumed && distance <= this.visibleDistance;
       if(!actor.visible)actor.directStimulus=0;
@@ -682,7 +724,7 @@ export class NpcRuntime {
         visualKey: actor.group.userData.modelKey || actor.definition.visualKey || "workerMale",
         state: actor.state,
         actionAnimation:actor.combatAnimation?.snapshot().playing||null,
-        kind:actor.animal?"animal":"human", species:actor.definition.species||null,
+        kind:actor.encounter?"encounter":actor.animal?"animal":"human", species:actor.definition.species||null,
         health:actor.life.health,maxHealth:actor.life.maxHealth,fear:actor.life.fear,dead:actor.life.dead,consumed:actor.life.consumed,
         visible: actor.visible,
         bird:actor.definition.bird===true,flight:actor.flightState?.mode||null,detail:actor.birdDetail||null,
