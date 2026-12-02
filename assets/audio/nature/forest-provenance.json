@@ -1,0 +1,211 @@
+[
+  {
+    "path": "assets/audio/nature/wind.ogg",
+    "source": "https://freesound.org/s/662575/",
+    "author": "alppdcjr12",
+    "license": "CC0-1.0",
+    "kind": "ambience-loop",
+    "sourceIntervalSeconds": [
+      0.6,
+      45.863
+    ],
+    "processing": "32 kHz; high-pass 65 Hz; 2s linear loop overlap; RMS target -23 dBFS, peak cap",
+    "durationSeconds": 43.263,
+    "channels": 2,
+    "sampleRate": 32000,
+    "bytes": 392923,
+    "sha256": "b1cce32ee7138ab345bc841b03ac389ab10fdc5044f9891e1988b5d2d2b66751",
+    "gitBlobSha1": "5953b21ebe7a03a1b3eabfa1649809d313336af1",
+    "status": "decoded and measured; in-game listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/leaves.ogg",
+    "source": "https://freesound.org/s/827366/",
+    "author": "Sadiquecat",
+    "license": "CC0-1.0",
+    "kind": "ambience-loop",
+    "sourceIntervalSeconds": [
+      0.3,
+      15.076
+    ],
+    "processing": "32 kHz; high-pass 110 Hz; 1.5s linear loop overlap; RMS target -25 dBFS, peak cap",
+    "durationSeconds": 13.276,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 105543,
+    "sha256": "38a2e5adb4b9b8fd5572a127de7571ba1e7f3ddcf2a4344e2e4d2b1a6f399d70",
+    "gitBlobSha1": "26acc93478cc8ac7bdd9f382d1b2707ed336d654",
+    "status": "decoded and measured; in-game listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/forest-birds.ogg",
+    "source": "https://freesound.org/s/723913/",
+    "author": "Magnesus",
+    "license": "CC0-1.0",
+    "kind": "ambience-loop",
+    "sourceIntervalSeconds": [
+      0,
+      27.052
+    ],
+    "processing": "32 kHz; high-pass 100 Hz; 0.5s linear loop overlap; RMS target -28 dBFS, peak cap",
+    "durationSeconds": 26.552,
+    "channels": 2,
+    "sampleRate": 32000,
+    "bytes": 336364,
+    "sha256": "fea6402aadf47fb7f88e4dfcbe337a77dd3d67fa7835c099f66ef6b88f128708",
+    "gitBlobSha1": "95ac69cac3ea1d72c2204667fd9c252589dfe82b",
+    "status": "decoded and measured; in-game listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/songbird-01.ogg",
+    "source": "https://freesound.org/s/846031/",
+    "author": "Sadiquecat",
+    "license": "CC0-1.0",
+    "kind": "spatial-call-candidate",
+    "sourceIntervalSeconds": [
+      49.02,
+      49.8
+    ],
+    "processing": "32 kHz mono; high-pass 950 Hz; 35 ms fades; RMS target -21 dBFS with peak cap; spectrally selected phrase; species unconfirmed",
+    "durationSeconds": 0.78,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 9696,
+    "sha256": "7d1d461050264763e398343bf6665a2e91b61a0562197b64f3094bc1c082e65e",
+    "gitBlobSha1": "0cdfae61c68eaad7b35d56a6b9ba1c646f6ced54",
+    "status": "decoded and measured; in-game listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/songbird-02.ogg",
+    "source": "https://freesound.org/s/846031/",
+    "author": "Sadiquecat",
+    "license": "CC0-1.0",
+    "kind": "spatial-call-candidate",
+    "sourceIntervalSeconds": [
+      49.83,
+      51.04
+    ],
+    "processing": "32 kHz mono; high-pass 950 Hz; 35 ms fades; RMS target -21 dBFS with peak cap; spectrally selected phrase; species unconfirmed",
+    "durationSeconds": 1.21,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 13129,
+    "sha256": "3f2d3a4964306ad5f27f43d076ba9d4b557a83e1bdd3894e6f344154e9f4aa51",
+    "gitBlobSha1": "06b0ecad8b312a2785527ba8af151ac151b6e655",
+    "status": "decoded and measured; in-game listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/songbird-03.ogg",
+    "source": "https://freesound.org/s/846031/",
+    "author": "Sadiquecat",
+    "license": "CC0-1.0",
+    "kind": "spatial-call-candidate",
+    "sourceIntervalSeconds": [
+      51.08,
+      51.55
+    ],
+    "processing": "32 kHz mono; high-pass 950 Hz; 35 ms fades; RMS target -21 dBFS with peak cap; spectrally selected phrase; species unconfirmed",
+    "durationSeconds": 0.47,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 7098,
+    "sha256": "cbc79b387c1b03dcaa162abf38dc2631062fce27c82a5322e5d024c5782f2f82",
+    "gitBlobSha1": "f1d8a751f4b51f68a36e8e7d81b5793e0cb3ebca",
+    "status": "decoded and measured; in-game listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/songbird-04.ogg",
+    "source": "https://freesound.org/s/846031/",
+    "author": "Sadiquecat",
+    "license": "CC0-1.0",
+    "kind": "spatial-call-candidate",
+    "sourceIntervalSeconds": [
+      51.6,
+      52.19
+    ],
+    "processing": "32 kHz mono; high-pass 950 Hz; 35 ms fades; RMS target -21 dBFS with peak cap; spectrally selected phrase; species unconfirmed",
+    "durationSeconds": 0.59,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 7333,
+    "sha256": "cc9891dda923b961533010d8394eb70c09aaa247f2bf0bb65b539747e78e7a8a",
+    "gitBlobSha1": "18028dea72576ddc878a8167940bc5487a3a8126",
+    "status": "decoded and measured; in-game listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/songbird-05.ogg",
+    "source": "https://freesound.org/s/846031/",
+    "author": "Sadiquecat",
+    "license": "CC0-1.0",
+    "kind": "spatial-call-candidate",
+    "sourceIntervalSeconds": [
+      52.24,
+      53.2
+    ],
+    "processing": "32 kHz mono; high-pass 950 Hz; 35 ms fades; RMS target -21 dBFS with peak cap; spectrally selected phrase; species unconfirmed",
+    "durationSeconds": 0.96,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 11156,
+    "sha256": "638d0e81f3960d1051de2a8c8f62e9d43189e45a9e0a488d111d9812e4becefa",
+    "gitBlobSha1": "61596863946297a701446701ce96b2ff9c232008",
+    "status": "decoded and measured; in-game listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/songbird-06.ogg",
+    "source": "https://freesound.org/s/846031/",
+    "author": "Sadiquecat",
+    "license": "CC0-1.0",
+    "kind": "spatial-call-candidate",
+    "sourceIntervalSeconds": [
+      53.25,
+      54.31
+    ],
+    "processing": "32 kHz mono; high-pass 950 Hz; 35 ms fades; RMS target -21 dBFS with peak cap; spectrally selected phrase; species unconfirmed",
+    "durationSeconds": 1.06,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 14808,
+    "sha256": "8ae19d9e5a06022f287fdff1f4e03b728ce6067800e2acc5526a5b838c950edc",
+    "gitBlobSha1": "f722354c00a3fe35f1127ba0a1175ae797d383d6",
+    "status": "decoded and measured; in-game listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/songbird-07.ogg",
+    "source": "https://freesound.org/s/846031/",
+    "author": "Sadiquecat",
+    "license": "CC0-1.0",
+    "kind": "spatial-call-candidate",
+    "sourceIntervalSeconds": [
+      70.38,
+      71.15
+    ],
+    "processing": "32 kHz mono; high-pass 950 Hz; 35 ms fades; RMS target -21 dBFS with peak cap; spectrally selected phrase; species unconfirmed",
+    "durationSeconds": 0.77,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 9450,
+    "sha256": "c6167d1c7828c2f3724e644ef0e96b84bfe35848741e36b8ffa67d147a622b3b",
+    "gitBlobSha1": "44fe7628291c4370e7c34dc972dabda2f1c539ba",
+    "status": "decoded and measured; in-game listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/songbird-08.ogg",
+    "source": "https://freesound.org/s/846031/",
+    "author": "Sadiquecat",
+    "license": "CC0-1.0",
+    "kind": "spatial-call-candidate",
+    "sourceIntervalSeconds": [
+      71.2,
+      72.25
+    ],
+    "processing": "32 kHz mono; high-pass 950 Hz; 35 ms fades; RMS target -21 dBFS with peak cap; spectrally selected phrase; species unconfirmed",
+    "durationSeconds": 1.05,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 11918,
+    "sha256": "445a3c05809f9f1fdf212c7cbdc7989a0ff8babc9350bf048ef714fa10e254bd",
+    "gitBlobSha1": "d00ba7031b421e8f809353863863a09c591d7e98",
+    "status": "decoded and measured; in-game listening QA pending"
+  }
+]
