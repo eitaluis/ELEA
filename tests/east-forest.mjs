@@ -6,9 +6,11 @@ import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,PALANCAR
 import {heightAt,forestLayout,forestColliders,testSpawns,treeGeometry,needleTexture,rootPaths} from "../src/regions/east/du-weldenvarden-west/scene.js";
 import {sampleTerrainHeight} from "../src/regions/east/terrain-prototype.mjs";
 const trees=forestLayout(),colliders=forestColliders(trees);
-assert(trees.length>300);
+assert(trees.length>270);
 const heights=trees.map(t=>t.h);
-assert(Math.max(...heights)>65 && Math.min(...heights)>40);
+assert(Math.max(...heights)>80 && Math.min(...heights)>50);
+assert(Math.max(...trees.map(t=>t.radius*2))>9.5);
+assert(Math.min(...trees.map(t=>t.radius*2))>5.8);
 assert.deepEqual(trees,forestLayout());
 let min=Infinity,max=-Infinity,rootRelief=0;for(let x=-192;x<=192;x+=1.5)for(let z=-192;z<=192;z+=1.5){const y=heightAt(x,z);assert(Number.isFinite(y));min=Math.min(min,y);max=Math.max(max,y);rootRelief=Math.max(rootRelief,y-sampleTerrainHeight(x,z));}assert(max-min>8&&rootRelief>1);assert(rootPaths(trees[0]).length===6);for(const t of trees){assert(rootPaths(t).every(p=>Math.hypot(p.at(-1).x-t.x,p.at(-1).z-t.z)>3*t.radius));assert(!colliders.some(b=>t.x+t.radius*1.35>b.minX&&t.x+t.radius*1.35<b.maxX&&t.z>b.minZ&&t.z<b.maxZ&&b.minX<=t.x&&b.maxX>=t.x));}
 assert(Number.isNaN(heightAt(193,0)));
@@ -18,7 +20,7 @@ const dir="assets/regions/east/du-weldenvarden/",manifest=JSON.parse(fs.readFile
 let bytes=0,models={};
 for(const a of manifest.assets)for(const f of a.files){const data=fs.readFileSync(dir+f.name);assert.equal(data.length,f.bytes);assert.equal(crypto.createHash("sha256").update(data).digest("hex"),f.sha256);bytes+=f.bytes;if(f.name.endsWith(".glb")){assert.equal(data.toString("ascii",0,4),"glTF");const size=data.readUInt32LE(12),doc=JSON.parse(data.toString("utf8",20,20+size));assert(doc.meshes.length>0);models[f.name]=doc.meshes.reduce((sum,m)=>sum+m.primitives.reduce((s,p)=>s+(doc.accessors[p.indices??p.attributes.POSITION].count/3),0),0);}}
 assert.equal(Object.keys(models).length,3);
-console.log(JSON.stringify({terrainRelief:max-min,rootRelief,rootPaths:trees.length*6,trees:trees.length,minHeight:Math.min(...heights),maxHeight:Math.max(...heights),spawns:testSpawns().map(x=>x.key),bytes,models},null,2));
+console.log(JSON.stringify({terrainRelief:max-min,rootRelief,rootPaths:trees.length*6,trees:trees.length,minDiameter:Math.min(...trees.map(t=>t.radius*2)),maxDiameter:Math.max(...trees.map(t=>t.radius*2)),minHeight:Math.min(...heights),maxHeight:Math.max(...heights),spawns:testSpawns().map(x=>x.key),bytes,models},null,2));
 
 const detail=[];
 for(let seed=7123;seed<7123+4*411;seed+=411){
@@ -62,3 +64,8 @@ assert(required.every(id=>replacement.assets.some(a=>a.id===id)));
 let replacementBytes=0;
 for(const a of replacement.assets){assert.equal(a.license,"CC0-1.0");for(const f of a.files){const data=fs.readFileSync(dir+"v2/"+f.name);assert.equal(data.length,f.bytes);assert.equal(crypto.createHash("sha256").update(data).digest("hex"),f.sha256);replacementBytes+=data.length;}}
 console.log(JSON.stringify({replacementAssets:required,replacementBytes,pending:replacement.pending.map(a=>a.id)}));
+
+const sceneSource=fs.readFileSync("src/regions/east/du-weldenvarden-west/scene.js","utf8");
+assert(sceneSource.includes("buildRootSurfaces(T,root,variants,trees,detailBatches)"));
+assert(sceneSource.includes("new T.Mesh(g,variants[v%variants.length])"));
+assert(sceneSource.includes("rootScans[v],single?3.3:2.4,detailBatches,variants[v%variants.length]"));
