@@ -1,3 +1,4 @@
+import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible-solo-v6-20261202";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=webgl-safe-enforced-20261202";
 import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,publicSaphiraRequested,PRIVATE_ORIGIN} from "./core/private-game-entry.mjs?v=saphira-parity-all-modes-v1";
@@ -20,16 +21,16 @@ import {createLobby} from "./multiplayer/lobby.mjs?v=solo-private-h12-v1";
 import { RiderInventory } from "./core/rider-inventory.js?v=reactive-core-20261201";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=cinematic-wind-v8-20261202";
 import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=source-mesh-v6";
-import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
+import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
 import { WorldAudio } from "./core/world-audio.js?v=west-private-v1-20261202";
 import { InteractionSystem } from "./core/interactions.js?v=garrow-bedroom-56dcd85";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
-import { EragonActor } from "./player/eragon.js?v=mobile-residency-v2";
+import { EragonActor } from "./player/eragon.js?v=stacked-surfaces-v1-20261202";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
-import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
+import { CollisionWorld } from "./core/collision.js?v=stacked-surfaces-v1-20261202";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-residency-v3";
 
 const currentRegion=activeRegion(location.search);
@@ -178,7 +179,7 @@ const interactions = new InteractionSystem({
   }
 });
 const collisionWorld = new CollisionWorld();
-let city = null;
+let city = null, surfaceNavigation = null;
 let npcs = null;
 let westPackAbort=null,westPackModule=null,westPackAttempted=false;
 function updateWestPack(){
@@ -306,7 +307,8 @@ function probeInterior(id){
  const [x0,z0,x1,z1]=room.bounds,cx=(x0+x1)/2,cz=(z0+z1)/2,points=[];
  for(let x=x0+.62;x<x1-.62;x+=.35)for(let z=z0+.62;z<z1-.62;z+=.35)points.push([x,z]);
  points.sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cz)-Math.hypot(b[0]-cx,b[1]-cz));
- for(const [x,z] of points){const q=safeTestPoint(city,collisionWorld,[x,room.floorY,z]);if(!q||roomAt([room],q)?.id!==id)continue;
+ if(room.previewPoint)points.unshift([room.previewPoint[0],room.previewPoint[2]]);
+ for(const [x,z] of points){const q=room.previewPoint?surfaceNavigation?.probe(x,z,room.floorY,eragon.height):safeTestPoint(city,collisionWorld,[x,room.floorY,z]);if(!q||roomAt([room],q)?.id!==id)continue;
  input.reset();audio.resetTracking();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=true;eragon.root.position.set(q.x,q.y,q.z);cameraYaw=0;cameraPitch=.16;eragon.root.rotation.y=0;updateCamera(.016,true);
  return [q.x,q.y,q.z];}
  return null;
@@ -370,6 +372,7 @@ async function prepareWorld() {
       worldRoot: scene,
       registerFoliage:root=>livingLight.registerFoliage(root),
       lowMemory:mobileQuality,
+      interiorPreview,
       player: eragon,
       renderer,
       notify: showNotice,
@@ -426,6 +429,7 @@ async function prepareWorld() {
     interactions.replaceSource(city.id, city.interactables || []);
     interactions.replaceSource("fauna-survival",npcs?.feedingTargets(()=>saphira,feedSaphira)||[]);
     collisionWorld.setColliders(city.colliders || []);
+     surfaceNavigation=createSurfaceNavigator(city,collisionWorld);
     registerTestDestinations();
     const spawn = city.spawnPoints?.[0]?.position;
     if (Array.isArray(spawn) && spawn.length >= 3) {
@@ -689,8 +693,8 @@ function animate() {
     if(ca&&!localCombat.ended&&(ca.pending||ca.motion||localCombat.animationLocked(ca))){controls.axisX=0;controls.axisY=0;controls.sprint=false;controls.jump=false;eragon.velocity.set(0,0,0);}
     const roomBeforeMove=roomAt(city?.interiorZones,eragon.root.position);
     eragon.setHealthRatio(selectedRider==="eragon"?vitals.ratio("eragon"):1);
-    eragon.update(dt, controls, cameraYaw, city?.heightAt);
-    if(!eragon.interactionLocked)collisionWorld.resolve(eragon.root.position, 0.34);
+    eragon.update(dt, controls, cameraYaw, city?.heightAt,surfaceNavigation);
+    if(!eragon.interactionLocked&&!eragon.navigationHandled)collisionWorld.resolve(eragon.root.position, 0.34);
     // Technical region boundary: prevent walking beyond available terrain.
     if (city?.regionBounds?.length === 4) {
       const [minX,minZ,maxX,maxZ] = city.regionBounds;
@@ -698,13 +702,13 @@ function animate() {
       p.x = THREE.MathUtils.clamp(p.x,minX + 1,maxX - 1);
       p.z = THREE.MathUtils.clamp(p.z,minZ + 1,maxZ - 1);
     }
-    if (eragon.grounded && typeof city?.heightAt === "function") {
+    if (eragon.grounded && !eragon.navigationHandled && typeof city?.heightAt === "function") {
       const ground = city.heightAt(eragon.root.position.x, eragon.root.position.z);
       if (Number.isFinite(ground)) eragon.root.position.y = ground;
     }
     const playerPos=eragon.root.position;
     const roomAfterMove=roomAt(city?.interiorZones,playerPos)||((roomBeforeMove&&playerPos.x>roomBeforeMove.bounds[0]&&playerPos.x<roomBeforeMove.bounds[2]&&playerPos.z>roomBeforeMove.bounds[1]&&playerPos.z<roomBeforeMove.bounds[3])?roomBeforeMove:null);
-    if(roomAfterMove&&!eragon.grounded&&!eragon.interactionLocked){const capped=indoorHeadroom(roomAfterMove,city.heightAt(playerPos.x,playerPos.z),eragon.height,playerPos.y);if(capped<playerPos.y){playerPos.y=capped;eragon.verticalVelocity=Math.min(0,eragon.verticalVelocity);}}
+    if(roomAfterMove&&!eragon.grounded&&!eragon.interactionLocked&&!eragon.navigationHandled){const capped=indoorHeadroom(roomAfterMove,city.heightAt(playerPos.x,playerPos.z),eragon.height,playerPos.y);if(capped<playerPos.y){playerPos.y=capped;eragon.verticalVelocity=Math.min(0,eragon.verticalVelocity);}}
     interactions.update(eragon.root.position, {
       actor: eragon,
       actors: { eragon, saphira },

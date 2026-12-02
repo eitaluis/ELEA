@@ -1,0 +1,6 @@
+import assert from "node:assert/strict";
+import {createSurfaceNavigator,advanceStackedVertical} from "../src/core/stacked-surfaces.js";
+import {CollisionWorld} from "../src/core/collision.js";
+const plane=y=>[[[-2,y,-2],[2,y,-2],[2,y,2]],[[-2,y,-2],[2,y,2],[-2,y,2]]],world=new CollisionWorld(),nav=createSurfaceNavigator({heightAt:()=>0,walkableSurfaces:[{type:"stacked",bounds:[-2,-2,2,2],triangles:plane(3),ceilingThickness:.2}]},world);
+assert.equal(nav.support(0,0,0),0);assert.equal(nav.support(0,0,3),3);assert(!nav.active(20,20));assert(nav.headroom(0,0,0,1.71)>1);assert(nav.probe(0,0,3,1.71));assert(!nav.probe(0,0,2,1.71));assert.equal(advanceStackedVertical(nav,{x:0,z:0,y:4,grounded:false,velocity:-3},.3).y,3);assert(!advanceStackedVertical(nav,{x:3,z:0,y:3,grounded:true,velocity:0},.03).grounded);
+world.setColliders([{minX:-1,maxX:1,minZ:-1,maxZ:1,minY:3,maxY:5}]);const low={x:0,y:0,z:0};world.resolve(low,.34,1.71);assert.equal(low.x,0);assert.equal(low.z,0);const high={x:0,y:3,z:0};world.resolve(high,.34,1.71);assert(Math.hypot(high.x,high.z)>1);const legacy={x:0,y:0,z:0};world.resolve(legacy);assert(Math.hypot(legacy.x,legacy.z)>1);console.log("Stacked surface selection, falling and height-scoped colliders passed.");

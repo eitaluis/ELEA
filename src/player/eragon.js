@@ -1,3 +1,4 @@
+import {advanceStackedVertical} from "../core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
 import {verifyRig} from "../core/rig-compatibility.js?v=reactive-clips-20261201";
@@ -157,7 +158,8 @@ export class EragonActor {
     this.sprintArmed = Boolean(value);
   }
 
-  update(deltaSeconds, controls = {}, cameraYaw = 0, groundHeightAt = null) {
+  update(deltaSeconds, controls = {}, cameraYaw = 0, groundHeightAt = null, navigation = null) {
+    this.navigationHandled=false;
     this.injuryPose?.clear();
     if (!this.loaded || this.interactionLocked) return;
     if(this.injury.dead){controls={axisX:0,axisY:0,sprint:false,jump:false};this.velocity.set(0,0,0);}
@@ -168,7 +170,8 @@ export class EragonActor {
         : 0;
       return Number.isFinite(height) ? height : 0;
     };
-    if (this.grounded) this.root.position.y = readGroundHeight();
+    const previous={x:this.root.position.x,y:this.root.position.y,z:this.root.position.z};
+    if (this.grounded&&!navigation?.active(previous.x,previous.z)) this.root.position.y = readGroundHeight();
 
     const forwardInput = Number.isFinite(controls.axisY)
       ? controls.axisY
@@ -199,7 +202,13 @@ export class EragonActor {
 
     this.root.position.x += this.velocity.x * dt;
     this.root.position.z += this.velocity.z * dt;
-    if (this.grounded) this.root.position.y = readGroundHeight();
+    const pos=this.root.position;
+    this.navigationHandled=!!navigation&&(navigation.active(previous.x,previous.z)||navigation.active(pos.x,pos.z));
+    if(this.navigationHandled){
+      navigation.resolveHorizontal(pos,this.height);
+      const support=navigation.support(pos.x,pos.z,pos.y,.30),feet=this.grounded&&Number.isFinite(support)&&pos.y-support<=.35?support:pos.y;
+      if(!navigation.fits(pos.x,pos.z,feet,this.height)){pos.x=previous.x;pos.z=previous.z;this.velocity.set(0,0,0);}
+    }else if(this.grounded)pos.y=readGroundHeight();
 
     const horizontalSpeed = Math.hypot(this.velocity.x, this.velocity.z);
     if (horizontalSpeed > 0.1) {
@@ -210,6 +219,10 @@ export class EragonActor {
       this.root.rotation.y += angle * (1 - Math.exp(-10.5 * dt));
     }
 
+    if(this.navigationHandled){
+      const next=advanceStackedVertical(navigation,{x:pos.x,y:pos.y,z:pos.z,grounded:this.grounded,velocity:this.verticalVelocity},dt,{jump:!!controls.jump&&!this.injury.dead,jumpSpeed:4.3*this.injury.jump,height:this.height});
+      pos.y=next.y;this.grounded=next.grounded;this.verticalVelocity=next.velocity;
+    }else{
     if (controls.jump) this.jump();
 
     if (!this.grounded) {
@@ -223,6 +236,7 @@ export class EragonActor {
       }
     }
 
+    }
     const armedIdle=this.grounded&&!this.pose&&horizontalSpeed<=.1&&this.combatActor?.equipment?.id==="zarroc"?{key:"armed-idle",serial:"armed-idle",duration:null,loop:true}:null;
     const combatPlaying=this.combatAnimation?.sync(this.combatActor,this.combatTime||0,armedIdle);
     if(combatPlaying){ /* semantic action owns mixer */ }

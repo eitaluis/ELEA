@@ -2,7 +2,7 @@
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function roomAt(zones,p){
  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return null;
- return (zones||[]).find(r=>{const [a,b,c,d]=r.bounds;return p.x>a&&p.x<c&&p.z>b&&p.z<d&&p.y>=r.floorY-.5&&p.y<=r.ceilingY+.2;})||null;
+ return (zones||[]).find(r=>{const [a,b,c,d]=r.bounds;return p.x>a&&p.x<c&&p.z>b&&p.z<d&&p.y>=r.floorY-.5&&p.y<=r.ceilingY+.2&&(!r.contains||r.contains(p.x,p.z));})||null;
 }
 export function rayBox2(a,b,box,pad=0){
  let lo=0,hi=1;for(const [k,min,max] of [["x",box[0]-pad,box[2]+pad],["z",box[1]-pad,box[3]+pad]]){
@@ -11,6 +11,7 @@ export function rayBox2(a,b,box,pad=0){
  return [lo,hi];
 }
 export function indoorFrame(room,p,height,yaw,pitch){
+ if(room.cameraMode==='eye'){const eye={x:p.x,y:p.y+height*.86,z:p.z},elevation=clamp(-pitch,-.66,.66);return {mode:'eye',position:eye,look:{x:eye.x-Math.sin(yaw)*Math.cos(elevation)*3,y:eye.y+Math.sin(elevation)*3,z:eye.z-Math.cos(yaw)*Math.cos(elevation)*3}};}
  const [a,b,c,d]=room.bounds,inset=room.wallInset??.25,margin=.13;
  const bounds=[a+inset+margin,b+inset+margin,c-inset-margin,d-inset-margin];
  const floor=room.floorY,ceiling=room.ceilingY;

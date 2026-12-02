@@ -8,7 +8,7 @@ export class CollisionWorld {
     this.colliders = Array.isArray(colliders) ? colliders : [];
   }
 
-  resolve(position, radius = 0.34) {
+  resolve(position, radius = 0.34, actorHeight = null) {
     if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.z)) return;
 
     // Multiple passes resolve corners made by two intersecting wall segments.
@@ -16,6 +16,7 @@ export class CollisionWorld {
       let changed = false;
       for (const collider of this.colliders) {
         if (!collider || collider.active === false) continue;
+        if(Number.isFinite(actorHeight)&&Number.isFinite(position.y)&&((Number.isFinite(collider.minY)&&position.y+actorHeight<=collider.minY)||(Number.isFinite(collider.maxY)&&position.y>=collider.maxY)))continue;
         const minX = collider.minX - radius;
         const maxX = collider.maxX + radius;
         const minZ = collider.minZ - radius;
