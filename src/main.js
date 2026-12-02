@@ -25,6 +25,10 @@ import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-2
 import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-residency-v2";
 
 const CARVAHALL_SCENE_URL = "./regions/palancar/elea/scene.js?v=monorepo-west-prep-v1";
+const eastPreview=new URLSearchParams(location.search).get("region")==="du-weldenvarden-west";
+const REGION_SCENE_URL=eastPreview?"./regions/east/du-weldenvarden-west/scene.js?v=east-forest-v1":CARVAHALL_SCENE_URL;
+const REGION_TITLE=eastPreview?"Du Weldenvarden · prévia":"Vale Palancar";
+if(eastPreview)document.getElementById("active-location").textContent=REGION_TITLE;
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -57,8 +61,8 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-const interiorPreview=new URLSearchParams(location.search).get("interiorPreview")==="1";
-const saphiraLocalQA=new URLSearchParams(location.search).get("saphiraPreview")==="1";
+const interiorPreview=!eastPreview&&new URLSearchParams(location.search).get("interiorPreview")==="1";
+const saphiraLocalQA=!eastPreview&&new URLSearchParams(location.search).get("saphiraPreview")==="1";
 let saphiraPreviewController=null;
 let privateSaphiraAvailable=false,nativeSaphiraFactory=null,nativeSaphiraInstance=null,nativeSaphiraPlacement=null;
 const interiorLighting=createInteriorLightingPreview(THREE,scene,interiorPreview);
@@ -304,22 +308,22 @@ function performTestJump(){
 async function prepareWorld() {
   try {
     // Start the remote locality request while the local actors are being prepared.
-    const cityModulePromise = import(CARVAHALL_SCENE_URL).then(
+    const cityModulePromise = import(REGION_SCENE_URL).then(
       (module) => ({ module }),
       (error) => ({ error })
     );
 
-    setLoading(10, "CARREGANDO MODELOS 3D", "Preparando Carvahall", "Carregando Eragon com rig e animações. Saphira segue temporariamente em proxy enquanto seu modelo próprio é desenvolvido.");
+    setLoading(10, "CARREGANDO MODELOS 3D", eastPreview?"Preparando Du Weldenvarden":"Preparando Carvahall", "Carregando Eragon com rig e animações. Saphira segue temporariamente em proxy enquanto seu modelo próprio é desenvolvido.");
     const loadActors = () => Promise.all([
       eragon.load((label, fraction) => {
         const progress = Number.isFinite(fraction) ? Math.min(30, 10 + Math.round(fraction * 20)) : 20;
-        setLoading(progress, String(label || "MODELO 3D").toUpperCase(), "Preparando Carvahall", "Modelo de Eragon com malha, materiais, rig e clipes Idle/Walk/Run.");
+        setLoading(progress, String(label || "MODELO 3D").toUpperCase(), eastPreview?"Preparando Du Weldenvarden":"Preparando Carvahall", "Modelo de Eragon com malha, materiais, rig e clipes Idle/Walk/Run.");
       }),
       createSaphira(THREE, scene)
     ]).then(result => { bootTimings.actorsMs = performance.now() - bootStarted; return { result }; }, error => ({ error }));
 
     const actorsPromise = mobileQuality ? null : loadActors();
-    setLoading(55, "CARREGANDO CENA INDEPENDENTE", "Montando o povoado", "Palancar é carregado pelo módulo regional do ELEA.");
+    setLoading(55, "CARREGANDO CENA INDEPENDENTE", eastPreview?"Montando a floresta":"Montando o povoado", eastPreview?"Carregando o módulo interno da floresta.":"Palancar é carregado pelo módulo regional do ELEA.");
     const localityResult = await cityModulePromise;
     if (localityResult.error) throw localityResult.error;
     const locality = localityResult.module;
@@ -331,7 +335,7 @@ async function prepareWorld() {
       notify: showNotice,
       onProgress: (label, fraction) => {
         const progress = 55 + Math.round(Math.max(0, Math.min(1, Number(fraction) || 0)) * 38);
-        setLoading(progress, String(label || "CARREGANDO AMBIENTE").toUpperCase(), "Montando Carvahall", "Preparando terreno irregular, materiais PBR e vegetação com níveis de detalhe para desktop e mobile.");
+        setLoading(progress, String(label || "CARREGANDO AMBIENTE").toUpperCase(), eastPreview?"Montando Du Weldenvarden":"Montando Carvahall", "Preparando terreno irregular, materiais PBR e vegetação para desktop e mobile.");
       }
     });
 
@@ -368,7 +372,7 @@ async function prepareWorld() {
     trackingShadows.configure();
     await renderPipeline.initialize(city.environmentProfile?.cinematic);
     if(city.assetStatus){city.assetStatus.sky=skyStatus?.status==="loaded-hdr-pmrem";city.assetStatus.hdrEnvironment=skyStatus;}
-    interactions.replaceSource("carvahall", city.interactables || []);
+    interactions.replaceSource(city.id, city.interactables || []);
     interactions.replaceSource("fauna-survival",npcs?.feedingTargets(()=>saphira,feedSaphira)||[]);
     collisionWorld.setColliders(city.colliders || []);
     registerTestDestinations();
@@ -377,7 +381,8 @@ async function prepareWorld() {
       eragon.root.position.set(Number(spawn[0]) || 0, Number(spawn[1]) || 0, Number(spawn[2]) || 0);
     }
     if (saphira?.root && typeof city.heightAt === "function") {
-      saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
+      if(eastPreview){const origin=eragon.root.position;const candidate=[[0,7],[0,-7],[8,0],[-8,0]].map(([dx,dz])=>safeTestPoint(city,collisionWorld,[origin.x+dx,city.heightAt(origin.x+dx,origin.z+dz),origin.z+dz],5.8)).find(Boolean);if(!candidate)throw Error("Sem clareira segura para Saphira na prévia");saphira.root.position.set(candidate.x,candidate.y,candidate.z);}
+      else saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
     }
 
     combat=createReactiveWorld({vitals,city,npcs,eragon,saphira,inventory,notify:showNotice,active:reactiveActive,reachCheck:(p,q)=>canReachInterior(city?.interiorZones||[],p,q,"talk")});
@@ -399,10 +404,10 @@ async function prepareWorld() {
     renderPipeline.render();
     // Keep the loading screen and native Saphira request free of deferred fauna downloads.
 
-    setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "22 habitantes, 32 animais terrestres e 41 aves cadastrados. A fauna carrega separadamente.");
+    setLoading(100, "CENA E MODELOS 3D CARREGADOS", eastPreview?"Du Weldenvarden · prévia aberta":"Carvahall está aberto", eastPreview?"Floresta em revisão visual. Fauna e travessia regional ainda não integradas.":"22 habitantes, 32 animais terrestres e 41 aves cadastrados. A fauna carrega separadamente.");
     bootTimings.readyMs = performance.now() - bootStarted;
     const serverStatus=await serverProbe;
-    onlineAvailable=!interiorPreview&&!saphiraLocalQA&&!!serverStatus;
+    onlineAvailable=!eastPreview&&!interiorPreview&&!saphiraLocalQA&&!!serverStatus;
     privateSaphiraAvailable=onlineAvailable&&serverStatus.privateSaphira===true;
     if(onlineAvailable)lobby.show({privateSaphira:privateSaphiraAvailable});
     registerTestDestinations();
@@ -429,7 +434,7 @@ async function prepareWorld() {
       }catch(error){startButton.disabled=false;console.warn("Local Saphira QA unavailable:",error);showError("Prévia local indisponível. O jogo padrão permanece acessível.");}
     }
   } catch (error) {
-    setLoading(100, "NÃO FOI POSSÍVEL CARREGAR", "Falha ao preparar Carvahall", "Verifique a conexão e recarregue a página. Não foi possível carregar um dos modelos GLB locais.");
+    setLoading(100, "NÃO FOI POSSÍVEL CARREGAR", eastPreview?"Falha ao preparar Du Weldenvarden":"Falha ao preparar Carvahall", "Verifique a conexão e recarregue a página. Não foi possível carregar um dos recursos locais.");
     showError(error?.message || String(error));
     startButton.disabled = true;
   }
@@ -772,7 +777,7 @@ const resourceApi = {
 window.ELEA_RUNTIME = {
   version: "0.8.5-crossplay-pilot",
   multiplayer:{snapshot:()=>({available:onlineAvailable,online:isOnline(),character:selectedRider,peers:remoteActors?.peers.size||0,doors:[...openDoors]})},
-  activeScene: "carvahall-first-autonomous-population",
+  activeScene: eastPreview?"du-weldenvarden-west-preview":"carvahall-first-autonomous-population",
   interiorDiagnostics:{...(interiorPreview?{probe:probeInterior}:{}),snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,lighting:interiorLighting.snapshot(),zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus,bounds:r.bounds,floorY:r.floorY,ceilingY:r.ceilingY,previewPlan:r.previewPlan||null}))})},
   inventory:{snapshot:()=>inventory.snapshot()},
   equipmentDiagnostics:{snapshot:()=>equipment?.snapshot()||[]},
@@ -834,7 +839,7 @@ window.ELEA_RUNTIME = {
     saphira?.dispose();
     npcs?.dispose();
     npcs = null;
-    interactions.unregisterSource("carvahall");
+    interactions.unregisterSource(city?.id||"carvahall");
     collisionWorld.clear();
     city?.dispose();
     renderPipeline.dispose();
