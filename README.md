@@ -1,10 +1,10 @@
 # ELEA — mundo explorável de Alagaësia
 
-ELEA é o runtime compartilhado de um mundo 3D explorável. Cada localidade mantém seu próprio repositório e fornece apenas a cena e os objetos locais.
+ELEA é o repositório único de produção de todo o mundo 3D explorável de Alagaësia. Localidades, assets próprios, dados, testes e sistemas ficam em módulos internos; carregamento por região/célula sob demanda, sem novos repositórios.
 
 ## Carvahall — primeira localidade em blockout
 
-O repositório [CARVAHALL](https://github.com/eitaluis/CARVAHALL) contém a reconstrução limpa. O ELEA carrega a cena pelo módulo `elea/scene.js` versionado no commit da localidade.
+A reconstrução limpa ativa de Palancar ainda é carregada temporariamente do repositório CARVAHALL por pin. Deve migrar para o ELEA sem importar legado, perder conteúdo ou quebrar a produção. Conferir HEAD e o código atual antes de usar este README como evidência de estado.
 
 ### Interações globais
 - E no desktop / botão contextual no mobile para o alvo próximo.
