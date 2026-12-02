@@ -1,0 +1,59 @@
+name: Import active Palancar once
+on:
+  push:
+    paths: ['.github/workflows/import-palancar-once.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Copy and validate active world
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest=src/regions/palancar
+          test ! -e "$dest/elea/scene.js"
+          mkdir -p "$dest"
+          git init /tmp/palancar
+          git -C /tmp/palancar remote add origin https://github.com/eitaluis/CARVAHALL.git
+          git -C /tmp/palancar fetch --depth=1 origin 47ac92d1149f845e95a5c784af3f980770419c52
+          git -C /tmp/palancar archive FETCH_HEAD elea docs tests tools assets/manifest.json README.md | tar -x -C "$dest"
+          for spec in 'e8ce041dca89748067d77d335e0c68c3292b2926 palancar-v1' 'e0ecf59c4d3f7e08de88c62faa6794391b38b124 spine-v2' 'refs/heads/prepared/garrow-v1 garrow-v1' 'refs/heads/prepared/interiors-v2 interiors-v2'; do
+            read -r rev folder <<< "$spec"
+            git -C /tmp/palancar fetch --depth=1 origin "$rev"
+            git -C /tmp/palancar archive FETCH_HEAD "assets/prepared/$folder" | tar -x -C "$dest"
+            git -C /tmp/palancar rev-parse FETCH_HEAD >> "$dest/import-revisions.txt"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,json
+          root=Path('src/regions/palancar')
+          for p in (root/'elea').rglob('*.js'):
+              s=p.read_text()
+              s=re.sub(r'"https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@"\s*\+\s*(?:PREPARED_SHA|SPINE_SHA)\s*\+\s*"/assets/prepared/([^"]+)"',r'new URL("../../assets/prepared/\1",import.meta.url).href',s)
+              s=re.sub(r'"https://raw.githubusercontent.com/eitaluis/CARVAHALL/prepared/[^"]+/assets/prepared/([^"]+)"',r'new URL("../../assets/prepared/\1",import.meta.url).href',s)
+              assert not re.search(r'https?://[^"\s]*eitaluis/CARVAHALL',s),p
+              p.write_text(s)
+          for p in [Path('src/main.js'),Path('index.html')]:
+              s=p.read_text()
+              target='./regions/palancar/elea/scene.js?v=monorepo-v1' if p.name=='main.js' else './src/regions/palancar/elea/scene.js?v=monorepo-v1'
+              s,n=re.subn(r'https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@[0-9a-f]{40}/elea/scene.js',target,s)
+              assert n==1,p
+              s=s.replace('Carvahall está em um repositório próprio e é carregado por uma versão fixada do módulo da cidade.','Palancar é carregado pelo módulo regional do ELEA.')
+              s=re.sub(r'boot\.js\?v=[^"]+','boot.js?v=monorepo-v1',s)
+              p.write_text(s)
+          p=Path('src/boot.js');p.write_text(re.sub(r'main\.js\?v=[^"]+','main.js?v=monorepo-v1',p.read_text()))
+          p=Path('data/world-manifest.json');d=json.loads(p.read_text());d['runtime']['activeScene']='carvahall';d['scenes'][0].update(repository='eitaluis/ELEA',entryInElea='src/regions/palancar/elea/scene.js',integrationStatus='monorepo-migrated-awaiting-browser-qa');p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
+          PY
+          find "$dest/elea" -name '*.js' -exec sh -c 'node --input-type=module --check < "$1"' _ {} \;
+          node --input-type=module --check < src/main.js
+          git add "$dest" src/main.js src/boot.js index.html data/world-manifest.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Move active Palancar and prepared assets into ELEA'
+          git push origin HEAD:main
