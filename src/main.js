@@ -22,9 +22,9 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=reactive-clips-20261201";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-memory-v1";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-memory-v1-bellows-pilot1";
 
-const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@19585c0ff0b67f57fb03e0040cdad9df9f41ccd3/elea/scene.js";
+const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@e492d92988e07c6ab605c24ea093f9496dc56d3b/elea/scene.js";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");

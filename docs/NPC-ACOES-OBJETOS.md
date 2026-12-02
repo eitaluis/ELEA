@@ -22,3 +22,6 @@ Live scene loaded actual Poly Haven basket with dimensions 0.46 × 0.142 × 0.35
 
 ## Real farm runtime verification and object loading priority
 Run 46593788364 passed a dedicated Chromium harness using actual published worker GLB, runtime, approved wicker basket loaded via actual Carvahall loader, real barn geometry/colliders and coordinates; fixed-step simulation with one NPC completed two 2.2 m transfers with zero cancellations. Full-world QA timed out waiting for basket, so the new locality pin 731b52c1ee3870bd9dd1cf605b196901679a41c9 prioritizes task baskets before furniture and retries transient load failures once; cooldown 2.5 s. This is an evidence-based availability improvement, not proof of the cause of the user's idle in the full game. Full world/other actors, visual inspection, mobile and online state sync still pending.
+
+## Work station technical candidate — bellows
+Eragon, Strangers in Carvahall explicitly shows Baldor working two bellows. Existing one-handle technical forge mechanism used unchanged as a pilot, not final visual reconstruction. Locality declares station and reserve/stroke/release; shared runtime uses existing rig with bounded hand IK and releases on interruption. No new visual asset. Real rig test and actual forge browser QA required; Garrow transport unchanged. Horst hammer, Sloan and other stations remain pending.
