@@ -20,7 +20,7 @@ const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message)
 page.on("console",m=>{if(m.type()==="error")console.log("browser:",m.text().slice(0,300));});
 const metadata={commit:process.env.GITHUB_SHA||null,scene:"actual current regional module",gameplay:null,views:[]};
 try{
- await page.goto(base+"/?region=du-weldenvarden-west",{waitUntil:"domcontentloaded",timeout:30000});
+ await page.goto(base+"/?publicPreview=1&region=du-weldenvarden-west",{waitUntil:"domcontentloaded",timeout:30000});
  await page.waitForFunction(()=>!document.querySelector("#start-button").disabled,{timeout:120000});
  await page.locator("#start-button").click({timeout:20000});
  await page.waitForFunction(()=>document.querySelector("#loading").classList.contains("is-hidden")&&window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>0,{timeout:60000});

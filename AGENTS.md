@@ -89,3 +89,6 @@ Toda ampliação física do mapa deve integrar pelo menos um novo destino de tes
 - Toda evolução de iluminação, atmosfera, nuvens, partículas, pós-processamento, sombras, vegetação e reflexos pertence ao runtime compartilhado do ELEA. Aplicar por padrão a todas as regiões construídas e futuras, conforme as condições do ambiente e o perfil técnico do dispositivo; não limitar a Carvahall/Palancar.
 - Regiões declaram parâmetros, materiais/superfícies semânticas e condições interiores/exteriores. Não criar pipelines locais ou depender de nomes próprios de lugares no código global. Efeitos sem superfície aplicável (ex.: reflexo de rio em floresta sem água) permanecem inativos. Prévia experimental não é aprovação visual nem habilitação automática no mobile.
 - Validar Palancar e Du Weldenvarden separadamente, incluindo modo leve, mudança de região, descarte e fallback. Preservar o gate visual e conteúdo idêntico entre dispositivos.
+
+## QA gráfico solo (decisão do usuário, 02/12/2026)
+- Comparações antes/depois sempre na versão pública solo, com `publicPreview=1` e sem sessão, lobby, convite ou probe do servidor multiplayer. Usar a mesma região, posição, câmera e qualidade; não confundir modo clássico com uma build histórica. A URL gráfica de GitHub Pages não deve redirecionar ao servidor privado. A versão normal privada permanece inalterada.

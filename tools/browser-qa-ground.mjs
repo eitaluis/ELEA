@@ -12,7 +12,7 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
  page.on("requestfailed",r=>result.network.push({url:r.url(),error:r.failure()?.errorText}));
  page.on("response",r=>{if(r.status()>=400)result.network.push({url:r.url(),status:r.status()});});
  try{
-  await page.goto("http://127.0.0.1:8765/",{waitUntil:"domcontentloaded",timeout:45000});
+  await page.goto("http://127.0.0.1:8765/?publicPreview=1",{waitUntil:"domcontentloaded",timeout:45000});
   await page.waitForFunction(()=>!document.querySelector("#start-button")?.disabled||document.querySelector("#error-message")?.classList.contains("visible"),null,{timeout:180000});
   result.boot=await page.evaluate(()=>({disabled:document.querySelector("#start-button").disabled,status:document.querySelector("#loading-status").textContent,error:document.querySelector("#error-message").textContent}));
   if(result.boot.disabled)throw Error("Boot failed");
@@ -20,6 +20,7 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
   await page.waitForFunction(()=>window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=3,null,{timeout:90000});
   const snapshot=()=>page.evaluate(()=>({render:window.ELEA_RUNTIME.renderDiagnostics.snapshot(),env:window.ELEA_RUNTIME.environmentDiagnostics.snapshot(),destinations:window.ELEA_RUNTIME.testTravel.destinations()}));
   result.initial=await snapshot();const {render,env,destinations}=result.initial;
+  result.checks.solo=render.publicSolo===true&&await page.evaluate(()=>ELEA_RUNTIME.multiplayer.snapshot().online===false&&ELEA_RUNTIME.multiplayer.snapshot().available===false);
   Object.assign(result.checks,{frames:render.renderedFrames>=3&&!render.contextLost&&!render.frameError,meadowPBR:env?.meadowGround===true,meadowGLB:env?.meadowGrass===true,meadowCount:env?.meadowInstances>=2500,renderProfile:name==='mobile'?(render.status==='direct-render-mobile-safe'||render.postRendered===true):render.postRendered===true,cliffPBR:env?.polyHaven?.cliff==='loaded-pbr',realSpine:env?.spineRelief?.status==='real-dem-active'&&env?.topography?.realSpineRelief===true,modularCliffRemoved:env?.approvedLandscape?.cliff?.state==='retired-as-dominant-surface'&&env?.approvedLandscape?.mountainside?.state==='retired-as-dominant-surface',northGrid:env?.topography?.northColumns>309,mountainV8:env?.topography?.mountainMaterial==='spine-multiscale-v8'&&env?.topography?.mountainExposure?.revision==='terrain-horizon-v1'&&env?.topography?.mountainExposure?.shadowedSamples>0,waterV7:(env?.topography?.water?.cascadeRevision??env?.topography?.water?.revision)==='seam-continuous-advected-foam-v7'&&env?.topography?.water?.foamMask===true&&env?.topography?.water?.fallRows>=91,granitePBR:env?.graniteRock==='loaded-pbr',forestCount:env?.forestInstances>10000,forestAdult:env?.spruce===true,forestYoung:env?.youngSpruce==='loaded',forestFarAdult:env?.forestFarLOD?.adult===true,forestFarYoung:env?.forestFarLOD?.young===true});
   await page.screenshot({path:"qa-output/"+name+"-village.png",timeout:120000});
   const target=destinations.find(d=>d.key===2);
