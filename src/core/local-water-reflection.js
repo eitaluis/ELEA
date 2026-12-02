@@ -6,7 +6,8 @@ export function createLocalWaterReflection(T,renderer,scene,camera,{mobile=false
  const eye=new T.Vector3(),forward=new T.Vector3(),up=new T.Vector3(),anchor=new T.Vector3(),local=new T.Vector3(),mirror=new T.PerspectiveCamera(),plane=new T.Plane(),normal=new T.Vector3(0,1,0),clip=new T.Vector4(),q=new T.Vector4(),projection=new T.Matrix4();
  function configure(regionRoot){
   root=regionRoot;if(!requested||mobile){status=mobile&&requested?"mobile-pmrem-fallback":"disabled";return;}
-  root?.traverse(n=>{if(n.isMesh){for(const m of Array.isArray(n.material)?n.material:[n.material]){const p=m?.userData?.eleaWaterReflection;if(p&&!providers.includes(p))providers.push(p);}}if(n.userData?.eleaReflectionExclude===true)hidden.push(n);});
+  root?.traverse(n=>{if(n.isMesh){for(const m of Array.isArray(n.material)?n.material:[n.material]){const p=m?.userData?.eleaWaterReflection;if(p&&!providers.includes(p))providers.push(p);}}});
+  scene.traverse(n=>{if(n.userData?.eleaReflectionExclude===true)hidden.push(n);});
   status=providers.length?"ready-local-preview":"no-water";
  }
  function disable(reason){if(water)water.uniforms.uReflectionWeight.value=0;status=reason;}

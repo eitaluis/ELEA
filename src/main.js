@@ -2,7 +2,7 @@ import {privateGameExpected,companionAccess} from "./core/private-game-entry.mjs
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
-import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=cinematic-global-v5-20261202";
+import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=cinematic-global-v5a-20261202";
 import {createAmbientParticles} from "./core/ambient-particles.js?v=cinematic-global-v5-20261202";
 import {createLivingLight} from "./core/living-light.js?v=cinematic-global-v5-20261202";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
@@ -410,8 +410,8 @@ async function prepareWorld() {
     const regionalCinema=city.environmentProfile?.cinematic||{};
     const fogBase=city.spawnPoints?.[0]?.position?.[1]??0;
     await renderPipeline.initialize({...regionalCinema,heightFog:{base:fogBase,...regionalCinema.heightFog}});
-    localWaterReflection.configure(city.root);
     ambientParticles.configure(city,regionalCinema);
+    localWaterReflection.configure(city.root);
     if(city.assetStatus){city.assetStatus.sky=skyStatus?.status==="loaded-hdr-pmrem";city.assetStatus.hdrEnvironment=skyStatus;}
     interactions.replaceSource(city.id, city.interactables || []);
     interactions.replaceSource("fauna-survival",npcs?.feedingTargets(()=>saphira,feedSaphira)||[]);
