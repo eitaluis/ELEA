@@ -31,6 +31,7 @@ try{
  const active=metadata.gameplay.assets?.replacementAssets?.active||[];
  if(!["pine_bark","fir_tree_01","single_root","moss_01","ground024","forest_leaves_02","forrest_ground_03"].every(id=>active.includes(id)))throw Error("Replacement assets not active: "+JSON.stringify(active));
  if(metadata.gameplay.render.contextLost||metadata.gameplay.render.frameError)throw Error("Rendering diagnostics report failure");
+ if(metadata.gameplay.assets?.rootMaterialContinuity!==true)throw Error("Current root continuity revision not active");
  const accepted=await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(23));
  if(accepted){await page.waitForTimeout(1600);await page.screenshot({path:output+"/game-grove.jpg",type:"jpeg",quality:82,timeout:30000});metadata.views.push("game-grove.jpg");}
 }catch(e){metadata.gameplay={error:String(e),loading:await page.locator("#loading-message").textContent().catch(()=>null),errors};console.log("Game capture:",metadata.gameplay);}
