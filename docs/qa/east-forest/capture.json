@@ -1,0 +1,110 @@
+{
+  "commit": "dbab090516993ba885039c0cda84ff68a630bc01",
+  "scene": "actual current regional module",
+  "gameplay": {
+    "activeScene": "du-weldenvarden-west-preview",
+    "render": {
+      "status": "cinematic-single-pass-desktop",
+      "reason": null,
+      "scale": 1,
+      "postRendered": true,
+      "bloom": true,
+      "contactAO": true,
+      "heightFog": true,
+      "solarShafts": true,
+      "shaftVisible": false,
+      "interior": false,
+      "postAA": false,
+      "avgFrameMs": 54.17326411872588,
+      "cpuRenderSubmitMs": 3,
+      "drawCalls": 144,
+      "triangles": 2056643,
+      "livingLight": {
+        "clouds": "procedural-moving-layer",
+        "foliageMaterials": 1,
+        "indirectSkyGroundApproximation": true,
+        "cloudOctaves": 4
+      },
+      "mobile": false,
+      "pixelRatio": 1,
+      "bootTimings": {
+        "actorsMs": 740.6999999999971,
+        "localityMs": 1036.699999999997,
+        "npcsMs": 1036.7999999999884,
+        "environmentMs": 1091.5999999999913,
+        "readyMs": 2691.2999999999884
+      },
+      "memory": {
+        "geometries": 49,
+        "textures": 54,
+        "eragonTextureBudget": null,
+        "npcResidentModels": 0
+      },
+      "frameStage": "presented",
+      "renderedFrames": 17,
+      "frameError": null,
+      "contextLost": false,
+      "camera": [
+        -160,
+        3.962219625278683,
+        5.394756587392997
+      ],
+      "cameraDirection": [
+        0,
+        -0.3169459177881564,
+        -0.948443612028371
+      ],
+      "player": [
+        -160,
+        1.734233545893842,
+        2.038183823915865
+      ]
+    },
+    "assets": {
+      "terrain": "heightfield-triangulated",
+      "trees": 171,
+      "treeDesign": "original-branchlets-and-needle-sprays-pending-visual-QA",
+      "bark": "knotted_pine_bark",
+      "ground": "forest_floor",
+      "roots": "pine_roots + root_cluster_01",
+      "rocks": "rock_moss_set_01",
+      "fauna": "not-yet-integrated",
+      "sky": false,
+      "hdrEnvironment": {
+        "status": "fallback-procedural-sky",
+        "reason": "asset metadata unavailable",
+        "proceduralReflections": true
+      },
+      "rendering": {
+        "status": "cinematic-single-pass-desktop",
+        "reason": null,
+        "scale": 1,
+        "postRendered": true,
+        "bloom": true,
+        "contactAO": true,
+        "heightFog": true,
+        "solarShafts": true,
+        "shaftVisible": false,
+        "interior": false,
+        "postAA": false,
+        "avgFrameMs": 54.17326411872588,
+        "cpuRenderSubmitMs": 3,
+        "drawCalls": 144,
+        "triangles": 2056643,
+        "livingLight": {
+          "clouds": "procedural-moving-layer",
+          "foliageMaterials": 1,
+          "indirectSkyGroundApproximation": true,
+          "cloudOctaves": 4
+        }
+      }
+    }
+  },
+  "views": [
+    "game-entrance.jpg",
+    "game-grove.jpg",
+    "scene-trunk.jpg",
+    "scene-canopy.jpg",
+    "scene-grove.jpg"
+  ]
+}
