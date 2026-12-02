@@ -21,3 +21,11 @@ Private review GLBs generated and reloaded offline, embedded textures and finite
 - eevee-complete-texture2.glb: 2118088 bytes, SHA-256 7482dd6016ee9d353f6bdaa93f36a8d95bf67c77bef053ef9a71043fda056300
 
 No model binary is stored in this repository. The private preparation ZIP includes five original archives, three static GLBs, CPU-rendered previews and a preparation manifest. None is a server activation manifest. Runtime gate stays unchanged: verified locomotion clips, cleared rights, approved binary, private authenticated session. Rigging, source animation conversion, animation QA, rights verification, Rowlet and private hosting remain outstanding. No public spawn or unrelated runtime change.
+
+## V0.4 — local preparation, no activation
+
+Bellsprout: source FBX 7400 converted into a private review GLB, 518724 bytes, SHA-256 33bb4c252073eb26c733b9ab9499302be56662169717dd548617a721c2f20ca9. Original 4204 triangles, 25 deforming joints, five materials. Original bind matrices validated, weight normalization and top-four conversion discarded no significant weight. New experimental Idle and Walk clips are authored review animations, not original clips or final locomotion. CPU skinning confirmed finite geometry in ten sampled poses and rest-pose reproduction. Foot contact and WebGL remain unverified.
+
+Bulbasaur: private material review GLB, 2360148 bytes, SHA-256 1aff060abada6dcc2fd7cff75e4c5ad2b8d4ed16b2e1df9637566834bd810d6f. Original 54656 triangles and UVs retained; body, bulb and eye maps associated by inspection because the source MTL is absent. Texture resolution capped at 1024. Unassigned teeth/claws use provisional neutral material. No rig or animations. Geometry optimization pending.
+
+V0.4 private local ZIP preserves five original archives, existing Eevee/Charmander reviews, new GLBs, conversion scripts, rendered inspection and hashes. No restricted binary committed. Pikachu FBX 6100 and Rowlet source preparation remain pending; all rights and release gates remain unchanged. Previous private-server QA workflow 46976847566 completed successfully; this does not establish live visual loading of these models. Capture remains disabled.
