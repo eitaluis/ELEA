@@ -9,7 +9,8 @@ const bank={
   "footstep.human:sand": ["L1","L2","L3","R1","R2","R3"].map(n=>"fantozzi/Fantozzi-Sand"+n),
   "interaction.door": ["doorOpen_1","doorOpen_2"].map(n=>"kenney/"+n),
   "interaction.furniture": ["creak1","creak2"].map(n=>"kenney/"+n),
-  "movement.jump": ["cloth1","cloth2"].map(n=>"kenney/"+n)
+  "movement.jump": ["cloth1","cloth2"].map(n=>"kenney/"+n),
+  "animal.call:goat": Array.from({length:8},(_,i)=>"nature/goat-"+String(i+1).padStart(2,"0"))
 };
 
 export class WorldAudio {
@@ -39,6 +40,8 @@ export class WorldAudio {
     this.events=0;
     this.eventTypes={};
     this.animalClock=new Map();
+    this.nextAnimalCall=0;
+    this.callVoice=null;
     this.lastWaterPosition=null;
     this.stepVoices=new Map();
     this.recordedBeds=new Map();
@@ -140,6 +143,11 @@ export class WorldAudio {
       try{await this.registerSample(id,new URL("../../assets/audio/nature/"+name+".ogg",import.meta.url).href);}catch{this.sampleFailures.push(id);}
     }
   }
+  _hasCall(species){
+    if(!species)return false;
+    const key="animal.call:"+species;
+    return this.samples.has(key)||(bank[key]||[]).some(id=>this.samples.has(id));
+  }
   _selectSample(type,surface,species){
     // Sand and stone are distinct recordings; dirt/gravel are temporary material analogues.
     const material=surface==="dirt"?"sand":surface==="gravel"?"stone":surface;
@@ -208,14 +216,14 @@ export class WorldAudio {
     if(isStep&&actorId&&this.stepVoices.has(actorId))return false;
     const isCall=type==="animal.call";
     // Do not manufacture a vocalization for an animal without a species recording.
-    if(isCall&&(!species||!this.samples.has("animal.call:"+species)))return false;
+    if(isCall&&(!this._hasCall(species)||this.callVoice||this.elapsed<this.nextAnimalCall))return false;
     const isDragon=type.startsWith("dragon.");
     const bus=isCall||isDragon?"creatures":"foley";
     const range=isCall||isDragon?65:isStep?23:28;
     const {gain,panner}=this._source(bus,position,range);
     const now=c.currentTime,base=clamp(volume,0,1);
     const sample=this._selectSample(type,surface,species);
-    const rate=isStep?.92+Math.random()*.04:.95+Math.random()*.10;
+    const rate=isStep?.92+Math.random()*.04:isCall?.98+Math.random()*.04:.95+Math.random()*.10;
     const duration=sample?(isStep?Math.min(.28,sample.duration/rate):sample.duration/rate):isStep?.13:isCall?.78:isDragon?.48:type==="interaction.door"?.38:.24;
     const loudness=Math.max(.00001,(isStep?.075:isCall?.18:isDragon?.33:.21)*base);
     gain.gain.setValueAtTime(.00001,now);
@@ -259,12 +267,14 @@ export class WorldAudio {
     }
     const token={gain,panner,nodes};
     this.active.add(token);
+    if(isCall){this.callVoice=token;this.nextAnimalCall=this.elapsed+6+Math.random()*5;}
     if(isStep&&actorId)this.stepVoices.set(actorId,token);
     const source=nodes[0];
     source.onended=()=>{
       for(const node of nodes)try{node.disconnect();}catch{}
       gain.disconnect();panner?.disconnect();
       this.active.delete(token);
+      if(this.callVoice===token)this.callVoice=null;
       if(actorId&&this.stepVoices.get(actorId)===token)this.stepVoices.delete(actorId);
     };
     this.events++;
@@ -356,13 +366,13 @@ export class WorldAudio {
       if(distance>39)continue;
       const terrain=actor.route?.[actor.routeIndex]?.terrain;
       if(!actor.definition.bird)this._track(actor.definition.id,position,{moving:actor.moving,action:actor.activeAction,animal:isAnimal,species:actor.definition.species,surface:terrain===false?"wood":resolveSurface(position,null),listener:p,maxDistance:32});
-      if(isAnimal&&distance<26&&this.samples.has("animal.call:"+actor.definition.species)){
+      if(isAnimal&&distance<26&&this._hasCall(actor.definition.species)){
         const id=actor.definition.id;
         const due=this.animalClock.get(id);
-        if(due===undefined){this.animalClock.set(id,this.elapsed+14+(index%9)*5);continue;}
+        if(due===undefined){this.animalClock.set(id,this.elapsed+6+Math.random()*14);continue;}
         if(this.elapsed>=due){
-          this.emit("animal.call",{position,species:actor.definition.species,volume:.7});
-          this.animalClock.set(id,this.elapsed+35+Math.random()*50);
+          const played=this.emit("animal.call",{position,species:actor.definition.species,volume:room?.id?.22:.58,actorId:id});
+          this.animalClock.set(id,this.elapsed+(played?35+Math.random()*50:4+Math.random()*7));
         }
       }
     }
@@ -374,7 +384,7 @@ export class WorldAudio {
     }
   }
 
-  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,recordedAmbience:[...this.recordedBeds.keys()],sampleEvents:this.sampleEvents,sampleFailures:[...this.sampleFailures],profile:!!this.profile};}
+  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,animalCallVariants:Object.fromEntries(Object.entries(bank).filter(([key])=>key.startsWith("animal.call:")).map(([key,ids])=>[key.slice(12),ids.filter(id=>this.samples.has(id)).length])),recordedAmbience:[...this.recordedBeds.keys()],sampleEvents:this.sampleEvents,sampleFailures:[...this.sampleFailures],profile:!!this.profile};}
 
   dispose(){
     this.setPlaying(false);
@@ -382,7 +392,7 @@ export class WorldAudio {
     for(const voice of this.active){for(const node of voice.nodes)try{node.stop?.();node.disconnect();}catch{}voice.gain.disconnect();voice.panner?.disconnect();}
     for(const bed of this.recordedBeds.values()){try{bed.source.stop();}catch{}bed.source.disconnect();bed.gain.disconnect();bed.panner?.disconnect();}
     this.recordedBeds.clear();
-    this.active.clear();this.stepVoices.clear();this.tracks.clear();this.samples.clear();this.lastSample.clear();
+    this.active.clear();this.callVoice=null;this.stepVoices.clear();this.tracks.clear();this.samples.clear();this.lastSample.clear();
     this.master?.disconnect();
     if(this.context)void this.context.close();
     this.context=null;
