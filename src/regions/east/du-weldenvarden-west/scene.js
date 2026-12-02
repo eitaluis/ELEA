@@ -1,6 +1,6 @@
 // User-approved original monumental pine direction; actual approved CC0 scans/materials
 // are vendored into ELEA by tools/vendor-east-assets.py. No external asset hotlinks.
-import {loadSourceTrees} from "./source-trees.js?v=source-mesh-v6";
+import {loadSourceTrees} from "./source-trees.js?v=source-trunk-v61";
 import {forestMaterials,assetURL} from "./forest-materials.js?v=forest-assets-v2";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {sampleTerrainHeight} from "../terrain-prototype.mjs?v=east-forest-v1";
@@ -117,7 +117,7 @@ async function material(T,id,repeat=1){
 }
 // Original sculpted tapered ring geometry; buttress flares and curved roots are
 // continuous bark geometry, not primitive cylinders or isolated cone crowns.
-export function treeGeometry(T,seed,low=false){
+export function treeGeometry(T,seed,low=false,skipTrunk=false){
  const rand=random(seed),p=[],uv=[],idx=[];
  function tube(points,radii,sides,phase=0,flare=false){
   points=points.map(v=>new T.Vector3(v.x*2.5,v.y*45,v.z*2.5));radii=radii.map(r=>r*2.5);
@@ -138,7 +138,7 @@ export function treeGeometry(T,seed,low=false){
  const lean=(rand()-.5)*.16,twist=(rand()-.5)*.12;
  const trunk=[V(0,-.065,0),V(0,0,0),V(.012,.018,-.009),V(.025,.042,-.015),V(.03,.085,0),V(.018,.15,.013),V(-.035,.28,.015),V(lean*.3,.43,twist*.4),V(lean*.65,.62,twist*.7),V(lean,.81,twist),V(lean*.8,.94,twist*1.2),V(lean*.75,1,twist*1.3)];
  // Normalized radius is 1; vertical dimension is independently scaled.
- tube(trunk,[1.14,1.06,1.00,.94,.88,.83,.74,.62,.47,.30,.14,.018],low?16:32,phase,true);
+ if(!skipTrunk)tube(trunk,[1.14,1.06,1.00,.94,.88,.83,.74,.62,.47,.30,.14,.018],low?16:32,phase,true);
  const foliage=[];
  // Shared skeleton across LODs. Irregular whorls, curved primaries, tapering secondary branches.
  for(let tier=0;tier<11;tier++){
@@ -238,17 +238,17 @@ export async function createEleaScene({THREE:T,worldRoot,onProgress=()=>{}}){
   const terrain=new T.Mesh(terrainGeometry(T),ground);terrain.receiveShadow=true;root.add(terrain);
   const trees=forestLayout(),colliders=forestColliders(trees),treeBatches=[],detailBatches=[];
   let sourceTrees=null,sourceError=null;
-  try{sourceTrees=await loadSourceTrees(T,owned);}catch(error){sourceError=String(error);console.error("Source tree meshes unavailable; retaining prior preview",error);}
+  try{sourceTrees=await loadSourceTrees(T,owned);}catch(error){sourceError=String(error);console.error("Approved source trunks failed to load",error);throw new Error("Du Weldenvarden: falha ao carregar as novas malhas de tronco: "+sourceError);}
   const leaves=new T.MeshStandardMaterial({map:foliage||needleTexture(T),vertexColors:true,roughness:.94,side:T.DoubleSide,alphaTest:.33});
   leaves.userData.eleaFoliage=true;
   bark.side=T.DoubleSide;buildRootSurfaces(T,root,variants,trees,detailBatches);
   for(let i=0;i<4;i++){
-   const template=sourceTrees?.templates[i%3],g=template?null:treeGeometry(T,7123+i*411),lo=template?null:treeGeometry(T,7123+i*411,true),items=trees.filter(t=>t.variant===i),xf=(o,t)=>{o.position.set(t.x,t.y,t.z);o.rotation.set(0,t.yaw,0);o.scale.set(t.radius/2.5,t.h/45,t.radius/2.5);};
+   const template=sourceTrees.templates[i%3],g=treeGeometry(T,7123+i*411,false,true),lo=treeGeometry(T,7123+i*411,true,true),items=trees.filter(t=>t.variant===i),xf=(o,t)=>{o.position.set(t.x,t.y,t.z);o.rotation.set(0,t.yaw,0);o.scale.set(t.radius/2.5,t.h/45,t.radius/2.5);};
    for(const cell of cells(items)){
     const barkVariant=variants[i%variants.length];
     const meshParts=parts=>parts.map(p=>instance(T,root,p.geometry,p.usesTreeBark?barkVariant:p.material,cell.items,xf));
-    const near=template?meshParts(template.near):[instance(T,root,g.wood,barkVariant,cell.items,xf),instance(T,root,g.leaves,leaves,cell.items,xf)];
-    const far=template?meshParts(template.far):[instance(T,root,lo.wood,barkVariant,cell.items,xf),instance(T,root,lo.leaves,leaves,cell.items,xf)];
+    const near=[...meshParts(template.near),instance(T,root,g.wood,barkVariant,cell.items,xf),instance(T,root,g.leaves,leaves,cell.items,xf)];
+    const far=[...meshParts(template.far),instance(T,root,lo.wood,barkVariant,cell.items,xf),instance(T,root,lo.leaves,leaves,cell.items,xf)];
     if(sourceTrees)for(const p of sourceTrees.baseParts){const mesh=instance(T,root,p.geometry,barkVariant,cell.items,xf);mesh.name="Island Tree original root collar";detailBatches.push({mesh,x:cell.x,z:cell.z});}
     far.forEach(m=>{m.visible=false;m.castShadow=false;});treeBatches.push({x:cell.x,z:cell.z,near,far});
    }
@@ -272,6 +272,6 @@ export async function createEleaScene({THREE:T,worldRoot,onProgress=()=>{}}){
    sourceTrees.stump.traverse(n=>{if(n.geometry)owned.add(n.geometry);if(n.material){owned.add(n.material);for(const t of Object.values(n.material))if(t?.isTexture)owned.add(t);}});
   }
   const destinations=testSpawns();worldRoot.add(root);onProgress("Floresta preparada",1);
-  return {id:"du-weldenvarden-west",version:"0.6.0-source-tree-mesh-review",root,colliders,walkableSurfaces:[{mesh:terrain,bounds:[-LIMIT,-LIMIT,LIMIT,LIMIT]}],heightAt,regionBounds:[-LIMIT,-LIMIT,LIMIT,LIMIT],mapFeatures:[{kind:"road",points:Array.from({length:97},(_,i)=>{const x=-LIMIT+2*LIMIT*i/96;return [x,trail(x)];})}],companionLandingSites:[COMPANION_ARRIVAL],spawnPoints:[destinations[0]],testDestinations:destinations,pointsOfInterest:destinations.map(d=>({id:d.id,name:d.label,position:d.position})),portals:[],interactables:[],audioProfile:{surfaceAt:()=>"dirt",acousticAt(x,z){let localTrees=0;for(const t of trees){if((t.x-x)**2+(t.z-z)**2<24**2)localTrees++;}const canopy=Math.min(1,localTrees/7);return {canopy,exposure:0,zone:canopy>.48?"woodland":"open"};}},environmentProfile:{fallbackSky:0x84978c,fog:{color:0x495b48,near:75,far:310},hemisphere:{sky:0x91a58f,ground:0x3e352b,intensity:.52},sun:{color:0xffe1b3,intensity:1.28,position:[-80,110,55]},exposure:.76,cinematic:{contrast:1.13,saturation:1.02,ao:.42,bloom:.025,particles:{density:.85,color:0xd4c9a7},heightFog:{density:.0007,falloff:.035,color:0x65735c}}},assetStatus:{terrain:"heightfield-triangulated-with-root-relief",trees:trees.length,treeDesign:sourceTrees?"original Fir Tree 01 meshes + Island Tree 01 lower wood; monumentally rescaled":"previous procedural preview fallback",sourceTreeMeshes:{active:!!sourceTrees,templates:sourceTrees?.templates.map(t=>t.source)||[],stumps:stumpCount,error:sourceError,pending:sourceTrees?.manifest.pending||[]},rootMaterialContinuity:true,replacementAssets:status,mossPatches:mossPatches.length,rootPaths:roots.length,bark:status.active.filter(x=>/bark/.test(x)),ground:status.active.filter(x=>/ground|forest_leaves/.test(x)),roots:single?"single_root + walkable root network":"pine_roots + walkable root network",rocks:"rock_moss_set_01",fauna:"not-yet-integrated"},update(dt,context){const p=context?.player?.root?.position;if(!p)return;for(const b of treeBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<(sourceTrees?55:75);b.near.forEach(m=>m.visible=near);b.far.forEach(m=>m.visible=!near);}for(const b of detailBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<120;b.mesh.visible=near;}},dispose};
+  return {id:"du-weldenvarden-west",version:"0.6.1-source-trunk-review",root,colliders,walkableSurfaces:[{mesh:terrain,bounds:[-LIMIT,-LIMIT,LIMIT,LIMIT]}],heightAt,regionBounds:[-LIMIT,-LIMIT,LIMIT,LIMIT],mapFeatures:[{kind:"road",points:Array.from({length:97},(_,i)=>{const x=-LIMIT+2*LIMIT*i/96;return [x,trail(x)];})}],companionLandingSites:[COMPANION_ARRIVAL],spawnPoints:[destinations[0]],testDestinations:destinations,pointsOfInterest:destinations.map(d=>({id:d.id,name:d.label,position:d.position})),portals:[],interactables:[],audioProfile:{surfaceAt:()=>"dirt",acousticAt(x,z){let localTrees=0;for(const t of trees){if((t.x-x)**2+(t.z-z)**2<24**2)localTrees++;}const canopy=Math.min(1,localTrees/7);return {canopy,exposure:0,zone:canopy>.48?"woodland":"open"};}},environmentProfile:{fallbackSky:0x84978c,fog:{color:0x495b48,near:75,far:310},hemisphere:{sky:0x91a58f,ground:0x3e352b,intensity:.52},sun:{color:0xffe1b3,intensity:1.28,position:[-80,110,55]},exposure:.76,cinematic:{contrast:1.13,saturation:1.02,ao:.42,bloom:.025,particles:{density:.85,color:0xd4c9a7},heightFog:{density:.0007,falloff:.035,color:0x65735c}}},assetStatus:{terrain:"heightfield-triangulated-with-root-relief",trees:trees.length,treeDesign:"Original Fir Tree trunk geometry, previous approved canopy retained; Island collar disabled after visual QA",sourceTreeMeshes:{active:true,mode:"source-trunks-only",sourceCanopyActive:false,islandCollarActive:false,templates:sourceTrees?.templates.map(t=>t.source)||[],stumps:stumpCount,error:sourceError,pending:sourceTrees?.manifest.pending||[]},rootMaterialContinuity:true,replacementAssets:status,mossPatches:mossPatches.length,rootPaths:roots.length,bark:status.active.filter(x=>/bark/.test(x)),ground:status.active.filter(x=>/ground|forest_leaves/.test(x)),roots:single?"single_root + walkable root network":"pine_roots + walkable root network",rocks:"rock_moss_set_01",fauna:"not-yet-integrated"},update(dt,context){const p=context?.player?.root?.position;if(!p)return;for(const b of treeBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<(sourceTrees?55:75);b.near.forEach(m=>m.visible=near);b.far.forEach(m=>m.visible=!near);}for(const b of detailBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<120;b.mesh.visible=near;}},dispose};
  }catch(error){dispose();throw error;}
 }
