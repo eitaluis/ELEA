@@ -1,3 +1,4 @@
+import {offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=webgl-safe-enforced-20261202";
 import {privateGameRedirect} from "./core/private-game-entry.mjs?v=solo-webgl-recovery-20261202";
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
 import {activeRegion} from "./core/region-preview.mjs?v=forest-assets-v2";
@@ -24,7 +25,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=forest-assets-v2");
+      await import("./main.js?v=webgl-safe-enforced-20261202");
     } catch (error) {
       bootJournal.mark("import-error",error?.code||null);
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
@@ -37,7 +38,7 @@ requestAnimationFrame(() => {
         errorMessage.classList.add("visible");
       }
       if (startButton) startButton.disabled = true;
-      if(webglFailure&&startButton){const retry=document.createElement("button");retry.type="button";retry.textContent="TENTAR MODO GRÁFICO SEGURO";retry.className=startButton.className;retry.addEventListener("click",()=>{const u=new URL(location.href);u.searchParams.set("gpu","safe");u.searchParams.set("render","direct");location.assign(u.href);});startButton.before(retry);}
+      if(webglFailure)offerSafeGraphicsRetry(startButton,location.href);
     }
   });
 });

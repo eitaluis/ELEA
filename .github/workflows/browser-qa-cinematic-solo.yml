@@ -11,6 +11,12 @@ on:
       - "src/core/render-pipeline.js"
       - "src/core/living-light.js"
       - "src/core/ambient-particles.js"
+      - "src/core/local-water-reflection.js"
+      - "src/regions/palancar/elea/**"
+      - "src/regions/east/du-weldenvarden-west/**"
+      - "src/main.js"
+      - "src/boot.js"
+      - "index.html"
 permissions:
   contents: read
 jobs:

@@ -1,5 +1,5 @@
 // One scene target and one fullscreen pass; no composer depth aliasing.
-export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=null}={}){
+export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=null,forceSafe=false}={}){
  let target=null,material=null,geometry=null,quadScene=null,quadCamera=null,scale=mobile?.78:1;
  let profile={},status="direct-render",reason=null,lastFrame=0,averageMs=0,slowFrames=0,sampleCount=0,renderMs=0,drawCalls=0,triangles=0,disposed=false,validateGpu=true,rendered=false;
  const size=new T.Vector2(),mode=new URLSearchParams(window.location.search).get("render"),canvas=renderer.domElement,originalFilter=canvas.style.filter;
@@ -31,6 +31,7 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=n
  }
  async function initialize(p={}){
   free();profile=p;cssGrade(false);if(disposed)return;reason=null;
+  if(forceSafe){status="direct-render-gpu-safe";reason="Safe WebGL context: optional cinematic buffers disabled";return;}
   if(mode==="direct"||(mobile&&mode!=="cinematic")){status=mobile?"direct-render-mobile-safe":"direct-render-requested";reason=mobile?"Mobile memory budget; cinematic opt-in":null;return;}
   if(!renderer.capabilities.isWebGL2||!renderer.extensions.has("EXT_color_buffer_float")){fallback("HDR render target unsupported");return;}
   try{

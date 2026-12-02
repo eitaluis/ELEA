@@ -8,7 +8,7 @@ const output="qa-cinematic/"+region;await fs.mkdir(output,{recursive:true});
 const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage","--no-sandbox"]});
 const report={region,commit:process.env.GITHUB_SHA,profiles:[]};
 try{
- for(const mode of ["classic","cinematic"]){
+ for(const mode of ["classic","cinematic","safe"]){
   const context=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1});
   const profile={mode,errors:[],shaderErrors:[],privateRequests:[]};report.profiles.push(profile);
   try{
@@ -22,17 +22,18 @@ try{
    page.on("pageerror",e=>profile.errors.push(e.message));
    page.on("console",m=>{if(/Shader Error|VALIDATE_STATUS|shader.*compile|shader.*link/i.test(m.text()))profile.shaderErrors.push(m.text().slice(0,3000));});
    page.on("request",r=>{if(/onrender\.com|\/health(?:\?|$)|\/api\/rooms|\/api\/session/i.test(r.url()))profile.privateRequests.push(r.url());});
-   const url=new URL("http://127.0.0.1:8765/");url.searchParams.set("publicPreview","1");url.searchParams.set("region",region);url.searchParams.set("render",mode);
+   const url=new URL("http://127.0.0.1:8765/");url.searchParams.set("publicPreview","1");url.searchParams.set("region",region);url.searchParams.set("render",mode==="safe"?"cinematic":mode);
    // Compare the approved standard moving layer, not the unverified volumetric/reflection previews.
    if(mode==="cinematic")url.searchParams.set("clouds","1");
+   if(mode==="safe"){url.searchParams.set("gpu","safe");url.searchParams.set("clouds","volume");url.searchParams.set("reflections","1");}
    await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:45000});
    await page.waitForFunction(()=>!document.querySelector("#start-button")?.disabled||document.querySelector("#error-message")?.classList.contains("visible"),null,{timeout:180000});
    assert.equal(await page.locator("#start-button").isDisabled(),false,await page.locator("#error-message").textContent());
    await page.locator("#start-button").click();
    await page.waitForFunction(()=>window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=3,null,{timeout:90000});
    profile.state=await page.evaluate(()=>({render:ELEA_RUNTIME.renderDiagnostics.snapshot(),network:ELEA_RUNTIME.multiplayer.snapshot()}));
-   const g=profile.state.render;assert(g.publicSolo&&!profile.state.network.online&&!profile.state.network.available);assert(g.postRendered&&!g.contextLost&&!g.frameError);
-   assert.equal(g.heightFog,mode==="cinematic");
+   const g=profile.state.render;assert(g.publicSolo&&!profile.state.network.online&&!profile.state.network.available);assert(!g.contextLost&&!g.frameError);
+   if(mode==="safe"){assert(g.graphicsStartup.safe&&!g.postRendered&&g.status==="direct-render-gpu-safe");assert.equal(g.livingLight.clouds,"classic-disabled");assert.equal(g.ambientParticles.enabled,false);assert.equal(g.waterReflection.requested,false);}else{assert(g.postRendered);assert.equal(g.heightFog,mode==="cinematic");}
    await page.screenshot({path:output+"/"+mode+".png",timeout:120000});
    assert.equal(profile.errors.length,0);assert.equal(profile.shaderErrors.length,0);assert.equal(profile.privateRequests.length,0);
   }catch(e){profile.failure=String(e.message||e);}

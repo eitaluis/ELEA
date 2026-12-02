@@ -21,3 +21,14 @@ export function createEleaRenderer(T,canvas,{mobile=false,safeRequested=false,on
  const error=new Error("Não foi possível criar o contexto WebGL. "+(detail||"Nenhum perfil gráfico disponível no navegador."));
  error.code="ELEA_WEBGL_UNAVAILABLE";error.attempts=attempts;throw error;
 }
+
+// Safe context allocation must override experimental URL flags for this session.
+export function safeGraphicsSearch(search,safe){
+ if(!safe)return search;
+ const p=new URLSearchParams(search);p.set("render","classic");p.delete("clouds");p.delete("reflections");p.set("particles","0");return "?"+p.toString();
+}
+export function safeGraphicsURL(href){const u=new URL(href);u.searchParams.set("gpu","safe");u.searchParams.set("render","direct");u.searchParams.delete("clouds");u.searchParams.delete("reflections");u.searchParams.set("particles","0");return u.href;}
+export function offerSafeGraphicsRetry(startButton,href){
+ if(!startButton||document.getElementById("webgl-safe-retry"))return;
+ const retry=document.createElement("button");retry.id="webgl-safe-retry";retry.type="button";retry.textContent="REABRIR EM MODO GRÁFICO SEGURO";retry.className=startButton.className;retry.addEventListener("click",()=>location.assign(safeGraphicsURL(href)));startButton.before(retry);
+}

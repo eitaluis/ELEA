@@ -1,4 +1,4 @@
-import {createEleaRenderer} from "./core/webgl-startup.mjs?v=solo-webgl-recovery-20261202";
+import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=webgl-safe-enforced-20261202";
 import {privateGameExpected,companionAccess,publicSoloPreview} from "./core/private-game-entry.mjs?v=solo-webgl-recovery-20261202";
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
@@ -7,7 +7,7 @@ import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=cin
 import {createAmbientParticles} from "./core/ambient-particles.js?v=cinematic-global-v5-20261202";
 import {createLivingLight} from "./core/living-light.js?v=cinematic-global-v5-20261202";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
-import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-cloud-v4-20261202";
+import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=webgl-safe-enforced-20261202";
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
@@ -57,6 +57,7 @@ bootJournal.mark("webgl-create");
 const graphics=createEleaRenderer(THREE,canvas,{mobile:mobileDevice,safeRequested,onAttempt:attempt=>bootJournal.mark("webgl-attempt",attempt)});
 const renderer=graphics.renderer;
 const mobileQuality=mobileDevice||graphics.safe;
+const effectSearch=safeGraphicsSearch(location.search,graphics.safe);
 bootJournal.mark("webgl-ready",graphics.mode);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileQuality ? mobilePixelRatio : 1.35));
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -93,10 +94,10 @@ sun.shadow.camera.top = 70;
 sun.shadow.camera.bottom = -70;
 scene.add(sun);
 const environmentSky=createEnvironmentSky(THREE,renderer,scene,sun,hemisphere);
-const renderPipeline=createRenderPipeline(THREE,renderer,scene,camera,{mobile:mobileQuality,sun});
-const localWaterReflection=createLocalWaterReflection(THREE,renderer,scene,camera,{mobile:mobileQuality,search:location.search});
-const livingLight=createLivingLight(THREE,scene,camera,sun,hemisphere,{mobile:mobileQuality,search:location.search});
-const ambientParticles=createAmbientParticles(THREE,scene,camera,renderer,{mobile:mobileQuality,search:location.search});
+const renderPipeline=createRenderPipeline(THREE,renderer,scene,camera,{mobile:mobileQuality,sun,forceSafe:graphics.safe});
+const localWaterReflection=createLocalWaterReflection(THREE,renderer,scene,camera,{mobile:mobileQuality,search:effectSearch});
+const livingLight=createLivingLight(THREE,scene,camera,sun,hemisphere,{mobile:mobileQuality,search:effectSearch});
+const ambientParticles=createAmbientParticles(THREE,scene,camera,renderer,{mobile:mobileQuality,search:effectSearch});
 const trackingShadows=createTrackingShadows(THREE,scene,sun,mobileQuality);
 const audio = new WorldAudio(THREE,{mobile:mobileQuality});
 
@@ -795,6 +796,7 @@ canvas.addEventListener('webglcontextlost', event => {
   setLoading(100,'CONTEXTO WEBGL PERDIDO','Falha gráfica',frameError.message);
   startButton.disabled = true;
   showError(frameError.message);
+  offerSafeGraphicsRetry(startButton,location.href);
 });
 
 window.addEventListener("contextmenu", (event) => event.preventDefault());
