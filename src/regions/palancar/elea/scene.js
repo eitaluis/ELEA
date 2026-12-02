@@ -32,6 +32,8 @@ export async function createEleaScene(context) {
     regionBounds: local.walkableSurfaces[0].bounds,
     assetStatus: local.assetStatus,
     npcPopulation: CARVAHALL_NPC_POPULATION,
+    // Lazy nonvisual preparation only; no public NPCs or map markers.
+    prepareWestEncounterLayout: async () => (await import("../west-encounters/scene-layout.mjs?v=west-prep-v1")).prepareWestEncounterLayout({terrainHeight:local.heightAt,colliders:local.colliders}),
     getNpcActionObjects:local.getNpcActionObjects,
     combatItems:local.combatItems,
     update: local.update,
