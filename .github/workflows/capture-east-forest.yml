@@ -1,0 +1,44 @@
+name: Capture Du Weldenvarden visual review
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/capture-east-forest.yml'
+      - 'tests/capture-east-forest.mjs'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: east-forest-visual-review
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock three@0.160.0 playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Capture actual current forest
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/elea-http.log 2>&1 &
+          node tests/capture-east-forest.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: east-forest-visual-review
+          path: docs/qa/east-forest/
+      - name: Record public visual QA evidence
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/qa/east-forest/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'docs: capture actual Du Weldenvarden forest for visual review'
+          git pull --rebase origin main
+          git push origin HEAD:main
