@@ -32,6 +32,7 @@ try{
  if(!["pine_bark","fir_tree_01","single_root","moss_01","ground024","forest_leaves_02","forrest_ground_03"].every(id=>active.includes(id)))throw Error("Replacement assets not active: "+JSON.stringify(active));
  if(metadata.gameplay.render.contextLost||metadata.gameplay.render.frameError)throw Error("Rendering diagnostics report failure");
  if(metadata.gameplay.assets?.rootMaterialContinuity!==true)throw Error("Current root continuity revision not active");
+ if(metadata.gameplay.assets?.sourceTreeMeshes?.active!==true)throw Error("Actual source tree meshes not active: "+JSON.stringify(metadata.gameplay.assets?.sourceTreeMeshes));
  const accepted=await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(23));
  if(accepted){await page.waitForTimeout(1600);await page.screenshot({path:output+"/game-grove.jpg",type:"jpeg",quality:82,timeout:30000});metadata.views.push("game-grove.jpg");}
 }catch(e){metadata.gameplay={error:String(e),loading:await page.locator("#loading-message").textContent().catch(()=>null),errors};console.log("Game capture:",metadata.gameplay);}
@@ -54,6 +55,7 @@ import {createEleaScene,forestLayout,heightAt} from "/src/regions/east/du-welden
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.outputColorSpace=T.SRGBColorSpace;document.body.append(renderer.domElement);
 const world=new T.Scene(),cam=new T.PerspectiveCamera(58,innerWidth/innerHeight,.1,900);
 const local=await createEleaScene({THREE:T,worldRoot:world,renderer});
+if(!local.assetStatus.sourceTreeMeshes?.active)throw Error("Original trees did not load: "+JSON.stringify(local.assetStatus.sourceTreeMeshes));
 const p=local.environmentProfile;world.background=new T.Color(p.fallbackSky);world.fog=new T.Fog(p.fog.color,p.fog.near,p.fog.far);renderer.toneMappingExposure=p.exposure;
 world.add(new T.HemisphereLight(p.hemisphere.sky,p.hemisphere.ground,p.hemisphere.intensity));
 const sun=new T.DirectionalLight(p.sun.color,p.sun.intensity);sun.position.fromArray(p.sun.position);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,near:1,far:300});sun.shadow.bias=-.00015;world.add(sun,sun.target);
