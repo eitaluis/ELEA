@@ -77,3 +77,8 @@ Pinned CARVAHALL c5c2fd38c667300796c981dfe71541d3c64f8b22 with real object regis
 - Pin 3e1f81e497e091d8173c3ed5f4d295a33894df06; boot/main igualda-flow-v7-3e1f81e. Preservadas as atualizações paralelas de Therinsford e combate/defesa de Saphira.
 - Browser QA 46595440175 confirmou DTM real ativo, 20.450 árvores e mesmos assets em ambos os perfis; sem erros de shader. Falhou somente pelo requisito desatualizado de pós-processamento mobile. O modo direct-render-mobile-safe é uma escolha técnica válida; cinematográfico é opt-in.
 - Água v7: vértices compartilhados nas junções, tesselação e advecção multiescala da espuma. CI 46677008472 aprovado: 34 vértices de junção coincidentes (102 componentes), 1.547 amostras do véu, folga mínima central de 2,30 m, 12.050 pontos de terreno protegidos. Novo QA exige revisão ativa, máscara Foam001 e destino inferior acessível. Capturas adicionais de câmera elevada em desktop; não é aprovação visual nem benchmark físico.
+
+
+## Espinha — material e iluminação V8 (02/12/2026)
+- Pin 4c1ac76bd9bf4283eda99b8529b171f986ee7f01; cache spine-exposure-v8-4c1ac76. Preservadas as revisões de forja, carregamento mobile, fauna, NPCs e demais sistemas.
+- QA V7 46677285125 aprovado nos dois perfis: DTM, água, espuma, salto e população idêntica. Captura elevada inspecionada: repetição de textura fina e pouca variação geológica. V8 reutiliza mapas aprovados em três escalas, projeção intermediária rotacionada, normais finas atenuadas à distância, exposição aproximada por horizonte do relevo (50 m, atributo de 1 byte), perfil de luz recalibrado. Sem alterar terreno, água ou população. Teste de lógica/injeção: 20.769 asserções locais, não compilação GPU. QA visual e desempenho pendentes.

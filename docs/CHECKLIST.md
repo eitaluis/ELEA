@@ -276,3 +276,8 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Mobile: limitar KTX2 a um worker e serializar grupos de materiais, GLBs ambientais e Poly Haven. Preservar modelos e conteúdo.
 - [x] Sincronizar pin, preload e cache do ELEA.
 - [ ] Reproduzir crash do Safari em aparelho real, medir pico e verificar paridade visual. Causa raiz não comprovada.
+
+## Espinha — acabamento V8
+- [x] Inspecionar captura real V7 e preservar DTM/água aprovados tecnicamente.
+- [x] Composição multiescala, exposição por terreno e ajustes de luz com os assets aprovados; pin/cache sincronizados.
+- [ ] Confirmar shader V8, render desktop/mobile, panorama e custo em GPU física; aprovação visual.
