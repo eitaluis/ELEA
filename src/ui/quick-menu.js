@@ -1,4 +1,4 @@
-import {createRegionalMap} from "./regional-map.mjs?v=regional-map-ao-v7-20261202";
+import {createRegionalMap} from "./regional-map.mjs?v=cinematic-wind-v8-20261202";
 import {shortcutLabel} from "../core/test-travel.js?v=palancar-south-0965e35";
 // Visible shortcuts for the existing validated regional QA travel and rider inventory.
 export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regionOptions=()=>[],openRegion=()=>false,mapData=()=>null}){
@@ -72,5 +72,5 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regio
   bar.addEventListener("click",onBar);dialog.addEventListener("close",onClose);
   document.getElementById("quick-close").addEventListener("click",close);
   window.addEventListener("keydown",handleKey,true);
-  return {refresh,open:()=>dialog.open,show(){bar.hidden=false;refresh();},dispose(){disposed=true;map.close();close();bar.hidden=true;bar.removeEventListener("click",onBar);dialog.removeEventListener("close",onClose);document.getElementById("quick-close").removeEventListener("click",close);window.removeEventListener("keydown",handleKey,true);}};
+  return {refresh,open:()=>dialog.open,isMapOpen:()=>dialog.open&&active==="map",show(){bar.hidden=false;refresh();},dispose(){disposed=true;map.close();close();bar.hidden=true;bar.removeEventListener("click",onBar);dialog.removeEventListener("close",onClose);document.getElementById("quick-close").removeEventListener("click",close);window.removeEventListener("keydown",handleKey,true);}};
 }

@@ -10,6 +10,7 @@ on:
       - "src/core/private-game-entry.mjs"
       - "src/core/render-pipeline.js"
       - "src/core/living-light.js"
+      - "src/core/foliage-wind.mjs"
       - "src/core/ambient-particles.js"
       - "src/core/cinematic-look.mjs"
       - "src/ui/regional-map.mjs"
@@ -38,7 +39,7 @@ jobs:
         with:
           node-version: "22"
       - name: Test startup and solo routing
-        run: node --test tests/webgl-solo.test.mjs tests/regional-map.test.mjs
+        run: node --test tests/webgl-solo.test.mjs tests/regional-map.test.mjs tests/foliage-wind.test.mjs
       - name: Install QA browser
         run: |
           npm install --no-save --no-package-lock playwright@1.51.1 three@0.160.0 pngjs@7.0.0

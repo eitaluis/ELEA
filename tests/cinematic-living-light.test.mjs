@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const source=fs.readFileSync("src/core/living-light.js","utf8");
+const windUrl="data:text/javascript;base64,"+Buffer.from(fs.readFileSync("src/core/foliage-wind.mjs","utf8")).toString("base64");
+const source=fs.readFileSync("src/core/living-light.js","utf8").replace(/\.\/foliage-wind\.mjs\?v=[\w-]+/,windUrl);
 const {foliageCandidate,createLivingLight}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
 test("only regional alpha-cutout PBR vegetation qualifies",()=>{
  const mat={isMeshStandardMaterial:true,map:{},alphaTest:.4,vertexColors:true,side:2};

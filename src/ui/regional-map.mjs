@@ -9,7 +9,7 @@ export function localMapBounds(bounds,position,radius=350){
 }
 const valid=p=>Array.isArray(p)&&p.length>=3&&p.every(Number.isFinite);
 export function createRegionalMap({read}){
- let view=null,background=null,cacheKey="",mode="region",timer=0,ctx=null,canvas=null,status=null,list=null;
+ let view=null,background=null,cacheKey="",poseKey="",mode="region",timer=0,ctx=null,canvas=null,status=null,list=null;
  function renderBase(data,bounds,projection){
   const w=canvas.width,h=canvas.height,base=document.createElement("canvas");base.width=w;base.height=h;const c=base.getContext("2d");if(!c)return null;
   c.fillStyle="#101a1b";c.fillRect(0,0,w,h);
@@ -30,6 +30,7 @@ export function createRegionalMap({read}){
  }
  function draw(force=false){
   const data=read();if(!canvas||!ctx||!data||!valid(data.position)||!Array.isArray(data.bounds)||data.bounds.length!==4)return;
+  const pose=data.id+"|"+mode+"|"+data.position.map(v=>v.toFixed(2)).join("|")+"|"+(data.yaw||0).toFixed(3);if(!force&&pose===poseKey)return;poseKey=pose;
   const bounds=mode==="local"?localMapBounds(data.bounds,data.position,Math.min(350,Math.max(data.bounds[2]-data.bounds[0],data.bounds[3]-data.bounds[1])/3)):data.bounds;
   const projection=mapProjection(bounds,canvas.width,canvas.height);
   const key=data.id+"|"+bounds.map(v=>Math.round(v/20)).join("|")+"|"+mode;
@@ -46,6 +47,6 @@ export function createRegionalMap({read}){
  function mount(parent){close();mode="region";const controls=document.createElement("div");controls.className="regional-map-controls";const create=(label,value)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.setAttribute("aria-pressed",String(mode===value));button.onclick=()=>{mode=value;for(const child of controls.children)child.setAttribute("aria-pressed",String(child===button));draw(true);};controls.append(button);};create("Região inteira","region");create("Minha área","local");parent.append(controls);
   canvas=document.createElement("canvas");canvas.width=800;canvas.height=520;canvas.className="regional-map-canvas";canvas.setAttribute("aria-label","Mapa topográfico local com posição do jogador");ctx=canvas.getContext("2d");status=document.createElement("p");status.className="regional-map-position";list=document.createElement("div");list.className="regional-map-legend";const note=document.createElement("p");note.textContent="Mapa técnico do terreno construído · eixo −Z para cima · números são pontos de exploração, não viagens narrativas. Áreas ainda não conectadas não aparecem.";parent.append(canvas,status,note,list);if(!ctx){status.textContent="Mapa 2D indisponível neste navegador.";return;}draw(true);timer=window.setInterval(()=>draw(),350);
  }
- function close(){if(timer)window.clearInterval(timer);timer=0;canvas=ctx=status=list=null;background=null;view=null;cacheKey="";}
+ function close(){if(timer)window.clearInterval(timer);timer=0;canvas=ctx=status=list=null;background=null;view=null;cacheKey=poseKey="";}
  return {mount,close,snapshot:()=>({open:!!canvas,mode,bounds:view?.bounds||null})};
 }

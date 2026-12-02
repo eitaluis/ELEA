@@ -1,3 +1,4 @@
+import {patchFoliageWind,canWindNode} from "./foliage-wind.mjs?v=cinematic-wind-v8-20261202";
 // Original shared cinematic enhancement; no additional render targets or downloaded assets.
 // Clouds are a projected procedural layer, not true volumetric ray marching.
 // Foliage transmission and sky/ground bounce are bounded approximations, not physical GI.
@@ -10,17 +11,26 @@ export function foliageCandidate(node,material,region){
 }
 export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,search="",manageHemisphere=true}={}){
  const params=new URLSearchParams(search),classic=params.get("render")==="classic",volumeRequested=params.get("clouds")==="volume",cloudOverride=params.get("clouds")==="1"||volumeRequested,volume=volumeRequested&&!mobile;
- const original=new Map();let mesh=null,baseIntensity=hemisphere.intensity,inside=false,elapsed=0,cloudStatus="not-configured",enabled=false;
+ const windTime={value:0},windStrength={value:0};let windBase=0;
+ const windAllowed=!classic&&params.get("wind")!=="0";
+ const original=new Map(),windDepths=new Map(),windNodes=new Map();let mesh=null,baseIntensity=hemisphere.intensity,inside=false,elapsed=0,cloudStatus="not-configured",enabled=false;
  const lightPosition=new T.Vector3(),lightTarget=new T.Vector3(),cameraPosition=new T.Vector3();
  function applyFoliage(root,region){
   if(classic)return;
+  const blocked=new Set();root?.traverse(node=>{for(const m of Array.isArray(node.material)?node.material:[node.material])if(foliageCandidate(node,m,region)&&!canWindNode(node,m)&&!windNodes.has(node))blocked.add(m);});
   root?.traverse(node=>{
    for(const m of Array.isArray(node.material)?node.material:[node.material]){
-    if(!foliageCandidate(node,m,region)||original.has(m))continue;
+    if(!foliageCandidate(node,m,region))continue;
+    const animate=windAllowed&&canWindNode(node,m)&&!blocked.has(m);
+    if(original.has(m)){
+     if(animate&&original.get(m).wind&&!windNodes.has(node))attachDepth(node,m);
+     continue;
+    }
     const before=m.onBeforeCompile,key=m.customProgramCacheKey,baseKey=key.call(m);
-    const strength=mobile?".18":".30";
+    const strength=mobile?".27":".42";
     m.onBeforeCompile=function(shader,renderer){
       before.call(this,shader,renderer);
+      if(animate)patchFoliageWind(shader,windTime,windStrength);
       const chunk="#include <lights_fragment_end>";
       if(!shader.fragmentShader.includes(chunk))return;
       // Keep alpha cutouts, existing PBR maps, dry meadow hook, normals and shadows.
@@ -31,14 +41,26 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
         vec3 eleaLeafEye = normalize(vViewPosition);
         float eleaLeafBack = pow(max(0.,dot(-eleaLeafEye,eleaLeafSun)),2.);
         float eleaLeafEdge = 1.-abs(dot(normal,eleaLeafSun));
-        reflectedLight.indirectDiffuse *= 1.+ ${strength}*eleaLeafBack*(.35+.65*eleaLeafEdge);
+        float eleaTransmit=${strength}*eleaLeafBack*(.35+.65*eleaLeafEdge);
+        // Warm transmitted fill is bounded by existing diffuse light, never emissive.
+        reflectedLight.indirectDiffuse *= 1.+vec3(1.0,.86,.58)*eleaTransmit;
        #endif
       `);
     };
-    m.customProgramCacheKey=function(){return baseKey+"|elea-leaf-v2-"+strength;};
-    original.set(m,{before,key});m.needsUpdate=true;
+    m.customProgramCacheKey=function(){return baseKey+"|elea-leaf-v8-"+strength+(animate?"-wind":"");};
+    original.set(m,{before,key,wind:animate});m.needsUpdate=true;if(animate)attachDepth(node,m);
    }
   });
+ }
+ function attachDepth(node,m){
+  if(windNodes.has(node))return;
+  let depth=windDepths.get(m);
+  if(!depth){
+   depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map,alphaMap:m.alphaMap,alphaTest:m.alphaTest,side:m.side});
+   depth.onBeforeCompile=shader=>patchFoliageWind(shader,windTime,windStrength);
+   depth.customProgramCacheKey=()=>"elea-foliage-wind-depth-v8";windDepths.set(m,depth);
+  }
+  windNodes.set(node,node.customDepthMaterial);node.customDepthMaterial=depth;
  }
  function cloudLayer(profile){
   const geometry=new T.SphereGeometry(4400,32,16);
@@ -98,6 +120,7 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
  }
  function configure(root,region,profile={},skyStatus){
   baseIntensity=hemisphere.intensity;enabled=!classic;
+  windBase=windAllowed?Math.max(0,Math.min(.14,profile.wind?.strength??(mobile?.045:.075))):0;windStrength.value=windBase;
   if(classic){cloudStatus="classic-disabled";return;}
   applyFoliage(root,region);
   // Preserve actual HDR panoramas by default: do not paint a second sky over them.
@@ -110,9 +133,9 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
   inside=!!isInside;
   // Reuse the existing hemisphere rather than adding lights or changing PBR exposure.
   if(manageHemisphere)hemisphere.intensity=baseIntensity*(inside?1:1.10);
+  elapsed=(elapsed+Math.max(0,Math.min(.1,dt||0)))%100000;windTime.value=elapsed;windStrength.value=windBase;
   if(!mesh)return;
   mesh.visible=!inside;if(inside)return;
-  elapsed=(elapsed+Math.max(0,Math.min(.1,dt||0)))%100000;
   camera.getWorldPosition(cameraPosition);mesh.position.copy(cameraPosition);
   sun.getWorldPosition(lightPosition);sun.target.getWorldPosition(lightTarget);
   mesh.material.uniforms.uSun.value.copy(lightPosition).sub(lightTarget).normalize();
@@ -122,8 +145,10 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
  function dispose(){
   if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh=null;}
   for(const [m,{before,key}] of original){m.onBeforeCompile=before;m.customProgramCacheKey=key;m.needsUpdate=true;}
+  for(const [node,depth] of windNodes)node.customDepthMaterial=depth;
+  for(const depth of windDepths.values())depth.dispose();windNodes.clear();windDepths.clear();
   original.clear();if(enabled&&manageHemisphere)hemisphere.intensity=baseIntensity;enabled=false;
  }
  function cloudState(){return mesh&&!inside?{height:mesh.material.uniforms.uHeight.value,time:elapsed,coverage:mesh.material.uniforms.uCoverage.value,strength:volume?.12:mobile?.12:.20}:null;}
- return {configure,update,dispose,cloudState,registerFoliage(root){applyFoliage(root);},snapshot:()=>({clouds:cloudStatus,foliageMaterials:original.size,indirectSkyGroundApproximation:manageHemisphere&&enabled&&!inside,cloudOctaves:mobile?3:4,volumeRequested,volumeSteps:volume?8:0})};
+ return {configure,update,dispose,cloudState,registerFoliage(root){applyFoliage(root);},snapshot:()=>({clouds:cloudStatus,foliageMaterials:original.size,windMaterials:windDepths.size,windMeshes:windNodes.size,windStrength:windStrength.value,windTime:windTime.value,indirectSkyGroundApproximation:manageHemisphere&&enabled&&!inside,cloudOctaves:mobile?3:4,volumeRequested,volumeSteps:volume?8:0})};
 }

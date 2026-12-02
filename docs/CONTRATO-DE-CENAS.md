@@ -190,3 +190,6 @@ Toda cena usa os sistemas globais por padrão. O perfil `environmentProfile.cine
 
 ## Mapa técnico global
 O atalho M e botão Mapa abrem a cartografia da região ativa, sem segunda cena WebGL. Usa regionBounds, heightAt, testDestinations e pose real do ator. Opcionais: mapFeatures [{kind:water|road,points:[[x,z],...]}]. Coordenadas locais em metros; eixo -Z para cima não é orientação canônica verificada. Não unir regiões até origens globais e continuidade validadas. Mapa técnico provisório, não atlas artístico final. O painel usa o mesmo fluxo modal de Locais.
+
+## V8: movimento ambiental
+Folhagem PBR alpha-cutout identificada semanticamente recebe pequena deformação pelo vento no shader compartilhado, com fase em coordenadas de mundo, incluindo materiais de profundidade das sombras direcionais. `cinematic.wind.strength` limita deslocamento (0–0.14 m); modo clássico/seguro ou `wind=0` desativa. Sem mover troncos, colisões, geometria de navegação ou LODs; a ancoragem é aproximação baseada na altura local do vértice, não rig de ramos. A cartografia solo pausa a simulação/renderização enquanto o painel está aberto, exceto voo guiado; multiplayer não é pausado. 
