@@ -9,6 +9,10 @@ This skill applies to every locality and every visible or player-facing element 
 
 For a purely technical task with no visible, narrative or gameplay-facing subject (for example a syntax error in a non-visual utility), inspect the affected code and briefly state why a book/art/asset search is not applicable. Do not invent visual research to fill a checklist.
 
+## Single production repository — user decision 02/12/2026
+
+ELEA is the sole repository for all new world content, regions, systems, project-owned assets, data, tests and documentation. Separate internal modules under `src/regions/`, not repositories. Load on demand by region/cell; dispose resources outside the active area. The current clean-slate Palancar dependency is temporary until verified migration; never migrate legacy builds. Public Git requires redistribution rights. Do not create new locality or asset repositories.
+
 ## Absolute approval gate
 
 **Do not download, create, modify, replace, integrate or commit a final visual asset or final visual design until the user has seen the real options and explicitly approved one.** Temporary primitive blockouts are permitted only to test scale and controls; they must be visibly documented as non-final and must not establish character anatomy or canonical appearance.
@@ -136,7 +140,7 @@ A passing automated check is not a visual approval. A successful download is not
 
 ## 8. Parallel conversation rule
 
-Every conversation should have one clearly bounded owner (for example: Eragon locomotion, Carvahall river, Spine spruce forest, Horst forge). Before editing, read the root ELEA docs, the relevant city repo README/dossier/checklist and the current implementation. Modify only the responsible repository and record dependencies to shared assets/runtime. Do not duplicate or replace the shared player/dragon. Update the local checklist, global checklist and asset manifest consistently.
+Every conversation should have one clearly bounded owner (for example: Eragon locomotion, Carvahall river, Spine spruce forest, Horst forge). Before editing, read the root ELEA docs, the relevant internal region README/dossier/checklist and the current implementation. Modify only the assigned internal module or files and record dependencies to shared assets/runtime. Do not duplicate or replace the shared player/dragon. Update the local checklist, global checklist and asset manifest consistently.
 
 
 ## Mandatory population in inhabited locations
