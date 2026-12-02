@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "status": "prepared",
+  "sourceCommit": "087f6d49fede2c3c6575bc9b53b795defdce7e9e",
+  "assets": {
+    "rock": {
+      "id": "dark_rock",
+      "bytes": 2125544,
+      "channels": {
+        "map": {
+          "file": "dark_rock-map.jpg",
+          "size": 533128,
+          "sha256": "7e1148b1749b2200de463b943d4c8994bb24467c96418aa3c283bf65c30e7300",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_rock/dark_rock_diff_1k.jpg",
+          "md5": "ee1bf662b14c31830e0683197f6a4c65"
+        },
+        "normalMap": {
+          "file": "dark_rock-normalMap.jpg",
+          "size": 1006770,
+          "sha256": "0693d68d1a01b07389c7db22f56f9519ef572135bc2c1e59afbcdb6f52130fcc",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_rock/dark_rock_nor_gl_1k.jpg",
+          "md5": "ec29e852e783b353c06b630121f5d61c"
+        },
+        "roughnessMap": {
+          "file": "dark_rock-roughnessMap.jpg",
+          "size": 585646,
+          "sha256": "7a029c1eaba573aff8f977803ee9c78df201dfb80ab51741fb7359f18ae1f94b",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_rock/dark_rock_rough_1k.jpg",
+          "md5": "f5cbeea4aef60c1bab872c6f02a3c52e"
+        }
+      }
+    },
+    "snow": {
+      "id": "snow_02",
+      "bytes": 1553444,
+      "channels": {
+        "map": {
+          "file": "snow_02-map.jpg",
+          "size": 325497,
+          "sha256": "523a4e69c90b96d787dd69b897f29a2b3761a017024405c60aa630d1e8e9009a",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_diff_1k.jpg",
+          "md5": "fc54766c6b36ff298699115a619d440b"
+        },
+        "normalMap": {
+          "file": "snow_02-normalMap.jpg",
+          "size": 1081858,
+          "sha256": "9495ec680616b8340e2cbecbd151bff84c690cfad4209e90cc98d2d0ba81f810",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_nor_gl_1k.jpg",
+          "md5": "f16b5701f9ad521cdd6af10c1d6d2b48"
+        },
+        "roughnessMap": {
+          "file": "snow_02-roughnessMap.jpg",
+          "size": 146089,
+          "sha256": "b6dea8039ac2a5beaed6fd41834fb55540cc76b492edd1d48ba2da2f30f1cb75",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_rough_1k.jpg",
+          "md5": "1dbae0269e53dbf80d4fd1c4335f25a2"
+        }
+      }
+    }
+  },
+  "totalBytes": 3678988,
+  "license": "CC0-1.0"
+}
