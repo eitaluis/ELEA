@@ -62,3 +62,9 @@ Direção solicitada: árvores monumentais com bases e raízes proporcionais, te
 ## Primeira prévia integrada — 02/12/2026
 
 Usuário aprovou a proposta de árvores monumentais próprias, irregularidade do terreno e scans de raízes/rochas; solicitou execução direta no GitHub. A cena interna usa GLBs Pine Roots, Root Cluster 01 e Rock Moss Set 01 simplificados; mapas Knotted Pine Bark e Forest Floor em 1K. Arquivos físicos locais, licença CC0, hashes em assets/regions/east/du-weldenvarden/manifest.json. A prévia opt-in usa `?region=du-weldenvarden-west` no mesmo runtime. Palancar permanece padrão; sem viagem contínua/online até validar fronteiras e sincronização. Dimensões do recorte de 384 x 384 m e distribuição das árvores são interpretação de produção. Fauna ainda pendente. Não declarar aprovação visual da cena antes de inspecionar a execução. A prévia usa posições de teste 21–23 exclusivamente na região.
+
+## Refinamento de árvores e navegação — 02/12/2026
+
+Refinada a direção original aprovada: onze níveis irregulares de galhos principais, galhos secundários afunilados, copas com planos cruzados de agulhas e textura procedural original com alpha-test e mipmaps; bark/raízes/solo/rochas CC0 anteriores mantidos. LODs compartilham o esqueleto e preservam altura, layout e colisores. Ainda não inspecionado visualmente.
+
+Menu Locais (O) e atalhos de HUD agora expõem Du Weldenvarden e retorno a Vale Palancar; destinos locais 21–23 aparecem com rótulo correto e nomes curtos. A troca regional é uma abertura de prévia solo com recarga, sem preservar estado da sessão. Desabilitada online e em modos especiais de QA/dragão privado; não é viagem narrativa ou portal contínuo. Registro interno único determina preload e módulo. Nenhuma mudança na geometria de Palancar.
