@@ -29,3 +29,20 @@ Bellsprout: source FBX 7400 converted into a private review GLB, 518724 bytes, S
 Bulbasaur: private material review GLB, 2360148 bytes, SHA-256 1aff060abada6dcc2fd7cff75e4c5ad2b8d4ed16b2e1df9637566834bd810d6f. Original 54656 triangles and UVs retained; body, bulb and eye maps associated by inspection because the source MTL is absent. Texture resolution capped at 1024. Unassigned teeth/claws use provisional neutral material. No rig or animations. Geometry optimization pending.
 
 V0.4 private local ZIP preserves five original archives, existing Eevee/Charmander reviews, new GLBs, conversion scripts, rendered inspection and hashes. No restricted binary committed. Pikachu FBX 6100 and Rowlet source preparation remain pending; all rights and release gates remain unchanged. Previous private-server QA workflow 46976847566 completed successfully; this does not establish live visual loading of these models. Capture remains disabled.
+
+## V0.5 — experimental animated review
+
+Five supplied species now have local GLB skin/Idle/Walk candidates. Original archives and previous review GLBs retained. No private model binaries committed or loaded in production.
+
+| Model | Deforming joints | Bytes | SHA-256 |
+|---|---:|---:|---|
+| Pikachu | 30 original | 882644 | 2e3112ab071edb33ab20a6dab90ec06dcb96dd714a0c2a69c1098b54179598e3 |
+| Bellsprout | 25 original | 518724 | 33bb4c252073eb26c733b9ab9499302be56662169717dd548617a721c2f20ca9 |
+| Charmander | 15 new | 1247504 | 8cd622c3851e5d5e317c6630e86c7814281fc041adab32d6fb4ccf5b873d8fa4 |
+| Eevee texture 1 | 15 new | 4016016 | ea9e9c3e3a538da9301ad3fbabdcad6fa2722b47404d1baf5f2b7c7f784a25e2 |
+| Eevee texture 2 | 15 new | 4023348 | 7ab9e2dadb0981a6c41053942546cd618027bd25df5d6f3fae64b5e89f15821b |
+| Bulbasaur | 12 new | 3883968 | 5dd575db0089aa1f74174847364f91e3a1abaf02c8371438ae73c07e2431699a |
+
+Pikachu old FBX 6100 parsed directly; all 30 cluster bind transforms agree, original weights retained with negligible truncation, four texture images embedded, 4500 triangles. CPU rendered preview exposes incorrect facial materials; do not approve. Source internal paths explicitly reference Pokemon XY and RandomTBush; no redistribution clearance.
+
+New rigs use measured anatomical landmarks and provisional distance-based weights, with authored sinusoidal local-joint test cycles. Eevee source transforms baked and facing normalized; both material variants retained. Bulbasaur eye/bulb assigned to head/bulb joints; provisional materials unchanged. CPU rest-pose and finite-deformation checks on ten poses per candidate passed. GLB chunk lengths, internal buffer bounds and embedded image references checked. CPU textured pose board rendered; not WebGL QA or foot-lock validation. Some poses remain stiff. Rowlet still missing; no claim of six complete species. V0.5 ZIP contains scripts, originals, models, rendered previews and hash manifest. No activation or rights gate change. Capture/commands/powers disabled.
