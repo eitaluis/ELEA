@@ -1,9 +1,6 @@
 import {offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=webgl-safe-enforced-20261202";
-import {privateGameRedirect} from "./core/private-game-entry.mjs?v=solo-webgl-recovery-20261202";
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
-import {activeRegion} from "./core/region-preview.mjs?v=forest-assets-v2";
-const canonicalPrivateURL=privateGameRedirect(location.href);
-if(canonicalPrivateURL){location.replace(canonicalPrivateURL);}else{
+import {activeRegion} from "./core/region-preview.mjs?v=solo-private-h12-v1";
 // Lightweight entrypoint: let the HTML/CSS paint before loading the 3D runtime.
 const loadingTitle = document.getElementById("loading-title");
 const loadingMessage = document.getElementById("loading-message");
@@ -25,7 +22,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=webgl-safe-enforced-20261202");
+      await import("./main.js?v=solo-private-h12-v1");
     } catch (error) {
       bootJournal.mark("import-error",error?.code||null);
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
@@ -42,5 +39,3 @@ requestAnimationFrame(() => {
     }
   });
 });
-
-}

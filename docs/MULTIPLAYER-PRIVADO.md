@@ -33,3 +33,8 @@ Envie o endereço HTTPS do serviço e um código individual distinto por mensage
 
 ## Testes
 `node --test server/*.test.mjs`; CI valida protocolo, exclusividade, portas, static serving, troca de estados entre 3 clientes e sintaxe. QA pendente: três navegadores reais, câmera, colisões, animações e mobile; latência, porta real, spawn, limpeza de recursos, hospedagem e TLS. Nenhum teste de navegador é afirmado por CI.
+
+## Entradas explícitas (02/12/2026)
+- Solo público: https://eitaluis.github.io/ELEA/ — sem redirecionamento e sem convite; não acessa H12 privada.
+- Solo privado: https://elea-private-pilot-uom8.onrender.com/?mode=solo — Eragon e Saphira H12; convite individual exigido pelo endpoint de asset, não pela criação de sala. Não chama join/sync/leave. A seleção de personagem e modo é ocultada. Troca de região conserva mode=solo, mas não o convite; nova autorização pode ser necessária.
+- Multiplayer: https://elea-private-pilot-uom8.onrender.com/ — opções anteriores preservadas, incluindo sessão privada. O modelo H12 continua protegido, com hash e autorização originais. Não distribuir credenciais no Git ou URL. Os três caminhos usam a mesma main; QA real de deploy e dispositivo permanece necessário.

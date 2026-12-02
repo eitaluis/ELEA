@@ -15,8 +15,10 @@ export function createLobby({startButton}){
   mode.addEventListener("change",()=>{invite.hidden=!privateSaphira&&mode.value!=="online";});
   return {show(options={}){privateSaphira=!!options.privateSaphira;onlineAllowed=options.onlineAllowed!==false;
       if(!onlineAllowed){select.value="eragon";mode.value="solo";}select.disabled=mode.disabled=!onlineAllowed;
-      panel.hidden=false;invite.hidden=!privateSaphira&&mode.value!=="online";
-      status.textContent=privateSaphira?(onlineAllowed?"Saphira é carregada automaticamente com seu convite. Outros dragões são provisórios.":"Du Weldenvarden · solo privado com Eragon e Saphira. Informe seu convite."):"Modelos de Arya, Murtagh e dragões são provisórios.";},
+      panel.hidden=false;select.hidden=mode.hidden=!onlineAllowed;
+      legend.textContent=onlineAllowed?"Escolha seu Cavaleiro · teste multiplayer":"Solo privado · Eragon e Saphira";
+      invite.hidden=!privateSaphira&&mode.value!=="online";
+      status.textContent=privateSaphira?(onlineAllowed?"Saphira é carregada automaticamente com seu convite. Outros dragões são provisórios.":"Jogue sozinho com Eragon e Saphira. Informe seu convite para carregar o modelo privado."):"Modelos de Arya, Murtagh e dragões são provisórios.";},
     values(){return {character:onlineAllowed?select.value:"eragon",online:onlineAllowed&&mode.value==="online",invite:invite.value.trim()};},
     busy(value){select.disabled=mode.disabled=value||!onlineAllowed;invite.disabled=startButton.disabled=value;},
     status(message){status.textContent=message;},clearInvite(){invite.value="";},hide(){panel.hidden=true;},

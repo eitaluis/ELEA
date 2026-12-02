@@ -92,3 +92,7 @@ Toda ampliação física do mapa deve integrar pelo menos um novo destino de tes
 
 ## QA gráfico solo (decisão do usuário, 02/12/2026)
 - Comparações antes/depois sempre na versão pública solo, com `publicPreview=1` e sem sessão, lobby, convite ou probe do servidor multiplayer. Usar a mesma região, posição, câmera e qualidade; não confundir modo clássico com uma build histórica. A URL gráfica de GitHub Pages não deve redirecionar ao servidor privado. A versão normal privada permanece inalterada.
+
+## Entradas solo e multiplayer — decisão 02/12/2026
+- GitHub Pages `/ELEA/` abre solo público diretamente, sem redirecionamento, lobby ou probe privado. `publicPreview=1` continua compatível.
+- Render `/?mode=solo` abre solo privado Eragon + Saphira H12 mediante convite autorizado, sem criar sessão, sem peers e sem seleção de multiplayer. Preservar mode=solo na troca regional. Render `/` mantém opções anteriores. H12 continua protegida pelo servidor, nunca publicada no Git público.
