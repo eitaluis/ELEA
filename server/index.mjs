@@ -3,6 +3,7 @@ import {createRoom,RoomError} from "./room.mjs";
 import {serveStatic} from "./static.mjs";
 import {createPrivateSaphira,privateAssetConfig} from "./private-saphira.mjs";
 import {pathToFileURL} from "node:url";
+import {createPrivateEncounters} from "./private-encounters.mjs";
 const JSON_LIMIT=8192;
 function send(res,status,body){
   res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});
@@ -18,7 +19,7 @@ async function readJson(req){
   try{const data=JSON.parse(Buffer.concat(parts).toString("utf8"));if(!data||typeof data!=="object"||Array.isArray(data))throw Error();return data;}
   catch{throw new RoomError(400,"JSON inválido.");}
 }
-export function createApi({invites,origins,now,ttl,privateSaphira=null}={}){
+export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEncounters=null}={}){
   if(!Array.isArray(origins)||!origins.length||origins.some(o=>{try{return new URL(o).origin!==o||!/^https?:\/\//.test(o);}catch{return true;}}))
     throw Error("Configure ELEA_ORIGINS com origens exatas, sem barras finais.");
   const room=createRoom({invites,now,ttl});
@@ -32,7 +33,7 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null}={}){
     if(req.method==="OPTIONS"){res.writeHead(204);res.end();return;}
     const path=(req.url||"").split("?")[0];
     if(req.method==="GET"&&path==="/health"){send(res,200,{ok:true,protocol:1,privateSaphira:!!privateSaphira});return;}
-    if(req.method!=="POST"||!["/api/join","/api/sync","/api/leave","/api/private-assets/saphira"].includes(path)){if(await serveStatic(req,res))return;send(res,404,{error:"Rota inexistente."});return;}
+    if(req.method!=="POST"||!["/api/join","/api/sync","/api/leave","/api/private-assets/saphira","/api/private-encounters/list","/api/private-encounters/model"].includes(path)){if(await serveStatic(req,res))return;send(res,404,{error:"Rota inexistente."});return;}
     try{
       if(path==="/api/join"||path==="/api/private-assets/saphira"){
         const time=Date.now(),ip=req.socket.remoteAddress||"unknown";
@@ -53,6 +54,14 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null}={}){
       const key=(req.headers.authorization||"").match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
       if(!key)throw new RoomError(401,"Sessão obrigatória.");
       const body=await readJson(req);
+      if(path.startsWith("/api/private-encounters/")){
+        room.authorize(key);
+        if(!privateEncounters)throw new RoomError(404,"Pack privado indisponível.");
+        if(path.endsWith("/list")){send(res,200,privateEncounters.list());return;}
+        const bytes=privateEncounters.load(body.id);
+        res.writeHead(200,{"Content-Type":"model/gltf-binary","Content-Length":bytes.length,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"});
+        res.end(bytes);return;
+      }
       send(res,200,path==="/api/sync"?room.sync(key,body):room.leave(key));
     }catch(error){if(!res.headersSent&&!res.destroyed)send(res,error instanceof RoomError?error.status:500,{error:error instanceof RoomError?error.message:"Falha interna."});}
   });
@@ -62,6 +71,7 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null}={}){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const invites=process.env.ELEA_INVITES?JSON.parse(process.env.ELEA_INVITES):[process.env.ELEA_INVITE_1,process.env.ELEA_INVITE_2,process.env.ELEA_INVITE_3];
   const privateSaphira=createPrivateSaphira({invites,config:privateAssetConfig()});
-  const server=createApi({invites,privateSaphira,origins:[...(process.env.ELEA_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean),...(process.env.RENDER_EXTERNAL_URL?[new URL(process.env.RENDER_EXTERNAL_URL).origin]:[])]});
+  const privateEncounters=await createPrivateEncounters({directory:process.env.ELEA_WEST_PACK_DIR}).catch(error=>{console.warn('Optional private encounter pack unavailable:',error.message);return null;});
+  const server=createApi({invites,privateSaphira,privateEncounters,origins:[...(process.env.ELEA_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean),...(process.env.RENDER_EXTERNAL_URL?[new URL(process.env.RENDER_EXTERNAL_URL).origin]:[])]});
   server.listen(Number(process.env.PORT)||8787,"0.0.0.0",()=>console.log("ELEA multiplayer pilot listening"));
 }
