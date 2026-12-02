@@ -11,7 +11,8 @@ import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
 import {createLobby} from "./multiplayer/lobby.mjs?v=saphira-native-h12-8861447-20261201";
 import { RiderInventory } from "./core/rider-inventory.js?v=reactive-core-20261201";
-import { bindQuickMenu } from "./ui/quick-menu.js?v=reactive-controls-20261201";
+import { bindQuickMenu } from "./ui/quick-menu.js?v=east-forest-v3";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=east-forest-v3";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -24,11 +25,10 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-residency-v2";
 
-const CARVAHALL_SCENE_URL = "./regions/palancar/elea/scene.js?v=monorepo-west-prep-v1";
-const eastPreview=new URLSearchParams(location.search).get("region")==="du-weldenvarden-west";
-const REGION_SCENE_URL=eastPreview?"./regions/east/du-weldenvarden-west/scene.js?v=east-forest-v2":CARVAHALL_SCENE_URL;
-const REGION_TITLE=eastPreview?"Du Weldenvarden · prévia":"Vale Palancar";
-if(eastPreview)document.getElementById("active-location").textContent=REGION_TITLE;
+const currentRegion=activeRegion(location.search);
+const eastPreview=currentRegion.id===FOREST;
+const REGION_SCENE_URL=currentRegion.scene;
+document.getElementById("active-location").textContent=currentRegion.label;
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
@@ -205,7 +205,15 @@ const jumpSelect=document.getElementById('test-destination');
 const jumpPanel=document.getElementById('test-travel');
 const inventory=new RiderInventory({THREE,eragon});
 const grantTest=inventory.grantTest.bind(inventory);inventory.grantTest=()=>isOnline()||selectedRider!=="eragon"?Promise.resolve(false):grantTest();
-const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled,destinations:listTestDestinations,travel:requestTestJump});
+const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled,destinations:listTestDestinations,travel:requestTestJump,regionOptions:listRegionPreviews,openRegion:requestRegionPreview});
+function listRegionPreviews(){if(interiorPreview||saphiraLocalQA)return [];const target=otherRegion(currentRegion.id);return [{...target,disabled:isOnline()||!!nativeSaphiraInstance}];}
+function requestRegionPreview(id){
+ if(id!==otherRegion(currentRegion.id).id)return false;
+ const a=combat?.actors.get("eragon");
+ const allowed=regionPreviewAllowed({online:isOnline(),interior:interiorPreview,saphira:saphiraLocalQA||!!nativeSaphiraInstance,ready:started&&animationRunning&&input.enabled&&vitals.ratio("eragon")>0,busy:joining||disposed||guidedFlight.active||!!recall?.inProgress()||eragon.interactionLocked||!!interactions.poseState||!!(a&&combat?.animationLocked(a))});
+ if(!allowed){showNotice("Conclua a ação ou inicie uma sessão solo de teste antes de trocar de região.");return false;}
+ input.reset();location.assign(previewURL(location.href,id));return true;
+}
 let cameraYaw = 0;
 let cameraPitch = 0.16;
 // Negative pitch looks up; positive pitch looks down. Avoid the exact vertical pole.
