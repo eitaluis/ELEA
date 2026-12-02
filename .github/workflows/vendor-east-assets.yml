@@ -1,0 +1,32 @@
+name: Vendor approved Du Weldenvarden assets
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/vendor-east-assets.py'
+      - '.github/workflows/vendor-east-assets.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: elea-east-assets
+  cancel-in-progress: false
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 tools/vendor-east-assets.py
+      - name: Commit only approved asset files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/regions/east/du-weldenvarden/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'assets: vendor approved CC0 Du Weldenvarden materials and roots'
+          git pull --rebase origin main
+          git push origin HEAD:main
