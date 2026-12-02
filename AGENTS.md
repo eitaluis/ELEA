@@ -38,7 +38,7 @@ The previous CARVAHALL, ELLESMÉRA, TRONJHEIM and other locality builds are lega
 
 - Keep global travel disabled until a destination has a new scene, integrated contract and validated safe spawn.
 - Bump cache tokens when changing JS/CSS imported by GitHub Pages.
-- For parallel conversations, modify only the assigned repository/element and verify its dependencies against the clean-slate rules.
+- For parallel conversations, modify only the assigned internal module/element and verify its dependencies against the clean-slate rules.
 - Report research, preview shown, candidate, approval, integration, technical QA and visual QA as separate states.
 
 
