@@ -1,4 +1,4 @@
-import {activeRegion} from "./core/region-preview.mjs?v=palancar-internal-qa-20261202";
+import {activeRegion} from "./core/region-preview.mjs?v=utgard-trail-20261202";
 // Lightweight entrypoint: let the HTML/CSS paint before loading the 3D runtime.
 const loadingTitle = document.getElementById("loading-title");
 const loadingMessage = document.getElementById("loading-message");
@@ -19,7 +19,7 @@ const regionPreload=document.createElement("link");regionPreload.rel="moduleprel
 requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
-      await import("./main.js?v=palancar-internal-qa-20261202");
+      await import("./main.js?v=utgard-trail-20261202");
     } catch (error) {
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
       if (loadingMessage) loadingMessage.textContent = "O motor 3D não pôde ser carregado. Verifique a conexão e tente novamente.";

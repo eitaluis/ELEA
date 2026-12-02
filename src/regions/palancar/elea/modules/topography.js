@@ -31,6 +31,16 @@ let preparedTerrain=null,spineRelief=null;
 export const spineReliefActive=()=>spineRelief!==null;
 export function setSpineRelief(data){if(data!==null&&(!data.kartverket||!data.terrain002||![data.kartverket,data.terrain002].every(v=>v instanceof Uint16Array&&v.length===1024*1024)))throw Error('Invalid Spine data');spineRelief=data;}
 export function setPreparedTerrain(values){if(values!==null&&(!(values instanceof Uint16Array)||values.length!==1024*1024))throw Error("Invalid Terrain001 samples");preparedTerrain=values;}
+// Temporary pass grading: undulating road and rise before the southern plain.
+export function utgardTrailLift(x,z,road,river,riverWidth){
+ if(z<=28900||z>=35500)return 0;
+ const envelope=smooth(28900,29500,z)*(1-smooth(35200,35500,z));
+ const shoulder=1-smooth(4,22,Math.abs(x-road));
+ const dry=smooth(riverWidth+7,riverWidth+15,Math.abs(x-river));
+ const rolling=1.8+1.3*Math.sin((z-29100)*.011)+.65*Math.sin(z*.027);
+ const lookout=7.5*Math.exp(-Math.pow((z-34800)/135,2));
+ return envelope*shoulder*dry*(rolling+lookout);
+}
 export function analyticHeight(x,z){
  x=clamp(x,-3600,3600);z=clamp(z,REGION_BOUNDS[1],REGION_BOUNDS[3]);
  const d=Math.abs(x-riverX(z)),w=riverHalfWidth(z),water=riverY(z);
@@ -86,6 +96,7 @@ export function analyticHeight(x,z){
  // Garrow house and barn foundation grading; original village unaffected.
  for(const [px,pz,hx,hz,py] of [[-27,16065.389976686884,11,6,7.4],[-27,16095.869976686883,9,7,5.2]]){const q=Math.max(Math.abs(x-px)-hx,Math.abs(z-pz)-hz);y=mix(y,py,1-smooth(0,7,q));}
  for(const [px,pz,hx,hz] of PADS){const q=Math.max(Math.abs(x-px)-hx,Math.abs(z-pz)-hz);y=mix(y,1.15*Math.sin(px*.038+pz*.018)+.72*Math.cos(pz*.042-px*.012),1-smooth(0,4,q));}
+ y+=utgardTrailLift(x,z,roadX(z),riverX(z),w);
  return therinsfordGrade(x,z,y,roadX(z),riverX(z),w,roadGrade);
 }
 export function slopeAt(x,z){return Math.hypot((analyticHeight(x+1,z)-analyticHeight(x-1,z))*.5,(analyticHeight(x,z+1)-analyticHeight(x,z-1))*.5);}

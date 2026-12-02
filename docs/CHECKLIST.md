@@ -304,3 +304,8 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Importador de uma vez substituído por CI somente leitura, sem checkout do repositório antigo; validação dos hashes, módulos, registry e terreno real.
 - [ ] Confirmar nova execução CI e browser QA de terreno/interiores no commit atual; Pages/Render e QA físico. Dependências de fornecedores licenciados ainda são distintas do repositório de produção.
 - [x] Comparação V8/V9 46958869843 passou tecnicamente, mas V9 não resolveu visualmente a escarpa; não promovida.
+
+
+## Utgard — passagem sul
+- [x] Ondulação técnica e ponto 24, preservação do Anora e cume; estudo de pouso com raio de 5,8 m.
+- [ ] Validar caminho da área de pouso à torre, dimensões do dragão real, navegação e WebGL; aprovar arte da ruína e neve.

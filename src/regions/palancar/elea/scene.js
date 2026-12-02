@@ -1,4 +1,4 @@
-import {buildUtgardReview} from "./modules/utgard-review.js?v=utgard-review-20261202";
+import {buildUtgardReview} from "./modules/utgard-review.js?v=utgard-trail-20261202";
 import { CARVAHALL_AUTUMN } from "./modules/autumn.js";
 import { CARVAHALL_AUDIO_PROFILE } from "./audio-profile.js?v=biome-audio-20261202";
 import { buildCarvahallBlockout } from "./modules/settlement.js";
@@ -18,7 +18,7 @@ export async function createEleaScene(context) {
   local.assetStatus.utgard=utgard.status;
   return {
     id: "carvahall",
-    version: "0.14.0-utgard-survey",
+    version: "0.15.0-utgard-trail-survey",
     environmentProfile: {...CARVAHALL_AUTUMN,hdrFile:local.skyFile},
     audioProfile: CARVAHALL_AUDIO_PROFILE,
     root,
