@@ -98,3 +98,8 @@ Toda ampliação física do mapa deve integrar pelo menos um novo destino de tes
 - Render `/?mode=solo` abre solo privado Eragon + Saphira H12 mediante convite autorizado, sem criar sessão, sem peers e sem seleção de multiplayer. Preservar mode=solo na troca regional. Render `/` mantém opções anteriores. H12 continua protegida pelo servidor, nunca publicada no Git público.
 
 - Toda nova região deve alimentar o mapa global compartilhado com limites reais, altura e pontos registrados. Não criar mapa local independente nem inventar coordenadas canônicas. Atalho M e botão touch obrigatórios.
+
+## Paridade obrigatória de Saphira — decisão do usuário 02/12/2026
+- Um único personagem global, uma única revisão de produção aprovada e um único factory/controlador de Saphira em solo Pages, solo Render e multiplayer Render. Mesmas malhas/anatomia, rig, escala, animações e capacidades aprovadas; variantes mobile apenas técnicas e verificadas. A Saphira de Eragon não é copiada para outros cavaleiros.
+- Pages normal usa o mesmo endpoint autenticado H12 e o mesmo convite; não redireciona nem cria sala. Não iniciar jogo normal com proxy se o modelo estiver indisponível. `publicPreview=1` e prévias técnicas explícitas são QA, não produção. A exceção de armazenamento privado de binários licenciados não autoriza outros repositórios de produção ou distribuição anônima. Não publicar GLB/segredos em Git público. Licença deve ser verificada antes de ampliar público autorizado.
+- Toda atualização aprovada de Saphira deve atualizar os pins/hashes de desktop/mobile em conjunto, manter o factory compartilhado e validar todos os modos. Candidatas de voo/arte em revisão não substituem a produção automaticamente.

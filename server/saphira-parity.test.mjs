@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {privateGameRedirect,privateGameExpected,privateSoloRequested,publicSoloPreview,companionAccess,PRIVATE_ORIGIN} from "../src/core/private-game-entry.mjs";
+import {privateGameRedirect,privateGameExpected,privateSoloRequested,publicSoloPreview,publicSaphiraRequested,companionAccess,PRIVATE_ORIGIN} from "../src/core/private-game-entry.mjs";
 import {previewURL,FOREST} from "../src/core/region-preview.mjs";
 test("Pages defaults to public solo without redirect",()=>{
  const base="https://eitaluis.github.io/ELEA/";
@@ -28,3 +28,5 @@ test("private solo remains solo across regions without retaining secrets",()=>{
  assert.equal(next.searchParams.get("region"),FOREST);assert.equal(next.searchParams.has("invite"),false);
  assert.equal(privateSoloRequested(next.href),true);
 });
+
+test("normal Pages uses authorized H12 without multiplayer; explicit QA remains isolated",()=>{const base="https://eitaluis.github.io/ELEA/";for(const q of ["","?region=du-weldenvarden-west","?gpu=safe","?render=direct"]){assert(publicSaphiraRequested(base+q));assert.equal(privateGameRedirect(base+q),null);}for(const q of ["?publicPreview=1","?interiorPreview=1","?saphiraPreview=1"])assert(!publicSaphiraRequested(base+q));assert(!publicSaphiraRequested(PRIVATE_ORIGIN+"/"));const serverStatus={protocol:1,privateSaphira:true};assert.deepEqual(companionAccess({publicSolo:true,publicSaphira:true,serverStatus}),{online:false,privateSaphira:true});assert.deepEqual(companionAccess({publicSolo:true,publicSaphira:true,serverStatus:null}),{online:false,privateSaphira:false});assert(publicSaphiraRequested(previewURL(base,FOREST)));});

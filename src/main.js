@@ -1,6 +1,6 @@
 import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible-solo-v6-20261202";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=webgl-safe-enforced-20261202";
-import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview} from "./core/private-game-entry.mjs?v=solo-private-h12-v1";
+import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,publicSaphiraRequested,PRIVATE_ORIGIN} from "./core/private-game-entry.mjs?v=saphira-parity-all-modes-v1";
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
@@ -133,11 +133,13 @@ const isOnline=()=>!!multiplayer;
 const actorState=root=>({position:root.position.toArray(),yaw:Math.atan2(Math.sin(root.rotation.y),Math.cos(root.rotation.y))});
 // GitHub Pages remains a solo client; the HTTPS Node host exposes the private room.
 const publicSolo=publicSoloPreview(location.href);
-const nativeGameRequired=privateGameExpected(location.href);
+const publicSaphira=publicSaphiraRequested(location.href);
+const nativeGameRequired=privateGameExpected(location.href)||publicSaphira;
 const privateSolo=privateSoloRequested(location.href);
-const probeServer=(timeout=2500)=>fetch(new URL("./health",document.baseURI),{cache:"no-store",signal:AbortSignal.timeout(timeout)})
+const assetBase=publicSaphira?PRIVATE_ORIGIN+"/":document.baseURI;
+const probeServer=(timeout=2500)=>fetch(new URL("./health",assetBase),{cache:"no-store",signal:AbortSignal.timeout(timeout)})
   .then(async response=>{if(!response.ok)return null;const data=await response.json();return data.protocol===1?data:null;}).catch(()=>null);
-const serverProbe=publicSolo?Promise.resolve(null):probeServer(nativeGameRequired?15000:2500);
+const serverProbe=publicSolo&&!publicSaphira?Promise.resolve(null):probeServer(nativeGameRequired?15000:2500);
 function applyNetworkSnapshot(snapshot){
   npcs?.setEncounterClock(snapshot.worldTime);
   remoteActors?.apply(snapshot.players,multiplayer?.id);
@@ -463,7 +465,7 @@ async function prepareWorld() {
     bootJournal.mark("ready-to-enter");
     let serverStatus=await serverProbe;
     if(nativeGameRequired&&!serverStatus)serverStatus=await probeServer(15000);
-    const access=companionAccess({eastPreview,interiorPreview,saphiraLocalQA,serverStatus,publicSolo,privateSolo});
+    const access=companionAccess({eastPreview,interiorPreview,saphiraLocalQA,serverStatus,publicSolo,privateSolo,publicSaphira});
     onlineAvailable=access.online;privateSaphiraAvailable=access.privateSaphira;
     if(nativeGameRequired&&!privateSaphiraAvailable)throw Error("Servidor privado de Saphira indisponível. Recarregue para tentar novamente; o jogo não iniciará com o marcador cinza.");
     if(onlineAvailable||privateSaphiraAvailable)lobby.show({privateSaphira:privateSaphiraAvailable,onlineAllowed:onlineAvailable});
@@ -512,9 +514,9 @@ startButton.addEventListener("click", async () => {
     if(privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-living-idle-20261202");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-parity-all-modes-v1");
       bootJournal.mark("native-saphira");
-      const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality});
+      const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase});
       if(disposed){loaded.dispose();return;}
       nativeSaphiraFactory=loaded;
       nativeSaphiraPlacement=(city,origin,safePoint)=>nativeModule.placeNativeSaphira(city,origin,safePoint,loaded.placementRadius());
@@ -869,7 +871,7 @@ window.ELEA_RUNTIME = {
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:{...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot()} } : null },
-  renderDiagnostics: {snapshot:()=>({bootJournal:bootJournal.snapshot(),graphicsStartup:{mode:graphics.mode,safe:graphics.safe,attempts:graphics.attempts},publicSolo,privateSolo,...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
+  renderDiagnostics: {snapshot:()=>({bootJournal:bootJournal.snapshot(),graphicsStartup:{mode:graphics.mode,safe:graphics.safe,attempts:graphics.attempts},publicSolo,privateSolo,publicSaphira,...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),

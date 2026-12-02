@@ -26,8 +26,8 @@ function releaseShared(root){
  for(const image of images)image.close?.();
  root.removeFromParent();
 }
-export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch}){
- const response=await fetcher(new URL("./api/private-assets/saphira",document.baseURI),{
+export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch,assetBase=document.baseURI}){
+ const response=await fetcher(new URL("./api/private-assets/saphira",assetBase),{
   method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invite,quality:mobile?"mobile":"desktop"}),cache:"no-store",signal:AbortSignal.timeout(60000)
  });
  if(!response.ok){let message="Saphira indisponível no servidor privado.";try{message=(await response.json()).error||message;}catch{}throw Error(message);}

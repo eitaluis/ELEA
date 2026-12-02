@@ -26,12 +26,14 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEn
   const allowed=new Set(origins),attempts=new Map();
   const server=http.createServer(async(req,res)=>{
     const origin=req.headers.origin;
-    if(origin&&!allowed.has(origin)){send(res,403,{error:"Origem não autorizada."});return;}
+    const path=(req.url||"").split("?")[0];
+    // Pages may request only the same authenticated asset; no room access is added.
+    const pagesAsset=!!privateSaphira&&origin==="https://eitaluis.github.io"&&((path==="/health"&&["GET","OPTIONS"].includes(req.method))||(path==="/api/private-assets/saphira"&&["POST","OPTIONS"].includes(req.method)));
+    if(origin&&!allowed.has(origin)&&!pagesAsset){send(res,403,{error:"Origem não autorizada."});return;}
     if(origin){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");}
     res.setHeader("Access-Control-Allow-Headers","Content-Type, Authorization");
     res.setHeader("Access-Control-Allow-Methods","GET, POST, OPTIONS");
     if(req.method==="OPTIONS"){res.writeHead(204);res.end();return;}
-    const path=(req.url||"").split("?")[0];
     if(req.method==="GET"&&path==="/health"){send(res,200,{ok:true,protocol:1,privateSaphira:!!privateSaphira});return;}
     if(req.method!=="POST"||!["/api/join","/api/sync","/api/leave","/api/private-assets/saphira","/api/private-encounters/list","/api/private-encounters/model"].includes(path)){if(await serveStatic(req,res))return;send(res,404,{error:"Rota inexistente."});return;}
     try{
