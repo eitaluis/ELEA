@@ -24,7 +24,7 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=mobile-residency-v2";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-residency-v2";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=west-private-v1";
 
 const currentRegion=activeRegion(location.search);
 const eastPreview=currentRegion.id===FOREST;
@@ -125,6 +125,7 @@ const actorState=root=>({position:root.position.toArray(),yaw:Math.atan2(Math.si
 const serverProbe=fetch(new URL("./health",document.baseURI),{cache:"no-store",signal:AbortSignal.timeout(2500)})
   .then(async response=>{if(!response.ok)return null;const data=await response.json();return data.protocol===1?data:null;}).catch(()=>null);
 function applyNetworkSnapshot(snapshot){
+  npcs?.setEncounterClock(snapshot.worldTime);
   remoteActors?.apply(snapshot.players,multiplayer?.id);
   for(const id of snapshot.doors||[]){
     if(openDoors.has(id))continue;
@@ -135,6 +136,8 @@ function applyNetworkSnapshot(snapshot){
   }
 }
 function stopOnline(){
+  westPackAbort?.abort();westPackAbort=null;westPackModule=null;westPackAttempted=false;
+  npcs?.removeEncounterActors();
   const session=multiplayer;multiplayer=null;void session?.close();
   remoteActors?.dispose();remoteActors=null;
   const el=document.getElementById("multiplayer-status");if(el)el.hidden=true;
@@ -161,6 +164,13 @@ const interactions = new InteractionSystem({
 const collisionWorld = new CollisionWorld();
 let city = null;
 let npcs = null;
+let westPackAbort=null,westPackModule=null,westPackAttempted=false;
+function updateWestPack(){
+  if(!multiplayer?.token||!westPackModule||westPackAttempted||!westPackModule.nearWest(eragon.root.position))return;
+  westPackAttempted=true;
+  const session=multiplayer,controller=new AbortController();westPackAbort=controller;
+  void westPackModule.loadPrivateWest({session,city,npcs,signal:controller.signal}).catch(error=>{if(!controller.signal.aborted)console.warn('Optional west encounter pack:',error.message);});
+}
 let combat=null,recall=null,defense=null,equipment=null;
 const reactiveActive=()=>started&&input.enabled&&!isOnline()&&selectedRider==="eragon"&&!guidedFlight.active&&!saphiraLocalQA&&!interiorPreview&&!document.hidden;
 const companionReady=()=>!!nativeSaphiraInstance?nativeSaphiraInstance.capabilities?.flight===true:saphira?.stats?.status==="temporary-neutral-proxy";
@@ -481,6 +491,7 @@ startButton.addEventListener("click", async () => {
       multiplayer=new PrivateSession({onSnapshot:applyNetworkSnapshot,onStatus:networkStatus,onLost:networkLost});
       await multiplayer.join(choice.invite,choice.character);
       if(disposed){stopOnline();return;}
+      const session=multiplayer;void import('./regions/palancar/west-encounters/private-client.js?v=west-private-v1').then(m=>{if(multiplayer===session&&!disposed)westPackModule=m;}).catch(e=>console.warn('Optional encounter module:',e.message));
       lobby.clearInvite();
     }
     selectedRider=choice.character;
@@ -681,6 +692,7 @@ function animate() {
   frameStage = 'npcs';
   if(localCombat&&!localCombat.ended&&!guidedFlight.active){defense?.update();localCombat.step(dt);defense?.update();}
   if(!reactiveActive()||!quickMenu.open())npcs?.update(dt, { player: eragon, saphira, camera, combat:guidedFlight.active||localCombat?.ended?null:localCombat });
+  updateWestPack();
   remoteActors?.update(dt);
   frameStage = 'hud';
   if(started&&input.enabled&&!quickMenu.open()&&!document.hidden)vitals.update(dt);
