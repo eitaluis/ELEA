@@ -23,6 +23,13 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
   result.checks.solo=render.publicSolo===true&&await page.evaluate(()=>ELEA_RUNTIME.multiplayer.snapshot().online===false&&ELEA_RUNTIME.multiplayer.snapshot().available===false);
   Object.assign(result.checks,{frames:render.renderedFrames>=3&&!render.contextLost&&!render.frameError,meadowPBR:env?.meadowGround===true,meadowGLB:env?.meadowGrass===true,meadowCount:env?.meadowInstances>=2500,renderProfile:name==='mobile'?(render.status==='direct-render-mobile-safe'||render.postRendered===true):render.postRendered===true,cliffPBR:env?.polyHaven?.cliff==='loaded-pbr',realSpine:env?.spineRelief?.status==='real-dem-active'&&env?.topography?.realSpineRelief===true,modularCliffRemoved:env?.approvedLandscape?.cliff?.state==='retired-as-dominant-surface'&&env?.approvedLandscape?.mountainside?.state==='retired-as-dominant-surface',northGrid:env?.topography?.northColumns>309,mountainV8:env?.topography?.mountainMaterial==='spine-multiscale-v8'&&env?.topography?.mountainExposure?.revision==='terrain-horizon-v1'&&env?.topography?.mountainExposure?.shadowedSamples>0,waterV7:(env?.topography?.water?.cascadeRevision??env?.topography?.water?.revision)==='seam-continuous-advected-foam-v7'&&env?.topography?.water?.foamMask===true&&env?.topography?.water?.fallRows>=91,granitePBR:env?.graniteRock==='loaded-pbr',forestCount:env?.forestInstances>10000,forestAdult:env?.spruce===true,forestYoung:env?.youngSpruce==='loaded',forestFarAdult:env?.forestFarLOD?.adult===true,forestFarYoung:env?.forestFarLOD?.young===true});
   await page.screenshot({path:"qa-output/"+name+"-village.png",timeout:120000});
+  if(name==="mobile"){
+   await page.locator('button[data-quick="map"]').tap();
+   await page.waitForFunction(()=>document.querySelector("#quick-dialog").open&&document.querySelector(".regional-map-position")?.textContent.includes("Você está"),null,{timeout:15000});
+   result.checks.mobileMap=await page.locator(".regional-map-canvas").isVisible();
+   await page.screenshot({path:"qa-output/mobile-map.png",timeout:120000});
+   await page.locator("#quick-close").tap();
+  }
   const target=destinations.find(d=>d.key===2);
   result.checks.igualdaDestination=!!target;
   const jump=!!target&&await page.evaluate(()=>window.ELEA_RUNTIME.testTravel.jump(2));

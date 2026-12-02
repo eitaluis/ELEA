@@ -12,6 +12,8 @@ on:
       - "src/core/living-light.js"
       - "src/core/ambient-particles.js"
       - "src/core/cinematic-look.mjs"
+      - "src/ui/regional-map.mjs"
+      - "src/ui/quick-menu.js"
       - "src/core/local-water-reflection.js"
       - "src/regions/palancar/elea/**"
       - "src/regions/east/du-weldenvarden-west/**"
@@ -36,7 +38,7 @@ jobs:
         with:
           node-version: "22"
       - name: Test startup and solo routing
-        run: node --test tests/webgl-solo.test.mjs
+        run: node --test tests/webgl-solo.test.mjs tests/regional-map.test.mjs
       - name: Install QA browser
         run: |
           npm install --no-save --no-package-lock playwright@1.51.1 three@0.160.0 pngjs@7.0.0

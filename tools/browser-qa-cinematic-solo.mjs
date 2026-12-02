@@ -36,6 +36,16 @@ try{
    const g=profile.state.render;assert(g.publicSolo&&!profile.state.network.online&&!profile.state.network.available);assert(!g.contextLost&&!g.frameError);
    if(mode==="safe"){assert(g.graphicsStartup.safe&&!g.postRendered&&g.status==="direct-render-gpu-safe");assert.equal(g.livingLight.clouds,"classic-disabled");assert.equal(g.ambientParticles.enabled,false);assert.equal(g.waterReflection.requested,false);}else{assert(g.postRendered);assert.equal(g.heightFog,mode==="cinematic");assert.equal(g.cinematicLook.active,mode==="cinematic");}
    await page.screenshot({path:output+"/"+mode+".png",timeout:120000});
+   if(mode==="cinematic"){
+    await page.keyboard.press("KeyM");
+    await page.waitForFunction(()=>document.querySelector("#quick-dialog").open&&document.querySelector(".regional-map-position")?.textContent.includes("Você está"),null,{timeout:15000});
+    assert(await page.locator(".regional-map-canvas").isVisible());
+    await page.getByRole("button",{name:"Minha área",exact:true}).click();
+    assert.equal(await page.getByRole("button",{name:"Minha área",exact:true}).getAttribute("aria-pressed"),"true");
+    profile.map={keyboard:true,position:await page.locator(".regional-map-position").textContent(),local:true};
+    await page.screenshot({path:output+"/map.png",timeout:120000});
+    await page.keyboard.press("Escape");await page.waitForFunction(()=>!document.querySelector("#quick-dialog").open);
+   }
    assert.equal(profile.errors.length,0);assert.equal(profile.shaderErrors.length,0);assert.equal(profile.privateRequests.length,0);
   }catch(e){profile.failure=String(e.message||e);}
   finally{await context.close();await fs.writeFile(output+"/report.json",JSON.stringify(report,null,2));}
