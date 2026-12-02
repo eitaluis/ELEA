@@ -269,3 +269,10 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Corrigir junções do véu e fluxo visual usando assets aprovados; testes com DTM real e pin sincronizado.
 - [x] Atualizar QA para respeitar o modo mobile de baixo consumo.
 - [ ] Inspecionar novas capturas panorâmicas, verificar água e acabamento da montanha, medir FPS em dispositivo físico.
+
+
+## Estabilidade mobile — alocações ambientais (02/12/2026)
+- [x] CARVAHALL 19585c0: buffers tipados pré-alocados para terreno, UV compartilhado, índices sem cópia intermediária; mesma malha e sampler de colisão.
+- [x] Mobile: limitar KTX2 a um worker e serializar grupos de materiais, GLBs ambientais e Poly Haven. Preservar modelos e conteúdo.
+- [x] Sincronizar pin, preload e cache do ELEA.
+- [ ] Reproduzir crash do Safari em aparelho real, medir pico e verificar paridade visual. Causa raiz não comprovada.
