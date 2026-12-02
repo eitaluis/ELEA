@@ -2,6 +2,7 @@
 // H12 is an approved candidate for integration, not a final actor or collision rig.
 import {nativeFlightClip,nativeRecallConfig,recallAnimation} from "./saphira-motion.js?v=saphira-native-recall-20261202";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=saphira-safe-placement-20261202";
 const CLIP="Ground_Compact_H11_Test";
@@ -32,6 +33,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch}){
  const bytes=await response.arrayBuffer();
  validateLocalGlb(bytes);
  const gltf=await new GLTFLoader().parseAsync(bytes,""),base=gltf.scene;
+ const textureBudget=mobile?limitModelTextures(base,1024):null;
  const clip=gltf.animations.find(a=>a.name===CLIP);
  let boneCount=0,meshCount=0,disposed=false;
  base.traverse(o=>{if(o.isBone)boneCount++;if(o.isMesh){meshCount++;o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;}});
@@ -39,7 +41,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch}){
  const rootNames=[];base.traverse(o=>{if(!o.parent||o.parent===base||o.isBone&&!o.parent?.isBone)rootNames.push(o.name);});
  const flight=nativeFlightClip(gltf.animations,rootNames);
  const instances=new Set();
- const stats={status:"native-saphira-h12-candidate",finalAsset:false,boneCount,meshCount,fileBytes:bytes.byteLength,clips:gltf.animations.map(a=>a.name),distribution:"authorized-private-server",quality:mobile?"mobile":"desktop"};
+ const stats={status:"native-saphira-h12-candidate",finalAsset:false,boneCount,meshCount,fileBytes:bytes.byteLength,clips:gltf.animations.map(a=>a.name),distribution:"authorized-private-server",quality:mobile?"mobile":"desktop",textureBudget};
  function create(){
   if(disposed)throw Error("Modelo de Saphira descartado.");
   const root=new THREE.Group(),visual=clone(base),mixer=new THREE.AnimationMixer(visual);

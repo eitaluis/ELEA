@@ -2,7 +2,7 @@ name: Multiplayer pilot
 on:
   push:
     branches: [main, feature/private-multiplayer]
-    paths: ["render.yaml", "server/**", "src/multiplayer/**", "src/main.js", "src/boot.js", "src/core/**", "src/ui/**", "css/**", "index.html", ".github/workflows/multiplayer-pilot.yml"]
+    paths: ["render.yaml", "server/**", "src/multiplayer/**", "src/main.js", "src/boot.js", "src/core/**", "src/ui/**", "src/player/**", "src/npc/**", "tests/mobile-memory.test.mjs", "css/**", "index.html", ".github/workflows/multiplayer-pilot.yml"]
   pull_request:
     paths: ["render.yaml", "server/**", "src/multiplayer/**", ".github/workflows/multiplayer-pilot.yml"]
 jobs:
@@ -13,8 +13,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --test server/*.test.mjs
+      - run: node --test server/*.test.mjs tests/mobile-memory.test.mjs
       - run: |
           for file in src/multiplayer/*.mjs server/*.mjs; do node --check "$file"; done
           node --input-type=module --check < src/main.js
           node --input-type=module --check < src/boot.js
+          node --input-type=module --check < src/player/eragon.js
+          node --input-type=module --check < src/player/saphira-native.js
+          node --input-type=module --check < src/npc/npc-runtime.js

@@ -1,4 +1,5 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
 import {verifyRig} from "../core/rig-compatibility.js?v=reactive-clips-20261201";
 import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201";
 import {COMBAT_CLIP_URLS,WORK_CLIP_URLS} from "../core/combat-animation-catalog.js?v=reactive-clips-20261201";
@@ -7,7 +8,8 @@ import { injuryProfile, InjuryPose } from "../core/injury-feedback.js?v=injury-r
 const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb?v=wardrobe-male-v3-20261201", import.meta.url).href;
 
 export class EragonActor {
-  constructor(THREE, scene) {
+  constructor(THREE, scene, {lowMemory=false}={}) {
+    this.lowMemory=lowMemory;
     this.THREE = THREE;
     this.scene = scene;
     this.root = new THREE.Group();
@@ -44,6 +46,7 @@ export class EragonActor {
       const loader = new GLTFLoader();
       const gltf = await loader.loadAsync(ERAGON_MODEL_URL);
       const model = gltf.scene;
+      if(this.lowMemory)this.textureBudget=limitModelTextures(model,1024);
       model.name = "Eragon_Carvahall_period";
       model.updateMatrixWorld(true);
 
@@ -86,7 +89,11 @@ export class EragonActor {
       for (const clip of this.clips) this.actions.set(clip.name.toLowerCase(), this.mixer.clipAction(clip));
       this.rigCompatibility=await verifyRig(gltf,"eragon");
       this.combatAnimation=new CombatAnimationDriver(this.THREE,this,model);
-      if(this.rigCompatibility.ok)this.combatAnimation.install((await Promise.all([COMBAT_CLIP_URLS.eragon,WORK_CLIP_URLS.eragon].map(u=>loadCombatClips(this.THREE,u)))).flat());
+      if(this.rigCompatibility.ok){
+        const urls=[COMBAT_CLIP_URLS.eragon,WORK_CLIP_URLS.eragon];
+        if(this.lowMemory){for(const url of urls)this.combatAnimation.install(await loadCombatClips(this.THREE,url));}
+        else this.combatAnimation.install((await Promise.all(urls.map(u=>loadCombatClips(this.THREE,u)))).flat());
+      }
       this._setAnimation("Idle", 0);
       this.loaded = true;
       this.loading = false;

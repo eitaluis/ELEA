@@ -19,10 +19,10 @@ import { WorldAudio } from "./core/world-audio.js?v=palancar-birds-reactive-2026
 import { InteractionSystem } from "./core/interactions.js?v=garrow-bedroom-56dcd85";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
-import { EragonActor } from "./player/eragon.js?v=reactive-clips-20261201";
+import { EragonActor } from "./player/eragon.js?v=mobile-residency-v2";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-memory-v1-bellows-pilot1";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-residency-v2";
 
 const CARVAHALL_SCENE_URL = "https://cdn.jsdelivr.net/gh/eitaluis/CARVAHALL@47ac92d1149f845e95a5c784af3f980770419c52/elea/scene.js";
 
@@ -109,7 +109,7 @@ async function applyEnvironmentProfile(profile) {
   return await environmentSky.apply(profile);
 }
 
-const eragon = new EragonActor(THREE, scene);
+const eragon = new EragonActor(THREE, scene,{lowMemory:mobileQuality});
 const lobby=createLobby({startButton});
 let multiplayer=null,remoteActors=null,selectedRider="eragon",joining=false,disposed=false,onlineAvailable=false;
 const openDoors=new Set();
@@ -397,7 +397,7 @@ async function prepareWorld() {
     city?.update(0.016,{player:eragon,camera});
     trackingShadows.update(eragon.root.position);
     renderPipeline.render();
-    if(mobileQuality)npcs?.startDeferredVisuals();
+    // Keep the loading screen and native Saphira request free of deferred fauna downloads.
 
     setLoading(100, "CENA E MODELOS 3D CARREGADOS", "Carvahall está aberto", "22 habitantes, 32 animais terrestres e 41 aves cadastrados. A fauna carrega separadamente.");
     bootTimings.readyMs = performance.now() - bootStarted;
@@ -446,7 +446,7 @@ startButton.addEventListener("click", async () => {
     if(privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-safe-placement-20261202");
+      nativeModule=await import("./player/saphira-native.js?v=mobile-residency-v2");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality});
       if(disposed){loaded.dispose();return;}
       nativeSaphiraFactory=loaded;
@@ -494,6 +494,7 @@ startButton.addEventListener("click", async () => {
   animationRunning = true;
   animate();
   if (!animationRunning || !renderedFrames) return;
+  if(mobileQuality)npcs?.startDeferredVisuals();
   loading.classList.add("is-hidden");
   quickMenu.show();
   syncOrientation();
@@ -786,7 +787,7 @@ window.ELEA_RUNTIME = {
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:renderPipeline.snapshot() } : null },
-  renderDiagnostics: {snapshot:()=>({...renderPipeline.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
+  renderDiagnostics: {snapshot:()=>({...renderPipeline.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),

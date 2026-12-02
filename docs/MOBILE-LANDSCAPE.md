@@ -10,3 +10,10 @@ QA pendente: Safari iOS e Chrome Android em horizontal (recortes e barra do nave
 
 ## Regra permanente de atualização
 As alterações das demais conversas entram no runtime compartilhado da main; a versão mobile não possui fork próprio. Novas mecânicas devem incluir controle touch e revisão de interface landscape no mesmo ciclo. A publicação do mesmo commit em Pages e Render deve ser verificada separadamente. Consulte AGENTS.md.
+
+## Mobile: mitigação de falha repetida do Safari — residência v2
+O aviso de falha repetida é compatível com encerramento do processo WebKit; a causa exata ainda não foi reproduzida. No HEAD analisado, os cinco GLBs humanos totalizam 61.492.668 bytes em disco e a fauna era disparada antes da entrada, inclusive em paralelo com a H12 privada. Carregamento sequencial anterior não limitava as imagens decodificadas retidas.
+- Limites técnicos de textura por modelo no mobile: Eragon/H12 1024, NPCs/fauna 512; preservam proporção, materiais, rig e clipes. Imagens compartilhadas são redimensionadas uma vez; bitmap original liberado quando seguro. O desktop não recebe esses limites.
+- Biblioteca NPC deixa de reter GLTFParser (cache de buffers), e GLBs usados somente para clipes de transporte são descartados após extrair os clipes.
+- Fauna no mobile inicia após entrada e depois dos clipes de transporte; espécies entram uma por vez quando próximas de Eragon ou Saphira. Aves usam LOD baixo aprovado; roster e regras mantidos. Não há descarte por distância ainda: espécies visitadas continuam residentes; isso não é streaming completo nem garantia de estabilidade. Diagnósticos expõem contagens/estimativas, não memória real do WebKit.
+- QA pendente: abertura fria, entrada privada H12, repetição de abertura e viagem entre regiões no Safari físico; comparar os diagnósticos com desktop e medir memória. Não afirmar causa definitiva ou correção confirmada sem reprodução.

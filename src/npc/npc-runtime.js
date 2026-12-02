@@ -1,4 +1,5 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import {limitModelTextures,nearbySpecies} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
 import {verifyRig} from "../core/rig-compatibility.js?v=reactive-clips-20261201";
 import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201";
 import {COMBAT_CLIP_URLS,WORK_CLIP_URLS} from "../core/combat-animation-catalog.js?v=reactive-clips-20261201";
@@ -28,6 +29,7 @@ export class NpcRuntime {
     this.T = THREE;
     this.population = population || { actors: [] };
     this.lowMemory = options.lowMemory === true;
+    this.mobileFaunaLoaded=new Set();this.mobileFaunaFailed=new Set();this.mobileVisualBusy=false;this.mobileVisualClock=0;this.mobileStreaming=false;this.textureBudgets={};
     this.colliders = options.colliders || [];
     this.getActionObjects = options.getActionObjects || (()=>[]);
     this.objectReservations = new ObjectReservations();
@@ -160,8 +162,11 @@ export class NpcRuntime {
   startDeferredVisuals(){
     if(!this.deferredLoader||this.disposed)return;
     const loader=this.deferredLoader;this.deferredLoader=null;
-    this.transportReady=this._loadTransportClips(loader);
-    this.faunaReady=this.transportReady.then(()=>this.disposed?undefined:this._loadFauna(loader));
+    this.mobileLoader=loader;
+    this.mobileStreaming=true;
+    this.mobileVisualBusy=true;
+    this.transportReady=this._loadTransportClips(loader).catch(error=>{this.transportStats.errors.mobile=String(error?.message||error);}).finally(()=>{this.mobileVisualBusy=false;});
+    // The fauna loader is driven by proximity during gameplay, not by startup.
   }
 
   async _loadVisuals() {
@@ -169,8 +174,11 @@ export class NpcRuntime {
     const entries = Object.entries(MODEL_URLS);
     const loaded = await this._loadBatch(entries,async ([key, url]) => {
       const gltf = await loader.loadAsync(url);
-      this.modelLibrary.set(key, gltf);
+      if(this.disposed){this._disposeModel(gltf);return key;}
+      if(this.lowMemory)this.textureBudgets[key]=limitModelTextures(gltf.scene,512);
       const rig=await verifyRig(gltf,key);this.rigCompatibility.set(key,rig);
+      // Retain only the shared visual/animations; GLTFParser caches hold the original GLB buffers.
+      this.modelLibrary.set(key,{scene:gltf.scene,animations:gltf.animations});
       if(rig.ok)this.combatClips.set(key,(await this._loadBatch([COMBAT_CLIP_URLS[key],WORK_CLIP_URLS[key]],u=>loadCombatClips(this.T,u))).flat());
       return key;
     });
@@ -196,12 +204,14 @@ export class NpcRuntime {
       try{
         const file=TRANSPORT_MODELS[key];if(!file)throw Error("No transport library");
         const gltf=await loader.loadAsync(new URL("../../assets/animations/npc-transport/"+file+".glb?v=transport-pilot-v1",import.meta.url).href);
-        if(this.disposed)return;
+        if(this.disposed){this._disposeModel(gltf);return;}
         for(const actor of this.actors.filter(a=>!a.animal&&a.group.userData.modelKey===key&&a.definition.transportTask)){
           for(const clip of gltf.animations){const name=clip.name.toLowerCase();if(!actor.actions.has(name))actor.actions.set(name,actor.mixer.clipAction(clip));}
           actor.transportClipsReady=true;
         }
         this.transportStats.loaded++;
+        // The transport GLB is a clip carrier, not a second resident character.
+        this._disposeModel(gltf);
       }catch(err){this.transportStats.errors[key]=String(err?.message||err);}
     });
   }
@@ -229,28 +239,42 @@ export class NpcRuntime {
     return true;
   }
 
-  async _loadFauna(loader) {
-    const species = [...new Set(this.actors.filter(a=>a.animal).map(a=>a.definition.species))];
+  async _loadFauna(loader,onlySpecies=null) {
+    const species = onlySpecies||[...new Set(this.actors.filter(a=>a.animal).map(a=>a.definition.species))];
     await this._loadBatch(species,async sp => {
       try {
         const model = await loadFaunaModel(loader, sp, this.faunaAbort.signal);
         if (this.disposed) { this._disposeModel(model); return; }
         const key = "animal:"+sp;
-        this.modelLibrary.set(key,model);
+        if(this.lowMemory)this.textureBudgets[key]=limitModelTextures(model.scene,512);
+        this.modelLibrary.set(key,{scene:model.scene,animations:model.animations});
         for(const actor of this.actors.filter(a=>a.definition.species===sp && a.animal)){
           this._attachVisual(actor,key,model);this.faunaLoaded++;
           if(actor.definition.bird)actor.birdDetail="low";
           if(actor.life.dead)this._deathPose(actor);
         }
-        if(this.actors.some(a=>a.definition.bird&&a.definition.species===sp)){
+        if(this.lowMemory)this.mobileFaunaLoaded.add(sp);
+        // Mobile uses the approved low-detail bird LOD; no species or behaviour removed.
+        if(!this.lowMemory&&this.actors.some(a=>a.definition.bird&&a.definition.species===sp)){
           try {
             const high=await loadFaunaModel(loader,sp,this.faunaAbort.signal,"high");
             if(this.disposed){this._disposeModel(high);return;}
-            this.modelLibrary.set(key+":high",high);
+            this.modelLibrary.set(key+":high",{scene:high.scene,animations:high.animations});
           }catch(e){if(!this.disposed)this.birdDetailErrors[sp]=String(e?.message||e);}
         }
-      }catch(e){if(!this.disposed)this.faunaErrors[sp]=String(e?.message||e);}
+      }catch(e){if(!this.disposed){this.faunaErrors[sp]=String(e?.message||e);if(this.lowMemory)this.mobileFaunaFailed.add(sp);}}
     });
+  }
+
+  _streamMobileFauna(dt,points){
+    if(!this.mobileStreaming||this.mobileVisualBusy||this.disposed)return;
+    this.mobileVisualClock+=dt;
+    if(this.mobileVisualClock<.5)return;
+    this.mobileVisualClock=0;
+    const [species]=nearbySpecies(this.actors,points,this.visibleDistance+60,this.mobileFaunaLoaded,this.mobileFaunaFailed);
+    if(!species)return;
+    this.mobileVisualBusy=true;
+    this.faunaReady=this._loadFauna(this.mobileLoader,[species]).finally(()=>{this.mobileVisualBusy=false;});
   }
 
   _attachVisual(actor,key,source) {
@@ -622,6 +646,7 @@ export class NpcRuntime {
       const position=this.root.worldToLocal(context.saphira.root.getWorldPosition(new this.T.Vector3()));
       threats.push({position,dragon:true});
     }
+    if(this.lowMemory)this._streamMobileFauna(dt,threats.map(t=>t.position));
     let visible = 0;
     let moving = 0;
     let blocked = 0;
@@ -647,6 +672,7 @@ export class NpcRuntime {
     return {
       ...this.stats,
       rigCompatibility:Object.fromEntries(this.rigCompatibility),
+      memory:{lowMemory:this.lowMemory,textureBudgets:{...this.textureBudgets},residentModels:this.modelLibrary.size,streaming:this.mobileStreaming,busy:this.mobileVisualBusy,loadedSpecies:[...this.mobileFaunaLoaded],failedSpecies:[...this.mobileFaunaFailed]},
       transport:{...this.transportStats,errors:{...this.transportStats.errors}},
       fauna:{total:this.actors.filter(a=>a.animal).length,loaded:this.faunaLoaded,errors:{...this.faunaErrors},foodConsumed:this.foodConsumed},
       birds:{total:this.actors.filter(a=>a.definition.bird).length,loaded:this.actors.filter(a=>a.definition.bird&&a.visual).length,airborne:this.actors.filter(a=>a.definition.bird&&a.flightState&&["takeoff","flight","return","land","fall"].includes(a.flightState.mode)).length,detailErrors:{...this.birdDetailErrors}},
