@@ -4,7 +4,7 @@
 
 Esta arquitetura define uma reconstrução integral do mundo explorável de Alagaësia. As versões antigas de CARVAHALL, ELLESMÉRA, TRONJHEIM e demais localidades são legado descartado e não alimentam a nova produção.
 
-O ELEA será formado por um hub central e localidades independentes, cada uma produzida do zero em seu próprio repositório. A separação de repositórios organiza o trabalho; não significa reaproveitar o conteúdo antigo.
+O ELEA mantém um hub central e módulos de localidades produzidos do zero. A separação entre conteúdo regional e runtime é lógica, não exige um repositório por região. Por decisão explícita do usuário de 02/12/2026, Ceunon, Du Weldenvarden, Osilon e futuras áreas desta expansão, incluindo Ellesméra, ficam dentro de `src/regions/east/` no próprio ELEA; nenhum repositório novo será criado para essa expansão. A integração atual de CARVAHALL permanece intacta.
 
 ## 2. Responsabilidades
 
@@ -29,7 +29,7 @@ Cada localidade nova mantém:
 - adaptador para o contrato ELEA, testes isolados e checklist.
 
 ### Repositórios regionais
-Grandes regiões naturais podem ter repositório próprio quando o volume geográfico, de assets ou de equipe justificar.
+Grandes regiões naturais podem ser organizadas em módulos internos independentes; a expansão leste obrigatoriamente usa essa organização no ELEA. Outros repositórios regionais só mediante decisão expressa do usuário.
 
 ## 3. Grafo de cenas e carregamento
 
