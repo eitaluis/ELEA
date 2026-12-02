@@ -29,12 +29,11 @@ export async function forestMaterials(T,owned){
   ground.onBeforeCompile=shader=>{
    shader.uniforms.eleaGroundA={value:a};shader.uniforms.eleaGroundB={value:b};
    shader.fragmentShader="uniform sampler2D eleaGroundA; uniform sampler2D eleaGroundB;\n"+shader.fragmentShader;
-   shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
-   float wA=smoothstep(-.35,.65,sin(vMapUv.x*.49+sin(vMapUv.y*.21))*cos(vMapUv.y*.37));
+   shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",`float wA=smoothstep(-.35,.65,sin(vMapUv.x*.49+sin(vMapUv.y*.21))*cos(vMapUv.y*.37));
    float wB=smoothstep(.05,.8,cos(vMapUv.x*.31-vMapUv.y*.22)*sin(vMapUv.y*.43));
    vec4 baseGround=texture2D(map,vMapUv);
    vec3 mixGround=mix(mix(baseGround.rgb,texture2D(eleaGroundA,vMapUv*.83).rgb,wA*.8),texture2D(eleaGroundB,vMapUv*1.13).rgb,wB*.75);
-   diffuseColor.rgb*=mixGround/max(baseGround.rgb,vec3(.025));`);
+   diffuseColor*=vec4(mixGround,baseGround.a);`);
   };
   ground.customProgramCacheKey=()=>"elea-forest-ground-v2";
  }
