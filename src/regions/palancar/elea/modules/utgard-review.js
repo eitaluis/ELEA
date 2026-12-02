@@ -1,13 +1,15 @@
-// Technical survey only. No approved tower architecture or summit access.
-export const UTGARD_REVIEW=Object.freeze({"x":-1144,"z":31208,"width":3,"shaftHeight":15,"spireHeight":6});
-const SITES=Object.freeze([{"key":22,"id":"utgard-north-view","label":"Utgard · vista da torre (blockout)","x":-108.52469080265188,"z":29700},{"key":23,"id":"palancar-south-trail","label":"Passagem sul · trilha do Anora (teste)","x":-83.70006635201226,"z":33800},{"key":24,"id":"palancar-south-rise","label":"Passagem sul · elevação da trilha (blockout)","x":-126.93351743944885,"z":34800}]);
+// Approved exterior; interior and landing remain locked.
+import {createRistvakModel} from "./ristvak-baen-model.js?v=ristvak-summit-v1-20261202";
+import {createRistvakMaterialStream} from "./ristvak-baen-material.js?v=ristvak-summit-v1-20261202";
+export const UTGARD_REVIEW=Object.freeze({"x":-1144,"z":31208,"width":9,"shaftHeight":18,"spireHeight":8});
+const SITES=Object.freeze([{"key":22,"id":"utgard-north-view","label":"Utgard · vista de Ristvak’baen","x":-108.52469080265188,"z":29700},{"key":23,"id":"palancar-south-trail","label":"Passagem sul · trilha do Anora (teste)","x":-83.70006635201226,"z":33800},{"key":24,"id":"palancar-south-rise","label":"Passagem sul · elevação da trilha (blockout)","x":-126.93351743944885,"z":34800}]);
 export function surveyUtgard(heightAt,bounds){
  const b=UTGARD_REVIEW,h=b.width/2,values=[];
  if(typeof heightAt!=="function"||!Array.isArray(bounds)||bounds.length!==4||b.x-h<bounds[0]||b.x+h>bounds[2]||b.z-h<bounds[1]||b.z+h>bounds[3])return null;
  for(let dx=-h;dx<=h;dx+=.25)for(let dz=-h;dz<=h;dz+=.25)values.push(heightAt(b.x+dx,b.z+dz));
  if(values.some(y=>!Number.isFinite(y)))return null;
  const min=Math.min(...values),max=Math.max(...values);
- if(max<1000||max-min>10)return null;
+ if(max<1000||max-min>5)return null;
  return {...b,base:min-.3,deck:max+.2,relief:max-min,top:max+.2+b.shaftHeight+b.spireHeight};
 }
 export function utgardReviewDestinations(heightAt,bounds,survey){
@@ -38,19 +40,15 @@ export function surveyUtgardLanding(heightAt,bounds,survey,radius=5.8){
  }
  return result;
 }
-export function buildUtgardReview(T,root,heightAt,bounds){
- const survey=surveyUtgard(heightAt,bounds),destinations=utgardReviewDestinations(heightAt,bounds,survey),group=new T.Group();
- group.name="TEMPORARY Utgard / Ristvak’baen survey";root.add(group);group.visible=false;
- const geometries=[],materials=[],colliders=[];
- if(survey){
-  const {x,z,width,base,deck,shaftHeight,spireHeight}=survey;
-  const stone=new T.MeshStandardMaterial({color:0x797c7c,roughness:1}),roof=new T.MeshStandardMaterial({color:0x53595b,roughness:1});materials.push(stone,roof);
-  function mesh(g,m,y){geometries.push(g);const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);}
-  mesh(new T.BoxGeometry(width,deck-base,width),stone,(deck+base)/2);
-  mesh(new T.BoxGeometry(width,shaftHeight,width),stone,deck+shaftHeight/2);
-  mesh(new T.ConeGeometry(width*.70,spireHeight,4),roof,deck+shaftHeight+spireHeight/2);
-  colliders.push({id:"utgard-tower-survey-solid",minX:x-width/2,maxX:x+width/2,minZ:z-width/2,maxZ:z+width/2,active:true});
- }
- const status={state:survey?"technical-survey-volume-not-final":"blocked-terrain-registration",survey,landing:"not-enabled",landingCandidates:surveyUtgardLanding(heightAt,bounds,survey),destinations:destinations.map(d=>d.key)};
- return {colliders,destinations,status,points:survey?[{id:"ristvak-baen",name:"Ristvak’baen · volume técnico",category:"technical",position:[survey.x,survey.deck,survey.z],status:"technical-blockout"}]:[],update(context){const p=context?.camera?.position||context?.player?.root?.position;group.visible=!!survey&&!!p&&Math.hypot(p.x-survey.x,p.z-survey.z)<6500;},dispose(){root.remove(group);for(const g of geometries)g.dispose();for(const m of materials)m.dispose();group.clear();}};
+export function buildUtgardReview(T,root,heightAt,bounds,renderer=null){
+ const survey=surveyUtgard(heightAt,bounds),destinations=utgardReviewDestinations(heightAt,bounds,survey),group=new T.Group();group.name="Ristvak’baen exterior — approved design, QA pending";root.add(group);group.visible=false;
+ const colliders=[];let model=null,foundation=null,lod=null,maps={};
+ function apply(next){maps=next;for(const mesh of [model?.mesh,foundation])if(mesh){const m=mesh.material;m.map=maps.map??null;m.normalMap=maps.normalMap??null;m.roughnessMap=maps.roughnessMap??null;m.color.set(maps.map?0xffffff:0x9d9a91);m.needsUpdate=true;}}
+ const material=createRistvakMaterialStream(T,renderer,apply);
+ function clear(){if(model){group.remove(model.mesh);model.dispose();model=null;}if(foundation){group.remove(foundation);foundation.geometry.dispose();foundation.material.dispose();foundation=null;}lod=null;}
+ function mount(next){if(!survey||next===lod)return;clear();model=createRistvakModel(T,next,maps);model.mesh.position.set(survey.x,survey.deck,survey.z);group.add(model.mesh);
+ const h=survey.deck-survey.base+.08,g=new T.CylinderGeometry(survey.width/2,survey.width/2,h,8,1,false,Math.PI/8),m=new T.MeshStandardMaterial({color:maps.map?0xffffff:0x9d9a91,roughness:1,map:maps.map??null,normalMap:maps.normalMap??null,roughnessMap:maps.roughnessMap??null});foundation=new T.Mesh(g,m);foundation.position.set(survey.x,survey.base+h/2,survey.z);foundation.receiveShadow=true;group.add(foundation);lod=next;status.activeTriangles=model.triangles;}
+ if(survey){const {x,z,width}=survey;colliders.push({id:"ristvak-exterior-locked",minX:x-width/2-.2,maxX:x+width/2+.2,minZ:z-width/2-.2,maxZ:z+width/2+.2,active:true});}
+ const status={state:survey?"approved-exterior-integrated-awaiting-visual-qa":"blocked-terrain-registration",survey,material:material.status,landing:"not-enabled",interior:"not-enabled",landingCandidates:surveyUtgardLanding(heightAt,bounds,survey),destinations:destinations.map(d=>d.key),activeTriangles:0};
+ return {colliders,destinations,status,points:survey?[{id:"ristvak-baen",name:"Ristvak’baen · ruína exterior",category:"technical",position:[survey.x,survey.deck,survey.z],status:"integrated-awaiting-visual-qa"}]:[],update(context){const p=context?.camera?.position||context?.player?.root?.position;const d=p&&survey?Math.hypot(p.x-survey.x,p.z-survey.z):Infinity;material.update(d);if(d<6500){mount(d<350?"near":"far");group.visible=true;}else{group.visible=false;clear();status.activeTriangles=0;}},dispose(){material.dispose();clear();root.remove(group);group.clear();}};
 }

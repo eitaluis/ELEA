@@ -143,7 +143,7 @@ export function terrainVertexHeight(x,z){
 }
 function bracket(a,x){let l=0,r=a.length-1;while(r-l>1){const m=(l+r)>>1;if(a[m]<=x)l=m;else r=m;}return l;}
 // Exact triangular interpolation used by the mesh. No analytic/visual mismatch for actors or road.
-export function heightAt(x,z){
+function baseHeightAt(x,z){
  x=clamp(x,-3600,3600);z=clamp(z,REGION_BOUNDS[1],REGION_BOUNDS[3]);
  const j=bracket(GRID_Z,z),z0=GRID_Z[j],z1=GRID_Z[j+1],v=(z-z0)/(z1-z0);
  const xs=gridXAt(z0),at=(i)=>mix(meshX(xs[i],z0),meshX(xs[i],z1),v);
@@ -153,6 +153,18 @@ export function heightAt(x,z){
  const ya=terrainVertexHeight(a,z0),yb=terrainVertexHeight(b,z0),yc=terrainVertexHeight(c,z1),yd=terrainVertexHeight(d,z1);
  if(x<=diagonal)return mix(mix(ya,yc,v),mix(yb,yc,v),clamp((x-left)/Math.max(.000001,diagonal-left)));
  return mix(mix(yb,yc,v),mix(yb,yd,v),clamp((x-diagonal)/Math.max(.000001,right-diagonal)));
+}
+// Local summit refinement, boundary elevations sampled from original triangles.
+export const RISTVAK_PATCH=Object.freeze({minX:-1190,maxX:-1094,minZ:31160,maxZ:31260,step:2,x:-1144,z:31208,level:2484});
+export const RISTVAK_X=Object.freeze(Array.from({length:49},(_,i)=>RISTVAK_PATCH.minX+i*2));
+export const RISTVAK_Z=Object.freeze(Array.from({length:51},(_,i)=>RISTVAK_PATCH.minZ+i*2));
+export function ristvakPatchContains(x,z){const q=RISTVAK_PATCH;return x>=q.minX&&x<=q.maxX&&z>=q.minZ&&z<=q.maxZ;}
+export function ristvakVertexHeight(x,z){const q=RISTVAK_PATCH,b=baseHeightAt(x,z);return mix(b,q.level,1-smooth(7,32,Math.hypot(x-q.x,z-q.z)));}
+export function heightAt(x,z){
+ if(!ristvakPatchContains(x,z))return baseHeightAt(x,z);
+ const q=RISTVAK_PATCH,a=Math.min(q.maxX-q.step,q.minX+Math.floor((x-q.minX)/q.step)*q.step),b=Math.min(q.maxZ-q.step,q.minZ+Math.floor((z-q.minZ)/q.step)*q.step);
+ const u=(x-a)/q.step,v=(z-b)/q.step,A=ristvakVertexHeight(a,b),B=ristvakVertexHeight(a+q.step,b),C=ristvakVertexHeight(a,b+q.step),D=ristvakVertexHeight(a+q.step,b+q.step);
+ return u+v<=1?A+(B-A)*u+(C-A)*v:D+(C-D)*(1-u)+(B-D)*(1-v);
 }
 // One shared height sampler for player/props on the temporary bridge deck.
 export function walkHeightAt(x,z){return bridgeDeck(x,z,heightAt(x,z),roadX(z));}

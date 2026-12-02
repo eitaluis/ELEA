@@ -1569,7 +1569,7 @@
   },
   "ristvakBaen": {
     "approvalDate": "2026-12-02",
-    "state": "approved-model-code-created-not-scene-integrated",
+    "state": "approved-exterior-integrated-awaiting-visual-qa",
     "geometry": {
       "source": "elea/modules/ristvak-baen-model.js",
       "creator": "ELEA original procedural design",
@@ -1584,15 +1584,26 @@
       "source": "https://polyhaven.com/a/medieval_blocks_03",
       "license": "CC0-1.0",
       "tileMeters": 2,
-      "downloaded": false
+      "downloaded": false,
+      "delivery": "proximity provider 1K, budget 4MiB; download pending"
     },
     "foundation": {
       "x": -1144,
       "z": 31208,
-      "reliefMeters": 24.08659531414287,
-      "valid": false
+      "reliefMeters": 0.07389831322097962,
+      "valid": true,
+      "patch": {
+        "bounds": [
+          -1190,
+          31160,
+          -1094,
+          31260
+        ],
+        "step": 2,
+        "level": 2484
+      }
     },
-    "access": "disabled",
+    "access": "interior-and-landing-disabled",
     "visualQA": "pending"
   }
 }

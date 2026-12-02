@@ -51,3 +51,7 @@
 - [x] Medir fundação do volume anterior: 24,09 m de desnível em 9 m; alternativas próximas obstruídas pela crista.
 - [ ] Refino local do cume, fundação e visada; integrar geometria e textura licenciada (1K), validar colisão e navegação interna; não liberar pouso antes de QA.
 - [ ] WebGL, screenshots e revisão desktop/mobile/online; manter volume técnico identificado até implantação segura.
+
+## Ristvak’baen — implantação exterior
+- [x] Refino local do cume e geometria exterior integrada, fundação e visada simuladas; LOD e descarte por distância.
+- [ ] Confirmar carregamento real Medieval Blocks 03, WebGL, costura da célula e screenshots desktop/mobile; interior e pouso bloqueados.
