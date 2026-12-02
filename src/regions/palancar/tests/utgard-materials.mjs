@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import {utgardWeight,utgardChunk,utgardNear,configureUtgardOverlay} from "../elea/modules/utgard-materials.js";
+import {utgardWeight,utgardChunk,utgardNear,configureUtgardOverlay,validateUtgardPackage} from "../elea/modules/utgard-materials.js";
 import {utgardRelief} from "../elea/modules/south-palancar.js";
 assert.equal(utgardWeight(0),0);assert.equal(utgardWeight(18),0);assert.equal(utgardWeight(130),1);assert.ok(utgardWeight(65)>0&&utgardWeight(65)<1);
 assert.equal(utgardWeight(utgardRelief(0,0,0,0)),0);assert.equal(utgardWeight(utgardRelief(-1050,31400,0,30)),1);assert.equal(utgardWeight(utgardRelief(-1050,31400,-1050,30)),0);
 assert.equal(utgardChunk(0,1000),false);assert.equal(utgardChunk(31000,32000),true);assert.equal(utgardNear(0),false);assert.equal(utgardNear(31400),true);assert.equal(utgardNear(NaN),false);
 const maps={rock:{map:{},normalMap:{},roughnessMap:{}},snow:{map:{},normalMap:{},roughnessMap:{}}},mat={};configureUtgardOverlay(mat,maps);const shader={uniforms:{},vertexShader:"#include <begin_vertex>",fragmentShader:"#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>"};mat.onBeforeCompile(shader);assert.equal(Object.keys(shader.uniforms).length,6);assert.ok(shader.fragmentShader.includes("snowMask")&&shader.fragmentShader.includes("discard")&&!shader.fragmentShader.includes("undefined"));assert.ok(shader.vertexShader.includes("utgardWeight"));console.log("Utgard mask and shader injection: passed (not WebGL compilation).");
+
+const fixture={version:1,status:"prepared",assets:Object.fromEntries([["rock","dark_rock"],["snow","snow_02"]].map(([key,id])=>[key,{id,bytes:300,channels:Object.fromEntries(["map","normalMap","roughnessMap"].map(slot=>[slot,{file:id+"-"+slot+".jpg",size:100,sha256:"a".repeat(64),width:1024,height:1024}]))}]))};
+assert.equal(validateUtgardPackage(fixture).snow.bytes,300);for(const mutate of [r=>r.version=2,r=>r.assets.rock.id="dark_rock_02",r=>r.assets.snow.channels.map.file="../bad.jpg",r=>r.assets.snow.channels.map.sha256="bad",r=>r.assets.rock.channels.map.width=2048,r=>r.assets.rock.bytes=299,r=>r.assets.rock.channels.map.size=5000000]){const copy=JSON.parse(JSON.stringify(fixture));mutate(copy);assert.throws(()=>validateUtgardPackage(copy));}

@@ -42,3 +42,6 @@
 ## Utgard — 02/12/2026
 - [x] Dark Rock e Snow 02 aprovados; código PBR regional sem alteração de relevo ou colisão.
 - [ ] Download e compilação WebGL, inspeção de neve/rocha, memória e descarte desktop/mobile; torre e pouso pendentes.
+
+- [x] Caminho local preferencial, validação do manifesto, checksum e contingência externa.
+- [ ] Confirmar publicação do pacote utgard-v1 e capturas WebGL.

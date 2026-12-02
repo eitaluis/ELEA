@@ -19,3 +19,7 @@ Reutilizar o pipeline triplanar de terrain-materials.js, sem alterar Espinha ou 
 
 ## Implementação autorizada — 02/12/2026
 Dark Rock e Snow 02, 1K em ambos os dispositivos. Camada PBR separada sobre os mesmos vértices da montanha, máscara derivada de utgardRelief, neve por altitude, inclinação e ravinas; sem displacement. A camada isolada evita acrescentar seis samplers ao shader global e não modifica as regiões vizinhas, terreno físico ou água. Ativa a partir de z=25000, descarta recursos ao sair; limite 4 MiB por material (8 MiB total), tamanho real somente após consulta de metadados. Texturas são solicitadas pelo runtime ao fornecedor; DNS/API indisponíveis nesta sessão, nenhum binário baixado ou render WebGL confirmado. Verificar `assetStatus.topography.utgardMaterials`, destinos 12, 22–24 e GPU real. Torre e pouso seguem bloqueados. A máscara, limites e resolução são decisões de produção não canônicas.
+
+
+## Preparação local — revisão 2
+Seis JPEG 1K originais aprovados, selecionados pela API oficial, verificação de tamanho/MD5 do fornecedor, dimensões e SHA-256 local. Sem alteração de arte ou geometria. Pacote `assets/prepared/utgard-v1/` no próprio ELEA; contingência do fornecedor se manifesto indisponível. Limite 4 MiB por material, ~32 MiB RGBA8 estimados para seis mapas com mipmaps. Workflow prepara, valida, publica somente essa pasta e testa WebGL desktop/mobile nos destinos 22–24. Execução ainda não confirmada; DNS local indisponível. Não afirmar download/render antes do relatório.
