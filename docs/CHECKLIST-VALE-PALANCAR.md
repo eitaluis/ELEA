@@ -65,3 +65,8 @@
 - [x] Auditar raio mínimo nativo de 36 m e colisão X/Z; diagnóstico de pegada e inclinação, nenhum pouso habilitado.
 - [ ] Medir envelope real de pouso em pose do GLB privado e validar montagem global; reavaliar terreno sem plataforma artificial excessiva.
 - [ ] Superfícies caminháveis empilhadas no runtime global, escada, câmera e colisão vertical; liberar interior só após QA.
+
+## Ristvak — preparação e auditoria de acesso
+- [x] Preferência por pacote local verificado de Medieval Blocks 03 e diagnóstico detalhado de QA.
+- [x] Auditoria da escada existente e proposta de alinhamento (não integrada).
+- [ ] Publicação do pacote ristvak-v1 e render; aprovar abertura/realinhamento, contrato de circulação multinível, pouso seguro e caminho à torre.

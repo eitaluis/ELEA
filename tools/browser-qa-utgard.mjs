@@ -24,6 +24,6 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
  p.checks.local=p.captures.length===3&&p.captures.every(c=>c.material.delivery==="prepared-local"&&c.material.transferBytes>0&&c.material.transferBytes<=8388608&&!c.render.frameError&&!c.render.contextLost);
  if(!await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(1)))throw Error("Return failed");
  await page.waitForFunction(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot()?.topography?.utgardMaterials?.state==="unloaded",null,{timeout:45000});p.checks.release=true;p.checks.noErrors=p.errors.length===0;
- }catch(e){p.failure=String(e.message||e);}finally{await fs.writeFile("qa-utgard/report.json",JSON.stringify(report,null,2));await context.close();}
+ }catch(e){p.failure=String(e.message||e);try{p.diagnostic=await page.evaluate(()=>({boot:document.querySelector("#loading-status")?.textContent,error:document.querySelector("#error-message")?.textContent,render:window.ELEA_RUNTIME?.renderDiagnostics?.snapshot(),material:window.ELEA_RUNTIME?.environmentDiagnostics?.snapshot()?.topography?.utgardMaterials}));await page.screenshot({path:"qa-utgard/"+name+"-failure.png",timeout:15000});}catch{}}finally{await fs.writeFile("qa-utgard/report.json",JSON.stringify(report,null,2));console.log("UTGARD_QA "+JSON.stringify(p));await context.close();}
 }
 await browser.close();report.passed=report.profiles.every(p=>!p.failure&&Object.values(p.checks).every(Boolean));await fs.writeFile("qa-utgard/report.json",JSON.stringify(report,null,2));if(!report.passed)process.exitCode=1;

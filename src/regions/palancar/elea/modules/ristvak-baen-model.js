@@ -1,3 +1,20 @@
+// Audit only: the visual candidate is not integrated or a traversal permission.
+export function auditRistvakStairs({start=Math.PI*.85,opening=[3,4],headroom=1.9}={}){
+ const tau=2*Math.PI,sector=a=>Math.floor((((a+Math.PI/8)%tau+tau)%tau)/(tau/8)),floor=5.6,underside=floor-.22;
+ const steps=Array.from({length:32},(_,j)=>({a:start+j*tau/32,b:start+j*tau/32+.22,y:j*5.6/32+.16}));
+ const last=steps.at(-1),exitSector=sector(last.b+1e-5),exitGap=opening.includes(exitSector);
+ let minHeadroom=Infinity,blockedSteps=[];
+ for(const [i,s] of steps.entries()){
+  let blocked=false;for(let k=0;k<=16;k++){const a=s.a+(s.b-s.a)*k/16;if(!opening.includes(sector(a))){minHeadroom=Math.min(minHeadroom,underside-s.y);if(underside-s.y<headroom)blocked=true;}}
+  if(blocked)blockedSteps.push(i);
+ }
+ return {exitSector,exitGap,exitHeightDelta:floor-last.y,minHeadroom,blockedSteps,ready:!exitGap&&blockedSteps.length===0&&Math.abs(floor-last.y)<.2};
+}
+export function proposeRistvakStairAlignment(){
+ const start=(-Math.PI/8+5*Math.PI/4)-(31*2*Math.PI/32+.22)-1e-6,opening=[1,2,3,4];
+ return {start,opening,...auditRistvakStairs({start,opening}),status:"proposed-not-integrated"};
+}
+
 // Original octagonal design approved 02/12/2026. Model-only: do not register traversal until the summit foundation is validated.
 // Surface candidate: Medieval Blocks 03, CC0, Rob Tuytel; UVs use 2m physical scale.
 export function buildRistvakGeometry(lod="near"){

@@ -1538,7 +1538,7 @@
   },
   "utgardMaterials": {
     "approvedOn": "2026-12-02",
-    "status": "approved-code-integrated-preparation-and-browser-qa-pending",
+    "status": "prepared-local-published-browser-qa-failed-previous-run",
     "assets": [
       {
         "id": "dark_rock",
@@ -1562,7 +1562,7 @@
     ],
     "resolution": "1k both devices",
     "transferBudgetBytesPerMaterial": 4194304,
-    "actualBytes": null,
+    "actualBytes": 3678988,
     "delivery": "Preferred local prepared package utgard-v1, SHA-256 checked when crypto.subtle available; provider fallback if manifest unavailable",
     "implementation": "elea/modules/utgard-materials.js",
     "notes": "Overlay on existing mesh, no displacement, no new collision, mask based on utgardRelief. Transparent feathering, shared geometry, six texture units in isolated material. No tower change."
@@ -1585,7 +1585,7 @@
       "license": "CC0-1.0",
       "tileMeters": 2,
       "downloaded": false,
-      "delivery": "proximity provider 1K, budget 4MiB; download pending"
+      "delivery": "preferred local prepared ristvak-v1, three original 1K JPEGs checked by source MD5 and SHA-256, 4 MiB limit; provider fallback"
     },
     "foundation": {
       "x": -1144,
@@ -1616,6 +1616,43 @@
       "module": "elea/modules/ristvak-access-survey.js",
       "landingEnabled": false,
       "interiorEnabled": false
+    },
+    "stairAudit": {
+      "current": {
+        "exitSector": 3,
+        "exitGap": true,
+        "exitHeightDelta": 0.01499999999999968,
+        "minHeadroom": 0.3200000000000003,
+        "blockedSteps": [
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28
+        ],
+        "ready": false
+      },
+      "candidate": {
+        "start": -2.7725450310417066,
+        "opening": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "exitSector": 5,
+        "exitGap": false,
+        "exitHeightDelta": 0.01499999999999968,
+        "minHeadroom": 2.42,
+        "blockedSteps": [],
+        "ready": true,
+        "status": "proposed-not-integrated"
+      }
     }
   }
 }

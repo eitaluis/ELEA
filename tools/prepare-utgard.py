@@ -1,8 +1,11 @@
 """Prepare only approved originals. No resampling or visual modifications."""
-import hashlib,json,pathlib,urllib.request,urllib.parse,io,os,tempfile
+import hashlib,json,pathlib,urllib.request,urllib.parse,io,os,tempfile,sys
 from PIL import Image
 OUT=pathlib.Path("src/regions/palancar/assets/prepared/utgard-v1")
 SPECS={"rock":"dark_rock","snow":"snow_02"}
+if "--ristvak" in sys.argv:
+    OUT=OUT.parent/"ristvak-v1"
+    SPECS={"tower":"medieval_blocks_03"}
 def fetch(url,limit):
     p=urllib.parse.urlparse(url)
     if p.scheme!="https" or not p.hostname or not any(p.hostname==h or p.hostname.endswith("."+h) for h in ("polyhaven.com","polyhaven.org")):raise ValueError("Unexpected host "+url)
