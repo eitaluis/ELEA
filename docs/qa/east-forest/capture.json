@@ -1,52 +1,110 @@
 {
-  "commit": "dbab090516993ba885039c0cda84ff68a630bc01",
+  "commit": "338b0bc500a1670253d8b6fbc1ace0d9be0f6857",
   "scene": "actual current regional module",
   "gameplay": {
     "activeScene": "du-weldenvarden-west-preview",
     "render": {
+      "bootJournal": {
+        "previous": [],
+        "current": {
+          "region": "du-weldenvarden-west",
+          "startedAt": 1796254727143,
+          "stage": "first-playable-frame",
+          "updatedAt": 1796254738440,
+          "detail": null,
+          "closed": false
+        }
+      },
+      "graphicsStartup": {
+        "mode": "webgl2-normal",
+        "safe": false,
+        "attempts": [
+          {
+            "mode": "webgl2-normal",
+            "created": true,
+            "detail": ""
+          }
+        ]
+      },
+      "publicSolo": true,
+      "privateSolo": false,
       "status": "cinematic-single-pass-desktop",
       "reason": null,
       "scale": 1,
       "postRendered": true,
       "bloom": true,
       "contactAO": true,
+      "aoModel": "two-ring-depth-contact-v7",
       "heightFog": true,
+      "atmosphereModel": "integrated-height-density-directional-scatter",
       "solarShafts": true,
       "shaftVisible": false,
+      "cloudShadows": true,
       "interior": false,
       "postAA": false,
-      "avgFrameMs": 54.17326411872588,
-      "cpuRenderSubmitMs": 3,
-      "drawCalls": 144,
-      "triangles": 2056643,
+      "avgFrameMs": 66.33879199999774,
+      "cpuRenderSubmitMs": 9.30000000000291,
+      "drawCalls": 371,
+      "triangles": 2775206,
       "livingLight": {
         "clouds": "procedural-moving-layer",
-        "foliageMaterials": 1,
-        "indirectSkyGroundApproximation": true,
-        "cloudOctaves": 4
+        "foliageMaterials": 2,
+        "windMaterials": 2,
+        "windMeshes": 258,
+        "windStrength": 0.075,
+        "windTime": 0.5769000000000087,
+        "indirectSkyGroundApproximation": false,
+        "cloudOctaves": 4,
+        "volumeRequested": false,
+        "volumeSteps": 0
+      },
+      "cinematicLook": {
+        "requested": "default",
+        "active": true,
+        "mode": "warm-key-cool-fill-native",
+        "exposure": 0.7296,
+        "sunIntensity": 1.7664,
+        "hemisphereIntensity": 0.3744,
+        "fogNear": 28.5,
+        "fogFar": 235.6
+      },
+      "waterReflection": {
+        "status": "disabled",
+        "requested": false,
+        "providers": 0,
+        "frames": 0,
+        "lastCaptureCpuMs": 0,
+        "target": null
+      },
+      "ambientParticles": {
+        "enabled": true,
+        "visible": true,
+        "count": 135,
+        "density": 0.85,
+        "mode": "world-cell-motes"
       },
       "mobile": false,
       "pixelRatio": 1,
       "bootTimings": {
-        "actorsMs": 740.6999999999971,
-        "localityMs": 1036.699999999997,
-        "npcsMs": 1036.7999999999884,
-        "environmentMs": 1091.5999999999913,
-        "readyMs": 2691.2999999999884
+        "actorsMs": 1163.800000000003,
+        "localityMs": 2732.199999999997,
+        "npcsMs": 2732.300000000003,
+        "environmentMs": 2799.600000000006,
+        "readyMs": 5400.699999999997
       },
       "memory": {
-        "geometries": 49,
-        "textures": 54,
+        "geometries": 78,
+        "textures": 67,
         "eragonTextureBudget": null,
         "npcResidentModels": 0
       },
       "frameStage": "presented",
-      "renderedFrames": 17,
+      "renderedFrames": 13,
       "frameError": null,
       "contextLost": false,
       "camera": [
         -160,
-        3.962219625278683,
+        4.350185840613347,
         5.394756587392997
       ],
       "cameraDirection": [
@@ -56,17 +114,85 @@
       ],
       "player": [
         -160,
-        1.734233545893842,
+        2.1221997612285057,
         2.038183823915865
       ]
     },
     "assets": {
-      "terrain": "heightfield-triangulated",
-      "trees": 171,
-      "treeDesign": "original-branchlets-and-needle-sprays-pending-visual-QA",
-      "bark": "knotted_pine_bark",
-      "ground": "forest_floor",
-      "roots": "pine_roots + root_cluster_01",
+      "terrain": "heightfield-triangulated-with-root-relief",
+      "trees": 338,
+      "treeDesign": "original Fir Tree 01 meshes + Island Tree 01 lower wood; monumentally rescaled",
+      "sourceTreeMeshes": {
+        "active": true,
+        "templates": [
+          "fir_tree_01_a_LOD0",
+          "fir_tree_01_b_LOD0",
+          "fir_tree_01_c_LOD0"
+        ],
+        "stumps": 18,
+        "error": null,
+        "pending": [
+          {
+            "id": "tree_trunk_photogrammetry",
+            "source": "https://sketchfab.com/3d-models/tree-trunk-photogrammetry-86de736e3fc044aeac2e4be59fd7a1e2",
+            "reason": "official download and license verification not available without source access"
+          },
+          {
+            "id": "pine_tree_trunk",
+            "source": "https://sketchfab.com/3d-models/pine-tree-trunk-d53616c421fa48ce9745aebc569ac4bd",
+            "reason": "official download and license verification not available without source access"
+          },
+          {
+            "id": "massive_tree_trunk",
+            "source": "https://blendswap.com/blend/26407",
+            "reason": "source page inaccessible; cannot verify license or official download"
+          }
+        ]
+      },
+      "rootMaterialContinuity": true,
+      "replacementAssets": {
+        "active": [
+          "pine_bark",
+          "bark_brown_02",
+          "tree_bark_03",
+          "forrest_ground_03",
+          "ground024",
+          "forest_leaves_02",
+          "fir_tree_01",
+          "single_root",
+          "moss_01"
+        ],
+        "fallback": [],
+        "pending": [
+          {
+            "id": "pine_trees_pack",
+            "author": "LOLIPOP",
+            "source": "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2",
+            "license": "CC BY",
+            "reason": "authenticated download required"
+          },
+          {
+            "id": "tree_roots",
+            "author": "falk lochmann",
+            "source": "https://sketchfab.com/3d-models/tree-roots-961841eefc0c4896a42648cc8d480482",
+            "license": "CC BY",
+            "reason": "authenticated download required"
+          }
+        ]
+      },
+      "mossPatches": 676,
+      "rootPaths": 2028,
+      "bark": [
+        "pine_bark",
+        "bark_brown_02",
+        "tree_bark_03"
+      ],
+      "ground": [
+        "forrest_ground_03",
+        "ground024",
+        "forest_leaves_02"
+      ],
+      "roots": "single_root + walkable root network",
       "rocks": "rock_moss_set_01",
       "fauna": "not-yet-integrated",
       "sky": false,
@@ -82,20 +208,54 @@
         "postRendered": true,
         "bloom": true,
         "contactAO": true,
+        "aoModel": "two-ring-depth-contact-v7",
         "heightFog": true,
+        "atmosphereModel": "integrated-height-density-directional-scatter",
         "solarShafts": true,
         "shaftVisible": false,
+        "cloudShadows": true,
         "interior": false,
         "postAA": false,
-        "avgFrameMs": 54.17326411872588,
-        "cpuRenderSubmitMs": 3,
-        "drawCalls": 144,
-        "triangles": 2056643,
+        "avgFrameMs": 66.33879199999774,
+        "cpuRenderSubmitMs": 9.30000000000291,
+        "drawCalls": 371,
+        "triangles": 2775206,
         "livingLight": {
           "clouds": "procedural-moving-layer",
-          "foliageMaterials": 1,
-          "indirectSkyGroundApproximation": true,
-          "cloudOctaves": 4
+          "foliageMaterials": 2,
+          "windMaterials": 2,
+          "windMeshes": 258,
+          "windStrength": 0.075,
+          "windTime": 0.5769000000000087,
+          "indirectSkyGroundApproximation": false,
+          "cloudOctaves": 4,
+          "volumeRequested": false,
+          "volumeSteps": 0
+        },
+        "cinematicLook": {
+          "requested": "default",
+          "active": true,
+          "mode": "warm-key-cool-fill-native",
+          "exposure": 0.7296,
+          "sunIntensity": 1.7664,
+          "hemisphereIntensity": 0.3744,
+          "fogNear": 28.5,
+          "fogFar": 235.6
+        },
+        "waterReflection": {
+          "status": "disabled",
+          "requested": false,
+          "providers": 0,
+          "frames": 0,
+          "lastCaptureCpuMs": 0,
+          "target": null
+        },
+        "ambientParticles": {
+          "enabled": true,
+          "visible": true,
+          "count": 135,
+          "density": 0.85,
+          "mode": "world-cell-motes"
         }
       }
     }
@@ -103,8 +263,276 @@
   "views": [
     "game-entrance.jpg",
     "game-grove.jpg",
+    "game-small-viewport.jpg",
     "scene-trunk.jpg",
     "scene-canopy.jpg",
     "scene-grove.jpg"
-  ]
+  ],
+  "smallViewport": {
+    "render": {
+      "bootJournal": {
+        "previous": [
+          {
+            "region": "du-weldenvarden-west",
+            "startedAt": 1796254727143,
+            "stage": "first-playable-frame",
+            "updatedAt": 1796254775389,
+            "detail": null,
+            "closed": true
+          }
+        ],
+        "current": {
+          "region": "du-weldenvarden-west",
+          "startedAt": 1796254784996,
+          "stage": "first-playable-frame",
+          "updatedAt": 1796254790041,
+          "detail": null,
+          "closed": false
+        }
+      },
+      "graphicsStartup": {
+        "mode": "webgl2-normal",
+        "safe": false,
+        "attempts": [
+          {
+            "mode": "webgl2-normal",
+            "created": true,
+            "detail": ""
+          }
+        ]
+      },
+      "publicSolo": true,
+      "privateSolo": false,
+      "status": "direct-render-requested",
+      "reason": null,
+      "scale": 1,
+      "postRendered": false,
+      "bloom": false,
+      "contactAO": false,
+      "aoModel": "disabled",
+      "heightFog": false,
+      "atmosphereModel": "disabled",
+      "solarShafts": false,
+      "shaftVisible": false,
+      "cloudShadows": false,
+      "interior": false,
+      "postAA": false,
+      "avgFrameMs": 48.14599814399638,
+      "cpuRenderSubmitMs": 20.79999999998836,
+      "drawCalls": 394,
+      "triangles": 3042727,
+      "livingLight": {
+        "clouds": "procedural-moving-layer",
+        "foliageMaterials": 2,
+        "windMaterials": 2,
+        "windMeshes": 258,
+        "windStrength": 0.075,
+        "windTime": 0.5729000000000233,
+        "indirectSkyGroundApproximation": false,
+        "cloudOctaves": 4,
+        "volumeRequested": false,
+        "volumeSteps": 0
+      },
+      "cinematicLook": {
+        "requested": "direct",
+        "active": false,
+        "mode": "regional-baseline",
+        "exposure": 0.76,
+        "sunIntensity": 1.28,
+        "hemisphereIntensity": 0.52,
+        "fogNear": 75,
+        "fogFar": 310
+      },
+      "waterReflection": {
+        "status": "disabled",
+        "requested": false,
+        "providers": 0,
+        "frames": 0,
+        "lastCaptureCpuMs": 0,
+        "target": null
+      },
+      "ambientParticles": {
+        "enabled": true,
+        "visible": true,
+        "count": 135,
+        "density": 0.85,
+        "mode": "world-cell-motes"
+      },
+      "mobile": false,
+      "pixelRatio": 1,
+      "bootTimings": {
+        "actorsMs": 763.3999999999942,
+        "localityMs": 1928.2999999999884,
+        "npcsMs": 1928.3999999999942,
+        "environmentMs": 1970.8999999999942,
+        "readyMs": 4217.899999999994
+      },
+      "memory": {
+        "geometries": 77,
+        "textures": 65,
+        "eragonTextureBudget": null,
+        "npcResidentModels": 0
+      },
+      "frameStage": "presented",
+      "renderedFrames": 14,
+      "frameError": null,
+      "contextLost": false,
+      "camera": [
+        -160,
+        4.350185840613347,
+        5.394756587392997
+      ],
+      "cameraDirection": [
+        0,
+        -0.3169459177881564,
+        -0.948443612028371
+      ],
+      "player": [
+        -160,
+        2.1221997612285057,
+        2.038183823915865
+      ]
+    },
+    "assets": {
+      "terrain": "heightfield-triangulated-with-root-relief",
+      "trees": 338,
+      "treeDesign": "original Fir Tree 01 meshes + Island Tree 01 lower wood; monumentally rescaled",
+      "sourceTreeMeshes": {
+        "active": true,
+        "templates": [
+          "fir_tree_01_a_LOD0",
+          "fir_tree_01_b_LOD0",
+          "fir_tree_01_c_LOD0"
+        ],
+        "stumps": 18,
+        "error": null,
+        "pending": [
+          {
+            "id": "tree_trunk_photogrammetry",
+            "source": "https://sketchfab.com/3d-models/tree-trunk-photogrammetry-86de736e3fc044aeac2e4be59fd7a1e2",
+            "reason": "official download and license verification not available without source access"
+          },
+          {
+            "id": "pine_tree_trunk",
+            "source": "https://sketchfab.com/3d-models/pine-tree-trunk-d53616c421fa48ce9745aebc569ac4bd",
+            "reason": "official download and license verification not available without source access"
+          },
+          {
+            "id": "massive_tree_trunk",
+            "source": "https://blendswap.com/blend/26407",
+            "reason": "source page inaccessible; cannot verify license or official download"
+          }
+        ]
+      },
+      "rootMaterialContinuity": true,
+      "replacementAssets": {
+        "active": [
+          "pine_bark",
+          "bark_brown_02",
+          "tree_bark_03",
+          "forrest_ground_03",
+          "ground024",
+          "forest_leaves_02",
+          "fir_tree_01",
+          "single_root",
+          "moss_01"
+        ],
+        "fallback": [],
+        "pending": [
+          {
+            "id": "pine_trees_pack",
+            "author": "LOLIPOP",
+            "source": "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2",
+            "license": "CC BY",
+            "reason": "authenticated download required"
+          },
+          {
+            "id": "tree_roots",
+            "author": "falk lochmann",
+            "source": "https://sketchfab.com/3d-models/tree-roots-961841eefc0c4896a42648cc8d480482",
+            "license": "CC BY",
+            "reason": "authenticated download required"
+          }
+        ]
+      },
+      "mossPatches": 676,
+      "rootPaths": 2028,
+      "bark": [
+        "pine_bark",
+        "bark_brown_02",
+        "tree_bark_03"
+      ],
+      "ground": [
+        "forrest_ground_03",
+        "ground024",
+        "forest_leaves_02"
+      ],
+      "roots": "single_root + walkable root network",
+      "rocks": "rock_moss_set_01",
+      "fauna": "not-yet-integrated",
+      "sky": false,
+      "hdrEnvironment": {
+        "status": "fallback-procedural-sky",
+        "reason": "asset metadata unavailable",
+        "proceduralReflections": true
+      },
+      "rendering": {
+        "status": "direct-render-requested",
+        "reason": null,
+        "scale": 1,
+        "postRendered": false,
+        "bloom": false,
+        "contactAO": false,
+        "aoModel": "disabled",
+        "heightFog": false,
+        "atmosphereModel": "disabled",
+        "solarShafts": false,
+        "shaftVisible": false,
+        "cloudShadows": false,
+        "interior": false,
+        "postAA": false,
+        "avgFrameMs": 48.14599814399638,
+        "cpuRenderSubmitMs": 20.79999999998836,
+        "drawCalls": 394,
+        "triangles": 3042727,
+        "livingLight": {
+          "clouds": "procedural-moving-layer",
+          "foliageMaterials": 2,
+          "windMaterials": 2,
+          "windMeshes": 258,
+          "windStrength": 0.075,
+          "windTime": 0.5729000000000233,
+          "indirectSkyGroundApproximation": false,
+          "cloudOctaves": 4,
+          "volumeRequested": false,
+          "volumeSteps": 0
+        },
+        "cinematicLook": {
+          "requested": "direct",
+          "active": false,
+          "mode": "regional-baseline",
+          "exposure": 0.76,
+          "sunIntensity": 1.28,
+          "hemisphereIntensity": 0.52,
+          "fogNear": 75,
+          "fogFar": 310
+        },
+        "waterReflection": {
+          "status": "disabled",
+          "requested": false,
+          "providers": 0,
+          "frames": 0,
+          "lastCaptureCpuMs": 0,
+          "target": null
+        },
+        "ambientParticles": {
+          "enabled": true,
+          "visible": true,
+          "count": 135,
+          "density": 0.85,
+          "mode": "world-cell-motes"
+        }
+      }
+    }
+  }
 }
