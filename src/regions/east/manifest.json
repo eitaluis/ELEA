@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "id": "east",
+  "name": "Expansão leste",
+  "status": "planned",
+  "productionEnabled": false,
+  "owner": "ELEA",
+  "coordinates": {
+    "unit": "meter",
+    "up": "Y",
+    "forward": "-Z",
+    "globalOriginMeters": null,
+    "boundsMeters": null
+  },
+  "timeline": {
+    "status": "proposed",
+    "snapshot": "early-eragon"
+  },
+  "regions": [
+    {
+      "id": "northern-plains",
+      "name": "Planícies do norte",
+      "status": "planned",
+      "sceneEntry": null,
+      "spawnPoints": [],
+      "testDestinations": [],
+      "evidence": [
+        "Eragon — Thunder Roar and Lightning Crackle"
+      ]
+    },
+    {
+      "id": "ceunon",
+      "name": "Ceunon",
+      "status": "planned",
+      "sceneEntry": null,
+      "spawnPoints": [],
+      "testDestinations": [],
+      "evidence": [
+        "Eragon — Thunder Roar and Lightning Crackle",
+        "Eragon — Thieves in the Castle"
+      ]
+    },
+    {
+      "id": "du-weldenvarden-west",
+      "name": "Du Weldenvarden — borda ocidental",
+      "status": "planned",
+      "sceneEntry": null,
+      "spawnPoints": [],
+      "testDestinations": [],
+      "evidence": [
+        "Eragon — Thieves in the Castle",
+        "Eragon — Ajihad",
+        "Eldest — Arya Svit-kona (analogous eastern approach only)"
+      ]
+    },
+    {
+      "id": "osilon",
+      "name": "Osilon",
+      "status": "planned",
+      "sceneEntry": null,
+      "spawnPoints": [],
+      "testDestinations": [],
+      "evidence": [
+        "Eragon — Ajihad"
+      ]
+    },
+    {
+      "id": "ellesmera",
+      "name": "Ellesméra",
+      "status": "planned",
+      "sceneEntry": null,
+      "spawnPoints": [],
+      "testDestinations": [],
+      "evidence": [
+        "Eldest — The Pinewood City"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "palancar",
+      "to": "northern-plains",
+      "status": "planned",
+      "evidence": "Eragon — Thunder Roar and Lightning Crackle",
+      "kind": "textual regional connection",
+      "transform": null
+    },
+    {
+      "from": "northern-plains",
+      "to": "ceunon",
+      "status": "planned",
+      "evidence": "Eragon — Thunder Roar and Lightning Crackle",
+      "kind": "textual northbound branch",
+      "transform": null
+    },
+    {
+      "from": "ceunon",
+      "to": "du-weldenvarden-west",
+      "status": "planned",
+      "kind": "production hypothesis; route unverified",
+      "transform": null
+    },
+    {
+      "from": "du-weldenvarden-west",
+      "to": "osilon",
+      "status": "planned",
+      "kind": "production hypothesis; route unverified",
+      "transform": null
+    },
+    {
+      "from": "osilon",
+      "to": "ellesmera",
+      "status": "planned",
+      "kind": "production hypothesis; route unverified",
+      "transform": null
+    }
+  ],
+  "assetCandidates": [],
+  "portals": [],
+  "notes": "Planning metadata only; not loaded by runtime. No travel, exact coordinates, scene entry or shortcut until validated. No legacy assets."
+}
