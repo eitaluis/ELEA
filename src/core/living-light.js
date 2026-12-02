@@ -8,7 +8,7 @@ export function foliageCandidate(node,material,region){
  // Transitional compatibility for older already-approved assets; not region-specific.
  return /leaf|leaves|needle|foliage|grass/i.test(material.name||"");
 }
-export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,search=""}={}){
+export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,search="",manageHemisphere=true}={}){
  const params=new URLSearchParams(search),classic=params.get("render")==="classic",volumeRequested=params.get("clouds")==="volume",cloudOverride=params.get("clouds")==="1"||volumeRequested,volume=volumeRequested&&!mobile;
  const original=new Map();let mesh=null,baseIntensity=hemisphere.intensity,inside=false,elapsed=0,cloudStatus="not-configured",enabled=false;
  const lightPosition=new T.Vector3(),lightTarget=new T.Vector3(),cameraPosition=new T.Vector3();
@@ -109,7 +109,7 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
   if(!enabled)return;
   inside=!!isInside;
   // Reuse the existing hemisphere rather than adding lights or changing PBR exposure.
-  hemisphere.intensity=baseIntensity*(inside?1:1.10);
+  if(manageHemisphere)hemisphere.intensity=baseIntensity*(inside?1:1.10);
   if(!mesh)return;
   mesh.visible=!inside;if(inside)return;
   elapsed=(elapsed+Math.max(0,Math.min(.1,dt||0)))%100000;
@@ -122,8 +122,8 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
  function dispose(){
   if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh=null;}
   for(const [m,{before,key}] of original){m.onBeforeCompile=before;m.customProgramCacheKey=key;m.needsUpdate=true;}
-  original.clear();if(enabled)hemisphere.intensity=baseIntensity;enabled=false;
+  original.clear();if(enabled&&manageHemisphere)hemisphere.intensity=baseIntensity;enabled=false;
  }
  function cloudState(){return mesh&&!inside?{height:mesh.material.uniforms.uHeight.value,time:elapsed,coverage:mesh.material.uniforms.uCoverage.value,strength:volume?.12:mobile?.12:.20}:null;}
- return {configure,update,dispose,cloudState,registerFoliage(root){applyFoliage(root);},snapshot:()=>({clouds:cloudStatus,foliageMaterials:original.size,indirectSkyGroundApproximation:enabled&&!inside,cloudOctaves:mobile?3:4,volumeRequested,volumeSteps:volume?8:0})};
+ return {configure,update,dispose,cloudState,registerFoliage(root){applyFoliage(root);},snapshot:()=>({clouds:cloudStatus,foliageMaterials:original.size,indirectSkyGroundApproximation:manageHemisphere&&enabled&&!inside,cloudOctaves:mobile?3:4,volumeRequested,volumeSteps:volume?8:0})};
 }

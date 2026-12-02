@@ -1,3 +1,4 @@
+import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible-solo-v6-20261202";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=webgl-safe-enforced-20261202";
 import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview} from "./core/private-game-entry.mjs?v=solo-private-h12-v1";
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
@@ -5,9 +6,9 @@ import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=cinematic-global-v5a-20261202";
 import {createAmbientParticles} from "./core/ambient-particles.js?v=cinematic-global-v5-20261202";
-import {createLivingLight} from "./core/living-light.js?v=cinematic-global-v5-20261202";
+import {createLivingLight} from "./core/living-light.js?v=cinematic-visible-solo-v6-20261202";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
-import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=webgl-safe-enforced-20261202";
+import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-visible-solo-v6-20261202";
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
@@ -18,7 +19,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-private-h12-v1";
 import { RiderInventory } from "./core/rider-inventory.js?v=reactive-core-20261201";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=east-forest-v3";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=forest-monumental-v5";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=cinematic-visible-solo-v6-20261202";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -96,7 +97,8 @@ scene.add(sun);
 const environmentSky=createEnvironmentSky(THREE,renderer,scene,sun,hemisphere);
 const renderPipeline=createRenderPipeline(THREE,renderer,scene,camera,{mobile:mobileQuality,sun,forceSafe:graphics.safe});
 const localWaterReflection=createLocalWaterReflection(THREE,renderer,scene,camera,{mobile:mobileQuality,search:effectSearch});
-const livingLight=createLivingLight(THREE,scene,camera,sun,hemisphere,{mobile:mobileQuality,search:effectSearch});
+const cinematicLook=createCinematicLook(THREE,scene,renderer,sun,hemisphere,{search:location.search});
+const livingLight=createLivingLight(THREE,scene,camera,sun,hemisphere,{mobile:mobileQuality,search:effectSearch,manageHemisphere:false});
 const ambientParticles=createAmbientParticles(THREE,scene,camera,renderer,{mobile:mobileQuality,search:effectSearch});
 const trackingShadows=createTrackingShadows(THREE,scene,sun,mobileQuality);
 const audio = new WorldAudio(THREE,{mobile:mobileQuality});
@@ -365,6 +367,7 @@ async function prepareWorld() {
       THREE,
       worldRoot: scene,
       registerFoliage:root=>livingLight.registerFoliage(root),
+      lowMemory:mobileQuality,
       player: eragon,
       renderer,
       notify: showNotice,
@@ -409,6 +412,7 @@ async function prepareWorld() {
     const [eragonStats, companion] = actorResult.result;
     saphira = companion;
     bootJournal.mark("render-setup");
+    cinematicLook.configure(city.environmentProfile?.cinematic);
     trackingShadows.configure();
     livingLight.configure(city.root,currentRegion.id,{cloudBase:city.spawnPoints?.[0]?.position?.[1]??0,...city.environmentProfile?.cinematic},skyStatus);
     const regionalCinema=city.environmentProfile?.cinematic||{};
@@ -488,8 +492,11 @@ async function prepareWorld() {
     }
   } catch (error) {
     setLoading(100, "NÃO FOI POSSÍVEL CARREGAR", eastPreview?"Falha ao preparar Du Weldenvarden":"Falha ao preparar Carvahall", "Verifique a conexão e recarregue a página. Não foi possível carregar um dos recursos locais.");
-    showError(error?.message || String(error));
+    const stage=bootJournal.snapshot().current.stage;
+    bootJournal.mark("world-load-error",stage+": "+String(error?.message||error).slice(0,180));
+    showError(stage+": "+(error?.message||String(error)));
     startButton.disabled = true;
+    offerSafeGraphicsRetry(startButton,location.href);
   }
 }
 
@@ -737,6 +744,7 @@ function animate() {
   trackingShadows.update(eragon.root.position);
   frameStage = 'render';
   if (renderer.getContext().isContextLost()) throw new Error('Contexto WebGL perdido');
+  cinematicLook.update(!!activeInterior&&!guidedFlight.active);
   livingLight.update(dt,!!activeInterior&&!guidedFlight.active);
   ambientParticles.update(dt,!!activeInterior&&!guidedFlight.active);
   renderPipeline.setCloudState(livingLight.cloudState());
@@ -857,8 +865,8 @@ window.ELEA_RUNTIME = {
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
-  environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:{...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot()} } : null },
-  renderDiagnostics: {snapshot:()=>({bootJournal:bootJournal.snapshot(),graphicsStartup:{mode:graphics.mode,safe:graphics.safe,attempts:graphics.attempts},publicSolo,privateSolo,...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
+  environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:{...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot()} } : null },
+  renderDiagnostics: {snapshot:()=>({bootJournal:bootJournal.snapshot(),graphicsStartup:{mode:graphics.mode,safe:graphics.safe,attempts:graphics.attempts},publicSolo,privateSolo,...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),
@@ -910,6 +918,7 @@ window.ELEA_RUNTIME = {
     ambientParticles.dispose();
     localWaterReflection.dispose();
     livingLight.dispose();
+    cinematicLook.dispose();
     city?.dispose();
     renderPipeline.dispose();
     trackingShadows.dispose();

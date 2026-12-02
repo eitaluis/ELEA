@@ -2,6 +2,7 @@ import {chromium} from "playwright";
 import fs from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
+import {PNG} from "pngjs";
 const region=process.env.ELEA_QA_REGION||"palancar";
 assert(["palancar","du-weldenvarden-west"].includes(region));
 const output="qa-cinematic/"+region;await fs.mkdir(output,{recursive:true});
@@ -33,7 +34,7 @@ try{
    await page.waitForFunction(()=>window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=3,null,{timeout:90000});
    profile.state=await page.evaluate(()=>({render:ELEA_RUNTIME.renderDiagnostics.snapshot(),network:ELEA_RUNTIME.multiplayer.snapshot()}));
    const g=profile.state.render;assert(g.publicSolo&&!profile.state.network.online&&!profile.state.network.available);assert(!g.contextLost&&!g.frameError);
-   if(mode==="safe"){assert(g.graphicsStartup.safe&&!g.postRendered&&g.status==="direct-render-gpu-safe");assert.equal(g.livingLight.clouds,"classic-disabled");assert.equal(g.ambientParticles.enabled,false);assert.equal(g.waterReflection.requested,false);}else{assert(g.postRendered);assert.equal(g.heightFog,mode==="cinematic");}
+   if(mode==="safe"){assert(g.graphicsStartup.safe&&!g.postRendered&&g.status==="direct-render-gpu-safe");assert.equal(g.livingLight.clouds,"classic-disabled");assert.equal(g.ambientParticles.enabled,false);assert.equal(g.waterReflection.requested,false);}else{assert(g.postRendered);assert.equal(g.heightFog,mode==="cinematic");assert.equal(g.cinematicLook.active,mode==="cinematic");}
    await page.screenshot({path:output+"/"+mode+".png",timeout:120000});
    assert.equal(profile.errors.length,0);assert.equal(profile.shaderErrors.length,0);assert.equal(profile.privateRequests.length,0);
   }catch(e){profile.failure=String(e.message||e);}
@@ -41,7 +42,13 @@ try{
  }
  const [a,b]=report.profiles.map(p=>p.state?.render);
  report.sameView=!!a&&!!b&&["camera","cameraDirection","player"].every(k=>a[k]?.length===b[k]?.length&&a[k].every((v,i)=>Math.abs(v-b[k][i])<.05))&&a.pixelRatio===b.pixelRatio;
+ if(report.sameView){
+  const a=PNG.sync.read(await fs.readFile(output+"/classic.png")),b=PNG.sync.read(await fs.readFile(output+"/cinematic.png"));
+  let changed=0,total=0,sum=0;
+  for(let y=Math.floor(a.height*.16);y<a.height*.80;y++)for(let x=Math.floor(a.width*.18);x<a.width*.82;x++){const i=(y*a.width+x)*4;const d=(Math.abs(a.data[i]-b.data[i])+Math.abs(a.data[i+1]-b.data[i+1])+Math.abs(a.data[i+2]-b.data[i+2]))/3;sum+=d;total++;if(d>=12)changed++;}
+  report.pixelDifference={changedFraction:changed/total,meanRGBDelta:sum/total,passed:changed/total>=.12&&sum/total>=5};
+ }
  await fs.writeFile(output+"/report.json",JSON.stringify(report,null,2));
  console.log(JSON.stringify(report));
- if(!report.sameView||report.profiles.some(p=>p.failure))process.exitCode=1;
+ if(!report.sameView||!report.pixelDifference?.passed||report.profiles.some(p=>p.failure))process.exitCode=1;
 }finally{await browser.close();}

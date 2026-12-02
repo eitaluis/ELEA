@@ -1,7 +1,7 @@
 import {buildUtgardReview} from "./modules/utgard-review.js?v=utgard-trail-20261202";
 import { CARVAHALL_AUTUMN } from "./modules/autumn.js";
 import { CARVAHALL_AUDIO_PROFILE } from "./audio-profile.js?v=biome-audio-20261202";
-import { buildCarvahallBlockout } from "./modules/settlement.js?v=utgard-local-v2-20261202";
+import { buildCarvahallBlockout } from "./modules/settlement.js?v=cinematic-visible-solo-v6-20261202";
 import { CARVAHALL_NPC_POPULATION } from "./npc-population.js";
 
 export async function createEleaScene(context) {
@@ -12,7 +12,7 @@ export async function createEleaScene(context) {
   const root = new THREE.Group();
   root.name = "Carvahall · vila modular original";
   worldRoot.add(root);
-  const local = await buildCarvahallBlockout(THREE, root, context.notify || (() => {}), context.renderer || null, context.onProgress || (() => {}), worldRoot);
+  const local = await buildCarvahallBlockout(THREE, root, context.notify || (() => {}), context.renderer || null, context.onProgress || (() => {}), worldRoot, {lowMemory:context.lowMemory});
 
   const utgard=buildUtgardReview(THREE,root,local.heightAt,local.walkableSurfaces[0].bounds);
   local.assetStatus.utgard=utgard.status;

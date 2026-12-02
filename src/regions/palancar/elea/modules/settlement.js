@@ -10,9 +10,9 @@ import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js";
 import { createCarvahallMaterials } from "./materials.js";
 import { buildCarvahallLandscape } from "./landscape.js?v=utgard-local-v2-20261202";
 import { buildCarvahallArchitecture } from "./architecture.js";
-import { addCarvahallNaturalAssets } from "./natural-assets.js?v=cinematic-global-v5-20261202";
+import { addCarvahallNaturalAssets } from "./natural-assets.js?v=cinematic-visible-solo-v6-20261202";
 
-export async function buildCarvahallBlockout(THREE, root, notify = () => {}, renderer = null, onProgress = () => {}, worldScene = root.parent) {
+export async function buildCarvahallBlockout(THREE, root, notify = () => {}, renderer = null, onProgress = () => {}, worldScene = root.parent, {lowMemory} = {}) {
   const materials = createCarvahallMaterials(THREE);
   const [prepared,spine]=renderer?await Promise.all([fetchPreparedTerrain(),fetchSpineRelief()]):[{values:null,status:"not-requested-no-renderer"},{data:null,status:"not-requested-no-renderer"}];
   setPreparedTerrain(prepared.values);setSpineRelief(spine.data);
@@ -26,8 +26,8 @@ export async function buildCarvahallBlockout(THREE, root, notify = () => {}, ren
    }catch(e){foamStatus="procedural-fallback: "+String(e.message||e);}finally{clearTimeout(timer);}
   }
   const landscape = buildCarvahallLandscape(THREE, root, materials,foamTexture,renderer);
-  const mobile=typeof navigator!=="undefined"&&(navigator.maxTouchPoints>0||(typeof window!=="undefined"&&window.matchMedia("(max-width: 760px)").matches));
-  const loadNatural=()=>addCarvahallNaturalAssets(THREE,root,renderer,landscape.heightAt,onProgress,worldScene),loadPoly=()=>loadPolyHavenEnvironment(THREE,root,renderer,mobile?"mobile":"desktop",onProgress);
+  const mobile=lowMemory??(typeof navigator!=="undefined"&&(navigator.maxTouchPoints>0||(typeof window!=="undefined"&&window.matchMedia("(max-width: 760px)").matches)));
+  const loadNatural=()=>addCarvahallNaturalAssets(THREE,root,renderer,landscape.heightAt,onProgress,worldScene,{lowMemory:mobile}),loadPoly=()=>loadPolyHavenEnvironment(THREE,root,renderer,mobile?"mobile":"desktop",onProgress);
   const [naturalAssets,poly]=renderer?(mobile?[await loadNatural(),await loadPoly()]:await Promise.all([loadNatural(),loadPoly()])):[{status:{},update(){},dispose(){}},{status:{},surfaceMaterials:{},metrics:{},skyFile:null,dispose(){}}];
   const granite=naturalAssets.graniteMaterial,frost=naturalAssets.frostMaterial;
   landscape.setSurfaceMaterials({...poly.surfaceMaterials,...(!poly.surfaceMaterials.cliff?.map&&granite?{cliff:{map:granite.map,normalMap:granite.normalMap,roughnessMap:granite.roughnessMap,orm:true,tile:2}}:{}),...(poly.surfaceMaterials.cliff?.map&&granite?{granite:{map:granite.map}}:{}),...(frost?{frost:{map:frost.map}}:{})});

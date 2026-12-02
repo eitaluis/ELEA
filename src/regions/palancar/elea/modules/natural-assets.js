@@ -252,7 +252,7 @@ function makeForestCells(T,root,levels,spots,distances,maxDistance=620,cellSize=
  return {meshes:cells.flatMap(c=>c.meshes),update(camera,dt){for(const c of cells)c.update(camera,dt);},cellCount:cells.length};
 }
 
-export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt, onProgress = () => {}, worldScene = root.parent) {
+export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt, onProgress = () => {}, worldScene = root.parent, {lowMemory} = {}) {
   const disposables = [];
   const lodObjects = [];
   const modelRoots = [];
@@ -271,8 +271,8 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
     spruce: false, grass: false, meadowGrass: false, ridge: false
   };
 
-  const isMobile = (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0) ||
-    (typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches);
+  const isMobile = lowMemory ?? ((typeof navigator !== "undefined" && navigator.maxTouchPoints > 0) ||
+    (typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches));
   const resolution = isMobile ? "1k" : "2k";
   const maxAnisotropy = Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() || 4);
 
