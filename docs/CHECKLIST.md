@@ -292,3 +292,9 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [ ] Copiar produção ativa de Palancar, binários preparados, licenças, documentação e testes; verificar hashes; trocar URLs apenas após cópia completa.
 - [ ] Inventariar dependências externas e internalizar recursos redistribuíveis, sem expor Saphira privada ou credenciais. Validar Pages e Render.
 - [ ] Streaming regional e de assets, telemetria persistente de boot e QA físico mobile; a migração de repositórios por si só não corrige o crash.
+
+
+## Utgard / Ristvak’baen
+- [x] Pesquisa literária, volume técnico e destinos 22–23 no ELEA.
+- [x] Fundação, visada, posições e descarte simulado.
+- [ ] QA WebGL, relevo/rocha/neve, aprovação da arquitetura arruinada e pouso seguro, interiores.

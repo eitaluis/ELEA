@@ -1,3 +1,4 @@
+import {buildUtgardReview} from "./modules/utgard-review.js?v=utgard-review-20261202";
 import { CARVAHALL_AUTUMN } from "./modules/autumn.js";
 import { CARVAHALL_AUDIO_PROFILE } from "./audio-profile.js";
 import { buildCarvahallBlockout } from "./modules/settlement.js";
@@ -13,18 +14,20 @@ export async function createEleaScene(context) {
   worldRoot.add(root);
   const local = await buildCarvahallBlockout(THREE, root, context.notify || (() => {}), context.renderer || null, context.onProgress || (() => {}), worldRoot);
 
+  const utgard=buildUtgardReview(THREE,root,local.heightAt,local.walkableSurfaces[0].bounds);
+  local.assetStatus.utgard=utgard.status;
   return {
     id: "carvahall",
-    version: "0.13.0-therinsford-technical-blockout",
+    version: "0.14.0-utgard-survey",
     environmentProfile: {...CARVAHALL_AUTUMN,hdrFile:local.skyFile},
     audioProfile: CARVAHALL_AUDIO_PROFILE,
     root,
-    colliders: local.colliders,
+    colliders: [...local.colliders,...utgard.colliders],
     interactables: local.interactables,
     walkableSurfaces: local.walkableSurfaces,
-    pointsOfInterest: local.pointsOfInterest,
+    pointsOfInterest: [...local.pointsOfInterest,...utgard.points],
     portals: [],
-    testDestinations:local.testDestinations,
+    testDestinations:[...local.testDestinations,...utgard.destinations.filter(d=>!local.testDestinations.some(v=>v.key===d.key))],
     flightTestRoute:local.flightTestRoute,
     interiorZones:local.interiorZones,
     spawnPoints: [{ id: "south-village-entry", position: [0, local.heightAt(0, 60), 60], yaw: Math.PI }],
@@ -36,8 +39,9 @@ export async function createEleaScene(context) {
     prepareWestEncounterLayout: async () => (await import("../west-encounters/scene-layout.mjs?v=west-prep-v1")).prepareWestEncounterLayout({terrainHeight:local.heightAt,colliders:local.colliders}),
     getNpcActionObjects:local.getNpcActionObjects,
     combatItems:local.combatItems,
-    update: local.update,
+    update(dt,context){local.update(dt,context);utgard.update(context);},
     dispose() {
+      utgard.dispose();
       local.dispose();
       worldRoot.remove(root);
     }
