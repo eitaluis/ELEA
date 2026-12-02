@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {buildWestEncounterLayout,insideWest,segmentInside} from "../src/regions/palancar/west-encounters/layout.mjs";
+import {prepareEncounterRoster,canAttemptCapture} from "../src/regions/palancar/west-encounters/contract.mjs";
+const layout=buildWestEncounterLayout({heightAt:()=>0,walkable:()=>true,woodland:()=>true});
+assert.equal(layout.validated,true);assert.equal(layout.slots.length,12);
+assert.equal(new Set(layout.slots.map(x=>x.id)).size,12);
+assert.equal(segmentInside([-260,0,60],[0,0,60]),false);
+assert.equal(insideWest([-205,0,60],10),false);
+assert.equal(buildWestEncounterLayout({heightAt:()=>0,walkable:()=>false,woodland:()=>true}).validated,false);
+const species=[2,2,2,3,2,1].map((count,i)=>({id:"test"+i,name:"test",count,heightM:.4,candidate:{visualApproved:true,rightsCleared:true,binaryVerified:true}}));
+const pack={enabled:true,status:"READY",species},authorization={privateSession:true,authorizedByServer:true},verifiedSpecies=new Set(species.map(s=>s.id));
+assert.equal(prepareEncounterRoster({pack,layout,authorization,verifiedSpecies}).length,12);
+assert.equal(prepareEncounterRoster({pack,layout,authorization:{privateSession:true},verifiedSpecies}).length,0);
+assert.equal(prepareEncounterRoster({pack:{...pack,enabled:false},layout,authorization,verifiedSpecies}).length,0);
+assert.equal(prepareEncounterRoster({pack,layout,authorization,verifiedSpecies:new Set()}).length,0);
+assert.equal(canAttemptCapture(),false);
+console.log("PASS: 12 unique sites, fail-closed authorization and assets, capture disabled");
