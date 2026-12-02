@@ -4,7 +4,8 @@ await fs.mkdir("qa-interiors",{recursive:true});
 const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage","--no-sandbox"]});
 const report={commit:process.env.GITHUB_SHA,renderer:"Chromium / software WebGL",mode:"opt-in technical preview",profiles:[]};
 for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mobile",{viewport:{width:844,height:390},isMobile:true,hasTouch:true}]]){
- const ctx=await browser.newContext(options),page=await ctx.newPage(),p={name,rooms:[],errors:[],network:[],checks:{}};report.profiles.push(p);
+ const ctx=await browser.newContext(options),page=await ctx.newPage(),p={name,rooms:[],errors:[],network:[],retiredRequests:[],checks:{}};report.profiles.push(p);
+ page.on("request",r=>{if(/eitaluis\/CARVAHALL|assets\/prepared\/garrow-v1\//i.test(r.url()))p.retiredRequests.push(r.url());});
  page.on("pageerror",e=>p.errors.push(e.message));
  page.on("console",m=>{if(/Shader Error|VALIDATE_STATUS|shader.*compile|shader.*link/i.test(m.text()))p.errors.push(m.text().slice(0,4000));});
  page.on("requestfailed",r=>p.network.push({url:r.url(),error:r.failure()?.errorText}));
@@ -36,7 +37,7 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
   await page.waitForFunction(b=>{const d=ELEA_RUNTIME.interiorDiagnostics.snapshot(),r=ELEA_RUNTIME.renderDiagnostics.snapshot();return !d.room&&d.lighting.count===0&&r.renderedFrames>b+2;},before,{timeout:45000});
   p.checks.exit=true;
  }else p.checks.exit=false;
- p.checks.noErrors=p.errors.length===0;
+ p.checks.noErrors=p.errors.length===0;p.checks.noRetiredRepoRequests=p.retiredRequests.length===0;p.checks.noMissingLocalPackages=!p.network.some(r=>r.url.includes("/src/regions/palancar/assets/prepared/"));
  }catch(e){p.failure=String(e.message||e);try{await page.screenshot({path:"qa-interiors/"+name+"-failure.png",timeout:15000});}catch{}}
  finally{await fs.writeFile("qa-interiors/report.json",JSON.stringify(report,null,2));await ctx.close();}
 }

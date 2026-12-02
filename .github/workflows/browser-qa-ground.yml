@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/browser-qa-ground.yml"
       - "tools/browser-qa-ground.mjs"
+      - "src/regions/palancar/elea/**"
+      - "src/regions/palancar/assets/prepared/**"
 permissions:
   contents: read
 jobs:

@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/browser-qa-interiors.yml"
       - "tools/browser-qa-interiors.mjs"
+      - "src/regions/palancar/elea/modules/garrow-props.js"
 permissions:
   contents: read
 jobs:

@@ -5,7 +5,8 @@ const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftsh
 const report={commit:process.env.GITHUB_SHA,renderer:"Chromium / SwiftShader (software WebGL)",profiles:[]};
 for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mobile",{viewport:{width:844,height:390},isMobile:true,hasTouch:true}]]){
  const context=await browser.newContext(options),page=await context.newPage();
- const result={name,errors:[],shaderErrors:[],network:[],checks:{}};report.profiles.push(result);
+ const result={name,errors:[],shaderErrors:[],network:[],retiredRequests:[],checks:{}};report.profiles.push(result);
+ page.on("request",r=>{if(/eitaluis\/CARVAHALL|assets\/prepared\/garrow-v1\//i.test(r.url()))result.retiredRequests.push(r.url());});
  page.on("pageerror",e=>result.errors.push(e.message));
  page.on("console",m=>{if(/Shader Error|VALIDATE_STATUS|shader.*compile|shader.*link/i.test(m.text()))result.shaderErrors.push(m.text().slice(0,12000));});
  page.on("requestfailed",r=>result.network.push({url:r.url(),error:r.failure()?.errorText}));
@@ -40,7 +41,7 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
     }catch(e){result.panoramaWarning=String(e.message||e);}
    }
   }
-  result.checks.shaders=result.shaderErrors.length===0;result.checks.pageErrors=result.errors.length===0;
+  result.checks.noRetiredRepoRequests=result.retiredRequests.length===0;result.checks.noMissingLocalPackages=!result.network.some(r=>r.url.includes("/src/regions/palancar/assets/prepared/"));result.checks.shaders=result.shaderErrors.length===0;result.checks.pageErrors=result.errors.length===0;
  }catch(e){result.failure=String(e.message||e);try{await page.screenshot({path:"qa-output/"+name+"-failure.png",timeout:15000});}catch{}}
  finally{console.log("QA_PROFILE "+JSON.stringify(result));await fs.writeFile("qa-output/report.json",JSON.stringify(report,null,2));await context.close();}
 }

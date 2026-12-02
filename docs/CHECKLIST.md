@@ -298,3 +298,9 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Pesquisa literária, volume técnico e destinos 22–23 no ELEA.
 - [x] Fundação, visada, posições e descarte simulado.
 - [ ] QA WebGL, relevo/rocha/neve, aprovação da arquitetura arruinada e pouso seguro, interiores.
+
+## Palancar interno — fechamento de migração
+- [x] Cena, módulos e três pacotes preparados internos; registro regional, preload e boot/main sincronizados. A antiga branch garrow-v1 não é necessária: os 16 modelos estão em interiors-v2; eliminada a consulta ao pacote inexistente.
+- [x] Importador de uma vez substituído por CI somente leitura, sem checkout do repositório antigo; validação dos hashes, módulos, registry e terreno real.
+- [ ] Confirmar nova execução CI e browser QA de terreno/interiores no commit atual; Pages/Render e QA físico. Dependências de fornecedores licenciados ainda são distintas do repositório de produção.
+- [x] Comparação V8/V9 46958869843 passou tecnicamente, mas V9 não resolveu visualmente a escarpa; não promovida.
