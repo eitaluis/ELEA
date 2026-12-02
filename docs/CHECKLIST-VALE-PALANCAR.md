@@ -45,3 +45,9 @@
 
 - [x] Caminho local preferencial, validação do manifesto, checksum e contingência externa.
 - [ ] Confirmar publicação do pacote utgard-v1 e capturas WebGL.
+
+## Ristvak’baen — direção aprovada (02/12/2026)
+- [x] Modelo original octogonal, pináculo arruinado, UV de 2 m, pisos e escada modelados em módulo separado (14564/3810 triângulos); material Medieval Blocks 03 aprovado.
+- [x] Medir fundação do volume anterior: 24,09 m de desnível em 9 m; alternativas próximas obstruídas pela crista.
+- [ ] Refino local do cume, fundação e visada; integrar geometria e textura licenciada (1K), validar colisão e navegação interna; não liberar pouso antes de QA.
+- [ ] WebGL, screenshots e revisão desktop/mobile/online; manter volume técnico identificado até implantação segura.

@@ -1566,5 +1566,33 @@
     "delivery": "Preferred local prepared package utgard-v1, SHA-256 checked when crypto.subtle available; provider fallback if manifest unavailable",
     "implementation": "elea/modules/utgard-materials.js",
     "notes": "Overlay on existing mesh, no displacement, no new collision, mask based on utgardRelief. Transparent feathering, shared geometry, six texture units in isolated material. No tower change."
+  },
+  "ristvakBaen": {
+    "approvalDate": "2026-12-02",
+    "state": "approved-model-code-created-not-scene-integrated",
+    "geometry": {
+      "source": "elea/modules/ristvak-baen-model.js",
+      "creator": "ELEA original procedural design",
+      "heightMeters": 26,
+      "widthMeters": 9,
+      "nearTriangles": 14564,
+      "farTriangles": 3810
+    },
+    "material": {
+      "id": "medieval_blocks_03",
+      "creator": "Rob Tuytel",
+      "source": "https://polyhaven.com/a/medieval_blocks_03",
+      "license": "CC0-1.0",
+      "tileMeters": 2,
+      "downloaded": false
+    },
+    "foundation": {
+      "x": -1144,
+      "z": 31208,
+      "reliefMeters": 24.08659531414287,
+      "valid": false
+    },
+    "access": "disabled",
+    "visualQA": "pending"
   }
 }
