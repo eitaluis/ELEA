@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
-  <link rel="modulepreload" href="./src/regions/palancar/elea/scene.js?v=monorepo-west-prep-v1" crossorigin>
+  <script>const regionPreload=document.createElement("link");regionPreload.rel="modulepreload";regionPreload.crossOrigin="anonymous";regionPreload.href=new URLSearchParams(location.search).get("region")==="du-weldenvarden-west"?"./src/regions/east/du-weldenvarden-west/scene.js?v=east-forest-v1":"./src/regions/palancar/elea/scene.js?v=monorepo-west-prep-v1";document.head.append(regionPreload);</script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="./css/app.css?v=reactive-controls-20261201">
   <script type="importmap">
@@ -51,7 +51,7 @@
 
     <template id="environment-credits"><p><small>Recursos ambientais: <a href="https://polyhaven.com/" target="_blank" rel="noopener noreferrer">Powered by Poly Haven</a> · Tevy (CC0) · <a href="https://vinish.dev/free-3d-models/broadleaf-trees" target="_blank" rel="noopener noreferrer">Elm Tree by vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> (recoloured). Relevo: <a href="https://www.kartverket.no/en/api-and-data/terrengdata" target="_blank" rel="noopener noreferrer">Kartverket / Norwegian Mapping Authority</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>; adaptado, rotacionado e reamostrado) · <a href="https://ambientcg.com/view?id=Terrain002" target="_blank" rel="noopener noreferrer">ambientCG Terrain002</a> (CC0).</small></p></template>
 
-    <div id="test-travel" class="test-travel" hidden><label for="test-destination">ATALHOS DE TESTE</label><select id="test-destination" aria-label="Saltar para um ponto do Vale Palancar"><option value="">Destinos de teste</option></select></div>
+    <div id="test-travel" class="test-travel" hidden><label for="test-destination">ATALHOS DE TESTE</label><select id="test-destination" aria-label="Saltar para um ponto da região atual"><option value="">Destinos de teste</option></select></div>
 
     <nav id="quick-menu" class="quick-menu" aria-label="Atalhos do jogo" hidden>
       <div class="quick-actions">
@@ -103,6 +103,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/boot.js?v=monorepo-west-prep-v1"></script>
+  <script type="module" src="./src/boot.js?v=east-forest-v1"></script>
 </body>
 </html>
