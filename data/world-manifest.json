@@ -2,7 +2,7 @@
   "schemaVersion": "1.1.0",
   "worldId": "elea",
   "name": "Elëa",
-  "status": "clean-slate-bootstrap",
+  "status": "monorepo-active-regions",
   "legacyPolicy": {
     "status": "excluded",
     "note": "Builds antigos de CARVAHALL, ELLESMÉRA, TRONJHEIM e outras localidades não são dependências nem bases de produção."
@@ -23,7 +23,9 @@
         "visualStatus": "temporary-neutral-blockout"
       }
     ],
-    "input": "src/core/input.js"
+    "input": "src/core/input.js",
+    "regionRegistry": "src/core/region-preview.mjs",
+    "defaultRegion": "palancar"
   },
   "coordinateSystem": {
     "unit": "meter",
@@ -35,35 +37,41 @@
   "loading": {
     "mode": "on-demand",
     "maxFullyLoadedScenes": 1,
-    "preloadAdjacentScenesOnly": true,
-    "disposeInactiveSceneResources": true
+    "preloadAdjacentScenesOnly": false,
+    "disposeInactiveSceneResources": false,
+    "implementation": "selected region per page; local terrain and forest cells stream partially; seamless region transitions and full residency eviction remain pending",
+    "targetPolicy": {
+      "preloadAdjacentScenesOnly": true,
+      "disposeInactiveSceneResources": true
+    }
   },
   "scenes": [
     {
       "id": "carvahall",
-      "name": "Carvahall — reconstrução nova",
+      "name": "Vale Palancar — região ativa",
       "type": "settlement-region",
       "repository": "eitaluis/ELEA",
       "entryInElea": "src/regions/palancar/elea/scene.js",
-      "integrationStatus": "monorepo-migrated-awaiting-browser-qa",
+      "integrationStatus": "monorepo-integrated-browser-qa-pending",
       "globalOriginMeters": null,
       "boundsMeters": null,
-      "initialSpawn": {
-        "positionMeters": [
-          0,
-          0,
-          0
-        ],
-        "status": "temporary-test-origin-not-canonical"
-      },
+      "initialSpawn": null,
       "travelEnabled": false,
-      "connectedScenes": []
+      "connectedScenes": [],
+      "regionId": "palancar",
+      "contains": [
+        "carvahall",
+        "garrow-farm",
+        "the-spine",
+        "igualda",
+        "therinsford"
+      ]
     },
     {
       "id": "ellesmera",
       "name": "Ellesméra — reconstrução nova",
       "type": "settlement-forest",
-      "repository": null,
+      "repository": "eitaluis/ELEA",
       "integrationStatus": "planned-from-zero",
       "globalOriginMeters": null,
       "boundsMeters": null,
@@ -75,7 +83,7 @@
       "id": "tronjheim",
       "name": "Tronjheim — reconstrução nova",
       "type": "city",
-      "repository": null,
+      "repository": "eitaluis/ELEA",
       "integrationStatus": "planned-from-zero",
       "globalOriginMeters": null,
       "boundsMeters": null,
@@ -85,10 +93,26 @@
     },
     {
       "id": "the-spine",
-      "name": "A Espinha — região a pesquisar",
+      "name": "A Espinha — setor integrado em Palancar",
       "type": "wilderness-region",
-      "repository": null,
-      "integrationStatus": "planned-from-zero",
+      "repository": "eitaluis/ELEA",
+      "integrationStatus": "within-palancar",
+      "globalOriginMeters": null,
+      "boundsMeters": null,
+      "initialSpawn": null,
+      "travelEnabled": false,
+      "connectedScenes": [],
+      "parentRegion": "palancar"
+    },
+    {
+      "id": "du-weldenvarden-west",
+      "name": "Du Weldenvarden — borda ocidental",
+      "type": "wilderness-region",
+      "repository": "eitaluis/ELEA",
+      "entryInElea": "src/regions/east/du-weldenvarden-west/scene.js",
+      "manifest": "src/regions/east/manifest.json",
+      "integrationStatus": "visual-preview",
+      "previewQuery": "?region=du-weldenvarden-west",
       "globalOriginMeters": null,
       "boundsMeters": null,
       "initialSpawn": null,
@@ -100,7 +124,7 @@
     {
       "id": "carvahall",
       "label": "Carvahall",
-      "status": "planned-from-zero",
+      "status": "integrated-in-palancar",
       "travelEnabled": false
     },
     {
@@ -138,12 +162,21 @@
       "label": "Aberon",
       "status": "planned-from-zero",
       "travelEnabled": false
+    },
+    {
+      "id": "du-weldenvarden-west",
+      "label": "Du Weldenvarden",
+      "status": "visual-preview",
+      "travelEnabled": false
     }
   ],
   "notes": [
     "Nenhuma cena antiga foi migrada.",
     "Nenhum modelo final de personagem/dragão foi selecionado.",
     "Os blockouts são apenas suporte técnico e não são conteúdo visual aprovado.",
-    "Nenhuma origem, coordenada global, dimensão geográfica ou distância canônica foi definida."
-  ]
+    "Nenhuma origem, coordenada global, dimensão geográfica ou distância canônica foi definida.",
+    "Palancar e prévia de Du Weldenvarden são módulos locais; nenhuma transição contínua entre elas está implementada.",
+    "Assets preparados migrados; dependências de fornecedores externos permanecem e exigem auditoria de licença antes de internalização."
+  ],
+  "productionRepository": "eitaluis/ELEA"
 }

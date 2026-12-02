@@ -4,7 +4,7 @@
 
 Esta arquitetura define uma reconstrução integral do mundo explorável de Alagaësia. As versões antigas de CARVAHALL, ELLESMÉRA, TRONJHEIM e demais localidades são legado descartado e não alimentam a nova produção.
 
-O ELEA é o único repositório de produção. Runtime compartilhado e localidades permanecem separados por módulos internos (`src/regions/`), nunca por repositórios próprios. A migração da produção ativa de Palancar inclui código, assets preparados, documentação e testes; não inclui `legacy-archive`, ELLESMERA ou TRONJHEIM antigos. A integração externa permanece temporária até validação da cópia e troca das URLs. Assets com restrição de redistribuição não entram na main pública.
+O ELEA é o único repositório de produção. Runtime compartilhado e localidades permanecem separados por módulos internos (`src/regions/`), nunca por repositórios próprios. A migração da produção ativa de Palancar inclui código, assets preparados, documentação e testes; não inclui `legacy-archive`, ELLESMERA ou TRONJHEIM antigos. A migração dos módulos ativos e dos pacotes preparados foi concluída: Palancar e a prévia de Du Weldenvarden usam caminhos internos. Dependências de terceiros ainda existem; não confundir migração do mundo ativo com operação sem rede. Assets com restrição de redistribuição não entram na main pública.
 
 ## 2. Responsabilidades
 

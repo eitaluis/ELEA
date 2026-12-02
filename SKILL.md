@@ -11,7 +11,7 @@ For a purely technical task with no visible, narrative or gameplay-facing subjec
 
 ## Single production repository — user decision 02/12/2026
 
-ELEA is the sole repository for all new world content, regions, systems, project-owned assets, data, tests and documentation. Separate internal modules under `src/regions/`, not repositories. Load on demand by region/cell; dispose resources outside the active area. The current clean-slate Palancar dependency is temporary until verified migration; never migrate legacy builds. Public Git requires redistribution rights. Do not create new locality or asset repositories.
+ELEA is the sole repository for all new world content, regions, systems, project-owned assets, data, tests and documentation. Separate internal modules under `src/regions/`, not repositories. Load on demand by region/cell; dispose resources outside the active area. The active clean-slate Palancar scene and prepared packages are now internal to ELEA; never migrate legacy builds. Third-party dependencies must be inventoried and vendored only with redistribution authorization. Public Git requires redistribution rights. Do not create new locality or asset repositories.
 
 ## Absolute approval gate
 
