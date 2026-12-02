@@ -17,3 +17,20 @@ Flap/hover exigem correção de estiramento localizado de membranas; pontas desc
 
 ## V2 — refinamento após avaliação do usuário
 O usuário gostou da direção do retarget V1, mas rejeitou o ritmo robótico e as patas pendentes. Cópia privada V2: 23.645.020 bytes, SHA-256 b19bdb71323c649be0e019cf55feada08008887ae4364e1bbb344756dcb261e8. Mantém 350 articulações, malhas, materiais, texturas, bind e os 13 clipes originais. Cinco clipes experimentais refeitos: Fly 2,15 s, AFK_Glide 3,4 s, AFK_Bank_Left/Right 3,2 s, AFK_Hover 2,4 s. Filtragem periódica de rotações, atraso de fase distal, redução de amplitude e postura aérea das quatro patas, sem alterar translações ou comprimentos dos ossos. 435 amostras a aproximadamente 30 Hz; quaternions normalizados e ciclos fechados. Patas dianteiras elevadas ~3,21 m, traseiras ~3,07 m relativamente à Flight_Pose. Extremo inferior do batimento -4,42 m vs -8,68 m na V1. **Limitação:** ainda existem arestas localizadas com razão de comprimento até ~3,18 vs Flight_Pose, sobretudo em torno das juntas recolhidas; não declarar deformação resolvida integralmente. Prévia CPU real de 10 s a 1x, mistura experimental batimento/planagem/curva, comparação lateral. Sem física, inclinação do root, montaria, colisão aérea ou QA WebGL. Animações privadas, não publicar derivado restrito. Não substituir o GLB fixado no servidor. Aguarda avaliação visual do refinamento antes de integrar.
+
+
+## V3 — transferência mais fiel dos movimentos originais
+Pedido do usuário: reduzir rigidez, usar movimentos específicos dos assets. Reabertos H12 original, AFK.ai e ZIP Sketchfab; o último tem anatomia de wyvern (asas como membros anteriores), portanto não foi usado como doador. AFK Fly Flap possui 300 canais, incluindo posição/escala. Não copiar esses canais indiscriminadamente. Retarget a partir da fonte, não das curvas filtradas V2: 75 mapeamentos diretos, 77 tracks por clip (incluindo oscilação vertical limitada do Pelvis1), dedos das asas, cadeia do tronco, movimento secundário de patas a partir do doador. Rotação compensada por hierarquia, limites locais conservadores, suavização leve e fechamento distribuído. Cadência ajustada para H12. Pose de recolhimento V2 suavizada para reduzir deformação (compromisso: patas menos recolhidas em algumas fases). Preservados todos os 13 clipes originais, nodes, skins, meshes, materiais, texturas, imagens e BIN original. Sem deslocamento horizontal do root. 537 amostras (~24 Hz), valores finitos e quaternions unitários, cinco loops fechados.
+
+| Clipe | Fonte AFK | Duração | razão máxima aresta vs Flight_Pose |
+|---|---|---:|---:|
+| Fly | Fly Flap | 1,55s | 3,04 |
+| AFK_Glide | Fly Glide | 2,8s | 2,60 |
+| AFK_Bank_Left | Fly Glide Left | 2,8s | 2,86 |
+| AFK_Bank_Right | Fly Glide Right | 2,8s | 2,76 |
+| AFK_Hover | Fly Hover | 1,9s | 2,99 |
+| AFK_Dive | Dive Attack | 3,2s | 3,87 |
+| AFK_Takeoff_QA | Take Off + pose nativa compacta | 3,4s | 4,69 |
+| AFK_Land_QA | Land + pose nativa compacta | 3,6s | 4,69 |
+
+Razões de transições terrestres comparadas com pose aérea não demonstram isoladamente erro do skin, mas exigem validação de contato e deformação. Batimento tem amplitude vertical da ponta ~38,03 m, extremo inferior -9,05m; não usar perto do solo sem envelope de segurança. Curvas incluem inclinação visual do Pelvis1 a partir do doador, não bank de física do ator. Planagem melhorou o p99 de 1,334 (V2) para 1,244; deformação localizada continua. Mergulho, decolagem e pouso experimentais, não prontos para gameplay. Sem controller livre, montaria, colisão aérea, browser/mobile. Prévia CPU 12s a 1x com mistura offline, comparativo AFK/V2/V3 7,208s na mesma fase (não mesma cadência original), imagens reais examinadas e ambos MP4 decodificados sem erro. Cópia privada V3 21 clipes, 23.991.828 bytes, SHA-256 708f10ec17afe55fb63e4d6cdd2b59a80dd04e81b7219f0256c6a92efbe20f75. Sem publicação de derivados restritos, integração ou deploy. Aguardar avaliação do movimento aéreo e separar transições de solo e controle físico antes de substituir o asset original.
