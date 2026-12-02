@@ -1,12 +1,14 @@
 // Shared environment lifecycle. Locality supplies its own approved HDR metadata and profile.
 // Three r160: RGBELoader + explicit PMREM, not a JPEG masquerading as HDR.
-export function createEnvironmentSky(THREE,renderer,scene,sun,hemisphere){
+export function createEnvironmentSky(THREE,renderer,scene,sun,hemisphere,{safe=false}={}){
  let hdr=null,pmremTarget=null,fallback=null;
  function dispose(){if(scene.environment===pmremTarget?.texture)scene.environment=null;if(scene.background===hdr)scene.background=null;hdr?.dispose();pmremTarget?.dispose();hdr=pmremTarget=null;if(fallback){scene.remove(fallback);fallback.geometry.dispose();fallback.material.dispose();fallback=null;}}
  async function apply(profile={}){
   dispose();
   scene.background=new THREE.Color(profile.fallbackSky??0xa3b5c1);
   scene.backgroundIntensity=1;
+  // Emergency profile: avoid decoding an HDR and allocating its cubemap/PMREM on top of the world and actors.
+  if(safe)return {status:"fallback-solid-color",reason:"safe graphics: HDR/PMREM allocation bypassed",proceduralReflections:false};
   let reason="asset metadata unavailable";
   if(profile.hdrFile?.url){
    let expired=false,timer;

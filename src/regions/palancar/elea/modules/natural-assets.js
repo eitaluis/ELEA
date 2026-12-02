@@ -82,7 +82,8 @@ async function loadModelLevels(loader, urls) {
   for (const url of urls) {
     const gltf = await loader.loadAsync(url);
     gltf.scene.updateMatrixWorld(true);
-    results.push(gltf);
+    // Consumers only need the scene; retaining the parser also retains original GLB buffers.
+    results.push({scene:gltf.scene});
   }
   return results;
 }
@@ -401,6 +402,8 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
     console.warn("Carvahall: inicialização de loaders externos falhou; confira status dos assets.", error);
   }
 
+  // Transcoding is complete; textures own their mipmaps. Do not keep the worker heap alive for the whole session.
+  if(ktx2){ktx2.dispose();ktx2=null;}
   const previousStatus = { ...status };
   console.info("ELEA Carvahall environment asset status:", previousStatus);
 

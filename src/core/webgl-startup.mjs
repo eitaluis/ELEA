@@ -1,3 +1,5 @@
+// Safe graphics is the default on mobile until physical-device QA confirms stability.
+export function useSafeGraphics(search,mobile){const p=new URLSearchParams(search);return p.get("gpu")==="safe"||(mobile&&p.get("gpu")!=="normal");}
 // Obtain a real context before allocating any scene, HDR target or asset.
 export function createEleaRenderer(T,canvas,{mobile=false,safeRequested=false,onAttempt=()=>{}}={}){
  const attempts=[];
@@ -25,10 +27,11 @@ export function createEleaRenderer(T,canvas,{mobile=false,safeRequested=false,on
 // Safe context allocation must override experimental URL flags for this session.
 export function safeGraphicsSearch(search,safe){
  if(!safe)return search;
- const p=new URLSearchParams(search);p.set("render","classic");p.delete("clouds");p.delete("reflections");p.set("particles","0");return "?"+p.toString();
+ const p=new URLSearchParams(search);p.set("render","classic");p.delete("clouds");p.delete("reflections");p.set("particles","0");p.set("wind","0");return "?"+p.toString();
 }
-export function safeGraphicsURL(href){const u=new URL(href);u.searchParams.set("gpu","safe");u.searchParams.set("render","direct");u.searchParams.delete("clouds");u.searchParams.delete("reflections");u.searchParams.set("particles","0");return u.href;}
+export function safeGraphicsURL(href){const u=new URL(href);u.searchParams.set("gpu","safe");u.searchParams.set("render","direct");u.searchParams.delete("clouds");u.searchParams.delete("reflections");u.searchParams.set("particles","0");u.searchParams.set("wind","0");return u.href;}
 export function offerSafeGraphicsRetry(startButton,href){
  if(!startButton||document.getElementById("webgl-safe-retry"))return;
  const retry=document.createElement("button");retry.id="webgl-safe-retry";retry.type="button";retry.textContent="REABRIR EM MODO GRÁFICO SEGURO";retry.className=startButton.className;retry.addEventListener("click",()=>location.assign(safeGraphicsURL(href)));startButton.before(retry);
+ if(!document.getElementById("elea-diagnostic-link")){const link=document.createElement("a");link.id="elea-diagnostic-link";link.href=new URL("./diagnostic.html",href).href;link.textContent="Abrir diagnóstico local";link.style.cssText="display:block;margin:8px 0;color:inherit;text-decoration:underline";startButton.before(link);}
 }

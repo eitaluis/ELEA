@@ -1,6 +1,6 @@
 import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible-solo-v6-20261202";
-import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=webgl-safe-enforced-20261202";
+import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,publicSaphiraRequested,PRIVATE_ORIGIN} from "./core/private-game-entry.mjs?v=saphira-parity-all-modes-v1";
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
@@ -8,7 +8,7 @@ import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=cinematic-global-v5a-20261202";
 import {createAmbientParticles} from "./core/ambient-particles.js?v=cinematic-global-v5-20261202";
 import {createLivingLight} from "./core/living-light.js?v=cinematic-wind-v8-20261202";
-import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
+import {createEnvironmentSky} from "./core/environment.js?v=mobile-safe-boot-v4-20261202";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=regional-map-ao-v7-20261202";
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
@@ -20,7 +20,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-private-h12-v1";
 import { RiderInventory } from "./core/rider-inventory.js?v=reactive-core-20261201";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=cinematic-wind-v8-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=ristvak-access-audit-v1-20261202";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=mobile-safe-boot-v4-20261202";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -50,8 +50,8 @@ const worldNotice = document.getElementById("world-notice");
 
 const input = new InputController();
 const mobileDevice = input.mobile || (navigator.maxTouchPoints>0 && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent));
-const safeRequested=new URLSearchParams(location.search).get("gpu")==="safe";
-const mobilePixelRatio = .75;
+const safeRequested=useSafeGraphics(location.search,mobileDevice);
+const mobilePixelRatio = safeRequested?.65:.75;
 document.body.classList.toggle("input-mobile", input.mobile);
 const bootStarted = performance.now();
 const bootTimings = {};
@@ -66,7 +66,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !graphics.safe;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
@@ -95,10 +95,10 @@ sun.shadow.camera.right = 70;
 sun.shadow.camera.top = 70;
 sun.shadow.camera.bottom = -70;
 scene.add(sun);
-const environmentSky=createEnvironmentSky(THREE,renderer,scene,sun,hemisphere);
+const environmentSky=createEnvironmentSky(THREE,renderer,scene,sun,hemisphere,{safe:graphics.safe});
 const renderPipeline=createRenderPipeline(THREE,renderer,scene,camera,{mobile:mobileQuality,sun,forceSafe:graphics.safe});
 const localWaterReflection=createLocalWaterReflection(THREE,renderer,scene,camera,{mobile:mobileQuality,search:effectSearch});
-const cinematicLook=createCinematicLook(THREE,scene,renderer,sun,hemisphere,{search:location.search});
+const cinematicLook=createCinematicLook(THREE,scene,renderer,sun,hemisphere,{search:effectSearch});
 const livingLight=createLivingLight(THREE,scene,camera,sun,hemisphere,{mobile:mobileQuality,search:effectSearch,manageHemisphere:false});
 const ambientParticles=createAmbientParticles(THREE,scene,camera,renderer,{mobile:mobileQuality,search:effectSearch});
 const trackingShadows=createTrackingShadows(THREE,scene,sun,mobileQuality);
@@ -454,14 +454,16 @@ async function prepareWorld() {
     equipment=bindSceneEquipment({THREE,city,combat,interactions,npcs,notify:showNotice,active:reactiveActive});
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
     updateCamera(0.016, true);
-    city?.update(0.016,{player:eragon,camera});
-    trackingShadows.update(eragon.root.position);
-    livingLight.update(0,false);
-    ambientParticles.update(0,false);
-    renderPipeline.setCloudState(livingLight.cloudState());
-    bootJournal.mark("warmup-render");
-    renderPipeline.render();
-    bootJournal.mark("warmup-complete");
+    if(!mobileQuality){
+      city?.update(0.016,{player:eragon,camera});
+      trackingShadows.update(eragon.root.position);
+      livingLight.update(0,false);
+      ambientParticles.update(0,false);
+      renderPipeline.setCloudState(livingLight.cloudState());
+      bootJournal.mark("warmup-render");
+      renderPipeline.render();
+      bootJournal.mark("warmup-complete");
+    }else bootJournal.mark("warmup-deferred","mobile: first render after entry");
     // Keep the loading screen and native Saphira request free of deferred fauna downloads.
 
     setLoading(100, "CENA E MODELOS 3D CARREGADOS", eastPreview?"Du Weldenvarden · prévia aberta":"Carvahall está aberto", eastPreview?"Floresta em revisão visual. Fauna e travessia regional ainda não integradas.":"22 habitantes, 32 animais terrestres e 41 aves cadastrados. A fauna carrega separadamente.");
@@ -507,8 +509,8 @@ async function prepareWorld() {
 }
 
 startButton.addEventListener("click", async () => {
-  bootJournal.mark("enter-world");
   if(startButton.disabled||joining||disposed||started)return;
+  bootJournal.mark("enter-world");
   const choice=(onlineAvailable||privateSaphiraAvailable)?lobby.values():{character:"eragon",online:false,invite:""};
   joining=true;lobby.busy(true);
   // Resume the AudioContext within the user gesture on desktop or mobile.
@@ -564,12 +566,15 @@ startButton.addEventListener("click", async () => {
   audio.setPlaying(true);
   input.enabled = true;
   if (input.mobile) document.body.classList.add("playing-mobile");
+  // Do not render even once in portrait/background; wait for a visible landscape.
+  if(input.mobile&&(document.hidden||window.matchMedia("(orientation: portrait)").matches)){
+    loading.classList.add("is-hidden");quickMenu.show();syncOrientation();return;
+  }
+  bootJournal.mark("first-frame-render");
   clock.start();
   animationRunning = true;
   animate();
   if (!animationRunning || !renderedFrames) return;
-  bootJournal.mark("first-playable-frame");
-  if(mobileQuality)npcs?.startDeferredVisuals();
   loading.classList.add("is-hidden");
   quickMenu.show();
   syncOrientation();
@@ -761,6 +766,10 @@ function animate() {
   renderPipeline.setInterior(!!activeInterior&&!guidedFlight.active);
   renderPipeline.render(dt);
   renderedFrames++;
+  if(renderedFrames===1){
+    bootJournal.mark("first-playable-frame");
+    if(mobileQuality)npcs?.startDeferredVisuals();
+  }
   frameStage = 'presented';
   animationFrameId = requestAnimationFrame(animate);
   } catch (error) {
@@ -776,6 +785,7 @@ function animate() {
     setLoading(100,'FALHA NO FRAME','Não foi possível entrar no mundo',frameError.stage+': '+frameError.message);
     startButton.disabled = true;
     showError(frameError.stage+': '+frameError.message);
+    offerSafeGraphicsRetry(startButton,location.href);
   }
 }
 
@@ -787,7 +797,7 @@ function syncOrientation() {
   if (!started) return;
   input.enabled = !suspended;
   if (suspended) { input.reset(); stopAnimation(); clock.stop(); audio.setPlaying(false); }
-  else if (!animationRunning) { clock.start(); audio.setPlaying(true); startAnimation(); }
+  else if (!animationRunning) { if(!renderedFrames)bootJournal.mark("first-frame-render");clock.start(); audio.setPlaying(true); startAnimation(); }
 }
 document.addEventListener("visibilitychange", syncOrientation);
 function onResize(){
