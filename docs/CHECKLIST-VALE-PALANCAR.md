@@ -55,3 +55,8 @@
 ## Ristvak’baen — implantação exterior
 - [x] Refino local do cume e geometria exterior integrada, fundação e visada simuladas; LOD e descarte por distância.
 - [ ] Confirmar carregamento real Medieval Blocks 03, WebGL, costura da célula e screenshots desktop/mobile; interior e pouso bloqueados.
+
+
+## Correção de importação Ristvak — 02/12/2026
+- [x] Canonical topography module com caminho novo e wrapper compatível; todos consumidores regionais atualizados, tokens sincronizados até boot/preload.
+- [ ] Confirmar CI de importação real e acesso no navegador com cache anterior. Sem alteração de terreno/arte.

@@ -1,5 +1,5 @@
-import {heightAt,slopeAt,riverX,riverHalfWidth,roadX,PADS,UPPER_SITES,upperClearingMask} from "./topography.js";
-import {fieldMask,inFarmReserve} from "./rural-layout.js";
+import {heightAt,slopeAt,riverX,riverHalfWidth,roadX,PADS,UPPER_SITES,upperClearingMask} from "./topography-ristvak-v1.js";
+import {fieldMask,inFarmReserve} from "./rural-layout.js?v=palancar-topology-cache-v1-20261202";
 import {forestBiome} from "./forest-biome.js";
 export const FOREST_RANGE=1800;
 export function forestExclusion(x,z){

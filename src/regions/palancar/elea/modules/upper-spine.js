@@ -1,4 +1,4 @@
-import {heightAt,UPPER_SITES} from "./topography.js";
+import {heightAt,UPPER_SITES} from "./topography-ristvak-v1.js";
 export function upperDestinations(){
  return [{key:7,id:"igualda-crest",label:"Igualda · crista (teste)",...UPPER_SITES.crest,yaw:Math.PI},{key:8,id:"upper-glen",label:"Espinha · clareira superior (teste)",...UPPER_SITES.clearing,yaw:0}].map(p=>({...p,position:[p.x,heightAt(p.x,p.z),p.z]}));
 }

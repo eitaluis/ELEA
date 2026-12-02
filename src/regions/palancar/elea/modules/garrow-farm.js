@@ -1,8 +1,8 @@
 import {INTERIOR_PREVIEW,splitWall,previewLightSources} from "./interior-preview.js";
 import {BARN_STORAGE,footprint} from "./approved-interior-layout.js";
-import {FARM} from "./rural-layout.js";
+import {FARM} from "./rural-layout.js?v=palancar-topology-cache-v1-20261202";
 import {createGarrowProps} from "./garrow-props.js";
-import {roadX,riverX,riverHalfWidth} from "./topography.js";
+import {roadX,riverX,riverHalfWidth} from "./topography-ristvak-v1.js";
 const SOURCES={plaster:"white_plaster_rough_01",wood:"wood_planks_grey",brick:"red_brick",floor:"wood_floor_worn"};
 const ELM="https://vinish-models.pages.dev/broadleaf-trees/elm-tree.glb";
 export function farmPlan(){const [x,z]=FARM.house;return {house:{x,z,w:9,d:7},porch:{x:x+5.4,z,w:1.8,d:7},barn:{x:FARM.barn[0],z:FARM.barn[1],w:10,d:8},well:{x:x-7,z:z+12}};}

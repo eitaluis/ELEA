@@ -1,5 +1,5 @@
 // Approved Medieval Blocks 03; proximity load, bounded transfer, diagnostic fallback.
-import {metadata,choose,bounded} from "./polyhaven.js";
+import {metadata,choose,bounded} from "./polyhaven.js?v=palancar-topology-cache-v1-20261202";
 export function createRistvakMaterialStream(T,renderer,apply){
  const status={state:renderer?"idle":"not-requested-no-renderer",source:"medieval_blocks_03",bytes:null};let epoch=0,active=false,closed=false,owned=[];
  function release(){epoch++;apply({});for(const t of owned)t.dispose();owned=[];status.bytes=null;}

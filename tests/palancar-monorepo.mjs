@@ -55,3 +55,12 @@ async function scan(dir){for(const e of await readdir(dir,{withFileTypes:true}))
 }}}
 await scan(region+"/elea");
 console.log(JSON.stringify({status:"pass",preparedFiles:verified,preparedBytes:bytes,interiorModels:Object.keys(SPECS).length,localModules:modules,scene:scene.scene}));
+
+// Import the actual versioned entry, not merely its filename. This catches missing named exports.
+const sceneModule=await import(entry.href);
+assert.equal(typeof sceneModule.createEleaScene,"function");
+const topo=await import("../src/regions/palancar/elea/modules/topography-ristvak-v1.js");
+const compat=await import("../src/regions/palancar/elea/modules/topography.js");
+assert.equal(topo.heightAt,compat.heightAt,"Topology must have one shared state");
+assert.ok(topo.RISTVAK_PATCH&&topo.RISTVAK_X.length&&topo.RISTVAK_Z.length);
+console.log("Versioned scene import and shared topology exports passed");

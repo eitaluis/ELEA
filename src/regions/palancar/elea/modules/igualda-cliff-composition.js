@@ -1,5 +1,5 @@
-import {heightAt,FALLS} from "./topography.js";
-import {fallSection} from "./water.js";
+import {heightAt,FALLS} from "./topography-ristvak-v1.js";
+import {fallSection} from "./water.js?v=palancar-topology-cache-v1-20261202";
 // Approved rock meshes own the visible face; existing terrain is the physical substrate.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 export function cliffTiles(kind="cliff"){

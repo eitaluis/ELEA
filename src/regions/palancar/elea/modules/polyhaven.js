@@ -1,4 +1,4 @@
-import {riverX,riverHalfWidth,heightAt} from "./topography.js";
+import {riverX,riverHalfWidth,heightAt} from "./topography-ristvak-v1.js";
 export const APPROVED_POLYHAVEN={sky:"kloofendal_38d_partly_cloudy_puresky",soil:"dry_mud_field_001",forest:"forest_ground_04",bank:"rocks_ground_02",cliff:"mossy_rock",rocks:"rock_moss_set_01"};
 const entry=(data,key)=>Object.entries(data||{}).find(([k])=>k.toLowerCase()===key.toLowerCase())?.[1];
 function allowed(f){if(!f?.url)throw Error("Missing asset URL");const u=new URL(f.url);if(u.protocol!=="https:"||!/(^|\.)polyhaven\.(org|com)$/.test(u.hostname))throw Error("Unexpected asset host");return f;}

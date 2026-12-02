@@ -2,15 +2,15 @@ import {buildBridgeStructure} from "./therinsford-bridge.js";
 import {buildTherinsford} from "./therinsford-blockout.js";
 import {fetchSpineRelief} from "./spine-relief.js";
 import {southDestinations} from "./south-palancar.js";
-import {upperDestinations,upperFlightRoute} from "./upper-spine.js";
-import {loadPolyHavenEnvironment} from "./polyhaven.js?v=utgard-pbr-v1-20261202";
-import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,heightAt as terrainHeightAt} from "./topography.js";
+import {upperDestinations,upperFlightRoute} from "./upper-spine.js?v=palancar-topology-cache-v1-20261202";
+import {loadPolyHavenEnvironment} from "./polyhaven.js?v=palancar-topology-cache-v1-20261202";
+import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,heightAt as terrainHeightAt} from "./topography-ristvak-v1.js";
 import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palancar.js";
-import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js";
+import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=palancar-topology-cache-v1-20261202";
 import { createCarvahallMaterials } from "./materials.js";
-import { buildCarvahallLandscape } from "./landscape.js?v=ristvak-summit-v1-20261202";
+import { buildCarvahallLandscape } from "./landscape.js?v=palancar-topology-cache-v1-20261202";
 import { buildCarvahallArchitecture } from "./architecture.js";
-import { addCarvahallNaturalAssets } from "./natural-assets.js?v=cinematic-visible-solo-v6-20261202";
+import { addCarvahallNaturalAssets } from "./natural-assets.js?v=palancar-topology-cache-v1-20261202";
 
 export async function buildCarvahallBlockout(THREE, root, notify = () => {}, renderer = null, onProgress = () => {}, worldScene = root.parent, {lowMemory} = {}) {
   const materials = createCarvahallMaterials(THREE);

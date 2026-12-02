@@ -1,6 +1,6 @@
-import {createCliffSurface,buildCliffShell,floatGeometry} from "./igualda-cliff-composition.js";
+import {createCliffSurface,buildCliffShell,floatGeometry} from "./igualda-cliff-composition.js?v=palancar-topology-cache-v1-20261202";
 import {PREPARED_BASE} from "./prepared-palancar.js";
-import {heightAt,riverX,riverHalfWidth,riverY,FALLS,slopeAt,roadX,UPPER_SITES,spineReliefActive} from "./topography.js";
+import {heightAt,riverX,riverHalfWidth,riverY,FALLS,slopeAt,roadX,UPPER_SITES,spineReliefActive} from "./topography-ristvak-v1.js";
 // Exact vendor-pinned catalogue URLs; no legacy scene dependencies.
 export const APPROVED_MODELS=Object.freeze({
  peak:{slug:"mountain-peak",lod:2,dimensions:[3201.43,747.97,3037.36]},

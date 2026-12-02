@@ -1,4 +1,4 @@
-import {riverX,riverY,riverHalfWidth,FALLS,riverSamples,heightAt} from "./topography.js";
+import {riverX,riverY,riverHalfWidth,FALLS,riverSamples,heightAt} from "./topography-ristvak-v1.js";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // Geometry follows the actual triangulated riverbank, not an arbitrary ribbon width.
 export function waterSection(z){

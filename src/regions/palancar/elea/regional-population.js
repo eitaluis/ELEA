@@ -1,5 +1,5 @@
-import { FARM, fieldMask } from "./modules/rural-layout.js";
-import { roadX, riverX, riverHalfWidth, slopeAt } from "./modules/topography.js";
+import { FARM, fieldMask } from "./modules/rural-layout.js?v=palancar-topology-cache-v1-20261202";
+import { roadX, riverX, riverHalfWidth, slopeAt } from "./modules/topography-ristvak-v1.js";
 
 // Production routes, not canonical positions. All actors use the shared ELEA runtime.
 // Reuse existing human candidates for testing; no new named-character art is implied.

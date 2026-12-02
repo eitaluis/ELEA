@@ -1,5 +1,5 @@
 // Approved 02/12/2026. Only overlays the existing Utgard relief; no change to height or collision.
-import {metadata,choose,bounded} from "./polyhaven.js?v=utgard-local-v2-20261202";
+import {metadata,choose,bounded} from "./polyhaven.js?v=palancar-topology-cache-v1-20261202";
 export const UTGARD_PACKAGE=new URL("../../assets/prepared/utgard-v1/",import.meta.url).href;
 export function validateUtgardPackage(report){
  if(report?.version!==1||report?.status!=="prepared")throw Error("Invalid Utgard package");

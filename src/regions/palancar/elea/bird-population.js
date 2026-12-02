@@ -1,6 +1,6 @@
-import { FARM } from "./modules/rural-layout.js";
-import { REGION_BOUNDS, slopeAt, riverX, riverHalfWidth } from "./modules/topography.js";
-import { faunaWalkable, PALANCAR_ANIMALS } from "./fauna-population.js";
+import { FARM } from "./modules/rural-layout.js?v=palancar-topology-cache-v1-20261202";
+import { REGION_BOUNDS, slopeAt, riverX, riverHalfWidth } from "./modules/topography-ristvak-v1.js";
+import { faunaWalkable, PALANCAR_ANIMALS } from "./fauna-population.js?v=palancar-topology-cache-v1-20261202";
 
 // Canon confirms categories; these counts, locations and routes are production interpretation.
 const [hx,hz]=FARM.house;

@@ -1,6 +1,6 @@
 // Deterministic production interpretation of the dry, sandy autumn valley.
-import {roadX,riverX,riverHalfWidth,PADS,smooth,slopeAt} from "./topography.js";
-import {fieldMask} from "./rural-layout.js";
+import {roadX,riverX,riverHalfWidth,PADS,smooth,slopeAt} from "./topography-ristvak-v1.js";
+import {fieldMask} from "./rural-layout.js?v=palancar-topology-cache-v1-20261202";
 const hash=(x,z)=>{let n=Math.imul(x,374761393)+Math.imul(z,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;};
 function noise(x,z){const a=Math.floor(x),b=Math.floor(z),u=smooth(0,1,x-a),v=smooth(0,1,z-b);const l=hash(a,b)*(1-u)+hash(a+1,b)*u,r=hash(a,b+1)*(1-u)+hash(a+1,b+1)*u;return l*(1-v)+r*v;}
 export function meadowCoverage(x,z){return smooth(.23,.75,noise(x*.11,z*.11)*.72+noise(x*.35+71,z*.35-19)*.28);}

@@ -1,8 +1,8 @@
 import {haberthHorseCandidates} from "./modules/therinsford-blockout.js";
-import { FARM, fieldMask, ruralSpots } from "./modules/rural-layout.js";
-import { roadX, riverX, riverHalfWidth, slopeAt, REGION_BOUNDS, PADS } from "./modules/topography.js";
-import { forestSpots } from "./modules/forest-layout.js";
-import { PALANCAR_FAUNA_PLAN } from "./regional-population.js";
+import { FARM, fieldMask, ruralSpots } from "./modules/rural-layout.js?v=palancar-topology-cache-v1-20261202";
+import { roadX, riverX, riverHalfWidth, slopeAt, REGION_BOUNDS, PADS } from "./modules/topography-ristvak-v1.js";
+import { forestSpots } from "./modules/forest-layout.js?v=palancar-topology-cache-v1-20261202";
+import { PALANCAR_FAUNA_PLAN } from "./regional-population.js?v=palancar-topology-cache-v1-20261202";
 
 // Site-specific data only. The shared engine owns all behavior and survival.
 const [hx,hz]=FARM.house,[bx,bz]=FARM.barn;

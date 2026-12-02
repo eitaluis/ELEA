@@ -329,3 +329,8 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 ## Ristvak’baen — implantação exterior
 - [x] Refino local do cume e geometria exterior integrada, fundação e visada simuladas; LOD e descarte por distância.
 - [ ] Confirmar carregamento real Medieval Blocks 03, WebGL, costura da célula e screenshots desktop/mobile; interior e pouso bloqueados.
+
+
+## Correção de cache Palancar — 02/12/2026
+- [x] Sincronizar grafo regional e testar importação real da cena; preservar única instância da topografia.
+- [ ] Confirmar publicação e entrada solo/privada em navegador anteriormente afetado.

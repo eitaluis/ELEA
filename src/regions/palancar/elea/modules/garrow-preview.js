@@ -1,4 +1,4 @@
-import {FARM} from "./rural-layout.js";
+import {FARM} from "./rural-layout.js?v=palancar-topology-cache-v1-20261202";
 // Optional engineering visualization only; not a final design, no collision or gameplay changes.
 export function garrowScalePlan(){
  const [x,z]=FARM.house;

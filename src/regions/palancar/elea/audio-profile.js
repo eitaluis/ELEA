@@ -1,5 +1,5 @@
 import {bridgeSpan} from "./modules/south-palancar.js";
-import {roadX,riverX,riverHalfWidth,surfaceWeights} from "./modules/topography.js";
+import {roadX,riverX,riverHalfWidth,surfaceWeights} from "./modules/topography-ristvak-v1.js";
 
 // Local acoustic metadata only. ELEA owns audio rendering, gesture-unlock and actor cues.
 // Production interpretation: classification is derived from the current terrain layout.

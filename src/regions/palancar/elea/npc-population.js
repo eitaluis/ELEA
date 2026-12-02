@@ -1,10 +1,10 @@
 import {therinsfordRoutes} from "./modules/therinsford-blockout.js";
-import {roadX} from "./modules/topography.js";
+import {roadX} from "./modules/topography-ristvak-v1.js";
 const THERINSFORD_ACTORS=therinsfordRoutes(roadX);
-import { PALANCAR_BIRDS } from "./bird-population.js";
+import { PALANCAR_BIRDS } from "./bird-population.js?v=palancar-topology-cache-v1-20261202";
 import {commercialRoute} from "./modules/commercial-navigation.js";
-import { PALANCAR_ANIMALS, faunaWalkable } from "./fauna-population.js";
-import { PALANCAR_REGIONAL_HUMANS, PALANCAR_FAUNA_PLAN } from "./regional-population.js";
+import { PALANCAR_ANIMALS, faunaWalkable } from "./fauna-population.js?v=palancar-topology-cache-v1-20261202";
+import { PALANCAR_REGIONAL_HUMANS, PALANCAR_FAUNA_PLAN } from "./regional-population.js?v=palancar-topology-cache-v1-20261202";
 
 /**
  * Carvahall — everyday population before the Ra'zac crisis in Eragon.

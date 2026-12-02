@@ -1,6 +1,6 @@
 import {regionalFieldMask} from "./forest-biome.js";
 import {inTherinsfordReserve} from "./south-palancar.js";
-import {roadX,riverX,riverHalfWidth,heightAt,slopeAt,garrowRoadAnchor,roadSamples,GARROW_DISTANCE_METERS,REGION_BOUNDS} from "./topography.js";
+import {roadX,riverX,riverHalfWidth,heightAt,slopeAt,garrowRoadAnchor,roadSamples,GARROW_DISTANCE_METERS,REGION_BOUNDS} from "./topography-ristvak-v1.js";
 // Temporary land-use data only. Canon fixes the house distance and barn separation,
 // not field geometry, tree count or the compass bearing of the farm buildings.
 export function farmLayout(){
