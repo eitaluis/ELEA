@@ -8,7 +8,7 @@ import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=cin
 import {createAmbientParticles} from "./core/ambient-particles.js?v=cinematic-global-v5-20261202";
 import {createLivingLight} from "./core/living-light.js?v=cinematic-visible-solo-v6-20261202";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
-import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-visible-solo-v6-20261202";
+import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-visible-v6a-20261202";
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";

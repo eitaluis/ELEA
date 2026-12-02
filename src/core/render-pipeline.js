@@ -32,7 +32,7 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=n
  async function initialize(p={}){
   free();profile=p;cssGrade(false);if(disposed)return;reason=null;
   if(forceSafe){status="direct-render-gpu-safe";reason="Safe WebGL context: optional cinematic buffers disabled";return;}
-  if(mode==="direct"||mobile){status=mobile?"direct-render-mobile-safe":"direct-render-requested";reason=mobile?"Mobile memory budget; cinematic opt-in":null;return;}
+  if(mode==="direct"||mobile){status=mobile?"direct-render-mobile-safe":"direct-render-requested";reason=mobile?"Mobile memory budget; native cinematic lighting without HDR target":null;return;}
   if(!renderer.capabilities.isWebGL2||!renderer.extensions.has("EXT_color_buffer_float")){fallback("HDR render target unsupported");return;}
   try{
    target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true,stencilBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
