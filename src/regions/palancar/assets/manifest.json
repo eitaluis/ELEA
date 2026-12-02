@@ -1535,5 +1535,36 @@
     "source": "Approved Mossy Rock, Granite Rock Face and autumn lighting; QA capture 46677285125",
     "changes": "Three scales of photographic triplanar mapping, rotated macro sampling, distance-faded normals, bounded terrain-horizon visibility from existing heightfield, cooler lower-intensity approved light profile",
     "limits": "Horizon visibility modulates terrain albedo as approximate ambient exposure, not a full shadow map. No new assets, geometry or population changes."
+  },
+  "utgardMaterials": {
+    "approvedOn": "2026-12-02",
+    "status": "approved-code-integrated-download-and-browser-qa-pending",
+    "assets": [
+      {
+        "id": "dark_rock",
+        "creator": "Amal Kumar",
+        "source": "https://polyhaven.com/a/dark_rock",
+        "license": "CC0-1.0",
+        "tileMeters": 2.4
+      },
+      {
+        "id": "snow_02",
+        "creator": "Rob Tuytel",
+        "source": "https://polyhaven.com/a/snow_02",
+        "license": "CC0-1.0",
+        "tileMeters": 2
+      }
+    ],
+    "channels": [
+      "diffuse",
+      "nor_gl",
+      "rough"
+    ],
+    "resolution": "1k both devices",
+    "transferBudgetBytesPerMaterial": 4194304,
+    "actualBytes": null,
+    "delivery": "Poly Haven metadata via existing loader, proximity only; no vendored binaries",
+    "implementation": "elea/modules/utgard-materials.js",
+    "notes": "Overlay on existing mesh, no displacement, no new collision, mask based on utgardRelief. Transparent feathering, shared geometry, six texture units in isolated material. No tower change."
   }
 }

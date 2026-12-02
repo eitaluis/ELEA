@@ -1,0 +1,7 @@
+import assert from "node:assert/strict";
+import {utgardWeight,utgardChunk,utgardNear,configureUtgardOverlay} from "../elea/modules/utgard-materials.js";
+import {utgardRelief} from "../elea/modules/south-palancar.js";
+assert.equal(utgardWeight(0),0);assert.equal(utgardWeight(18),0);assert.equal(utgardWeight(130),1);assert.ok(utgardWeight(65)>0&&utgardWeight(65)<1);
+assert.equal(utgardWeight(utgardRelief(0,0,0,0)),0);assert.equal(utgardWeight(utgardRelief(-1050,31400,0,30)),1);assert.equal(utgardWeight(utgardRelief(-1050,31400,-1050,30)),0);
+assert.equal(utgardChunk(0,1000),false);assert.equal(utgardChunk(31000,32000),true);assert.equal(utgardNear(0),false);assert.equal(utgardNear(31400),true);assert.equal(utgardNear(NaN),false);
+const maps={rock:{map:{},normalMap:{},roughnessMap:{}},snow:{map:{},normalMap:{},roughnessMap:{}}},mat={};configureUtgardOverlay(mat,maps);const shader={uniforms:{},vertexShader:"#include <begin_vertex>",fragmentShader:"#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>"};mat.onBeforeCompile(shader);assert.equal(Object.keys(shader.uniforms).length,6);assert.ok(shader.fragmentShader.includes("snowMask")&&shader.fragmentShader.includes("discard")&&!shader.fragmentShader.includes("undefined"));assert.ok(shader.vertexShader.includes("utgardWeight"));console.log("Utgard mask and shader injection: passed (not WebGL compilation).");

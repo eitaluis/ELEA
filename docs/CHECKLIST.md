@@ -314,3 +314,8 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 ## Mobile — residência v3 e diagnóstico
 - [x] Descarte de fauna distante e diário local de boot.
 - [ ] QA físico iOS, memória WebKit e retorno a espécies descarregadas; streaming integral pendente.
+
+## Utgard — materiais aprovados (02/12/2026)
+- [x] Aprovação explícita de Dark Rock e Snow 02 (CC0); código de overlay local e streaming por proximidade.
+- [ ] Confirmar seis downloads 1K, diagnóstico, compilação GLSL/WebGL, mistura nas ravinas e descarte; QA desktop/mobile/online nos destinos 12, 22–24.
+- [ ] Aprovar visual da montanha, arquitetura de Ristvak’baen e acesso seguro.

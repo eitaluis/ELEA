@@ -3,12 +3,12 @@ import {buildTherinsford} from "./therinsford-blockout.js";
 import {fetchSpineRelief} from "./spine-relief.js";
 import {southDestinations} from "./south-palancar.js";
 import {upperDestinations,upperFlightRoute} from "./upper-spine.js";
-import {loadPolyHavenEnvironment} from "./polyhaven.js";
+import {loadPolyHavenEnvironment} from "./polyhaven.js?v=utgard-pbr-v1-20261202";
 import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,heightAt as terrainHeightAt} from "./topography.js";
 import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palancar.js";
 import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js";
 import { createCarvahallMaterials } from "./materials.js";
-import { buildCarvahallLandscape } from "./landscape.js?v=cinematic-reflections-v4-20261202";
+import { buildCarvahallLandscape } from "./landscape.js?v=utgard-pbr-v1-20261202";
 import { buildCarvahallArchitecture } from "./architecture.js";
 import { addCarvahallNaturalAssets } from "./natural-assets.js";
 
@@ -25,7 +25,7 @@ export async function buildCarvahallBlockout(THREE, root, notify = () => {}, ren
     foamTexture.colorSpace=THREE.NoColorSpace;foamTexture.wrapS=foamTexture.wrapT=THREE.RepeatWrapping;foamTexture.needsUpdate=true;foamStatus="prepared-mask-loaded";
    }catch(e){foamStatus="procedural-fallback: "+String(e.message||e);}finally{clearTimeout(timer);}
   }
-  const landscape = buildCarvahallLandscape(THREE, root, materials,foamTexture);
+  const landscape = buildCarvahallLandscape(THREE, root, materials,foamTexture,renderer);
   const mobile=typeof navigator!=="undefined"&&(navigator.maxTouchPoints>0||(typeof window!=="undefined"&&window.matchMedia("(max-width: 760px)").matches));
   const loadNatural=()=>addCarvahallNaturalAssets(THREE,root,renderer,landscape.heightAt,onProgress,worldScene),loadPoly=()=>loadPolyHavenEnvironment(THREE,root,renderer,mobile?"mobile":"desktop",onProgress);
   const [naturalAssets,poly]=renderer?(mobile?[await loadNatural(),await loadPoly()]:await Promise.all([loadNatural(),loadPoly()])):[{status:{},update(){},dispose(){}},{status:{},surfaceMaterials:{},metrics:{},skyFile:null,dispose(){}}];

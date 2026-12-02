@@ -1,7 +1,7 @@
 // Temporary region preview navigation; not world travel or a save-state transition.
 export const PALANCAR="palancar", FOREST="du-weldenvarden-west";
 const registry={
- [PALANCAR]:{id:PALANCAR,label:"Vale Palancar",shortLabel:"Vale Palancar",scene:"./regions/palancar/elea/scene.js?v=cinematic-reflections-v4-20261202"},
+ [PALANCAR]:{id:PALANCAR,label:"Vale Palancar",shortLabel:"Vale Palancar",scene:"./regions/palancar/elea/scene.js?v=utgard-pbr-v1-20261202"},
  [FOREST]:{id:FOREST,label:"Du Weldenvarden",shortLabel:"Du Weldenvarden",scene:"./regions/east/du-weldenvarden-west/scene.js?v=saphira-solo-forest-20261202"}
 };
 export function activeRegion(search=""){return registry[new URLSearchParams(search).get("region")===FOREST?FOREST:PALANCAR];}

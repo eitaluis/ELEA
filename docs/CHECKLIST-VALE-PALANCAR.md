@@ -12,7 +12,7 @@
 - [ ] Usuário aprovar a direção ambiental e os candidatos selecionados.
 
 ## Construção
-- [ ] Criar repositório regional próprio para o Vale Palancar, separado do hub ELEA e da cidade de Carvahall.
+- [x] Vale Palancar internalizado em ELEA, único repositório de produção (decisão de 02/12/2026).
 - [ ] Medir a borda real da cena Carvahall e definir a transformação regional sem inventar coordenadas canônicas.
 - [ ] Construir relevo irregular e células de streaming.
 - [ ] Construir o Anora com fluxo, curvas, leito, margens e tributários.
@@ -38,3 +38,7 @@
 - [ ] Testar carregamento e percurso em mobile landscape.
 - [ ] Inspecionar visualmente os limites e o percurso completo.
 - [ ] Só então habilitar a conexão e a viagem entre cenas.
+
+## Utgard — 02/12/2026
+- [x] Dark Rock e Snow 02 aprovados; código PBR regional sem alteração de relevo ou colisão.
+- [ ] Download e compilação WebGL, inspeção de neve/rocha, memória e descarte desktop/mobile; torre e pouso pendentes.
