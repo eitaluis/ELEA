@@ -1,5 +1,6 @@
 // User-approved original monumental pine direction; actual approved CC0 scans/materials
 // are vendored into ELEA by tools/vendor-east-assets.py. No external asset hotlinks.
+import {forestMaterials,assetURL} from "./forest-materials.js?v=forest-assets-v2";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {sampleTerrainHeight} from "../terrain-prototype.mjs?v=east-forest-v1";
 
@@ -82,7 +83,7 @@ function buildRootSurfaces(T,root,bark,detailBatches){
     for(let j=0;j<n;j++){const t=j/n,x=a.x+dx*t,z=a.z+dz*t,w=a.width+(b.width-a.width)*t;
      if(Math.abs(x)+w>=LIMIT||Math.abs(z)+w>=LIMIT){prev=null;continue;}
      const i=p.length/3;
-     for(let q=0;q<=6;q++){const u=q/6*2-1,px=x-dz/len*w*u,pz=z+dx/len*w*u;p.push(px,heightAt(px,pz)+.025+.035*(1-u*u),pz);uv.push(q/6*w*1.3,distance/1.7);}
+     for(let q=0;q<=6;q++){const u=q/6*2-1,px=x-dz/len*w*u,pz=z+dx/len*w*u;p.push(px,heightAt(px,pz)+.012+.13*Math.pow(Math.max(0,1-u*u),1.2)*Math.min(1,w),pz);uv.push(q/6*w*1.3,distance/1.7);}
      if(prev!==null)for(let q=0;q<6;q++){const a=prev+q,b=i+q;idx.push(a,a+1,b,b,a+1,b+1);}
      prev=i;distance+=len/n;run++;
     }
@@ -122,16 +123,17 @@ export function treeGeometry(T,seed,low=false){
    const axis=new T.Vector3(1,0,0);if(Math.abs(direction.dot(axis))>.95)axis.set(0,0,1);
    const a=new T.Vector3().crossVectors(direction,axis).normalize(),b=new T.Vector3().crossVectors(a,direction).normalize();
    for(let k=0;k<=sides;k++){
-    const th=k/sides*Math.PI*2,r=radii[j]*(1+.09*Math.sin(5*th+phase)+.045*Math.cos(9*th+phase+j*.21)+(flare&&j<3?.33*(1-j/3)*Math.pow(Math.abs(Math.cos(th*3+phase)),5):0));
+    const th=k/sides*Math.PI*2,r=radii[j]*(1+.09*Math.sin(5*th+phase)+.065*Math.cos(9*th+phase+j*.21)+.025*Math.sin(17*th+j*.45)+(flare&&j<4?.19*(1-j/4)*Math.pow(Math.abs(Math.cos(th*3+phase)),5):0));
     const v=points[j].clone().addScaledVector(a,r*Math.cos(th)).addScaledVector(b,r*Math.sin(th));p.push(v.x,v.y,v.z);uv.push(k/sides*2*Math.PI*radii[0]/1.7,length/1.7);
    }
   }
   for(let j=0;j<points.length-1;j++)for(let k=0;k<sides;k++){const a=start+j*(sides+1)+k,b=a+1,c=a+sides+1,d=c+1;idx.push(a,c,b,b,c,d);}
  }
  const V=(x,y,z)=>new T.Vector3(x,y,z),phase=rand()*6.28;
- const trunk=[V(0,-.07,0),V(0,0,0),V(.025,.035,-.015),V(.03,.13,0),V(-.035,.28,.015),V(.01,.50,.025),V(.055,.72,0),V(.02,.89,-.04),V(.015,1,0)];
+ const lean=(rand()-.5)*.16,twist=(rand()-.5)*.12;
+ const trunk=[V(0,-.065,0),V(0,0,0),V(.012,.018,-.009),V(.025,.042,-.015),V(.03,.085,0),V(.018,.15,.013),V(-.035,.28,.015),V(lean*.3,.43,twist*.4),V(lean*.65,.62,twist*.7),V(lean,.81,twist),V(lean*.8,.94,twist*1.2),V(lean*.75,1,twist*1.3)];
  // Normalized radius is 1; vertical dimension is independently scaled.
- tube(trunk,[1.19,1.04,.93,.81,.65,.46,.30,.13,.015],low?16:28,phase,true);
+ tube(trunk,[1.14,1.06,1.00,.94,.88,.83,.74,.62,.47,.30,.14,.018],low?16:32,phase,true);
  const foliage=[];
  // Shared skeleton across LODs. Irregular whorls, curved primaries, tapering secondary branches.
  for(let tier=0;tier<11;tier++){
@@ -149,7 +151,7 @@ export function treeGeometry(T,seed,low=false){
     if(!low||q%2===0)tube([start,start.clone().lerp(end,.55).add(V(0,-.004,0)),end],[.047,.022,.006],low?4:6,beta);
     for(let k=0;k<3;k++){
      const origin=start.clone().lerp(end,.28+k*.32),bearing=beta+(k-1)*.50+(branchRand()-.5)*.30;
-     const length=(.65+branchRand()*.53)*(1-.13*k),width=.35+branchRand()*.23;
+     const length=(.92+branchRand()*.64)*(1-.13*k),width=.47+branchRand()*.30;
      const roll=(branchRand()-.5)*.75;
      if(!low||k===1)foliage.push({origin,bearing,length,width,roll});
     }
@@ -159,7 +161,7 @@ export function treeGeometry(T,seed,low=false){
   }
  }
  const wood=new T.BufferGeometry();wood.setAttribute("position",new T.Float32BufferAttribute(p,3));wood.setAttribute("uv",new T.Float32BufferAttribute(uv,2));wood.setIndex(idx);wood.computeVertexNormals();
- const fp=[],fu=[],fi=[],fc=[],colors=[new T.Color(0x9cab83),new T.Color(0x889d71),new T.Color(0xb7b68a)];
+ const fp=[],fu=[],fi=[],fc=[],colors=[new T.Color(0xc4d0b4),new T.Color(0xb5c6a5),new T.Color(0xd3d4b9)];
  // Each card follows an actual twig in 3D. Crossed planes preserve volume viewed from below.
  for(const f of foliage){
   const center=new T.Vector3(f.origin.x*2.5,f.origin.y*45,f.origin.z*2.5);
@@ -221,30 +223,35 @@ export async function createEleaScene({THREE:T,worldRoot,onProgress=()=>{}}){
  const owned=new Set(),dispose=()=>{root.traverse(n=>{if(n.geometry)owned.add(n.geometry);for(const m of (Array.isArray(n.material)?n.material:n.material?[n.material]:[])){owned.add(m);for(const v of Object.values(m))if(v?.isTexture)owned.add(v);}});for(const v of owned)v.dispose?.();worldRoot.remove(root);};
  try{
   onProgress("Carregando materiais aprovados",.1);
-  const [bark,ground,...scans]=await Promise.all([material(T,"knotted_pine_bark"),material(T,"forest_floor"),...["pine_roots","root_cluster_01","rock_moss_set_01"].map(id=>new GLTFLoader().loadAsync(asset(id+".glb")))]);
-  owned.add(bark);owned.add(ground);bark.color.setHex(0x8d775d);ground.vertexColors=true;ground.color.setHex(0xaca18a);ground.needsUpdate=true;
+  const {bark,variants,ground,foliage,records,status}=await forestMaterials(T,owned);
+  const single=records.has("single_root"),moss=records.has("moss_01");
+  const scans=await Promise.all([new GLTFLoader().loadAsync(assetURL(single?"single_root.glb":"pine_roots.glb",single)),new GLTFLoader().loadAsync(assetURL("rock_moss_set_01.glb")),moss?new GLTFLoader().loadAsync(assetURL("moss_01.glb",true)):Promise.resolve(null)]);
+  status[single?"active":"fallback"].push(single?"single_root":"pine_roots");if(moss)status.active.push("moss_01");
+  for(const m of new Set(variants)){m.color.setHex(0xc0a78c);m.normalScale.set(1.25,1.25);m.side=T.DoubleSide;}
+  ground.vertexColors=true;ground.color.setHex(0xc7bcaa);ground.needsUpdate=true;
   const terrain=new T.Mesh(terrainGeometry(T),ground);terrain.receiveShadow=true;root.add(terrain);
   const trees=forestLayout(),colliders=forestColliders(trees),treeBatches=[],detailBatches=[];
-  const leaves=new T.MeshStandardMaterial({map:needleTexture(T),vertexColors:true,roughness:.94,side:T.DoubleSide,alphaTest:.30});
+  const leaves=new T.MeshStandardMaterial({map:foliage||needleTexture(T),vertexColors:true,roughness:.94,side:T.DoubleSide,alphaTest:.33});
   leaves.userData.eleaFoliage=true;
   bark.side=T.DoubleSide;buildRootSurfaces(T,root,bark,detailBatches);
   for(let i=0;i<4;i++){
    const g=treeGeometry(T,7123+i*411),lo=treeGeometry(T,7123+i*411,true),items=trees.filter(t=>t.variant===i),xf=(o,t)=>{o.position.set(t.x,t.y,t.z);o.rotation.set(0,t.yaw,0);o.scale.set(t.radius/2.5,t.h/45,t.radius/2.5);};
    for(const cell of cells(items)){
-    const near=[instance(T,root,g.wood,bark,cell.items,xf),instance(T,root,g.leaves,leaves,cell.items,xf)];
-    const far=[instance(T,root,lo.wood,bark,cell.items,xf),instance(T,root,lo.leaves,leaves,cell.items,xf)];
+    const near=[instance(T,root,g.wood,variants[i%variants.length],cell.items,xf),instance(T,root,g.leaves,leaves,cell.items,xf)];
+    const far=[instance(T,root,lo.wood,variants[i%variants.length],cell.items,xf),instance(T,root,lo.leaves,leaves,cell.items,xf)];
     far.forEach(m=>{m.visible=false;m.castShadow=false;});treeBatches.push({x:cell.x,z:cell.z,near,far});
    }
   }
   onProgress("Instanciando raízes e rochas",.65);
-  const rand=random(9321),rootsA=[],rootsB=[],rocks=[];
+  const rand=random(9321),rootsA=[],rootsB=[],rocks=[],mossPatches=[];
   trees.forEach((t,i)=>{
    const a=t.yaw+1.6,x=t.x+Math.cos(a)*t.radius*1.45,z=t.z+Math.sin(a)*t.radius*1.45;
-   (i%2?rootsA:rootsB).push({x,z,y:heightAt(x,z)-.12,yaw:t.yaw,scale:.75+t.radius*.14});
+   if(Number.isFinite(heightAt(x,z))){(i%2?rootsA:rootsB).push({x,z,y:heightAt(x,z)-.19,yaw:t.yaw,scale:.72+t.radius*.12});}
+   if(moss)for(let k=0;k<2;k++){const a=t.yaw+k*2.1+rand(),r=t.radius*(1.35+rand()*1.4),x=t.x+Math.cos(a)*r,z=t.z+Math.sin(a)*r,y=heightAt(x,z);if(Number.isFinite(y))mossPatches.push({x,z,y:y-.08,yaw:a,scale:.7+rand()*.65});}
    if(i%3===0){const x=t.x+Math.cos(a+2)*t.radius*2,z=t.z+Math.sin(a+2)*t.radius*2,scale=.55+rand()*.55;if(Number.isFinite(heightAt(x,z))&&!spawnXs.some(s=>Math.hypot(x-s,z-trail(s))<11)){rocks.push({x,z,y:heightAt(x,z)-.08,yaw:a,scale});colliders.push(box(x,z,1.15*scale));}}
   });
-  scanInstances(T,root,scans[0].scene,rootsA,2.4,detailBatches);scanInstances(T,root,scans[1].scene,rootsB,3.4,detailBatches);scanInstances(T,root,scans[2].scene,rocks,2.4,detailBatches);
+  scanInstances(T,root,scans[0].scene,[...rootsA,...rootsB],single?3.3:2.4,detailBatches);scanInstances(T,root,scans[1].scene,rocks,2.4,detailBatches);if(scans[2])scanInstances(T,root,scans[2].scene,mossPatches,1.25,detailBatches);
   const destinations=testSpawns();worldRoot.add(root);onProgress("Floresta preparada",1);
-  return {id:"du-weldenvarden-west",version:"0.3.0-closed-canopy-review",root,colliders,walkableSurfaces:[{mesh:terrain,bounds:[-LIMIT,-LIMIT,LIMIT,LIMIT]}],heightAt,regionBounds:[-LIMIT,-LIMIT,LIMIT,LIMIT],companionLandingSites:[COMPANION_ARRIVAL],spawnPoints:[destinations[0]],testDestinations:destinations,pointsOfInterest:destinations.map(d=>({id:d.id,name:d.label,position:d.position})),portals:[],interactables:[],audioProfile:{surfaceAt:()=>"dirt",acousticAt(x,z){let localTrees=0;for(const t of trees){if((t.x-x)**2+(t.z-z)**2<24**2)localTrees++;}const canopy=Math.min(1,localTrees/7);return {canopy,exposure:0,zone:canopy>.48?"woodland":"open"};}},environmentProfile:{fallbackSky:0x9aac9c,fog:{color:0x62715a,near:100,far:360},hemisphere:{sky:0x9aaf9a,ground:0x4a392b,intensity:.68},sun:{color:0xffe4b3,intensity:1.65,position:[-80,110,55]},exposure:.78,cinematic:{contrast:1.13,saturation:1.02,ao:.42,bloom:.025,particles:{density:.85,color:0xd4c9a7},heightFog:{density:.0007,falloff:.035,color:0x65735c}}},assetStatus:{terrain:"heightfield-triangulated-with-root-relief",trees:trees.length,treeDesign:"closed-canopy-monumental-revision-pending-visual-QA",rootPaths:roots.length,bark:"knotted_pine_bark",ground:"forest_floor",roots:"pine_roots + root_cluster_01",rocks:"rock_moss_set_01",fauna:"not-yet-integrated"},update(dt,context){const p=context?.player?.root?.position;if(!p)return;for(const b of treeBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<75;b.near.forEach(m=>m.visible=near);b.far.forEach(m=>m.visible=!near);}for(const b of detailBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<120;b.mesh.visible=near;}},dispose};
+  return {id:"du-weldenvarden-west",version:"0.4.0-approved-materials-review",root,colliders,walkableSurfaces:[{mesh:terrain,bounds:[-LIMIT,-LIMIT,LIMIT,LIMIT]}],heightAt,regionBounds:[-LIMIT,-LIMIT,LIMIT,LIMIT],companionLandingSites:[COMPANION_ARRIVAL],spawnPoints:[destinations[0]],testDestinations:destinations,pointsOfInterest:destinations.map(d=>({id:d.id,name:d.label,position:d.position})),portals:[],interactables:[],audioProfile:{surfaceAt:()=>"dirt",acousticAt(x,z){let localTrees=0;for(const t of trees){if((t.x-x)**2+(t.z-z)**2<24**2)localTrees++;}const canopy=Math.min(1,localTrees/7);return {canopy,exposure:0,zone:canopy>.48?"woodland":"open"};}},environmentProfile:{fallbackSky:0x84978c,fog:{color:0x495b48,near:75,far:310},hemisphere:{sky:0x91a58f,ground:0x3e352b,intensity:.52},sun:{color:0xffe1b3,intensity:1.28,position:[-80,110,55]},exposure:.76,cinematic:{contrast:1.13,saturation:1.02,ao:.42,bloom:.025,particles:{density:.85,color:0xd4c9a7},heightFog:{density:.0007,falloff:.035,color:0x65735c}}},assetStatus:{terrain:"heightfield-triangulated-with-root-relief",trees:trees.length,treeDesign:"monumental-original-anatomy-revised; Sketchfab geometry pending",replacementAssets:status,mossPatches:mossPatches.length,rootPaths:roots.length,bark:status.active.filter(x=>/bark/.test(x)),ground:status.active.filter(x=>/ground|forest_leaves/.test(x)),roots:single?"single_root + walkable root network":"pine_roots + walkable root network",rocks:"rock_moss_set_01",fauna:"not-yet-integrated"},update(dt,context){const p=context?.player?.root?.position;if(!p)return;for(const b of treeBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<75;b.near.forEach(m=>m.visible=near);b.far.forEach(m=>m.visible=!near);}for(const b of detailBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<120;b.mesh.visible=near;}},dispose};
  }catch(error){dispose();throw error;}
 }
