@@ -33,7 +33,7 @@ export function createRoom({invites,now=Date.now,ttl=60000}={}){
   }
   function snapshot(){
     sweep();
-    return {protocol:PROTOCOL,revision,doors:[...doors],players:[...sessions.values()].map(p=>({id:p.id,character:p.character,state:p.state}))};
+    return {protocol:PROTOCOL,revision,worldTime:now(),doors:[...doors],players:[...sessions.values()].map(p=>({id:p.id,character:p.character,state:p.state}))};
   }
   return {
     join({invite,character,protocol}={}){
@@ -63,6 +63,7 @@ export function createRoom({invites,now=Date.now,ttl=60000}={}){
       return snapshot();
     },
     leave(key){authenticate(key);sessions.delete(key);revision++;return {ok:true};},
+    authorize(key){authenticate(key);return true;},
     snapshot
   };
 }
