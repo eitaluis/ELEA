@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "status": "prepared",
+  "sourceCommit": "f5d310b86e338365e3edcd84eebc75a3c944edfd",
+  "assets": {
+    "tower": {
+      "id": "medieval_blocks_03",
+      "bytes": 2767745,
+      "channels": {
+        "map": {
+          "file": "medieval_blocks_03-map.jpg",
+          "size": 954113,
+          "sha256": "3852b4a60e0f62d2914c895f884df8d58d8d12d788851d814859dae05b7620cf",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_blocks_03/medieval_blocks_03_diff_1k.jpg",
+          "md5": "05e4e5292463b7edbde4b4a16bce1b3d"
+        },
+        "normalMap": {
+          "file": "medieval_blocks_03-normalMap.jpg",
+          "size": 1352681,
+          "sha256": "52350ed4b577c9fd6b03effda069181ca0ed39ee99d88b912685266f6270c943",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_blocks_03/medieval_blocks_03_nor_gl_1k.jpg",
+          "md5": "1372aac76bbc3316292e592e1f38a1b8"
+        },
+        "roughnessMap": {
+          "file": "medieval_blocks_03-roughnessMap.jpg",
+          "size": 460951,
+          "sha256": "9eba5fed68b8a705c5280a274a9d8238be89bf82fa783154b25325211d67373b",
+          "width": 1024,
+          "height": 1024,
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_blocks_03/medieval_blocks_03_rough_1k.jpg",
+          "md5": "2dd70625ebfc3c4d0f9694849e91fdac"
+        }
+      }
+    }
+  },
+  "totalBytes": 2767745,
+  "license": "CC0-1.0"
+}
