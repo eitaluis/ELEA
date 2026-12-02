@@ -493,7 +493,7 @@ startButton.addEventListener("click", async () => {
     if(privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-solo-forest-20261202");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-living-idle-20261202");
       bootJournal.mark("native-saphira");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality});
       if(disposed){loaded.dispose();return;}

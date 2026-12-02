@@ -1,3 +1,4 @@
+import {buildLivingIdle} from "./saphira-idle.mjs?v=saphira-living-idle-20261202";
 // Shared native visual; one downloaded model, independent skinned instances.
 // H12 is an approved candidate for integration, not a final actor or collision rig.
 import {nativeFlightClip,nativeRecallConfig,recallAnimation} from "./saphira-motion.js?v=saphira-native-recall-20261202";
@@ -40,15 +41,16 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch}){
  if(!clip||boneCount!==350||!meshCount){releaseShared(base);throw Error("Rig de Saphira incompatível.");}
  const rootNames=[];base.traverse(o=>{if(!o.parent||o.parent===base||o.isBone&&!o.parent?.isBone)rootNames.push(o.name);});
  const flight=nativeFlightClip(gltf.animations,rootNames);
+ const livingIdle=buildLivingIdle(THREE,clip,base)||clip;
  const instances=new Set();
- const stats={status:"native-saphira-h12-candidate",finalAsset:false,boneCount,meshCount,fileBytes:bytes.byteLength,clips:gltf.animations.map(a=>a.name),distribution:"authorized-private-server",quality:mobile?"mobile":"desktop",textureBudget};
+ const stats={status:"native-saphira-h12-candidate",finalAsset:false,boneCount,meshCount,fileBytes:bytes.byteLength,clips:[...gltf.animations.map(a=>a.name),...(livingIdle===clip?[]:[livingIdle.name])],distribution:"authorized-private-server",quality:mobile?"mobile":"desktop",textureBudget};
  function create(){
   if(disposed)throw Error("Modelo de Saphira descartado.");
   const root=new THREE.Group(),visual=clone(base),mixer=new THREE.AnimationMixer(visual);
   root.name="Saphira H12 · visual";root.userData.eleaSaphiraNative=true;
   // GLB faces -Z; shared companion runtime uses +X as forward.
   visual.rotation.y=-Math.PI/2;root.add(visual);
-  const idleAction=mixer.clipAction(clip),flightAction=flight?mixer.clipAction(flight):null;
+  const idleAction=mixer.clipAction(livingIdle),flightAction=flight?mixer.clipAction(flight):null;
   let activeAction=idleAction,action="idle";idleAction.play();mixer.update(0);root.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(root,true);
   if(!Number.isFinite(box.min.y)){mixer.stopAllAction();root.remove(visual);throw Error("Limites de Saphira inválidos.");}
@@ -56,7 +58,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch}){
   const radius=Math.max(36,Math.hypot(Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),Math.max(Math.abs(box.min.z),Math.abs(box.max.z)))+2);
   const instance={root,capabilities:{flight:!!flightAction,flightClip:flight?.name||null,radius,recallConfig:nativeRecallConfig(radius)},
    setRecallState(state){const requested=recallAnimation(state),next=requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
-   snapshot(){return {animation:action,flight:!!flightAction,flightClip:flight?.name||null,radius};},
+   snapshot(){return {animation:action,idleClip:livingIdle.name,flight:!!flightAction,flightClip:flight?.name||null,radius};},
    update(dt){mixer.update(dt);},dispose(){
    if(!instances.delete(instance))return;
    mixer.stopAllAction();mixer.uncacheRoot(visual);
@@ -68,7 +70,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch}){
  }
  let measuredRadius=null;
  function placementRadius(){if(measuredRadius===null){const probe=create();try{measuredRadius=probe.capabilities.radius;}finally{probe.dispose();}}return measuredRadius;}
- return {stats,clips:gltf.animations,create,placementRadius,dispose(){if(disposed)return;disposed=true;for(const i of [...instances])i.dispose();releaseShared(base);}};
+ return {stats,clips:livingIdle===clip?gltf.animations:[...gltf.animations,livingIdle],create,placementRadius,dispose(){if(disposed)return;disposed=true;for(const i of [...instances])i.dispose();releaseShared(base);}};
 }
 export function placeNativeSaphira(city,origin,safePoint,radius=36){
  return findPreviewPlacement(city,origin,safePoint,radius);

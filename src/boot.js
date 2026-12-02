@@ -24,7 +24,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=cinematic-cloud-v4-20261202");
+      await import("./main.js?v=saphira-living-idle-20261202");
     } catch (error) {
       bootJournal.mark("import-error");
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
