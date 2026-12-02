@@ -26,7 +26,7 @@ import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-residency-v2";
 
 const CARVAHALL_SCENE_URL = "./regions/palancar/elea/scene.js?v=monorepo-west-prep-v1";
 const eastPreview=new URLSearchParams(location.search).get("region")==="du-weldenvarden-west";
-const REGION_SCENE_URL=eastPreview?"./regions/east/du-weldenvarden-west/scene.js?v=east-forest-v1":CARVAHALL_SCENE_URL;
+const REGION_SCENE_URL=eastPreview?"./regions/east/du-weldenvarden-west/scene.js?v=east-forest-v2":CARVAHALL_SCENE_URL;
 const REGION_TITLE=eastPreview?"Du Weldenvarden · prévia":"Vale Palancar";
 if(eastPreview)document.getElementById("active-location").textContent=REGION_TITLE;
 
