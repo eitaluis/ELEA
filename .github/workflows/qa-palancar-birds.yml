@@ -1,0 +1,31 @@
+name: QA active birds in Palancar
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa-palancar-birds-active-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Validate five bird originals and LODs
+        run: python3 tools/prepare_birds.py
+      - name: Install Chromium QA dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install chromium --with-deps
+      - name: Test actual game on desktop and mobile profiles
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/elea-birds-http.log 2>&1 &
+          node tools/browser-qa-birds.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: palancar-bird-qa
+          path: qa-birds/
+          if-no-files-found: warn
