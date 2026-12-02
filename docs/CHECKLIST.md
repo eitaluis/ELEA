@@ -292,3 +292,8 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [ ] Copiar produção ativa de Palancar, binários preparados, licenças, documentação e testes; verificar hashes; trocar URLs apenas após cópia completa.
 - [ ] Inventariar dependências externas e internalizar recursos redistribuíveis, sem expor Saphira privada ou credenciais. Validar Pages e Render.
 - [ ] Streaming regional e de assets, telemetria persistente de boot e QA físico mobile; a migração de repositórios por si só não corrige o crash.
+
+## Igualda — comparação geométrica V9
+- [x] QA V8 aprovado em ambos os perfis e capturas inspecionadas.
+- [x] Experimento de registro geológico local no ELEA, sem mudança de produção ou do repositório antigo.
+- [ ] Comparar baseline e ombros com DTM real e capturas; validar canal, destinos, paridade e custo. Só integrar a variante se resolver o defeito e após migração validada.

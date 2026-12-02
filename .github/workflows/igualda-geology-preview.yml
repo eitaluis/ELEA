@@ -1,0 +1,62 @@
+name: Igualda geology comparison - internal preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/igualda-geology-preview.yml"
+      - "tools/prepare-igualda-geology-preview.mjs"
+      - "src/regions/palancar/experiments/igualda-shoulders.mjs"
+      - "tests/igualda-shoulders.mjs"
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, shoulders]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: eitaluis/CARVAHALL
+          ref: 47ac92d1149f845e95a5c784af3f980770419c52
+          path: qa-palancar-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: eitaluis/CARVAHALL
+          ref: e0ecf59c4d3f7e08de88c62faa6794391b38b124
+          path: qa-spine-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: eitaluis/CARVAHALL
+          ref: e8ce041dca89748067d77d335e0c68c3292b2926
+          path: qa-terrain-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test shoulder registration and prepare internal candidate
+        run: |
+          node tests/igualda-shoulders.mjs
+          node tools/prepare-igualda-geology-preview.mjs ${{ matrix.variant }}
+      - name: Install QA browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Run actual desktop and mobile WebGL captures
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/elea-qa-server.log 2>&1 &
+          node tools/browser-qa-ground.mjs
+      - name: Upload actual screenshots and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: igualda-${{ matrix.variant }}-comparison
+          path: qa-output/
+          if-no-files-found: warn
