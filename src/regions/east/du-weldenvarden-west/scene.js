@@ -47,7 +47,7 @@ async function material(T,id,repeat=1){
 }
 // Original sculpted tapered ring geometry; buttress flares and curved roots are
 // continuous bark geometry, not primitive cylinders or isolated cone crowns.
-function treeGeometry(T,seed){
+function treeGeometry(T,seed,low=false){
  const rand=random(seed),p=[],uv=[],idx=[];
  function tube(points,radii,sides,phase=0,flare=false){
   points=points.map(v=>new T.Vector3(v.x*2.5,v.y*45,v.z*2.5));radii=radii.map(r=>r*2.5);
@@ -70,7 +70,7 @@ function treeGeometry(T,seed){
  tube(trunk,[1.12,1.02,.83,.67,.53,.39,.27,.12,.015],20,phase,true);
  for(let i=0;i<7;i++){const th=phase+i*6.283/7+(rand()-.5)*.3,L=1.8+rand()*.6,c=Math.cos(th),s=Math.sin(th);tube([V(c*.45,.028,s*.45),V(c*1.05,.016,s*1.05),V(c*1.65,.003,s*1.65),V(c*L,-.015,s*L)],[.38,.30,.18,.025],8,th);}
  const foliage=[];
- for(let tier=0;tier<9;tier++){
+ for(let tier=0;tier<9;tier+=low?2:1){
   const y=.48+tier*.056,r=(2.65-tier*.22)*(1+rand()*.12),n=5+(tier%2);
   for(let j=0;j<n;j++){
    const a=phase+tier*.71+j*6.283/n,c=Math.cos(a),s=Math.sin(a);
@@ -80,7 +80,7 @@ function treeGeometry(T,seed){
  }
  const wood=new T.BufferGeometry();wood.setAttribute("position",new T.Float32BufferAttribute(p,3));wood.setAttribute("uv",new T.Float32BufferAttribute(uv,2));wood.setIndex(idx);wood.computeVertexNormals();
  const fp=[],fc=[],colors=[new T.Color(0x233c27),new T.Color(0x3b5833),new T.Color(0x52633a)];
- for(const f of foliage)for(let k=0;k<16;k++){
+ for(const f of foliage)for(let k=0;k<(low?5:16);k++){
   const a=f.angle+(rand()-.5)*2.3,l=f.size*(.35+rand()*.8),cx=f.x+(rand()-.5)*.28,cy=f.y+(rand()-.5)*.014,cz=f.z+(rand()-.5)*.28,dx=Math.cos(a),dz=Math.sin(a),w=.055+rand()*.03;
   fp.push(cx-dz*w,cy,cz+dx*w,cx+dz*w,cy,cz-dx*w,cx+dx*l,cy+.008+rand()*.013,cz+dz*l);
   const color=colors[Math.floor(rand()*3)];for(let v=0;v<3;v++)fc.push(color.r,color.g,color.b);
@@ -93,13 +93,14 @@ function instance(T,root,geo,mat,items,transform){
  items.forEach((it,i)=>{transform(o,it);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});
  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);return mesh;
 }
-function scanInstances(T,root,model,items,width){
+function cells(items){const groups=new Map();for(const item of items){const x=Math.floor(item.x/64),z=Math.floor(item.z/64),key=x+","+z;if(!groups.has(key))groups.set(key,{x:(x+.5)*64,z:(z+.5)*64,items:[]});groups.get(key).items.push(item);}return [...groups.values()];}
+function scanInstances(T,root,model,items,width,detailBatches){
  model.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
  if(!Number.isFinite(size.x)||Math.max(size.x,size.z)<.001)throw Error("Invalid scan bounds");
  const scale=width/Math.max(size.x,size.z);
  const offset=new T.Matrix4().makeTranslation(-center.x,-bounds.min.y,-center.z),S=new T.Matrix4().makeScale(scale,scale,scale);
  model.traverse(n=>{if(!n.isMesh)return;const geometry=n.geometry.clone().applyMatrix4(n.matrixWorld).applyMatrix4(offset).applyMatrix4(S);
- instance(T,root,geometry,n.material,items,(o,t)=>{o.position.set(t.x,t.y,t.z);o.rotation.set(0,t.yaw||0,0);o.scale.setScalar(t.scale||1);});
+ for(const cell of cells(items)){const mesh=instance(T,root,geometry,n.material,cell.items,(o,t)=>{o.position.set(t.x,t.y,t.z);o.rotation.set(0,t.yaw||0,0);o.scale.setScalar(t.scale||1);});detailBatches.push({mesh,x:cell.x,z:cell.z});}
  n.geometry.dispose();
  });
 }
@@ -112,11 +113,15 @@ export async function createEleaScene({THREE:T,worldRoot,onProgress=()=>{}}){
   const [bark,ground,...scans]=await Promise.all([material(T,"knotted_pine_bark"),material(T,"forest_floor"),...["pine_roots","root_cluster_01","rock_moss_set_01"].map(id=>new GLTFLoader().loadAsync(asset(id+".glb")))]);
   owned.add(bark);owned.add(ground);
   const terrain=new T.Mesh(terrainGeometry(T),ground);terrain.receiveShadow=true;root.add(terrain);
-  const trees=forestLayout(),colliders=forestColliders(trees);
+  const trees=forestLayout(),colliders=forestColliders(trees),treeBatches=[],detailBatches=[];
   const leaves=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide});
   for(let i=0;i<4;i++){
-   const g=treeGeometry(T,7123+i*411),items=trees.filter(t=>t.variant===i),xf=(o,t)=>{o.position.set(t.x,t.y,t.z);o.rotation.set(0,t.yaw,0);o.scale.set(t.radius/2.5,t.h/45,t.radius/2.5);};
-   instance(T,root,g.wood,bark,items,xf);instance(T,root,g.leaves,leaves,items,xf);
+   const g=treeGeometry(T,7123+i*411),lo=treeGeometry(T,7123+i*411,true),items=trees.filter(t=>t.variant===i),xf=(o,t)=>{o.position.set(t.x,t.y,t.z);o.rotation.set(0,t.yaw,0);o.scale.set(t.radius/2.5,t.h/45,t.radius/2.5);};
+   for(const cell of cells(items)){
+    const near=[instance(T,root,g.wood,bark,cell.items,xf),instance(T,root,g.leaves,leaves,cell.items,xf)];
+    const far=[instance(T,root,lo.wood,bark,cell.items,xf),instance(T,root,lo.leaves,leaves,cell.items,xf)];
+    far.forEach(m=>{m.visible=false;m.castShadow=false;});treeBatches.push({x:cell.x,z:cell.z,near,far});
+   }
   }
   onProgress("Instanciando raízes e rochas",.65);
   const rand=random(9321),rootsA=[],rootsB=[],rocks=[];
@@ -125,8 +130,8 @@ export async function createEleaScene({THREE:T,worldRoot,onProgress=()=>{}}){
    (i%2?rootsA:rootsB).push({x,z,y:heightAt(x,z)-.12,yaw:t.yaw,scale:.75+t.radius*.14});
    if(i%3===0){const x=t.x+Math.cos(a+2)*t.radius*2,z=t.z+Math.sin(a+2)*t.radius*2,scale=.55+rand()*.55;rocks.push({x,z,y:heightAt(x,z)-.08,yaw:a,scale});colliders.push(box(x,z,1.15*scale));}
   });
-  scanInstances(T,root,scans[0].scene,rootsA,2.4);scanInstances(T,root,scans[1].scene,rootsB,3.4);scanInstances(T,root,scans[2].scene,rocks,2.4);
+  scanInstances(T,root,scans[0].scene,rootsA,2.4,detailBatches);scanInstances(T,root,scans[1].scene,rootsB,3.4,detailBatches);scanInstances(T,root,scans[2].scene,rocks,2.4,detailBatches);
   const destinations=testSpawns();worldRoot.add(root);onProgress("Floresta preparada",1);
-  return {id:"du-weldenvarden-west",version:"0.1.0-visual-preview",root,colliders,walkableSurfaces:[{mesh:terrain,bounds:[-LIMIT,-LIMIT,LIMIT,LIMIT]}],heightAt,regionBounds:[-LIMIT,-LIMIT,LIMIT,LIMIT],spawnPoints:[destinations[0]],testDestinations:destinations,pointsOfInterest:destinations.map(d=>({id:d.id,name:d.label,position:d.position})),portals:[],interactables:[],audioProfile:{surfaceAt:()=>"dirt"},environmentProfile:{fallbackSky:0x9aac9c,fog:{color:0x9aaa92,near:75,far:385},hemisphere:{sky:0xb8d0bd,ground:0x534e39,intensity:1.12},sun:{color:0xffe7c4,intensity:2.05,position:[-105,150,75]},exposure:1.02},assetStatus:{terrain:"heightfield-triangulated",trees:trees.length,treeDesign:"original-approved-direction-pending-visual-QA",bark:"knotted_pine_bark",ground:"forest_floor",roots:"pine_roots + root_cluster_01",rocks:"rock_moss_set_01",fauna:"not-yet-integrated"},update(){},dispose};
+  return {id:"du-weldenvarden-west",version:"0.1.0-visual-preview",root,colliders,walkableSurfaces:[{mesh:terrain,bounds:[-LIMIT,-LIMIT,LIMIT,LIMIT]}],heightAt,regionBounds:[-LIMIT,-LIMIT,LIMIT,LIMIT],spawnPoints:[destinations[0]],testDestinations:destinations,pointsOfInterest:destinations.map(d=>({id:d.id,name:d.label,position:d.position})),portals:[],interactables:[],audioProfile:{surfaceAt:()=>"dirt"},environmentProfile:{fallbackSky:0x9aac9c,fog:{color:0x9aaa92,near:75,far:385},hemisphere:{sky:0xb8d0bd,ground:0x534e39,intensity:1.12},sun:{color:0xffe7c4,intensity:2.05,position:[-105,150,75]},exposure:1.02},assetStatus:{terrain:"heightfield-triangulated",trees:trees.length,treeDesign:"original-approved-direction-pending-visual-QA",bark:"knotted_pine_bark",ground:"forest_floor",roots:"pine_roots + root_cluster_01",rocks:"rock_moss_set_01",fauna:"not-yet-integrated"},update(dt,context){const p=context?.player?.root?.position;if(!p)return;for(const b of treeBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<115;b.near.forEach(m=>m.visible=near);b.far.forEach(m=>m.visible=!near);}for(const b of detailBatches){const near=Math.hypot(p.x-b.x,p.z-b.z)<150;b.mesh.visible=near;}},dispose};
  }catch(error){dispose();throw error;}
 }
