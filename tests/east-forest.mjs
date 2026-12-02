@@ -48,5 +48,9 @@ const main=fs.readFileSync("src/main.js","utf8"),boot=fs.readFileSync("src/boot.
 assert(main.includes("regionOptions:listRegionPreviews,openRegion:requestRegionPreview"));
 assert(main.includes("location.assign(previewURL(location.href,id))"));
 assert(menu.includes("regionOptions()")&&menu.includes("openRegion(p.id)")&&menu.includes("list.prepend(b)"));
-assert(boot.includes('activeRegion(location.search).scene')&&boot.includes("main.js?v=east-forest-v3")&&html.includes("boot.js?v=east-forest-v3"));
+assert(boot.includes('activeRegion(location.search).scene'));
+const bootToken=/boot\.js\?v=([\w-]+)/.exec(html)?.[1],mainToken=/main\.js\?v=([\w-]+)/.exec(boot)?.[1];
+assert(bootToken&&mainToken&&bootToken===mainToken);
+const registryToken=source=>/region-preview\.mjs\?v=([\w-]+)/.exec(source)?.[1];
+assert(registryToken(boot)&&registryToken(boot)===registryToken(main));
 console.log(JSON.stringify({treeGeometry:detail,needleAlphaCoverage:alpha.filter(x=>x>96).length/alpha.length,regionPreviewNavigation:"passed"},null,2));
