@@ -1,0 +1,47 @@
+# Expansão leste — Ceunon / Du Weldenvarden / Osilon
+
+Estado: pesquisa inicial e especificação de uma frente paralela, 02/12/2026. Nenhuma cena, coordenada definitiva, asset ou direção de arte aprovada. Não habilitar viagem. Responsável: nova região, sem editar Carvahall ou os sistemas compartilhados durante a pesquisa.
+
+## Evidência geográfica e recorte
+
+- Eragon, "Palancar Valley": o Anora percorre o vale rumo ao sul e depois vira para o norte até o mar.
+- Eragon, "Therinsford" e "Thunder Roar and Lightning Crackle": a saída segue um passo inclinado acompanhando o Anora; descida íngreme, pedras soltas, trilha descontínua, planície plana e seca, vento forte, arbustos resistentes. No sopé o Anora curva ao norte; a trilha se divide em três, ramo norte para Ceunon, leste para as planícies/Yazuac e sul. O texto não confirma uma estrada direta de Carvahall até Osilon nem uma travessia específica do rio rumo à floresta.
+- Eragon, "Thieves in the Castle": Du Weldenvarden está aproximadamente à latitude de Carvahall, além das planícies; partes da borda ocidental foram ocupadas; Ceunon é uma grande cidade do norte e relativamente isolada.
+- Eragon, "Ajihad": Osilon é cidade élfica; Ajihad suspeita de sua localização na borda ocidental da floresta, rumo a Carvahall. A posição relativa é corroborada pelo mapa oficial. O domínio élfico tem proteções contra entrada por meios mágicos.
+- Eldest, "Arya Svit-kona" e "Ceris": a aproximação via Edda, no leste, apresenta copas de carvalhos, faias e bordos antigos, trilha estreita e arbustos; não transpor a geografia dessa entrada oriental para a entrada ocidental. Flores primaveris não são baseline de outono.
+- Eldest, "The Pinewood City": no interior a floresta se torna dominada por pinheiros antigos, copas densas, pouca vegetação baixa, árvores de mais de 200 pés (61 m) perto de Ellesméra. Não atribuir esse porte a todas as árvores da borda ocidental.
+- Mapa oficial do autor: https://www.paolini.net/wp-content/uploads/2016/06/MapAlagaesiaPrintOut.pdf — Ceunon está junto à costa/entrada ocidental; Osilon fica mais a leste dentro da floresta; Ellesméra ainda mais a leste. Mapa não é levantamento métrico. As rotas internas e dimensões permanecem desconhecidas.
+- Referência oficial complementar: https://www.paolini.net/2015/01/19/map-of-alagaesia/
+- Recorte de produção proposto: começo de Eragon, coerente com Palancar pré-destruição; descrições posteriores em Eldest são evidência ambiental, não autorização para importar eventos, estação ou estados narrativos. Brisingr, Inheritance e Murtagh não estão disponíveis como textos no projeto; pesquisa de Ceunon/Osilon requer revisão adicional antes de arquitetura ou população final.
+
+## Ordem de trabalho
+
+1. Preparar um repositório regional novo, nome sugerido DU-WELDENVARDEN, independente dos legados. A API desta sessão não expõe criação de repositório; não há repositório novo criado. Não reaproveitar ELLESMERA antigo.
+2. Pesquisar e apresentar opções reais para borda ocidental (árvores mistas, chão, rochas, folhas, som e perfil ambiental); comparar alternativas de produção, licenças, peso, medidas e compatibilidade; aprovação explícita antes de criar/baixar/integrar assets finais. A aparência proposta ainda é interpretação. Priorizar bosque naturalista com transição de planície aberta para mata e, gradualmente, pinheiros monumentais; não selva tropical, não floresta neon. Evitar copiar a entrada de Ceris.
+3. Primeiro recorte jogável sugerido: borda ocidental da floresta, entrada e trilha de teste, clareiras pequenas se justificadas, terreno irregular, raízes, troncos, vegetação de sub-bosque, som espacial e horizonte. Escala técnica reversível, sem metragem canônica inventada. Proxies apenas para teste, identificados.
+4. Planejar conexão futura com a saída sul do Vale Palancar, passo do Anora, bifurcação e ramal norte até Ceunon. Definir fronteiras e continuidade com responsáveis dos dois lados; não alterar CARVAHALL nesta frente. Ceunon tem pesquisa urbana própria; nenhum salto sobre água ou atalho narrativo inventado.
+5. Avançar da borda até Osilon. Localidade habitada exige pesquisa própria de arquitetura, costumes e NPCs autônomos; não copiar roster de Carvahall nem arquitetura de Ellesméra como fato. Ellesméra fica para etapa posterior.
+
+## Contrato e integração
+
+Ler AGENTS.md, SKILL.md, docs/ARQUITETURA.md, docs/CONTRATO-DE-CENAS.md e docs/PIPELINE-DE-CONSTRUCAO.md no HEAD atual. Verificar implementação real antes de editar; src/main.js ainda fixa uma URL CARVAHALL (snapshot 02/12/2026). Não assumir que o grafo regional já está operacional.
+
+- Localidade fornece adaptador createEleaScene, id/version, root, colisores, superfícies caminháveis, spawn, pontos, portais, perfil ambiental, dados de fauna/áudio e NPCs quando habitada, update/dispose, manifesto e testes. Conferir assinatura efetiva antes de implementar. Metro, Y-up, sistema destro, forward -Z, conforme convenção do projeto; origem global e limites só após validação.
+- ELEA mantém instâncias únicas de atores, câmera, input, áudio, recursos, NPC runtime, interações e rede; não criar duplicatas. Vegetação por instancing/LOD/células, descarte por região. Conteúdo idêntico desktop/mobile, solo/online; sincronização real deve ser testada, não presumida.
+- Som de vento, folhas, passos por superfície, fauna local: pesquisar e apresentar candidatos licenciados, reutilizar motor global.
+- Destino QA seguro novo em teclado e menu touch, sem reusar números; só ativar após terreno construído, colisões e spawn verificados. Rotular blockout. Atualizar pin/preload/cache juntos ao integrar código, respeitando alterações concorrentes e main como produção.
+- Sem missões, diálogo, combate ou reação direta aos protagonistas sem pedido explícito.
+
+## Checklist de estado
+
+- [x] Pesquisa inicial de mapa oficial e passagens em Eragon/Eldest.
+- [x] Escopo regional e separação de responsabilidades definidos como proposta.
+- [ ] Confirmar recorte temporal com responsável do vale; aprofundar fontes.
+- [ ] Criar repositório regional novo e conferir contrato real.
+- [ ] Apresentar comparação visual real com origem/licença, dados técnicos e limitações.
+- [ ] Aprovação explícita de direção e assets.
+- [ ] Implementação local, testes técnicos, integração segura e inspeção desktop/mobile.
+- [ ] Validar travessia e retorno, atualização de menu, publicação, paridade solo/online e limitações de sincronização.
+- [ ] Aprovação visual do usuário.
+
+Nenhuma alteração na cena atual, em assets ou em atalhos faz parte deste documento.
