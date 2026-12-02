@@ -23,7 +23,10 @@ for id in (*MODELS,*TEXTURES):
     files=json.loads(get("https://api.polyhaven.com/files/"+id))
     if id in TEXTURES:
         for kind in ("diff","nor_gl","rough"):
-            download(files[kind]["1k"]["jpg"],ROOT/(id+"_"+kind+".jpg"))
+            aliases={"diff":("diff","diffuse","albedo","color","base_color"),"nor_gl":("nor_gl","normal_gl","normal (gl)","normal opengl"),"rough":("rough","roughness")}
+            match=next((k for k in files if k.lower() in aliases[kind]),None)
+            if match is None: raise ValueError(f"{id}: missing {kind}; available {list(files)}")
+            download(files[match]["1k"]["jpg"],ROOT/(id+"_"+kind+".jpg"))
     else:
         entry=files["gltf"]["1k"]["gltf"]
         with tempfile.TemporaryDirectory() as tmp:
