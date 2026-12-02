@@ -13,8 +13,9 @@ export function validateLocalGlb(buffer){
 export function findPreviewPlacement(city,origin,safePoint,radius=36){
   if(!Array.isArray(city?.regionBounds)||city.regionBounds.length!==4||!origin)return null;
   const [minX,minZ,maxX,maxZ]=city.regionBounds,r=Math.max(36,Number.isFinite(radius)?radius:36);
-  const anchors=[[origin.x,origin.z],...(city.testDestinations||[]).filter(d=>Array.isArray(d.position)).map(d=>[d.position[0],d.position[2]])];
-  for(const [ax,az] of anchors)for(const d of [r+12,r+36,r+60,r+92,r+144,r+214,0])for(let i=0;i<(d?12:1);i++){
+  const sites=(city.companionLandingSites||[]).filter(s=>Number.isFinite(s.x)&&Number.isFinite(s.z)&&s.radius>=r).sort((a,b)=>Math.hypot(a.x-origin.x,a.z-origin.z)-Math.hypot(b.x-origin.x,b.z-origin.z));
+  const anchors=[...sites.map(s=>[s.x,s.z,true]),[origin.x,origin.z],...(city.testDestinations||[]).filter(d=>Array.isArray(d.position)).map(d=>[d.position[0],d.position[2]])];
+  for(const [ax,az,declared] of anchors)for(const d of declared?[0]:[r+12,r+36,r+60,r+92,r+144,r+214,0])for(let i=0;i<(d?12:1);i++){
     const x=ax+Math.cos(i*Math.PI/6)*d,z=az+Math.sin(i*Math.PI/6)*d;
     if(x-r<minX||x+r>maxX||z-r<minZ||z+r>maxZ)continue;
     const ground=safePoint([x,city.heightAt(x,z),z],r);

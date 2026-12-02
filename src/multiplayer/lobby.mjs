@@ -11,11 +11,14 @@ export function createLobby({startButton}){
   const status=document.createElement("p");status.setAttribute("role","status");
   panel.append(select,mode,invite,status);
   startButton.before(panel);
-  let privateSaphira=false;
+  let privateSaphira=false,onlineAllowed=true;
   mode.addEventListener("change",()=>{invite.hidden=!privateSaphira&&mode.value!=="online";});
-  return {show(options={}){privateSaphira=!!options.privateSaphira;panel.hidden=false;invite.hidden=!privateSaphira&&mode.value!=="online";status.textContent=privateSaphira?"Saphira H12 é carregada automaticamente com seu convite. Outros dragões são provisórios.":"Modelos de Arya, Murtagh e dragões são provisórios.";},
-    values(){return {character:select.value,online:mode.value==="online",invite:invite.value.trim()};},
-    busy(value){select.disabled=mode.disabled=invite.disabled=startButton.disabled=value;},
+  return {show(options={}){privateSaphira=!!options.privateSaphira;onlineAllowed=options.onlineAllowed!==false;
+      if(!onlineAllowed){select.value="eragon";mode.value="solo";}select.disabled=mode.disabled=!onlineAllowed;
+      panel.hidden=false;invite.hidden=!privateSaphira&&mode.value!=="online";
+      status.textContent=privateSaphira?(onlineAllowed?"Saphira é carregada automaticamente com seu convite. Outros dragões são provisórios.":"Du Weldenvarden · solo privado com Eragon e Saphira. Informe seu convite."):"Modelos de Arya, Murtagh e dragões são provisórios.";},
+    values(){return {character:onlineAllowed?select.value:"eragon",online:onlineAllowed&&mode.value==="online",invite:invite.value.trim()};},
+    busy(value){select.disabled=mode.disabled=value||!onlineAllowed;invite.disabled=startButton.disabled=value;},
     status(message){status.textContent=message;},clearInvite(){invite.value="";},hide(){panel.hidden=true;},
     dispose(){panel.remove();}};
 }

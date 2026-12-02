@@ -1,3 +1,4 @@
+import {privateGameExpected,companionAccess} from "./core/private-game-entry.mjs?v=saphira-solo-forest-20261202";
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
@@ -11,10 +12,10 @@ import {CompanionRecall} from "./core/companion-recall.js?v=saphira-native-recal
 import {createReactiveWorld} from "./core/reactive-world.js?v=saphira-native-recall-20261202";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
-import {createLobby} from "./multiplayer/lobby.mjs?v=saphira-native-h12-8861447-20261201";
+import {createLobby} from "./multiplayer/lobby.mjs?v=saphira-solo-forest-20261202";
 import { RiderInventory } from "./core/rider-inventory.js?v=reactive-core-20261201";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=east-forest-v3";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=closed-canopy-v1";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=saphira-solo-forest-20261202";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -123,8 +124,10 @@ const openDoors=new Set();
 const isOnline=()=>!!multiplayer;
 const actorState=root=>({position:root.position.toArray(),yaw:Math.atan2(Math.sin(root.rotation.y),Math.cos(root.rotation.y))});
 // GitHub Pages remains a solo client; the HTTPS Node host exposes the private room.
-const serverProbe=fetch(new URL("./health",document.baseURI),{cache:"no-store",signal:AbortSignal.timeout(2500)})
+const nativeGameRequired=privateGameExpected(location.href);
+const probeServer=(timeout=2500)=>fetch(new URL("./health",document.baseURI),{cache:"no-store",signal:AbortSignal.timeout(timeout)})
   .then(async response=>{if(!response.ok)return null;const data=await response.json();return data.protocol===1?data:null;}).catch(()=>null);
+const serverProbe=probeServer(nativeGameRequired?15000:2500);
 function applyNetworkSnapshot(snapshot){
   npcs?.setEncounterClock(snapshot.worldTime);
   remoteActors?.apply(snapshot.players,multiplayer?.id);
@@ -219,11 +222,11 @@ const jumpPanel=document.getElementById('test-travel');
 const inventory=new RiderInventory({THREE,eragon});
 const grantTest=inventory.grantTest.bind(inventory);inventory.grantTest=()=>isOnline()||selectedRider!=="eragon"?Promise.resolve(false):grantTest();
 const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled,destinations:listTestDestinations,travel:requestTestJump,regionOptions:listRegionPreviews,openRegion:requestRegionPreview});
-function listRegionPreviews(){if(interiorPreview||saphiraLocalQA)return [];const target=otherRegion(currentRegion.id);return [{...target,disabled:isOnline()||!!nativeSaphiraInstance}];}
+function listRegionPreviews(){if(interiorPreview||saphiraLocalQA)return [];const target=otherRegion(currentRegion.id);return [{...target,disabled:isOnline()}];}
 function requestRegionPreview(id){
  if(id!==otherRegion(currentRegion.id).id)return false;
  const a=combat?.actors.get("eragon");
- const allowed=regionPreviewAllowed({online:isOnline(),interior:interiorPreview,saphira:saphiraLocalQA||!!nativeSaphiraInstance,ready:started&&animationRunning&&input.enabled&&vitals.ratio("eragon")>0,busy:joining||disposed||guidedFlight.active||!!recall?.inProgress()||eragon.interactionLocked||!!interactions.poseState||!!(a&&combat?.animationLocked(a))});
+ const allowed=regionPreviewAllowed({online:isOnline(),interior:interiorPreview,saphira:saphiraLocalQA,ready:started&&animationRunning&&input.enabled&&vitals.ratio("eragon")>0,busy:joining||disposed||guidedFlight.active||!!recall?.inProgress()||eragon.interactionLocked||!!interactions.poseState||!!(a&&combat?.animationLocked(a))});
  if(!allowed){showNotice("Conclua a ação ou inicie uma sessão solo de teste antes de trocar de região.");return false;}
  input.reset();location.assign(previewURL(location.href,id));return true;
 }
@@ -441,10 +444,12 @@ async function prepareWorld() {
     setLoading(100, "CENA E MODELOS 3D CARREGADOS", eastPreview?"Du Weldenvarden · prévia aberta":"Carvahall está aberto", eastPreview?"Floresta em revisão visual. Fauna e travessia regional ainda não integradas.":"22 habitantes, 32 animais terrestres e 41 aves cadastrados. A fauna carrega separadamente.");
     bootTimings.readyMs = performance.now() - bootStarted;
     bootJournal.mark("ready-to-enter");
-    const serverStatus=await serverProbe;
-    onlineAvailable=!eastPreview&&!interiorPreview&&!saphiraLocalQA&&!!serverStatus;
-    privateSaphiraAvailable=onlineAvailable&&serverStatus.privateSaphira===true;
-    if(onlineAvailable)lobby.show({privateSaphira:privateSaphiraAvailable});
+    let serverStatus=await serverProbe;
+    if(nativeGameRequired&&!serverStatus)serverStatus=await probeServer(15000);
+    const access=companionAccess({eastPreview,interiorPreview,saphiraLocalQA,serverStatus});
+    onlineAvailable=access.online;privateSaphiraAvailable=access.privateSaphira;
+    if(nativeGameRequired&&!privateSaphiraAvailable)throw Error("Servidor privado de Saphira indisponível. Recarregue para tentar novamente; o jogo não iniciará com o marcador cinza.");
+    if(onlineAvailable||privateSaphiraAvailable)lobby.show({privateSaphira:privateSaphiraAvailable,onlineAllowed:onlineAvailable});
     registerTestDestinations();
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
@@ -478,7 +483,7 @@ async function prepareWorld() {
 startButton.addEventListener("click", async () => {
   bootJournal.mark("enter-world");
   if(startButton.disabled||joining||disposed||started)return;
-  const choice=onlineAvailable?lobby.values():{character:"eragon",online:false,invite:""};
+  const choice=(onlineAvailable||privateSaphiraAvailable)?lobby.values():{character:"eragon",online:false,invite:""};
   joining=true;lobby.busy(true);
   // Resume the AudioContext within the user gesture on desktop or mobile.
   void audio.unlock().catch(error=>console.warn("Audio unavailable:",error));
@@ -487,7 +492,7 @@ startButton.addEventListener("click", async () => {
     if(privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=mobile-residency-v2");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-solo-forest-20261202");
       bootJournal.mark("native-saphira");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality});
       if(disposed){loaded.dispose();return;}
