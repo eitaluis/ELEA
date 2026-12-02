@@ -74,3 +74,9 @@ const sourceManifest=JSON.parse(fs.readFileSync(dir+"v3/manifest.json"));
 assert(["fir_tree_01","island_tree_01","tree_stump_01"].every(id=>sourceManifest.assets.some(a=>a.id===id)));
 for(const a of sourceManifest.assets){assert.equal(a.license,"CC0-1.0");for(const f of a.files){const data=fs.readFileSync(dir+"v3/"+f.name);assert.equal(data.length,f.bytes);assert.equal(crypto.createHash("sha256").update(data).digest("hex"),f.sha256);assert.equal(data.toString("ascii",0,4),"glTF");assert(f.triangles<a.originalTriangles);}}
 console.log(JSON.stringify({sourceMeshAssets:sourceManifest.assets.map(a=>({id:a.id,original:a.originalTriangles,lods:a.files.map(f=>({name:f.name,triangles:f.triangles,bytes:f.bytes}))})),pending:sourceManifest.pending.map(a=>a.id)}));
+
+const hybrid=treeGeometry(THREE,7123,false,true),previous=treeGeometry(THREE,7123,false);
+assert(hybrid.wood.index.count<previous.wood.index.count);assert.equal(hybrid.leaves.index.count,previous.leaves.index.count);
+for(const g of [hybrid.wood,hybrid.leaves,previous.wood,previous.leaves])g.dispose();
+const sourceLoader=fs.readFileSync("src/regions/east/du-weldenvarden-west/source-trees.js","utf8");
+assert(sourceLoader.includes("const scale=2.5/n.r"));assert(sourceLoader.includes("baseParts:[]"));
