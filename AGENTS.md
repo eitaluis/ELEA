@@ -16,7 +16,7 @@ The previous CARVAHALL, ELLESMÉRA, TRONJHEIM and other locality builds are lega
 ## Architecture rules
 
 - ELEA is a world hub, not a monolithic scene.
-- Every locality is rebuilt from zero in its own repository; large natural regions may also have dedicated repositories.
+- Every locality is rebuilt from zero; the existing locality repositories remain as currently integrated. **User decision (02/12/2026): the eastern expansion (Ceunon, Du Weldenvarden, Osilon and future areas of this expansion including Ellesméra) must live inside ELEA, under `src/regions/east/`, without new repositories or reuse of legacy builds.** The shared scene contract and separate content/runtime responsibilities still apply.
 - Keep `index.html` thin. Put runtime, UI, player, map, loaders, scene modules and assets in separate files/folders.
 - Load only the active locality and necessary nearby streaming cells. Dispose listeners, geometries, materials and textures when a scene is unloaded.
 - One canonical shared source inside the new ELEA production for player, companions, camera, controller and input.
