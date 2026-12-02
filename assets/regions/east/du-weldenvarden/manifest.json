@@ -1,0 +1,86 @@
+{
+  "provider": "Poly Haven",
+  "license": "https://polyhaven.com/license",
+  "assets": [
+    {
+      "id": "pine_roots",
+      "source": "https://polyhaven.com/a/pine_roots",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "pine_roots.glb",
+          "bytes": 6454392,
+          "sha256": "62fc0184b9568696f61b6c25268b3d010d218ddbf28385ca23a7ccaa3980d148"
+        }
+      ]
+    },
+    {
+      "id": "root_cluster_01",
+      "source": "https://polyhaven.com/a/root_cluster_01",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "root_cluster_01.glb",
+          "bytes": 3643388,
+          "sha256": "551bf8dd3686622a6b10442da7403e3bd1dcb4b7968f098380371366cd05a4ce"
+        }
+      ]
+    },
+    {
+      "id": "rock_moss_set_01",
+      "source": "https://polyhaven.com/a/rock_moss_set_01",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "rock_moss_set_01.glb",
+          "bytes": 670052,
+          "sha256": "bc5ade207cc4cef9a890ab24d32ead0b917b6236b47afe6e5ce907a539c79f4a"
+        }
+      ]
+    },
+    {
+      "id": "knotted_pine_bark",
+      "source": "https://polyhaven.com/a/knotted_pine_bark",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "knotted_pine_bark_diff.jpg",
+          "bytes": 835164,
+          "sha256": "e90289609b11ddb4741c8879e2eed96bb31889e238412ba0053ca3b8935be377"
+        },
+        {
+          "name": "knotted_pine_bark_nor_gl.jpg",
+          "bytes": 1374619,
+          "sha256": "f1689951fc97fe3f7aee781d6692c5aa81084cc851655450782ea34991887608"
+        },
+        {
+          "name": "knotted_pine_bark_rough.jpg",
+          "bytes": 529370,
+          "sha256": "cbbe9b51ade60897042cc0aee186893e96e614697e9d90cfc5b0fb36a73106cc"
+        }
+      ]
+    },
+    {
+      "id": "forest_floor",
+      "source": "https://polyhaven.com/a/forest_floor",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "forest_floor_diff.jpg",
+          "bytes": 1329853,
+          "sha256": "f12e5adea1741f9eb7a528bfc621f8267885b9530b74c3a8afdb823899bdbf0b"
+        },
+        {
+          "name": "forest_floor_nor_gl.jpg",
+          "bytes": 1380104,
+          "sha256": "681f3de8c756c4d19bcda33039f953295498f38b1425ce9d56b37d6f97f6e518"
+        },
+        {
+          "name": "forest_floor_rough.jpg",
+          "bytes": 736353,
+          "sha256": "ece0b331f08c03f3edcd8ab6815b74a5ae20768beef64cd4f96a5b2fa26e116e"
+        }
+      ]
+    }
+  ]
+}
