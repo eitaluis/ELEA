@@ -99,5 +99,6 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
   for(const [m,{before,key}] of original){m.onBeforeCompile=before;m.customProgramCacheKey=key;m.needsUpdate=true;}
   original.clear();if(enabled)hemisphere.intensity=baseIntensity;enabled=false;
  }
- return {configure,update,dispose,snapshot:()=>({clouds:cloudStatus,foliageMaterials:original.size,indirectSkyGroundApproximation:enabled&&!inside,cloudOctaves:mobile?3:4})};
+ function cloudState(){return mesh&&!inside?{height:mesh.material.uniforms.uHeight.value,time:elapsed,coverage:mesh.material.uniforms.uCoverage.value,strength:mobile?.12:.20}:null;}
+ return {configure,update,dispose,cloudState,snapshot:()=>({clouds:cloudStatus,foliageMaterials:original.size,indirectSkyGroundApproximation:enabled&&!inside,cloudOctaves:mobile?3:4})};
 }

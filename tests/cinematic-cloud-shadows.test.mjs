@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import fs from "node:fs";
+test("cloud shadows use one target and active cloud state",()=>{const p=fs.readFileSync("src/core/render-pipeline.js","utf8"),l=fs.readFileSync("src/core/living-light.js","utf8");assert.equal((p.match(/new T.WebGLRenderTarget\(/g)||[]).length,1);assert(p.includes("uCloud.w>0.")&&p.includes("uOutdoor>.5")&&p.includes("uSunDirection.y>.10"));assert(l.includes("return mesh&&!inside?"));});

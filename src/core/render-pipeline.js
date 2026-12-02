@@ -39,9 +39,9 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=n
    target.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);target.depthTexture.minFilter=T.NearestFilter;target.depthTexture.magFilter=T.NearestFilter;
    material=new T.ShaderMaterial({
     depthWrite:false,depthTest:false,toneMapped:true,
-    uniforms:{uScene:{value:target.texture},uDepth:{value:target.depthTexture},uPixel:{value:new T.Vector2(1,1)},uNear:{value:camera.near},uFar:{value:camera.far},uContrast:{value:1.12},uSaturation:{value:1.06},uVignette:{value:.08},uAO:{value:.28},uBloom:{value:.10},uSplitTone:{value:.16},uSamples:{value:mobile?4:8},uInvProjection:{value:new T.Matrix4()},uCameraWorld:{value:new T.Matrix4()},uFogColor:{value:new T.Color()},uFogDensity:{value:0},uFogFalloff:{value:.022},uFogBase:{value:0},uOutdoor:{value:1},uSunUv:{value:new T.Vector2()},uShaftStrength:{value:0},uShaftVisible:{value:0},uShaftColor:{value:new T.Color()},uSunDirection:{value:new T.Vector3(0,1,0)},uShaftSamples:{value:mobile?4:8}},
+    uniforms:{uScene:{value:target.texture},uDepth:{value:target.depthTexture},uPixel:{value:new T.Vector2(1,1)},uNear:{value:camera.near},uFar:{value:camera.far},uContrast:{value:1.12},uSaturation:{value:1.06},uVignette:{value:.08},uAO:{value:.28},uBloom:{value:.10},uSplitTone:{value:.16},uSamples:{value:mobile?4:8},uInvProjection:{value:new T.Matrix4()},uCameraWorld:{value:new T.Matrix4()},uFogColor:{value:new T.Color()},uFogDensity:{value:0},uFogFalloff:{value:.022},uFogBase:{value:0},uOutdoor:{value:1},uSunUv:{value:new T.Vector2()},uShaftStrength:{value:0},uShaftVisible:{value:0},uShaftColor:{value:new T.Color()},uSunDirection:{value:new T.Vector3(0,1,0)},uCloud:{value:new T.Vector4(0,0,.52,0)},uShaftSamples:{value:mobile?4:8}},
     vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`uniform sampler2D uScene,uDepth;uniform vec2 uPixel;uniform float uNear,uFar,uContrast,uSaturation,uVignette,uAO,uBloom,uSplitTone;uniform int uSamples,uShaftSamples;uniform mat4 uInvProjection,uCameraWorld;uniform vec3 uFogColor,uShaftColor,uSunDirection;uniform float uFogDensity,uFogFalloff,uFogBase,uOutdoor,uShaftStrength,uShaftVisible;uniform vec2 uSunUv;varying vec2 vUv;
+    fragmentShader:`uniform sampler2D uScene,uDepth;uniform vec2 uPixel;uniform float uNear,uFar,uContrast,uSaturation,uVignette,uAO,uBloom,uSplitTone;uniform int uSamples,uShaftSamples;uniform mat4 uInvProjection,uCameraWorld;uniform vec3 uFogColor,uShaftColor,uSunDirection;uniform vec4 uCloud;uniform float uFogDensity,uFogFalloff,uFogBase,uOutdoor,uShaftStrength,uShaftVisible;uniform vec2 uSunUv;varying vec2 vUv;
     float eleaLum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
     float linearZ(float d){return uNear*uFar/max(.00001,uFar-d*(uFar-uNear));}
     vec3 sceneAt(vec2 uv){return texture2D(uScene,clamp(uv,0.,1.)).rgb;}
@@ -60,8 +60,21 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=n
       vec4 v=uInvProjection*vec4(uv*2.-1.,depth*2.-1.,1.);
       return (uCameraWorld*vec4(v.xyz/max(v.w,.000001),1.)).xyz;
     }
+    float cloudHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float cloudNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(cloudHash(i),cloudHash(i+vec2(1,0)),f.x),mix(cloudHash(i+vec2(0,1)),cloudHash(i+vec2(1,1)),f.x),f.y);}
+    float cloudField(vec2 p){float n=.55*cloudNoise(p);p=p*2.03+17.;n+=.27*cloudNoise(p);p=p*2.09+13.;n+=.13*cloudNoise(p);${mobile?"":"p=p*2.07+7.;n+=.065*cloudNoise(p);"}return n;}
     void main(){
       vec3 c=sceneAt(vUv);float d=texture2D(uDepth,vUv).r,z=linearZ(d);
+      // Project the moving sky layer along sunlight onto visible world surfaces.
+      // Screen-space attenuation, not a physical direct-light shadow map.
+      if(uOutdoor>.5&&uCloud.w>0.&&d<1.&&uSunDirection.y>.10){
+        vec3 hit=worldAt(vUv,d);float above=uCloud.x-hit.y;
+        if(above>0.&&z<1800.){
+          vec2 cp=(hit.xz+uSunDirection.xz*(above/uSunDirection.y))*.00165+vec2(uCloud.y*.007,uCloud.y*.003);
+          float cloudShadow=smoothstep(uCloud.z,uCloud.z+.17,cloudField(cp));
+          c*=1.-cloudShadow*uCloud.w*(1.-smoothstep(1000.,1800.,z));
+        }
+      }
       if(uOutdoor>.5&&uFogDensity>0.&&d<1.&&z>8.){
         vec3 eye=uCameraWorld[3].xyz,hit=worldAt(vUv,d);
         vec3 deltaWorld=hit-eye;
@@ -164,7 +177,7 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=n
    }else{renderer.setRenderTarget(null);renderer.render(scene,camera);}
   }finally{renderMs=performance.now()-now;drawCalls=renderer.info.render.calls;triangles=renderer.info.render.triangles;renderer.info.autoReset=previous;}
  }
- return {initialize,configure,render,resize,setInterior(value){inside=!!value;},snapshot:()=>({status,reason,scale,postRendered:rendered,bloom:!!target&&!mobile,contactAO:!!target,heightFog:!!target&&!classic,atmosphereModel:target&&!classic?"integrated-height-density-directional-scatter":"disabled",solarShafts:!!target&&!classic,shaftVisible,interior:inside,postAA:false,avgFrameMs:averageMs||null,cpuRenderSubmitMs:renderMs,drawCalls,triangles}),dispose(){disposed=true;free();cssGrade(false);}};
+ return {initialize,configure,render,resize,setCloudState(c){if(material)material.uniforms.uCloud.value.set(c?.height??0,c?.time??0,c?.coverage??.52,classic?0:(c?.strength??0));},setInterior(value){inside=!!value;},snapshot:()=>({status,reason,scale,postRendered:rendered,bloom:!!target&&!mobile,contactAO:!!target,heightFog:!!target&&!classic,atmosphereModel:target&&!classic?"integrated-height-density-directional-scatter":"disabled",solarShafts:!!target&&!classic,shaftVisible,cloudShadows:!!material&&material.uniforms.uCloud.value.w>0&&!inside,interior:inside,postAA:false,avgFrameMs:averageMs||null,cpuRenderSubmitMs:renderMs,drawCalls,triangles}),dispose(){disposed=true;free();cssGrade(false);}};
 }
 // Keep the existing light's direction, but focus a small shadow volume around the active player.
 export function createTrackingShadows(T,scene,sun,mobile=false){

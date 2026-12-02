@@ -2,9 +2,9 @@ import {privateGameExpected,companionAccess} from "./core/private-game-entry.mjs
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
-import {createLivingLight} from "./core/living-light.js?v=cinematic-living-light-v2a-20261202";
+import {createLivingLight} from "./core/living-light.js?v=cinematic-cloud-v4-20261202";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
-import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-water-atmosphere-v3-20261202";
+import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-cloud-v4-20261202";
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
@@ -436,6 +436,7 @@ async function prepareWorld() {
     city?.update(0.016,{player:eragon,camera});
     trackingShadows.update(eragon.root.position);
     livingLight.update(0,false);
+    renderPipeline.setCloudState(livingLight.cloudState());
     bootJournal.mark("warmup-render");
     renderPipeline.render();
     bootJournal.mark("warmup-complete");
@@ -725,6 +726,7 @@ function animate() {
   frameStage = 'render';
   if (renderer.getContext().isContextLost()) throw new Error('Contexto WebGL perdido');
   livingLight.update(dt,!!activeInterior&&!guidedFlight.active);
+  renderPipeline.setCloudState(livingLight.cloudState());
   renderPipeline.setInterior(!!activeInterior&&!guidedFlight.active);
   renderPipeline.render(dt);
   renderedFrames++;
