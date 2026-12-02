@@ -1,0 +1,252 @@
+{
+  "assets": [
+    {
+      "id": "tree_stump_01",
+      "source": "https://polyhaven.com/a/tree_stump_01",
+      "license": "CC0-1.0",
+      "originalTriangles": 41046,
+      "files": [
+        {
+          "name": "tree_stump_01_near.glb",
+          "bytes": 3230232,
+          "sha256": "4aa6d00603da9b1c3ef8b75c31b9fbc21ceb84c887637d1ee076739711f646d6",
+          "triangles": 9998,
+          "nodes": [
+            {
+              "name": "tree_stump_01",
+              "mesh": 0,
+              "translation": null
+            }
+          ],
+          "materials": [
+            {
+              "name": "tree_stump_01",
+              "alphaMode": "OPAQUE"
+            }
+          ]
+        },
+        {
+          "name": "tree_stump_01_far.glb",
+          "bytes": 3046284,
+          "sha256": "96867ace68162aae8bd6e25b4ce4fd08936ed5907f8ecc37ed870d05814e7732",
+          "triangles": 2498,
+          "nodes": [
+            {
+              "name": "tree_stump_01",
+              "mesh": 0,
+              "translation": null
+            }
+          ],
+          "materials": [
+            {
+              "name": "tree_stump_01",
+              "alphaMode": "OPAQUE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "island_tree_01",
+      "source": "https://polyhaven.com/a/island_tree_01",
+      "license": "CC0-1.0",
+      "originalTriangles": 1599403,
+      "files": [
+        {
+          "name": "island_tree_01_near.glb",
+          "bytes": 12503664,
+          "sha256": "35916c603c4c132b40a5cbe2c9329205bbeb8abd58c59e7804d8d83c395b57ae",
+          "triangles": 101714,
+          "nodes": [
+            {
+              "name": "island_tree_01_LOD0",
+              "mesh": 0,
+              "translation": null
+            }
+          ],
+          "materials": [
+            {
+              "name": "island_tree_01",
+              "alphaMode": "OPAQUE"
+            },
+            {
+              "name": "island_tree_01_leaves",
+              "alphaMode": "BLEND"
+            },
+            {
+              "name": "island_tree_01_branches",
+              "alphaMode": "OPAQUE"
+            }
+          ]
+        },
+        {
+          "name": "island_tree_01_far.glb",
+          "bytes": 8627480,
+          "sha256": "6b6346f594af588dc674d240113282bd0fdc8735f2daf4352c5894fcda54a83f",
+          "triangles": 51763,
+          "nodes": [
+            {
+              "name": "island_tree_01_LOD0",
+              "mesh": 0,
+              "translation": null
+            }
+          ],
+          "materials": [
+            {
+              "name": "island_tree_01",
+              "alphaMode": "OPAQUE"
+            },
+            {
+              "name": "island_tree_01_leaves",
+              "alphaMode": "BLEND"
+            },
+            {
+              "name": "island_tree_01_branches",
+              "alphaMode": "OPAQUE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fir_tree_01",
+      "source": "https://polyhaven.com/a/fir_tree_01",
+      "license": "CC0-1.0",
+      "originalTriangles": 6982937,
+      "files": [
+        {
+          "name": "fir_tree_01_near.glb",
+          "bytes": 17795024,
+          "sha256": "dc84afa174a91153b74840004b94872c1b92921b458cef5a6d7e677e94761dd9",
+          "triangles": 120472,
+          "nodes": [
+            {
+              "name": "fir_tree_01_a_LOD0",
+              "mesh": 0,
+              "translation": null
+            },
+            {
+              "name": "fir_tree_01_b_LOD0",
+              "mesh": 1,
+              "translation": [
+                6,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "fir_tree_01_c_LOD0",
+              "mesh": 2,
+              "translation": [
+                12,
+                0,
+                0
+              ]
+            }
+          ],
+          "materials": [
+            {
+              "name": "fir_tree_01_bark",
+              "alphaMode": "OPAQUE"
+            },
+            {
+              "name": "fir_tree_01_trunk_a",
+              "alphaMode": "OPAQUE"
+            },
+            {
+              "name": "fir_tree_01_twig",
+              "alphaMode": "BLEND"
+            },
+            {
+              "name": "fir_tree_01_dead_branches",
+              "alphaMode": "OPAQUE"
+            },
+            {
+              "name": "fir_tree_01_trunk_b",
+              "alphaMode": "OPAQUE"
+            },
+            {
+              "name": "fir_tree_01_trunk_c",
+              "alphaMode": "OPAQUE"
+            }
+          ]
+        },
+        {
+          "name": "fir_tree_01_far.glb",
+          "bytes": 12759080,
+          "sha256": "5341b6cc26d3b16f5f3e7385cb106f44fbec927bd7fe8aa9af54f16317c1492e",
+          "triangles": 54003,
+          "nodes": [
+            {
+              "name": "fir_tree_01_a_LOD0",
+              "mesh": 0,
+              "translation": null
+            },
+            {
+              "name": "fir_tree_01_b_LOD0",
+              "mesh": 1,
+              "translation": [
+                6,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "fir_tree_01_c_LOD0",
+              "mesh": 2,
+              "translation": [
+                12,
+                0,
+                0
+              ]
+            }
+          ],
+          "materials": [
+            {
+              "name": "fir_tree_01_bark",
+              "alphaMode": "OPAQUE"
+            },
+            {
+              "name": "fir_tree_01_trunk_a",
+              "alphaMode": "OPAQUE"
+            },
+            {
+              "name": "fir_tree_01_twig",
+              "alphaMode": "BLEND"
+            },
+            {
+              "name": "fir_tree_01_dead_branches",
+              "alphaMode": "OPAQUE"
+            },
+            {
+              "name": "fir_tree_01_trunk_b",
+              "alphaMode": "OPAQUE"
+            },
+            {
+              "name": "fir_tree_01_trunk_c",
+              "alphaMode": "OPAQUE"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "failures": [],
+  "pending": [
+    {
+      "id": "tree_trunk_photogrammetry",
+      "source": "https://sketchfab.com/3d-models/tree-trunk-photogrammetry-86de736e3fc044aeac2e4be59fd7a1e2",
+      "reason": "official download and license verification not available without source access"
+    },
+    {
+      "id": "pine_tree_trunk",
+      "source": "https://sketchfab.com/3d-models/pine-tree-trunk-d53616c421fa48ce9745aebc569ac4bd",
+      "reason": "official download and license verification not available without source access"
+    },
+    {
+      "id": "massive_tree_trunk",
+      "source": "https://blendswap.com/blend/26407",
+      "reason": "source page inaccessible; cannot verify license or official download"
+    }
+  ]
+}
