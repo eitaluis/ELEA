@@ -1,0 +1,46 @@
+name: Browser QA - Cinematic solo comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/browser-qa-cinematic-solo.yml"
+      - "tools/browser-qa-cinematic-solo.mjs"
+      - "src/core/webgl-startup.mjs"
+      - "src/core/private-game-entry.mjs"
+      - "src/core/render-pipeline.js"
+      - "src/core/living-light.js"
+      - "src/core/ambient-particles.js"
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        region: [palancar, du-weldenvarden-west]
+    env:
+      ELEA_QA_REGION: ${{ matrix.region }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test startup and solo routing
+        run: node --test tests/webgl-solo.test.mjs
+      - name: Install QA browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1 three@0.160.0
+          npx playwright install --with-deps chromium
+      - name: Capture classic and cinematic in public solo
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/elea-qa-server.log 2>&1 &
+          node tools/browser-qa-cinematic-solo.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cinematic-solo-${{ matrix.region }}
+          path: qa-cinematic/
+          if-no-files-found: warn

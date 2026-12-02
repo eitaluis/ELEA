@@ -1,0 +1,46 @@
+import {chromium} from "playwright";
+import fs from "node:fs/promises";
+import path from "node:path";
+import assert from "node:assert/strict";
+const region=process.env.ELEA_QA_REGION||"palancar";
+assert(["palancar","du-weldenvarden-west"].includes(region));
+const output="qa-cinematic/"+region;await fs.mkdir(output,{recursive:true});
+const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage","--no-sandbox"]});
+const report={region,commit:process.env.GITHUB_SHA,profiles:[]};
+try{
+ for(const mode of ["classic","cinematic"]){
+  const context=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1});
+  const profile={mode,errors:[],shaderErrors:[],privateRequests:[]};report.profiles.push(profile);
+  try{
+   await context.route("https://unpkg.com/three@0.160.0/**",async route=>{
+    const rel=new URL(route.request().url()).pathname.replace("/three@0.160.0/","");
+    const base=path.resolve("node_modules/three"),file=path.resolve(base,rel);
+    if(!file.startsWith(base+path.sep))return route.abort();
+    try{await route.fulfill({path:file,contentType:"application/javascript",headers:{"access-control-allow-origin":"*"}});}catch{await route.continue();}
+   });
+   const page=await context.newPage();
+   page.on("pageerror",e=>profile.errors.push(e.message));
+   page.on("console",m=>{if(/Shader Error|VALIDATE_STATUS|shader.*compile|shader.*link/i.test(m.text()))profile.shaderErrors.push(m.text().slice(0,3000));});
+   page.on("request",r=>{if(/onrender\.com|\/health(?:\?|$)|\/api\/rooms|\/api\/session/i.test(r.url()))profile.privateRequests.push(r.url());});
+   const url=new URL("http://127.0.0.1:8765/");url.searchParams.set("publicPreview","1");url.searchParams.set("region",region);url.searchParams.set("render",mode);
+   // Compare the approved standard moving layer, not the unverified volumetric/reflection previews.
+   if(mode==="cinematic")url.searchParams.set("clouds","1");
+   await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:45000});
+   await page.waitForFunction(()=>!document.querySelector("#start-button")?.disabled||document.querySelector("#error-message")?.classList.contains("visible"),null,{timeout:180000});
+   assert.equal(await page.locator("#start-button").isDisabled(),false,await page.locator("#error-message").textContent());
+   await page.locator("#start-button").click();
+   await page.waitForFunction(()=>window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=3,null,{timeout:90000});
+   profile.state=await page.evaluate(()=>({render:ELEA_RUNTIME.renderDiagnostics.snapshot(),network:ELEA_RUNTIME.multiplayer.snapshot()}));
+   const g=profile.state.render;assert(g.publicSolo&&!profile.state.network.online&&!profile.state.network.available);assert(g.postRendered&&!g.contextLost&&!g.frameError);
+   assert.equal(g.heightFog,mode==="cinematic");
+   await page.screenshot({path:output+"/"+mode+".png",timeout:120000});
+   assert.equal(profile.errors.length,0);assert.equal(profile.shaderErrors.length,0);assert.equal(profile.privateRequests.length,0);
+  }catch(e){profile.failure=String(e.message||e);}
+  finally{await context.close();await fs.writeFile(output+"/report.json",JSON.stringify(report,null,2));}
+ }
+ const [a,b]=report.profiles.map(p=>p.state?.render);
+ report.sameView=!!a&&!!b&&["camera","cameraDirection","player"].every(k=>a[k]?.length===b[k]?.length&&a[k].every((v,i)=>Math.abs(v-b[k][i])<.05))&&a.pixelRatio===b.pixelRatio;
+ await fs.writeFile(output+"/report.json",JSON.stringify(report,null,2));
+ console.log(JSON.stringify(report));
+ if(!report.sameView||report.profiles.some(p=>p.failure))process.exitCode=1;
+}finally{await browser.close();}
