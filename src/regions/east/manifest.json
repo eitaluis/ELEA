@@ -57,15 +57,16 @@
         "Eldest — Arya Svit-kona (analogous eastern approach only)"
       ],
       "previewQuery": "?region=du-weldenvarden-west",
-      "assetManifest": "assets/regions/east/du-weldenvarden/v2/manifest.json",
+      "assetManifest": "assets/regions/east/du-weldenvarden/v3/manifest.json",
       "localBoundsMeters": [
         -192,
         -192,
         192,
         192
       ],
-      "sceneVersion": "0.5.0-monumental-root-continuity-review",
-      "visualApproval": "pending"
+      "sceneVersion": "0.6.0-source-tree-mesh-review",
+      "visualApproval": "pending",
+      "materialManifest": "assets/regions/east/du-weldenvarden/v2/manifest.json"
     },
     {
       "id": "osilon",
