@@ -19,7 +19,7 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
   root?.traverse(node=>{
    for(const m of Array.isArray(node.material)?node.material:[node.material]){
     if(!foliageCandidate(node,m,region)||original.has(m))continue;
-    const before=m.onBeforeCompile,key=m.customProgramCacheKey;
+    const before=m.onBeforeCompile,key=m.customProgramCacheKey,baseKey=key.call(m);
     const strength=mobile?".18":".30";
     m.onBeforeCompile=function(shader,renderer){
       before.call(this,shader,renderer);
@@ -37,7 +37,7 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
        #endif
       `);
     };
-    m.customProgramCacheKey=function(){return key.call(this)+"|elea-leaf-v2-"+strength;};
+    m.customProgramCacheKey=function(){return baseKey+"|elea-leaf-v2-"+strength;};
     original.set(m,{before,key});m.needsUpdate=true;
    }
   });
@@ -46,7 +46,7 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
   const geometry=new T.SphereGeometry(4400,32,16);
   const material=new T.ShaderMaterial({
    side:T.BackSide,transparent:true,depthWrite:false,depthTest:true,fog:false,toneMapped:true,
-   uniforms:{uTime:{value:0},uEye:{value:new T.Vector3()},uSun:{value:new T.Vector3(0,1,0)},uHeight:{value:Math.max(300,profile.cloudHeight??650)},uCoverage:{value:profile.cloudCoverage??.52},uLight:{value:new T.Color(0xffecd6)},uShade:{value:new T.Color(0x8495a7)},uOpacity:{value:cloudOverride?.64:.87}},
+   uniforms:{uTime:{value:0},uEye:{value:new T.Vector3()},uSun:{value:new T.Vector3(0,1,0)},uHeight:{value:(profile.cloudBase??0)+Math.max(300,profile.cloudHeight??650)},uCoverage:{value:profile.cloudCoverage??.52},uLight:{value:new T.Color(0xffecd6)},uShade:{value:new T.Color(0x8495a7)},uOpacity:{value:cloudOverride?.64:.87}},
    vertexShader:`varying vec3 vRay;void main(){vRay=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
    fragmentShader:`varying vec3 vRay;
     uniform float uTime,uHeight,uCoverage,uOpacity;uniform vec3 uEye,uSun,uLight,uShade;
@@ -56,7 +56,8 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
     ${mobile?"":"p=p*2.07+7.;n+=.065*noise(p);"} return n;}
     void main(){
       vec3 ray=normalize(vRay);if(ray.y<.045)discard;
-      float t=uHeight/max(ray.y,.045);
+      float above=uHeight-uEye.y;if(above<=0.)discard;
+      float t=above/max(ray.y,.045);
       vec2 p=(uEye.xz+ray.xz*t)*.00165+vec2(uTime*.007,uTime*.003);
       float field=fbm(p);
       float opacity=smoothstep(uCoverage,uCoverage+.17,field)*smoothstep(.045,.19,ray.y)*uOpacity;

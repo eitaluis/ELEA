@@ -1,6 +1,6 @@
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
-import {createLivingLight} from "./core/living-light.js?v=cinematic-living-light-v2-20261202";
+import {createLivingLight} from "./core/living-light.js?v=cinematic-living-light-v2a-20261202";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-atmosphere-v1-20261202";
 import * as THREE from "three";
@@ -380,7 +380,7 @@ async function prepareWorld() {
     const [eragonStats, companion] = actorResult.result;
     saphira = companion;
     trackingShadows.configure();
-    livingLight.configure(city.root,currentRegion.id,city.environmentProfile?.cinematic||{},skyStatus);
+    livingLight.configure(city.root,currentRegion.id,{cloudBase:city.spawnPoints?.[0]?.position?.[1]??0,...city.environmentProfile?.cinematic},skyStatus);
     const regionalCinema=city.environmentProfile?.cinematic||{};
     const fogBase=city.spawnPoints?.[0]?.position?.[1]??0;
     await renderPipeline.initialize({...regionalCinema,heightFog:{base:fogBase,...regionalCinema.heightFog}});
@@ -414,6 +414,7 @@ async function prepareWorld() {
     updateCamera(0.016, true);
     city?.update(0.016,{player:eragon,camera});
     trackingShadows.update(eragon.root.position);
+    livingLight.update(0,false);
     renderPipeline.render();
     // Keep the loading screen and native Saphira request free of deferred fauna downloads.
 
