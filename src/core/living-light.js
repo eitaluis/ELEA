@@ -1,0 +1,102 @@
+// Original shared cinematic enhancement; no additional render targets or downloaded assets.
+// Clouds are a projected procedural layer, not true volumetric ray marching.
+// Foliage transmission and sky/ground bounce are bounded approximations, not physical GI.
+export function foliageCandidate(node,material,region){
+ if(!node?.isMesh||!material?.isMeshStandardMaterial||!material.map||material.alphaTest<=0)return false;
+ if(region==="du-weldenvarden-west")return !!material.vertexColors&&material.side===2;
+ if(region!=="palancar")return false;
+ for(let n=node;n;n=n.parent){
+  if(/meadow grass · instanced LOD|Wild Grass Clump/i.test(n.name||""))return true;
+ }
+ return /leaf|leaves|needle|foliage|grass/i.test(material.name||"");
+}
+export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,search=""}={}){
+ const params=new URLSearchParams(search),classic=params.get("render")==="classic",cloudOverride=params.get("clouds")==="1";
+ const original=new Map();let mesh=null,baseIntensity=hemisphere.intensity,inside=false,elapsed=0,cloudStatus="not-configured",enabled=false;
+ const lightPosition=new T.Vector3(),lightTarget=new T.Vector3(),cameraPosition=new T.Vector3();
+ function applyFoliage(root,region){
+  if(classic)return;
+  root?.traverse(node=>{
+   for(const m of Array.isArray(node.material)?node.material:[node.material]){
+    if(!foliageCandidate(node,m,region)||original.has(m))continue;
+    const before=m.onBeforeCompile,key=m.customProgramCacheKey;
+    const strength=mobile?".18":".30";
+    m.onBeforeCompile=function(shader,renderer){
+      before.call(this,shader,renderer);
+      const chunk="#include <lights_fragment_end>";
+      if(!shader.fragmentShader.includes(chunk))return;
+      // Keep alpha cutouts, existing PBR maps, dry meadow hook, normals and shadows.
+      // Bounded modulation of existing indirect light, not self-emission.
+      shader.fragmentShader=shader.fragmentShader.replace(chunk,chunk+`
+       #if NUM_DIR_LIGHTS > 0
+        vec3 eleaLeafSun = normalize(directionalLights[0].direction);
+        vec3 eleaLeafEye = normalize(vViewPosition);
+        float eleaLeafBack = pow(max(0.,dot(-eleaLeafEye,eleaLeafSun)),2.);
+        float eleaLeafEdge = 1.-abs(dot(normal,eleaLeafSun));
+        reflectedLight.indirectDiffuse *= 1.+ ${strength}*eleaLeafBack*(.35+.65*eleaLeafEdge);
+       #endif
+      `);
+    };
+    m.customProgramCacheKey=function(){return key.call(this)+"|elea-leaf-v2-"+strength;};
+    original.set(m,{before,key});m.needsUpdate=true;
+   }
+  });
+ }
+ function cloudLayer(profile){
+  const geometry=new T.SphereGeometry(4400,32,16);
+  const material=new T.ShaderMaterial({
+   side:T.BackSide,transparent:true,depthWrite:false,depthTest:true,fog:false,toneMapped:true,
+   uniforms:{uTime:{value:0},uEye:{value:new T.Vector3()},uSun:{value:new T.Vector3(0,1,0)},uHeight:{value:Math.max(300,profile.cloudHeight??650)},uCoverage:{value:profile.cloudCoverage??.52},uLight:{value:new T.Color(0xffecd6)},uShade:{value:new T.Color(0x8495a7)},uOpacity:{value:cloudOverride?.64:.87}},
+   vertexShader:`varying vec3 vRay;void main(){vRay=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec3 vRay;
+    uniform float uTime,uHeight,uCoverage,uOpacity;uniform vec3 uEye,uSun,uLight,uShade;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+    float fbm(vec2 p){float n=.55*noise(p);p=p*2.03+17.;n+=.27*noise(p);p=p*2.09+13.;n+=.13*noise(p);
+    ${mobile?"":"p=p*2.07+7.;n+=.065*noise(p);"} return n;}
+    void main(){
+      vec3 ray=normalize(vRay);if(ray.y<.045)discard;
+      float t=uHeight/max(ray.y,.045);
+      vec2 p=(uEye.xz+ray.xz*t)*.00165+vec2(uTime*.007,uTime*.003);
+      float field=fbm(p);
+      float opacity=smoothstep(uCoverage,uCoverage+.17,field)*smoothstep(.045,.19,ray.y)*uOpacity;
+      if(opacity<.012)discard;
+      float lit=clamp(.5+(field-fbm(p+uSun.xz*.28))*3.,0.,1.);
+      vec3 c=mix(uShade,uLight,lit);
+      gl_FragColor=vec4(c,opacity);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+  });
+  mesh=new T.Mesh(geometry,material);mesh.name="ELEA procedural cloud layer (candidate)";mesh.frustumCulled=false;mesh.renderOrder=-10;scene.add(mesh);
+ }
+ function configure(root,region,profile={},skyStatus){
+  baseIntensity=hemisphere.intensity;enabled=!classic;
+  if(classic){cloudStatus="classic-disabled";return;}
+  applyFoliage(root,region);
+  // Preserve actual HDR panoramas by default: do not paint a second sky over them.
+  if(skyStatus?.status==="loaded-hdr-pmrem"&&!cloudOverride)cloudStatus="existing-hdri-preserved";
+  else{cloudLayer(profile);cloudStatus="procedural-moving-layer";}
+  update(0,false);
+ }
+ function update(dt,isInside){
+  if(!enabled)return;
+  inside=!!isInside;
+  // Reuse the existing hemisphere rather than adding lights or changing PBR exposure.
+  hemisphere.intensity=baseIntensity*(inside?1:1.10);
+  if(!mesh)return;
+  mesh.visible=!inside;if(inside)return;
+  elapsed=(elapsed+Math.max(0,Math.min(.1,dt||0)))%100000;
+  camera.getWorldPosition(cameraPosition);mesh.position.copy(cameraPosition);
+  sun.getWorldPosition(lightPosition);sun.target.getWorldPosition(lightTarget);
+  mesh.material.uniforms.uSun.value.copy(lightPosition).sub(lightTarget).normalize();
+  mesh.material.uniforms.uEye.value.copy(cameraPosition);
+  mesh.material.uniforms.uTime.value=elapsed;
+ }
+ function dispose(){
+  if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh=null;}
+  for(const [m,{before,key}] of original){m.onBeforeCompile=before;m.customProgramCacheKey=key;m.needsUpdate=true;}
+  original.clear();if(enabled)hemisphere.intensity=baseIntensity;enabled=false;
+ }
+ return {configure,update,dispose,snapshot:()=>({clouds:cloudStatus,foliageMaterials:original.size,indirectSkyGroundApproximation:enabled&&!inside,cloudOctaves:mobile?3:4})};
+}

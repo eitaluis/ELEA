@@ -1,5 +1,6 @@
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
+import {createLivingLight} from "./core/living-light.js?v=cinematic-living-light-v2-20261202";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-atmosphere-v1-20261202";
 import * as THREE from "three";
@@ -88,6 +89,7 @@ sun.shadow.camera.bottom = -70;
 scene.add(sun);
 const environmentSky=createEnvironmentSky(THREE,renderer,scene,sun,hemisphere);
 const renderPipeline=createRenderPipeline(THREE,renderer,scene,camera,{mobile:mobileQuality,sun});
+const livingLight=createLivingLight(THREE,scene,camera,sun,hemisphere,{mobile:mobileQuality,search:location.search});
 const trackingShadows=createTrackingShadows(THREE,scene,sun,mobileQuality);
 const audio = new WorldAudio(THREE,{mobile:mobileQuality});
 
@@ -378,6 +380,7 @@ async function prepareWorld() {
     const [eragonStats, companion] = actorResult.result;
     saphira = companion;
     trackingShadows.configure();
+    livingLight.configure(city.root,currentRegion.id,city.environmentProfile?.cinematic||{},skyStatus);
     const regionalCinema=city.environmentProfile?.cinematic||{};
     const fogBase=city.spawnPoints?.[0]?.position?.[1]??0;
     await renderPipeline.initialize({...regionalCinema,heightFog:{base:fogBase,...regionalCinema.heightFog}});
@@ -689,6 +692,7 @@ function animate() {
   trackingShadows.update(eragon.root.position);
   frameStage = 'render';
   if (renderer.getContext().isContextLost()) throw new Error('Contexto WebGL perdido');
+  livingLight.update(dt,!!activeInterior&&!guidedFlight.active);
   renderPipeline.setInterior(!!activeInterior&&!guidedFlight.active);
   renderPipeline.render(dt);
   renderedFrames++;
@@ -802,8 +806,8 @@ window.ELEA_RUNTIME = {
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
-  environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:renderPipeline.snapshot() } : null },
-  renderDiagnostics: {snapshot:()=>({...renderPipeline.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
+  environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:{...renderPipeline.snapshot(),livingLight:livingLight.snapshot()} } : null },
+  renderDiagnostics: {snapshot:()=>({...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),
@@ -852,6 +856,7 @@ window.ELEA_RUNTIME = {
     npcs = null;
     interactions.unregisterSource(city?.id||"carvahall");
     collisionWorld.clear();
+    livingLight.dispose();
     city?.dispose();
     renderPipeline.dispose();
     trackingShadows.dispose();
