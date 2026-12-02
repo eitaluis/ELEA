@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "east",
   "name": "Expansão leste",
-  "status": "planned",
+  "status": "visual-preview",
   "productionEnabled": false,
   "owner": "ELEA",
   "coordinates": {
@@ -43,14 +43,26 @@
     {
       "id": "du-weldenvarden-west",
       "name": "Du Weldenvarden — borda ocidental",
-      "status": "planned",
-      "sceneEntry": null,
+      "status": "visual-preview",
+      "sceneEntry": "src/regions/east/du-weldenvarden-west/scene.js",
       "spawnPoints": [],
-      "testDestinations": [],
+      "testDestinations": [
+        21,
+        22,
+        23
+      ],
       "evidence": [
         "Eragon — Thieves in the Castle",
         "Eragon — Ajihad",
         "Eldest — Arya Svit-kona (analogous eastern approach only)"
+      ],
+      "previewQuery": "?region=du-weldenvarden-west",
+      "assetManifest": "assets/regions/east/du-weldenvarden/manifest.json",
+      "localBoundsMeters": [
+        -192,
+        -192,
+        192,
+        192
       ]
     },
     {
@@ -117,5 +129,5 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Planning metadata only; not loaded by runtime. No travel, exact coordinates, scene entry or shortcut until validated. No legacy assets."
+  "notes": "Internal opt-in solo preview; production world travel remains disabled. No canonical global origin or connections established. All assets are vendored in ELEA."
 }
