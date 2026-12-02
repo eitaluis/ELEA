@@ -35,22 +35,32 @@ export function normalization(T,parts){
  if(r<.025||crown<r)throw Error("Invalid source trunk radius");
  return {cx,cz,y:box.min.y,h,r,crown};
 }
-function barkUV(T,g){const a=g.attributes.position,uv=[];for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);uv.push((Math.atan2(z,x)+Math.PI)*2.5/1.7,y/1.7);}g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));}
+// Keep the original trunk topology. A single horizontal scale is used from
+// foot to tip: no height-dependent compression of the upper trunk.
+// UV seam is split per triangle to avoid a long stretched stripe.
+export function trunkUV(T,geometry){
+ const g=geometry.index?geometry.toNonIndexed():geometry.clone(),a=g.attributes.position,uv=new Float32Array(a.count*2);
+ for(let i=0;i<a.count;i+=3){
+  const angles=[0,1,2].map(k=>Math.atan2(a.getZ(i+k),a.getX(i+k)));
+  for(let k=1;k<3;k++){while(angles[k]-angles[0]>Math.PI)angles[k]-=2*Math.PI;while(angles[k]-angles[0]<-Math.PI)angles[k]+=2*Math.PI;}
+  for(let k=0;k<3;k++){uv[(i+k)*2]=angles[k]*2.5/1.7;uv[(i+k)*2+1]=a.getY(i+k)/1.7;}
+ }
+ g.setAttribute("uv",new T.BufferAttribute(uv,2));return g;
+}
 function adapt(T,parts,n,owned){
- return parts.map(p=>{
+ return parts.filter(isTrunk).map(p=>{
   const a=p.geometry.attributes.position;
+  const scale=2.5/n.r;
   for(let i=0;i<a.count;i++){
-   const y=(a.getY(i)-n.y)/n.h,blend=smooth(.13,.43,y);
-   const s=(2.5/n.r)*(1-blend)+(12.5/n.crown)*blend;
-   a.setXYZ(i,(a.getX(i)-n.cx)*s,y*45-.32,(a.getZ(i)-n.cz)*s);
+   const y=(a.getY(i)-n.y)/n.h;
+   a.setXYZ(i,(a.getX(i)-n.cx)*scale,y*45-.32,(a.getZ(i)-n.cz)*scale);
   }
-  a.needsUpdate=true;p.geometry.computeVertexNormals();p.geometry.computeBoundingBox();p.geometry.computeBoundingSphere();
-  if(isLeaf(p)){p.material.transparent=false;p.material.alphaTest=.45;p.material.depthWrite=true;p.material.side=T.DoubleSide;p.material.userData.eleaFoliage=true;p.material.needsUpdate=true;}
-  // Tiled, already approved bark is used on trunk only, so the root collar
-  // and ground-reaching roots can share the exact same material. Source mesh
-  // topology remains unchanged. Branch and leaf UVs remain original.
-  const trunk=isTrunk(p);if(trunk)barkUV(T,p.geometry);
-  return {...p,usesTreeBark:trunk};
+  a.needsUpdate=true;p.geometry.computeVertexNormals();
+  const g=trunkUV(T,p.geometry);g.computeBoundingBox();g.computeBoundingSphere();owned.add(g);
+  if(!g.attributes.position.array.every(Number.isFinite))throw Error("Nonfinite adapted trunk");
+  const box=g.boundingBox;
+  if(Math.max(Math.abs(box.min.x),Math.abs(box.max.x),Math.abs(box.min.z),Math.abs(box.max.z))>9)throw Error("Source trunk is too wide for current forest collision envelope");
+  return {...p,geometry:g,usesTreeBark:true};
  });
 }
 function collar(T,parts,owned){
@@ -66,7 +76,7 @@ function collar(T,parts,owned){
   for(let i=0;i<a.count;i+=3){if(Math.max(a.getY(i),a.getY(i+1),a.getY(i+2))>cutoff)continue;
    for(let k=0;k<3;k++){const j=i+k,y=clamp((a.getY(j)-lowBox.min.y)/size.y,0,1),t=smooth(.30,.88,y),s=(8.3/Math.max(size.x,size.z))*(1-.64*t);positions.push((a.getX(j)-center.x)*s,5.3*y-.8,(a.getZ(j)-center.z)*s);}
   }
-  src.dispose();if(!positions.length)continue;const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(positions,3));barkUV(T,g);g.computeVertexNormals();g.computeBoundingSphere();owned.add(g);result.push({geometry:g,usesTreeBark:true});
+  src.dispose();if(!positions.length)continue;const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(positions,3));const mapped=trunkUV(T,g);g.dispose();mapped.computeVertexNormals();mapped.computeBoundingSphere();owned.add(mapped);result.push({geometry:mapped,usesTreeBark:true});
  }
  if(!result.length)throw Error("Empty source root collar");return result;
 }
@@ -75,9 +85,10 @@ export async function loadSourceTrees(T,owned){
  const manifest=await response.json(),ids=new Set(manifest.assets.map(a=>a.id));
  for(const id of ["fir_tree_01","island_tree_01","tree_stump_01"])if(!ids.has(id))throw Error("Missing approved source mesh "+id);
  const loader=new GLTFLoader();
- const [near,far,island,stump]=await Promise.all(["fir_tree_01_near.glb","fir_tree_01_far.glb","island_tree_01_near.glb","tree_stump_01_near.glb"].map(f=>loader.loadAsync(url(f))));
+ const [near,far,stump]=await Promise.all(["fir_tree_01_near.glb","fir_tree_01_far.glb","tree_stump_01_near.glb"].map(f=>loader.loadAsync(url(f))));
  const nearNodes=treeNodes(near.scene),farNodes=treeNodes(far.scene),templates=[];
  for(let i=0;i<3;i++){const a=collect(T,nearNodes[i],owned),b=collect(T,farNodes[i],owned),n=normalization(T,a);templates.push({near:adapt(T,a,n,owned),far:adapt(T,b,n,owned),source:nearNodes[i].name});}
- const baseParts=collar(T,collect(T,island.scene,owned),owned);
- return {templates,baseParts,stump:stump.scene,manifest};
+ if(templates.some(t=>!t.near.length||!t.far.length))throw Error("Missing original trunk geometry");
+ // Island collar remains imported but disabled: prior visual QA found floating flaps.
+ return {templates,baseParts:[],stump:stump.scene,manifest};
 }
