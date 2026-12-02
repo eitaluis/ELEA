@@ -1,6 +1,6 @@
 import {encounterPose,canLoadEncounter} from "./encounter-motion.mjs?v=west-private-v1";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import {limitModelTextures,nearbySpecies} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
+import {limitModelTextures,nearbySpecies,distantResidentSpecies} from "../core/mobile-memory.mjs?v=mobile-residency-v3";
 import {verifyRig} from "../core/rig-compatibility.js?v=reactive-clips-20261201";
 import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201";
 import {COMBAT_CLIP_URLS,WORK_CLIP_URLS} from "../core/combat-animation-catalog.js?v=reactive-clips-20261201";
@@ -30,7 +30,7 @@ export class NpcRuntime {
     this.T = THREE;
     this.population = population || { actors: [] };
     this.lowMemory = options.lowMemory === true;
-    this.mobileFaunaLoaded=new Set();this.mobileFaunaFailed=new Set();this.mobileVisualBusy=false;this.mobileVisualClock=0;this.mobileStreaming=false;this.textureBudgets={};
+    this.mobileFaunaLoaded=new Set();this.mobileFaunaFailed=new Set();this.mobileVisualBusy=false;this.mobileVisualClock=0;this.mobileStreaming=false;this.textureBudgets={};this.mobileEvictions=0;
     this.colliders = options.colliders || [];
     this.getActionObjects = options.getActionObjects || (()=>[]);
     this.objectReservations = new ObjectReservations();
@@ -250,10 +250,10 @@ export class NpcRuntime {
         const key = "animal:"+sp;
         if(this.lowMemory)this.textureBudgets[key]=limitModelTextures(model.scene,512);
         this.modelLibrary.set(key,{scene:model.scene,animations:model.animations});
-        for(const actor of this.actors.filter(a=>a.definition.species===sp && a.animal)){
+        for(const actor of this.actors.filter(a=>a.definition.species===sp && a.animal&&!a.life.consumed)){
           this._attachVisual(actor,key,model);this.faunaLoaded++;
           if(actor.definition.bird)actor.birdDetail="low";
-          if(actor.life.dead)this._deathPose(actor);
+          if(actor.life.dead&&(!actor.definition.bird||actor.flightState?.mode==="dead"||actor.group.position.y<=this.heightAt(actor.group.position.x,actor.group.position.z)+.15))this._deathPose(actor);
         }
         if(this.lowMemory)this.mobileFaunaLoaded.add(sp);
         // Mobile uses the approved low-detail bird LOD; no species or behaviour removed.
@@ -268,11 +268,30 @@ export class NpcRuntime {
     });
   }
 
+  _evictMobileSpecies(species){
+    const key="animal:"+species,model=this.modelLibrary.get(key);
+    if(!model)return;
+    for(const actor of this.actors){
+      if(!actor.animal||actor.definition.species!==species||!actor.visual)continue;
+      actor.mixer?.stopAllAction();if(actor.mixer)actor.mixer.uncacheRoot(actor.mixer.getRoot());
+      const skeletons=new Set();actor.visual.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skeletons.add(o.skeleton);});
+      skeletons.forEach(skeleton=>skeleton.dispose());
+      actor.group.remove(actor.visual);
+      actor.visual=null;actor.mixer=null;actor.actions=new Map();actor.clips=[];actor.activeAction=null;
+      actor.deathPosed=false;actor.visible=false;actor.group.visible=false;actor.birdDetail=null;
+      actor.group.userData.visualStatus="streamed-out";
+      this.faunaLoaded=Math.max(0,this.faunaLoaded-1);
+    }
+    this._disposeModel(model);this.modelLibrary.delete(key);
+    this.mobileFaunaLoaded.delete(species);delete this.textureBudgets[key];this.mobileEvictions++;
+  }
+
   _streamMobileFauna(dt,points){
     if(!this.mobileStreaming||this.mobileVisualBusy||this.disposed)return;
     this.mobileVisualClock+=dt;
     if(this.mobileVisualClock<.5)return;
     this.mobileVisualClock=0;
+    for(const species of distantResidentSpecies(this.actors,points,this.visibleDistance+140,this.mobileFaunaLoaded))this._evictMobileSpecies(species);
     const [species]=nearbySpecies(this.actors,points,this.visibleDistance+60,this.mobileFaunaLoaded,this.mobileFaunaFailed);
     if(!species)return;
     this.mobileVisualBusy=true;
@@ -714,7 +733,7 @@ export class NpcRuntime {
     return {
       ...this.stats,
       rigCompatibility:Object.fromEntries(this.rigCompatibility),
-      memory:{lowMemory:this.lowMemory,textureBudgets:{...this.textureBudgets},residentModels:this.modelLibrary.size,streaming:this.mobileStreaming,busy:this.mobileVisualBusy,loadedSpecies:[...this.mobileFaunaLoaded],failedSpecies:[...this.mobileFaunaFailed]},
+      memory:{lowMemory:this.lowMemory,textureBudgets:{...this.textureBudgets},residentModels:this.modelLibrary.size,evictedSpecies:this.mobileEvictions,streaming:this.mobileStreaming,busy:this.mobileVisualBusy,loadedSpecies:[...this.mobileFaunaLoaded],failedSpecies:[...this.mobileFaunaFailed]},
       transport:{...this.transportStats,errors:{...this.transportStats.errors}},
       fauna:{total:this.actors.filter(a=>a.animal).length,loaded:this.faunaLoaded,errors:{...this.faunaErrors},foodConsumed:this.foodConsumed},
       birds:{total:this.actors.filter(a=>a.definition.bird).length,loaded:this.actors.filter(a=>a.definition.bird&&a.visual).length,airborne:this.actors.filter(a=>a.definition.bird&&a.flightState&&["takeoff","flight","return","land","fall"].includes(a.flightState.mode)).length,detailErrors:{...this.birdDetailErrors}},

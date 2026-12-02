@@ -48,3 +48,9 @@ export function nearbySpecies(actors,points,radius,loaded=new Set(),failed=new S
  }
  return [...nearest].sort((a,b)=>a[1]-b[1]).map(([key])=>key);
 }
+
+export function distantResidentSpecies(actors,points,radius,resident){
+ if(!points.some(Boolean))return [];
+ const keep=new Set(nearbySpecies(actors,points,radius));
+ return [...resident].filter(species=>!keep.has(species));
+}

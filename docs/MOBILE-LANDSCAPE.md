@@ -17,3 +17,7 @@ O aviso de falha repetida é compatível com encerramento do processo WebKit; a 
 - Biblioteca NPC deixa de reter GLTFParser (cache de buffers), e GLBs usados somente para clipes de transporte são descartados após extrair os clipes.
 - Fauna no mobile inicia após entrada e depois dos clipes de transporte; espécies entram uma por vez quando próximas de Eragon ou Saphira. Aves usam LOD baixo aprovado; roster e regras mantidos. Não há descarte por distância ainda: espécies visitadas continuam residentes; isso não é streaming completo nem garantia de estabilidade. Diagnósticos expõem contagens/estimativas, não memória real do WebKit.
 - QA pendente: abertura fria, entrada privada H12, repetição de abertura e viagem entre regiões no Safari físico; comparar os diagnósticos com desktop e medir memória. Não afirmar causa definitiva ou correção confirmada sem reprodução.
+
+
+## Residência mobile v3
+- Descarte por espécie distante de Eragon e Saphira, com histerese de 80 m entre carga e descarga. Libera mixers, skeletons, malhas, materiais e texturas; conserva roster, posição, rotas, vida e estado de voo. Retorno recarrega os mesmos modelos. A simulação distante preexistente não muda. QA físico pendente; não é streaming integral.

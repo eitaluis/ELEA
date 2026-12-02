@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {textureDimensions,limitModelTextures,nearbySpecies} from "../src/core/mobile-memory.mjs";
+import {textureDimensions,limitModelTextures,nearbySpecies,distantResidentSpecies} from "../src/core/mobile-memory.mjs";
 test("budget preserves aspect, never enlarges and rejects invalid dimensions",()=>{
  assert.deepEqual(textureDimensions(4096,2048,512),[512,256]);
  assert.deepEqual(textureDimensions(128,64,512),[128,64]);
@@ -26,3 +26,5 @@ test("nearby fauna queue preserves roster, prioritizes both players and avoids d
  assert.deepEqual(nearbySpecies(actors,[{x:0,z:0},{x:400,z:0}],90,new Set(["deer"])),["sheep","cow"]);
  assert.equal(actors.length,5);
 });
+
+test("evict species outside both actor radii, not the roster",()=>{const actor=(species,x,consumed=false)=>({animal:true,definition:{species},group:{position:{x,z:0}},life:{consumed}});const roster=[actor("cow",40),actor("cow",900),actor("deer",410),actor("goat",900),actor("sheep",2,true)];const resident=new Set(["cow","deer","goat","sheep"]);assert.deepEqual(distantResidentSpecies(roster,[{x:0,z:0},{x:400,z:0}],100,resident),["goat","sheep"]);assert.deepEqual(distantResidentSpecies(roster,[],100,resident),[]);assert.equal(roster.length,5);assert.equal(resident.size,4);});
