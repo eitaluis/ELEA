@@ -69,3 +69,8 @@ const sceneSource=fs.readFileSync("src/regions/east/du-weldenvarden-west/scene.j
 assert(sceneSource.includes("buildRootSurfaces(T,root,variants,trees,detailBatches)"));
 assert(sceneSource.includes("new T.Mesh(g,variants[v%variants.length])"));
 assert(sceneSource.includes("rootScans[v],single?3.3:2.4,detailBatches,variants[v%variants.length]"));
+
+const sourceManifest=JSON.parse(fs.readFileSync(dir+"v3/manifest.json"));
+assert(["fir_tree_01","island_tree_01","tree_stump_01"].every(id=>sourceManifest.assets.some(a=>a.id===id)));
+for(const a of sourceManifest.assets){assert.equal(a.license,"CC0-1.0");for(const f of a.files){const data=fs.readFileSync(dir+"v3/"+f.name);assert.equal(data.length,f.bytes);assert.equal(crypto.createHash("sha256").update(data).digest("hex"),f.sha256);assert.equal(data.toString("ascii",0,4),"glTF");assert(f.triangles<a.originalTriangles);}}
+console.log(JSON.stringify({sourceMeshAssets:sourceManifest.assets.map(a=>({id:a.id,original:a.originalTriangles,lods:a.files.map(f=>({name:f.name,triangles:f.triangles,bytes:f.bytes}))})),pending:sourceManifest.pending.map(a=>a.id)}));
