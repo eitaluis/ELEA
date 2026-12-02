@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import crypto from "node:crypto";
 import assert from "node:assert/strict";
-import {heightAt,forestLayout,forestColliders,testSpawns} from "../src/regions/east/du-weldenvarden-west/scene.js";
+import * as THREE from "three";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,PALANCAR} from "../src/core/region-preview.mjs";
+import {heightAt,forestLayout,forestColliders,testSpawns,treeGeometry,needleTexture} from "../src/regions/east/du-weldenvarden-west/scene.js";
 import {sampleTerrainHeight} from "../src/regions/east/terrain-prototype.mjs";
 const trees=forestLayout(),colliders=forestColliders(trees);
 assert(trees.length>100);
@@ -17,3 +19,34 @@ let bytes=0,models={};
 for(const a of manifest.assets)for(const f of a.files){const data=fs.readFileSync(dir+f.name);assert.equal(data.length,f.bytes);assert.equal(crypto.createHash("sha256").update(data).digest("hex"),f.sha256);bytes+=f.bytes;if(f.name.endsWith(".glb")){assert.equal(data.toString("ascii",0,4),"glTF");const size=data.readUInt32LE(12),doc=JSON.parse(data.toString("utf8",20,20+size));assert(doc.meshes.length>0);models[f.name]=doc.meshes.reduce((sum,m)=>sum+m.primitives.reduce((s,p)=>s+(doc.accessors[p.indices??p.attributes.POSITION].count/3),0),0);}}
 assert.equal(Object.keys(models).length,3);
 console.log(JSON.stringify({trees:trees.length,minHeight:Math.min(...heights),maxHeight:Math.max(...heights),spawns:testSpawns().map(x=>x.key),bytes,models},null,2));
+
+const detail=[];
+for(let seed=7123;seed<7123+4*411;seed+=411){
+ const hi=treeGeometry(THREE,seed,false),lo=treeGeometry(THREE,seed,true);
+ for(const model of [hi,lo])for(const g of [model.wood,model.leaves]){
+  assert(g.index.count>0&&g.index.count%3===0);
+  assert(g.attributes.position.array.every(Number.isFinite));assert(g.attributes.normal.array.every(Number.isFinite));assert(g.attributes.uv.array.every(Number.isFinite));
+  assert(g.attributes.uv.count===g.attributes.position.count);
+  g.computeBoundingBox();assert(g.boundingBox.max.y>30);assert(g.boundingBox.min.x<0&&g.boundingBox.max.x>0);
+ }
+ const h=(hi.wood.index.count+hi.leaves.index.count)/3,l=(lo.wood.index.count+lo.leaves.index.count)/3;
+ assert(l<h*.65);detail.push({seed,nearTriangles:h,farTriangles:l});for(const g of [hi.wood,hi.leaves,lo.wood,lo.leaves])g.dispose();
+}
+const tex=needleTexture(THREE),alpha=tex.image.data.filter((_,i)=>i%4===3);
+assert(tex.image.width===256&&alpha.some(a=>a===0)&&alpha.some(a=>a>200));tex.dispose();
+assert.equal(activeRegion("").id,PALANCAR);
+assert.equal(activeRegion("?region=du-weldenvarden-west").id,FOREST);
+assert.equal(activeRegion("?region=unknown").id,PALANCAR);
+assert.equal(otherRegion(FOREST).id,PALANCAR);
+assert.equal(previewURL("https://example.test/ELEA/?interiorPreview=1#x",FOREST),"https://example.test/ELEA/?region=du-weldenvarden-west");
+assert.equal(previewURL("https://example.test/ELEA/?region=du-weldenvarden-west",PALANCAR),"https://example.test/ELEA/");
+assert(regionPreviewAllowed({ready:true}));
+for(const key of ["online","interior","saphira","busy"])assert(!regionPreviewAllowed({ready:true,[key]:true}));
+assert(!regionPreviewAllowed({ready:false}));
+assert(testSpawns().every(d=>d.regionLabel==="Du Weldenvarden"&&d.shortLabel));
+const main=fs.readFileSync("src/main.js","utf8"),boot=fs.readFileSync("src/boot.js","utf8"),html=fs.readFileSync("index.html","utf8"),menu=fs.readFileSync("src/ui/quick-menu.js","utf8");
+assert(main.includes("regionOptions:listRegionPreviews,openRegion:requestRegionPreview"));
+assert(main.includes("location.assign(previewURL(location.href,id))"));
+assert(menu.includes("regionOptions()")&&menu.includes("openRegion(p.id)")&&menu.includes("list.prepend(b)"));
+assert(boot.includes('activeRegion(location.search).scene')&&boot.includes("main.js?v=east-forest-v3")&&html.includes("boot.js?v=east-forest-v3"));
+console.log(JSON.stringify({treeGeometry:detail,needleAlphaCoverage:alpha.filter(x=>x>96).length/alpha.length,regionPreviewNavigation:"passed"},null,2));
