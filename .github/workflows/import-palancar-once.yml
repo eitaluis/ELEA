@@ -23,12 +23,13 @@ jobs:
           git -C /tmp/palancar remote add origin https://github.com/eitaluis/CARVAHALL.git
           git -C /tmp/palancar fetch --depth=1 origin 47ac92d1149f845e95a5c784af3f980770419c52
           git -C /tmp/palancar archive FETCH_HEAD elea docs tests tools assets/manifest.json README.md | tar -x -C "$dest"
-          for spec in 'e8ce041dca89748067d77d335e0c68c3292b2926 palancar-v1' 'e0ecf59c4d3f7e08de88c62faa6794391b38b124 spine-v2' 'refs/heads/prepared/garrow-v1 garrow-v1' 'refs/heads/prepared/interiors-v2 interiors-v2'; do
+          for spec in 'e8ce041dca89748067d77d335e0c68c3292b2926 palancar-v1' 'e0ecf59c4d3f7e08de88c62faa6794391b38b124 spine-v2' 'f9f68c744ca968577005ae414b9feb519e18a6b6 interiors-v2'; do
             read -r rev folder <<< "$spec"
             git -C /tmp/palancar fetch --depth=1 origin "$rev"
             git -C /tmp/palancar archive FETCH_HEAD "assets/prepared/$folder" | tar -x -C "$dest"
             git -C /tmp/palancar rev-parse FETCH_HEAD >> "$dest/import-revisions.txt"
           done
+          echo "prepared/garrow-v1 not present at source; existing runtime fallback retained" >> "$dest/import-revisions.txt"
           python3 - <<'PY'
           from pathlib import Path
           import re,json
