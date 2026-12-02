@@ -1575,8 +1575,8 @@
       "creator": "ELEA original procedural design",
       "heightMeters": 26,
       "widthMeters": 9,
-      "nearTriangles": 14564,
-      "farTriangles": 3810
+      "nearTriangles": 14552,
+      "farTriangles": 3870
     },
     "material": {
       "id": "medieval_blocks_03",
@@ -1603,7 +1603,7 @@
         "level": 2484
       }
     },
-    "access": "interior-and-landing-disabled",
+    "access": "interior-opt-in-technical-preview; native-landing-disabled",
     "visualQA": "pending",
     "accessSurvey": {
       "state": "blocked-native-footprint-and-stacked-surfaces",
@@ -1653,6 +1653,14 @@
         "ready": true,
         "status": "proposed-not-integrated"
       }
+    },
+    "navigation": {
+      "state": "integrated-technical-preview",
+      "globalModule": "src/core/stacked-surfaces.js",
+      "localModule": "elea/modules/ristvak-traversal.js",
+      "steps": 32,
+      "publicAccess": false,
+      "testsLocal": 103
     }
   }
 }

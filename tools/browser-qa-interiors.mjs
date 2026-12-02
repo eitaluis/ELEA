@@ -12,7 +12,7 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
  page.on("response",r=>{if(r.status()>=400)p.network.push({url:r.url(),status:r.status()});});
  const snapshot=()=>page.evaluate(()=>({interior:ELEA_RUNTIME.interiorDiagnostics.snapshot(),render:ELEA_RUNTIME.renderDiagnostics.snapshot(),assets:ELEA_RUNTIME.environmentDiagnostics.snapshot(),online:ELEA_RUNTIME.multiplayer.snapshot()}));
  try{
- await page.goto("http://127.0.0.1:8765/?interiorPreview=1",{waitUntil:"domcontentloaded",timeout:45000});
+ await page.goto("http://127.0.0.1:8765/?publicPreview=1&interiorPreview=1",{waitUntil:"domcontentloaded",timeout:45000});
  await page.waitForFunction(()=>!document.querySelector("#start-button")?.disabled||document.querySelector("#error-message")?.classList.contains("visible"),null,{timeout:180000});
  if(await page.locator("#start-button").isDisabled())throw Error("boot failed");
  await page.locator("#start-button").click();

@@ -339,3 +339,7 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Auditar raio mínimo nativo de 36 m e colisão X/Z; diagnóstico de pegada e inclinação, nenhum pouso habilitado.
 - [ ] Medir envelope real de pouso em pose do GLB privado e validar montagem global; reavaliar terreno sem plataforma artificial excessiva.
 - [ ] Superfícies caminháveis empilhadas no runtime global, escada, câmera e colisão vertical; liberar interior só após QA.
+
+## Ristvak’baen — navegação vertical
+- [x] Resolver compartilhado de superfícies empilhadas e colisão por altura opt-in; escada e pisos registrados no modo interiorPreview; testes matemáticos de subida, descida e queda.
+- [ ] QA de movimento e câmera em navegador desktop/mobile, inspeção PBR; habilitar acesso real somente com pouso H12 validado. Sem atalho público ao cume.

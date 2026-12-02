@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/browser-qa-interiors.yml"
       - "tools/browser-qa-interiors.mjs"
+      - "src/core/stacked-surfaces.js"
+      - "src/regions/palancar/elea/modules/ristvak-traversal.js"
       - "src/regions/palancar/elea/modules/garrow-props.js"
 permissions:
   contents: read

@@ -18,7 +18,7 @@ export function proposeRistvakStairAlignment(){
 // Original octagonal design approved 02/12/2026. Model-only: do not register traversal until the summit foundation is validated.
 // Surface candidate: Medieval Blocks 03, CC0, Rob Tuytel; UVs use 2m physical scale.
 export function buildRistvakGeometry(lod="near"){
- const near=lod==="near",p=[],uv=[],c=[],groups={wall:0,roof:0,floor:0,stair:0,trim:0,rubble:0};
+ const near=lod==="near",p=[],uv=[],c=[],groups={wall:0,roof:0,floor:0,stair:0,trim:0,rubble:0},supports={floors:[],stairs:[]},alignment=proposeRistvakStairAlignment();
  const tau=Math.PI*2, R=4.5,thick=.67,angle=i=>-Math.PI/8+i*tau/8;
  function tone(seed){return .82+.17*((Math.sin(seed*127.1+19.3)*43758.5453)%1+1)%1;}
  function face(a,b,d,e,seed,kind){const q=[a,b,d,a,d,e],u=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2,v=Math.hypot(e[0]-a[0],e[1]-a[1],e[2]-a[2])/2,coords=[[0,0],[u,0],[u,v],[0,0],[u,v],[0,v]],t=tone(seed);for(let i=0;i<6;i++){p.push(...q[i]);uv.push(...coords[i]);c.push(t,t,t);}groups[kind]+=2;}
@@ -31,7 +31,7 @@ export function buildRistvakGeometry(lod="near"){
  const rows=near?36:18,dy=18/rows;
  for(let i=0;i<8;i++)for(let j=0;j<rows;j++){
   const y=j*dy,end=y+dy,limit=[18,18,16.2,15.3,18,17.1,18,18][i];if(y>=limit)continue;
-  const cuts=near?4:2;for(let k=0;k<cuts;k++){
+  const cuts=near||(i===3&&y<3)?4:2;for(let k=0;k<cuts;k++){
    let a=k/cuts,b=(k+1)/cuts;const middle=(a+b)/2;
    if(i===3&&middle>.24&&middle<.76&&y<2.8)continue;
    if((i===0||i===2||i===4||i===6)&&middle>.24&&middle<.76&&((y>=5.5&&y<7.5)||(y>=12&&y<14)))continue;
@@ -49,13 +49,13 @@ export function buildRistvakGeometry(lod="near"){
   const r=t=>Math.max(.12,4.15*(1-t/8));wedge(i,r(y),r(end),18+y,18+end,0,1,"roof",900+i*17+j,Math.max(.02,r(y)-.28),Math.max(.02,r(end)-.28));
  }
  // Floors: octagonal sectors; second floor has a stair opening on west sector.
- function floor(y,skip){for(let i=0;i<8;i++){if(skip.includes(i))continue;const r=3.55,a=[Math.cos(angle(i))*r,y,Math.sin(angle(i))*r],b=[Math.cos(angle(i+1))*r,y,Math.sin(angle(i+1))*r],o=[0,y,0];face(b,a,o,o,40+i,"floor");const low=q=>[q[0],q[1]-.22,q[2]];face(low(a),low(b),low(o),low(o),41+i,"floor");face(a,b,low(b),low(a),42+i,"floor");}}
- floor(.08,[]);floor(5.6,[3,4]);floor(11.2,[0,1,3,4,5]);
+ function floor(y,skip){for(let i=0;i<8;i++){if(skip.includes(i))continue;const r=3.55,a=[Math.cos(angle(i))*r,y,Math.sin(angle(i))*r],b=[Math.cos(angle(i+1))*r,y,Math.sin(angle(i+1))*r],o=[0,y,0];face(b,a,o,o,40+i,"floor");supports.floors.push([b,a,o]);const low=q=>[q[0],q[1]-.22,q[2]];face(low(a),low(b),low(o),low(o),41+i,"floor");face(a,b,low(b),low(a),42+i,"floor");}}
+ floor(.08,[]);floor(5.6,alignment.opening);floor(11.2,[0,1,3,4,5]);
  // Visible stone helical stair; collision and walkable levels deliberately not activated.
- if(near)for(let j=0;j<32;j++){const a=j/32*2*Math.PI+Math.PI*.85,b=a+.22,r0=1.75,r1=3.3,y=j*5.6/32+.16,at=(r,t,h)=>[r*Math.cos(t),h,r*Math.sin(t)],A=at(r0,a,y),B=at(r1,a,y),C=at(r1,b,y),D=at(r0,b,y),low=q=>[q[0],q[1]-.18,q[2]];face(D,C,B,A,180+j,"stair");face(A,B,low(B),low(A),181+j,"stair");face(B,C,low(C),low(B),182+j,"stair");face(C,D,low(D),low(C),183+j,"stair");face(D,A,low(A),low(D),184+j,"stair");}
+ if(near)for(let j=0;j<32;j++){const a=j/32*2*Math.PI+alignment.start,b=a+.22,r0=1.75,r1=3.3,y=j*5.6/32+.16,at=(r,t,h)=>[r*Math.cos(t),h,r*Math.sin(t)],A=at(r0,a,y),B=at(r1,a,y),C=at(r1,b,y),D=at(r0,b,y),low=q=>[q[0],q[1]-.18,q[2]];face(D,C,B,A,180+j,"stair");supports.stairs.push([D,C,B],[D,B,A]);face(A,B,low(B),low(A),181+j,"stair");face(B,C,low(C),low(B),182+j,"stair");face(C,D,low(D),low(C),183+j,"stair");face(D,A,low(A),low(D),184+j,"stair");}
  // Broken blocks retained within the footprint, no external clutter or implied battle loot.
  if(near)for(let j=0;j<15;j++){const a=j*2.399,r=2.9-(j%3)*.33,x=r*Math.cos(a),z=r*Math.sin(a),s=.13+(j%4)*.08,h=.12+(j%3)*.09;const A=[x-s,.1,z-s],B=[x+s,.1,z-s],C=[x+s,.1,z+s],D=[x-s,.1,z+s],hi=q=>[q[0]+.06,q[1]+h,q[2]-.03];face(A,B,hi(B),hi(A),j,"rubble");face(B,C,hi(C),hi(B),j+1,"rubble");face(C,D,hi(D),hi(C),j+2,"rubble");face(D,A,hi(A),hi(D),j+3,"rubble");face(hi(D),hi(C),hi(B),hi(A),j+4,"rubble");}
- return {positions:p,uvs:uv,colors:c,triangles:p.length/9,groups};
+ return {positions:p,uvs:uv,colors:c,triangles:p.length/9,groups,supports};
 }
 export function surveyRistvakFoundation(heightAt,x,z,width=9){
  if(typeof heightAt!=="function"||!Number.isFinite(x)||!Number.isFinite(z)||!(width>=8&&width<=10))return null;
