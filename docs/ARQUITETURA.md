@@ -4,7 +4,7 @@
 
 Esta arquitetura define uma reconstrução integral do mundo explorável de Alagaësia. As versões antigas de CARVAHALL, ELLESMÉRA, TRONJHEIM e demais localidades são legado descartado e não alimentam a nova produção.
 
-O ELEA mantém um hub central e módulos de localidades produzidos do zero. A separação entre conteúdo regional e runtime é lógica, não exige um repositório por região. Por decisão explícita do usuário de 02/12/2026, Ceunon, Du Weldenvarden, Osilon e futuras áreas desta expansão, incluindo Ellesméra, ficam dentro de `src/regions/east/` no próprio ELEA; nenhum repositório novo será criado para essa expansão. A integração atual de CARVAHALL permanece intacta.
+O ELEA é o único repositório de produção. Runtime compartilhado e localidades permanecem separados por módulos internos (`src/regions/`), nunca por repositórios próprios. A migração da produção ativa de Palancar inclui código, assets preparados, documentação e testes; não inclui `legacy-archive`, ELLESMERA ou TRONJHEIM antigos. A integração externa permanece temporária até validação da cópia e troca das URLs. Assets com restrição de redistribuição não entram na main pública.
 
 ## 2. Responsabilidades
 
@@ -19,7 +19,7 @@ Mantém exclusivamente os sistemas compartilhados novos:
 - atlas global, destinos e portais;
 - streaming, descarte, LOD, telemetria e manifestos.
 
-### Repositórios de localidades
+### Módulos de localidades
 Cada localidade nova mantém:
 - documentação de cânone e evidências;
 - referências oficiais, naturais/históricas e de produção;
@@ -28,8 +28,8 @@ Cada localidade nova mantém:
 - manifesto de assets com origem, licença e medições;
 - adaptador para o contrato ELEA, testes isolados e checklist.
 
-### Repositórios regionais
-Grandes regiões naturais podem ser organizadas em módulos internos independentes; a expansão leste obrigatoriamente usa essa organização no ELEA. Outros repositórios regionais só mediante decisão expressa do usuário.
+### Módulos regionais
+Grandes regiões naturais devem usar módulos internos, com fronteiras e streaming independentes dentro de ELEA. O tamanho do Git não determina o consumo de memória no navegador.
 
 ## 3. Grafo de cenas e carregamento
 

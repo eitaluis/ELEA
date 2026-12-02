@@ -285,3 +285,10 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 ### Baldor bellows pilot
 - [x] Canonical activity; shared station reservation, contact and release; real skeleton test and Garrow regression.
 - [ ] Browser actual forge, visual contact/pose, desktop/mobile, online synchronization; hammering and other profession actions.
+
+
+## Monorepositório ELEA — decisão do usuário (02/12/2026)
+- [x] ELEA único repositório de produção, módulos regionais internos; nenhum legado reutilizado.
+- [ ] Copiar produção ativa de Palancar, binários preparados, licenças, documentação e testes; verificar hashes; trocar URLs apenas após cópia completa.
+- [ ] Inventariar dependências externas e internalizar recursos redistribuíveis, sem expor Saphira privada ou credenciais. Validar Pages e Render.
+- [ ] Streaming regional e de assets, telemetria persistente de boot e QA físico mobile; a migração de repositórios por si só não corrige o crash.

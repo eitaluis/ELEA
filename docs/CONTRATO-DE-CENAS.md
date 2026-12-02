@@ -1,6 +1,6 @@
 # Contrato de integração de cenas
 
-Este contrato permite que cada cidade/região seja construída e testada em seu próprio repositório e, depois, carregada pelo hub ELEA sem duplicar jogador, câmera, input ou sistemas globais.
+Este contrato permite que cada cidade/região seja construída e testada em seu próprio módulo dentro do repositório ELEA e, depois, carregada pelo runtime compartilhado sem duplicar jogador, câmera, input ou sistemas globais.
 
 ## 1. Entrada do módulo
 
@@ -57,7 +57,7 @@ A cena não pode deixar listeners ou objetos órfãos depois de descarregada.
 
 ## 4. Manifesto de cada localidade
 
-Cada repositório fornece um arquivo de metadados contendo pelo menos:
+Cada módulo regional fornece um arquivo de metadados contendo pelo menos:
 
 ```json
 {
@@ -114,7 +114,7 @@ Um arquivo hospedado no GitHub de terceiros não herda automaticamente licença 
 - Modelos repetidos devem compartilhar geometria/material sempre que possível.
 - Grandes áreas precisam de LOD e carregamento por distância/células.
 - Recursos devem ser descarregados ao sair da cena, exceto os explicitamente compartilhados.
-- Não duplicar Eragon, Saphira, câmera ou controladores globais dentro do repositório de cidade.
+- Não duplicar Eragon, Saphira, câmera ou controladores globais dentro do módulo de cidade.
 - Não alterar a escala global ou eixos locais sem atualizar manifesto e transições.
 
 ## 8. Verificação mínima antes da integração

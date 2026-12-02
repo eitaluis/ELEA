@@ -16,7 +16,7 @@ The previous CARVAHALL, ELLESMÉRA, TRONJHEIM and other locality builds are lega
 ## Architecture rules
 
 - ELEA is a world hub, not a monolithic scene.
-- Every locality is rebuilt from zero; the existing locality repositories remain as currently integrated. **User decision (02/12/2026): the eastern expansion (Ceunon, Du Weldenvarden, Osilon and future areas of this expansion including Ellesméra) must live inside ELEA, under `src/regions/east/`, without new repositories or reuse of legacy builds.** The shared scene contract and separate content/runtime responsibilities still apply.
+- **User decision (02/12/2026, supersedes earlier per-region repository decisions): ELEA is the single production repository for every region, asset owned by the project, shared system, test and documentation.** Organize by internal modules under `src/regions/`. Migrate the active clean-slate Palancar production only; do not import legacy branches/builds. No new locality repositories. Existing external pins are temporary migration dependencies, not a valid final architecture. Keep private/restricted assets out of public Git history until redistribution is authorized.
 - Keep `index.html` thin. Put runtime, UI, player, map, loaders, scene modules and assets in separate files/folders.
 - Load only the active locality and necessary nearby streaming cells. Dispose listeners, geometries, materials and textures when a scene is unloaded.
 - One canonical shared source inside the new ELEA production for player, companions, camera, controller and input.
@@ -57,7 +57,7 @@ The previous CARVAHALL, ELLESMÉRA, TRONJHEIM and other locality builds are lega
 
 - Todo lugar habitado pelo livro deve receber NPCs com rotinas autônomas; habitantes não são apenas decoração estática.
 - ELEA mantém o único runtime global de NPCs: criação/descarte, estados, agenda, movimento, navegação, animações, streaming, LOD e diagnóstico.
-- Cada repositório de localidade fornece seu próprio roster, período, profissões, tarefas, rotas, estações, evidências narrativas e assets locais. Não duplicar o motor nas cidades.
+- Cada módulo regional fornece seu próprio roster, período, profissões, tarefas, rotas, estações, evidências narrativas e assets locais. Não duplicar o motor nas cidades.
 - Pesquisar o livro e o período específico. Separar cânone textual, referência visual oficial, inferência funcional e ambientação interpretativa. Nunca misturar épocas incompatíveis.
 - Não transportar profissões, costumes, população ou rotinas de Carvahall para Ellesméra, Tronjheim ou qualquer outra cidade sem evidência própria.
 - NPCs podem usar o lugar e interagir entre si conforme a fonte. Não adicionar diálogo, missões, comércio controlado, combate, seguir ou reações a Eragon/Saphira sem solicitação explícita.
@@ -76,7 +76,7 @@ Todos os edifícios exploráveis de Palancar (e futuras localidades) devem ter l
 
 ## Paridade obrigatória de entrega — desktop, mobile e multiplayer (01/12/2026)
 - A branch main do ELEA é a única fonte de produção para PC solo, mobile solo, PC multiplayer e mobile multiplayer. Não manter uma segunda versão mobile ou publicar produção pela branch experimental.
-- Toda alteração de mundo, asset, NPC, interação, câmera ou gameplay, inclusive em conversas paralelas, precisa chegar à main compartilhada. Alterações de localidade só chegam ao jogo depois de integrar o commit correto em ELEA, atualizando juntos pin do módulo, preload, manifestos aplicáveis e tokens de cache.
+- Toda alteração de mundo, asset, NPC, interação, câmera ou gameplay, inclusive em conversas paralelas, precisa chegar à main compartilhada. Alterações de localidade chegam pela mesma main do ELEA; sincronizar imports, preload, manifestos e tokens de cache. Não depender de outros repositórios próprios no runtime final.
 - Ao introduzir uma ação de teclado/mouse, entregar no mesmo ciclo a ação equivalente por toque e verificar o layout horizontal, áreas seguras, multitouch e custo técnico. Qualidade de renderização pode variar, mas conteúdo, população e mecânicas não podem ser removidos arbitrariamente.
 - GitHub Pages (solo) e Render (solo/online) publicam main; verificar separadamente commit publicado e QA. Não confundir auto-deploy com publicação instantânea, nem paridade de código com sincronização de estado multiplayer. Documentar explicitamente limitações online do piloto e testes físicos pendentes.
 - Não declarar uma entrega completa se a adaptação móvel necessária não estiver integrada; registrar bloqueios em vez de ocultar divergências.

@@ -7,7 +7,7 @@ Este pipeline é obrigatório para qualquer elemento visível ou de gameplay: te
 As construções anteriores de CARVAHALL, ELLESMÉRA, TRONJHEIM e outras localidades não são bases de produção. Não copiar, adaptar, importar ou usar seus assets, código, cenas, screenshots, medidas ou decisões visuais como referência aprovada. A pesquisa para a nova produção começa pelas fontes primárias.
 
 ## 00 — Escopo e dependências
-- Definir o elemento, repositório responsável, vizinhos, escala e impacto.
+- Definir o elemento, módulo responsável dentro de ELEA, vizinhos, escala e impacto.
 - Confirmar que a proposta pertence ao novo ELEA e não é uma importação do legado.
 - Separar dependências compartilhadas das dependências locais.
 
@@ -43,4 +43,4 @@ Somente após aprovação pode baixar, criar, modificar, integrar ou commitar o 
 - Não marcar como testado sem executar o teste correspondente.
 
 ## 07 — Registro entre conversas
-Manter documentação, decisão, estado, bloqueios, commits e checklist no repositório responsável. Uma conversa nova deve conseguir continuar sem presumir que uma etapa não documentada foi realizada.
+Manter documentação, decisão, estado, bloqueios, commits e checklist no módulo/documentação correspondente dentro de ELEA. Uma conversa nova deve conseguir continuar sem presumir que uma etapa não documentada foi realizada.
