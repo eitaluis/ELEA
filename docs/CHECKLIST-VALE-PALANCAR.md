@@ -60,3 +60,8 @@
 ## Correção de importação Ristvak — 02/12/2026
 - [x] Canonical topography module com caminho novo e wrapper compatível; todos consumidores regionais atualizados, tokens sincronizados até boot/preload.
 - [ ] Confirmar CI de importação real e acesso no navegador com cache anterior. Sem alteração de terreno/arte.
+
+## Ristvak’baen — acesso H12
+- [x] Auditar raio mínimo nativo de 36 m e colisão X/Z; diagnóstico de pegada e inclinação, nenhum pouso habilitado.
+- [ ] Medir envelope real de pouso em pose do GLB privado e validar montagem global; reavaliar terreno sem plataforma artificial excessiva.
+- [ ] Superfícies caminháveis empilhadas no runtime global, escada, câmera e colisão vertical; liberar interior só após QA.

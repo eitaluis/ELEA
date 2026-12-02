@@ -334,3 +334,8 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 ## Correção de cache Palancar — 02/12/2026
 - [x] Sincronizar grafo regional e testar importação real da cena; preservar única instância da topografia.
 - [ ] Confirmar publicação e entrada solo/privada em navegador anteriormente afetado.
+
+## Ristvak’baen — acesso H12
+- [x] Auditar raio mínimo nativo de 36 m e colisão X/Z; diagnóstico de pegada e inclinação, nenhum pouso habilitado.
+- [ ] Medir envelope real de pouso em pose do GLB privado e validar montagem global; reavaliar terreno sem plataforma artificial excessiva.
+- [ ] Superfícies caminháveis empilhadas no runtime global, escada, câmera e colisão vertical; liberar interior só após QA.

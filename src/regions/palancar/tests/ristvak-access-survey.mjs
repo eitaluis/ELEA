@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {sampleLandingFootprint,sampleFootRoute,scanRistvakLanding} from "../elea/modules/ristvak-access-survey.js";
+import {walkHeightAt,REGION_BOUNDS} from "../elea/modules/topography-ristvak-v1.js";
+import {surveyUtgard} from "../elea/modules/utgard-review.js";
+const bounds=[-500,-500,500,500],s={x:0,z:0,width:9,deck:2400};
+assert.equal(sampleLandingFootprint(()=>2400,bounds,s,60,0,5.8),null);
+assert.equal(sampleLandingFootprint(()=>2400,bounds,s,20,0,36),null);
+assert.equal(sampleLandingFootprint(()=>2400,bounds,s,480,0,36),null);
+assert(sampleLandingFootprint(()=>2400,bounds,s,60,0,36).footprintPass);
+assert(!sampleLandingFootprint((x,z)=>2400+.2*x,bounds,s,60,0,36).footprintPass);
+assert(sampleFootRoute(()=>2400,[[60,0],[5,0]]).terrainPass);
+assert(!sampleFootRoute((x,z)=>2400+.8*x,[[60,0],[5,0]]).terrainPass);
+assert(!sampleFootRoute((x,z)=>2400+.8*z,[[60,0],[5,0]]).terrainPass);
+const summit=surveyUtgard(walkHeightAt,REGION_BOUNDS);assert(summit);
+const report=scanRistvakLanding(walkHeightAt,REGION_BOUNDS,summit);assert(report.evaluated>0);assert.equal(report.footprintPasses,0);assert.equal(report.landingEnabled,false);console.log(JSON.stringify(report,null,2));

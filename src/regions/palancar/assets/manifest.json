@@ -1604,6 +1604,18 @@
       }
     },
     "access": "interior-and-landing-disabled",
-    "visualQA": "pending"
+    "visualQA": "pending",
+    "accessSurvey": {
+      "state": "blocked-native-footprint-and-stacked-surfaces",
+      "nativeMinRadius": 36,
+      "proxyRadius": 5.8,
+      "preliminarySamples": 315,
+      "preliminaryValid": 0,
+      "searchRadius": 320,
+      "grid": 8,
+      "module": "elea/modules/ristvak-access-survey.js",
+      "landingEnabled": false,
+      "interiorEnabled": false
+    }
   }
 }
