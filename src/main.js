@@ -24,7 +24,7 @@ import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b"
 import { CollisionWorld } from "./core/collision.js?v=elea-carvahall-collision-20261130a";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-residency-v2";
 
-const CARVAHALL_SCENE_URL = "./regions/palancar/elea/scene.js?v=utgard-review-20261202";
+const CARVAHALL_SCENE_URL = "./regions/palancar/elea/scene.js?v=monorepo-west-prep-v1";
 
 const canvas = document.getElementById("world");
 const loading = document.getElementById("loading");
