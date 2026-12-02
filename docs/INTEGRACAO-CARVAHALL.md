@@ -82,3 +82,5 @@ Pinned CARVAHALL c5c2fd38c667300796c981dfe71541d3c64f8b22 with real object regis
 ## Espinha — material e iluminação V8 (02/12/2026)
 - Pin 4c1ac76bd9bf4283eda99b8529b171f986ee7f01; cache spine-exposure-v8-4c1ac76. Preservadas as revisões de forja, carregamento mobile, fauna, NPCs e demais sistemas.
 - QA V7 46677285125 aprovado nos dois perfis: DTM, água, espuma, salto e população idêntica. Captura elevada inspecionada: repetição de textura fina e pouca variação geológica. V8 reutiliza mapas aprovados em três escalas, projeção intermediária rotacionada, normais finas atenuadas à distância, exposição aproximada por horizonte do relevo (50 m, atributo de 1 byte), perfil de luz recalibrado. Sem alterar terreno, água ou população. Teste de lógica/injeção: 20.769 asserções locais, não compilação GPU. QA visual e desempenho pendentes.
+
+Baldor technical bellows station: pin e4d5a0f3904fee2fe1ec311aaba511bd8cd69a10; preload and cache coordinated; no new art, visual QA pending.

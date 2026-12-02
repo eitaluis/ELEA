@@ -281,3 +281,7 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Inspecionar captura real V7 e preservar DTM/água aprovados tecnicamente.
 - [x] Composição multiescala, exposição por terreno e ajustes de luz com os assets aprovados; pin/cache sincronizados.
 - [ ] Confirmar shader V8, render desktop/mobile, panorama e custo em GPU física; aprovação visual.
+
+### Baldor bellows pilot
+- [x] Canonical activity; shared station reservation, contact and release; real skeleton test and Garrow regression.
+- [ ] Browser actual forge, visual contact/pose, desktop/mobile, online synchronization; hammering and other profession actions.
