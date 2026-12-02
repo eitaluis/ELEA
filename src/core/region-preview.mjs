@@ -1,0 +1,10 @@
+// Temporary region preview navigation; not world travel or a save-state transition.
+export const PALANCAR="palancar", FOREST="du-weldenvarden-west";
+const registry={
+ [PALANCAR]:{id:PALANCAR,label:"Vale Palancar",shortLabel:"Vale Palancar",scene:"./regions/palancar/elea/scene.js?v=monorepo-west-prep-v1"},
+ [FOREST]:{id:FOREST,label:"Du Weldenvarden",shortLabel:"Du Weldenvarden",scene:"./regions/east/du-weldenvarden-west/scene.js?v=east-forest-v3"}
+};
+export function activeRegion(search=""){return registry[new URLSearchParams(search).get("region")===FOREST?FOREST:PALANCAR];}
+export function otherRegion(id){return registry[id===FOREST?PALANCAR:FOREST];}
+export function previewURL(href,id){if(!Object.hasOwn(registry,id))throw Error("Unknown region");const url=new URL(href);url.search="";url.hash="";if(id===FOREST)url.searchParams.set("region",FOREST);return url.href;}
+export function regionPreviewAllowed({online=false,interior=false,saphira=false,busy=false,ready=false}={}){return ready&&!online&&!interior&&!saphira&&!busy;}
