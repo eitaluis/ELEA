@@ -70,3 +70,6 @@
 - [x] Preferência por pacote local verificado de Medieval Blocks 03 e diagnóstico detalhado de QA.
 - [x] Auditoria da escada existente e proposta de alinhamento (não integrada).
 - [ ] Publicação do pacote ristvak-v1 e render; aprovar abertura/realinhamento, contrato de circulação multinível, pouso seguro e caminho à torre.
+
+- [x] Diagnóstico privado H12 com envelope amostrado e nova busca do cume por raio conservador; sem liberar acesso.
+- [ ] Executar diagnóstico com H12 real; validar contato das patas, ponto de montaria, trajetória e área de desembarque.

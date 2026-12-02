@@ -1,3 +1,4 @@
+import {summarizePoseBounds} from "./saphira-envelope.js?v=saphira-envelope-qa-v1-20261202";
 import {buildLivingIdle} from "./saphira-idle.mjs?v=saphira-living-idle-20261202";
 // Shared native visual; one downloaded model, independent skinned instances.
 // H12 is an approved candidate for integration, not a final actor or collision rig.
@@ -68,9 +69,28 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch,asset
   }};
   instances.add(instance);return instance;
  }
- let measuredRadius=null;
+ let measuredRadius=null,poseEnvelope=null;
  function placementRadius(){if(measuredRadius===null){const probe=create();try{measuredRadius=probe.capabilities.radius;}finally{probe.dispose();}}return measuredRadius;}
- return {stats,clips:livingIdle===clip?gltf.animations:[...gltf.animations,livingIdle],create,placementRadius,dispose(){if(disposed)return;disposed=true;for(const i of [...instances])i.dispose();releaseShared(base);}};
+ // Only invoked explicitly in an authorized local session; never on the boot/frame path.
+ function measureEnvelope(){
+  if(disposed)throw Error("Modelo de Saphira descartado.");
+  if(poseEnvelope)return poseEnvelope;
+  const root=new THREE.Group(),visual=clone(base),mixer=new THREE.AnimationMixer(visual);
+  visual.rotation.y=-Math.PI/2;root.add(visual);
+  try{
+   const reference=mixer.clipAction(livingIdle);reference.play();mixer.setTime(0);root.updateMatrixWorld(true);
+   const zero=new THREE.Box3().setFromObject(root,true).min.y;if(!Number.isFinite(zero))throw Error("Limites inválidos");
+   visual.position.y-=zero;reference.stop();
+   const measure=c=>{if(!c)return null;const action=mixer.clipAction(c);action.reset().play();action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;const samples=[];
+    for(let i=0;i<=12;i++){mixer.setTime(c.duration*i/12);root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root,true);samples.push({min:b.min.toArray(),max:b.max.toArray()});}
+    action.stop();const bounds=summarizePoseBounds(samples);if(!bounds)throw Error("Limites de pose inválidos");return {clip:c.name,...bounds};};
+   const ground=measure(clip),idle=measure(livingIdle),air=measure(flight);
+   // No guessed landing clip, rider attachment or contact geometry.
+   poseEnvelope={ground,idle,air,safetyRadius:Math.max(ground.safetyRadius,idle.safetyRadius,air?.safetyRadius||36,placementRadius()),landingClipVerified:false,riderAnchorVerified:false,contactHullVerified:false,releaseAllowed:false,kind:"sampled-private-visual-bounds"};
+   return poseEnvelope;
+  }finally{mixer.stopAllAction();mixer.uncacheRoot(visual);const skeletons=new Set();visual.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skeletons.add(o.skeleton);});for(const s of skeletons)s.dispose();root.remove(visual);}
+ }
+ return {measureEnvelope,stats,clips:livingIdle===clip?gltf.animations:[...gltf.animations,livingIdle],create,placementRadius,dispose(){if(disposed)return;disposed=true;for(const i of [...instances])i.dispose();releaseShared(base);}};
 }
 export function placeNativeSaphira(city,origin,safePoint,radius=36){
  return findPreviewPlacement(city,origin,safePoint,radius);

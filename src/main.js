@@ -20,7 +20,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-private-h12-v1";
 import { RiderInventory } from "./core/rider-inventory.js?v=reactive-core-20261201";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=cinematic-wind-v8-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=source-trunk-v61";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=saphira-envelope-qa-v1-20261202";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -520,7 +520,7 @@ startButton.addEventListener("click", async () => {
     if(privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-parity-all-modes-v1");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-envelope-qa-v1-20261202");
       bootJournal.mark("native-saphira");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase});
       if(disposed){loaded.dispose();return;}
@@ -880,7 +880,7 @@ window.ELEA_RUNTIME = {
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position})=>({key,id,label,position:[...position]})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   saphiraPreview:{snapshot:()=>saphiraPreviewController?.snapshot()||{active:false,localOnly:true}},
-  saphiraNative:{snapshot:()=>({configured:privateSaphiraAvailable,loaded:!!nativeSaphiraFactory,local:!!nativeSaphiraInstance,motion:nativeSaphiraInstance?.snapshot()||null,remote:[...(remoteActors?.peers.values()||[])].filter(p=>!!p.dragonVisual).length})},
+  saphiraNative:{surveySummit:()=>{if(isOnline()||!nativeSaphiraFactory||!nativeSaphiraInstance||guidedFlight.active||recall?.inProgress())return {state:'requires-idle-authorized-solo-H12',releaseAllowed:false};try{const envelope=nativeSaphiraFactory.measureEnvelope();return {state:'sampled-private-bounds',envelope,terrain:city?.surveySummitLanding?.(envelope.safetyRadius)||null,releaseAllowed:false};}catch(e){return {state:'measurement-failed',error:String(e.message||e),releaseAllowed:false};}},snapshot:()=>({configured:privateSaphiraAvailable,loaded:!!nativeSaphiraFactory,local:!!nativeSaphiraInstance,motion:nativeSaphiraInstance?.snapshot()||null,remote:[...(remoteActors?.peers.values()||[])].filter(p=>!!p.dragonVisual).length})},
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },

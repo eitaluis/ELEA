@@ -1,3 +1,4 @@
+import {scanRistvakLanding} from "./modules/ristvak-access-survey.js?v=saphira-envelope-qa-v1-20261202";
 import {roadX,riverX,REGION_BOUNDS} from "./modules/topography-ristvak-v1.js";
 import {buildUtgardReview} from "./modules/utgard-review.js?v=ristvak-interior-v1-20261202";
 import { CARVAHALL_AUTUMN } from "./modules/autumn.js";
@@ -36,6 +37,8 @@ export async function createEleaScene(context) {
     regionBounds: local.walkableSurfaces[0].bounds,
     mapFeatures:[{kind:"water",points:Array.from({length:241},(_,i)=>{const z=-2200+(REGION_BOUNDS[3]+2200)*i/240;return [riverX(z),z];})},{kind:"road",points:Array.from({length:241},(_,i)=>{const z=-130+(REGION_BOUNDS[3]+130)*i/240;return [roadX(z),z];})}],
     assetStatus: local.assetStatus,
+    // Explicit offline diagnostics only; no destination or landing registration.
+    surveySummitLanding:radius=>scanRistvakLanding(local.heightAt,local.walkableSurfaces[0].bounds,utgard.status.survey,{radius,searchRadius:320,grid:8,drop:180}),
     npcPopulation: CARVAHALL_NPC_POPULATION,
     // Lazy nonvisual preparation only; no public NPCs or map markers.
     prepareWestEncounterLayout: async () => (await import("../west-encounters/scene-layout.mjs?v=west-prep-v1")).prepareWestEncounterLayout({terrainHeight:local.heightAt,colliders:local.colliders}),
