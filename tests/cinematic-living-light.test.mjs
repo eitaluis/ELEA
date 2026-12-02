@@ -5,11 +5,12 @@ const source=fs.readFileSync("src/core/living-light.js","utf8");
 const {foliageCandidate,createLivingLight}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
 test("only regional alpha-cutout PBR vegetation qualifies",()=>{
  const mat={isMeshStandardMaterial:true,map:{},alphaTest:.4,vertexColors:true,side:2};
- const leaf={isMesh:true,name:"Carvahall meadow grass · instanced LOD"};
+ const leaf={isMesh:true,userData:{eleaFoliage:true}};
  assert(foliageCandidate(leaf,mat,"palancar"));
  assert(!foliageCandidate(leaf,{...mat,alphaTest:0},"palancar"));
  assert(!foliageCandidate({isMesh:true,name:"House"},mat,"palancar"));
- assert(foliageCandidate({isMesh:true},mat,"du-weldenvarden-west"));
+ assert(foliageCandidate({isMesh:true},{...mat,userData:{eleaFoliage:true}},"du-weldenvarden-west"));
+ assert(foliageCandidate(leaf,mat,"future-region"));
  assert(!foliageCandidate({isMesh:true},mat,"unknown"));
 });
 test("HDR preserved, classic bypass and indoor bounce restored",()=>{

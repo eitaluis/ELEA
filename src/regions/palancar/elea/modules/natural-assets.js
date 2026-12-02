@@ -177,6 +177,7 @@ function makeInstancedLodField(THREE, root, gltfLevels, spots, distances = [24, 
       if (!node.isMesh) return;
       const mesh = new THREE.InstancedMesh(node.geometry, node.material, spots.length);
       mesh.name = "Carvahall meadow grass · instanced LOD";
+      mesh.userData.eleaFoliage=true;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.count = 0;
       mesh.castShadow = treeShadows && batches.length===0;
@@ -381,6 +382,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
         const spot = spots[i];
         const lod = makeLod(THREE, grassLevels, distances, spot.x, spot.y, spot.z, spot.scale, spot.yaw);
         lod.name = "Wild Grass Clump · field " + i;
+        lod.userData.eleaFoliage=true;
         root.add(lod);
         lodObjects.push(lod);
       }

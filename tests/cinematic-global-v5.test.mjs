@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import fs from "node:fs";
+const read=p=>fs.readFileSync(p,"utf8");
+test("global foliage/water use semantic registrations",()=>{const l=read("src/core/living-light.js"),w=read("src/core/local-water-reflection.js");assert(!l.includes('region==="du-weldenvarden-west"'));assert(l.includes("eleaFoliage"));assert(w.includes("providers.length")&&w.includes("eleaReflectionExclude"));assert(!w.includes("Anora"));});
+test("particle budget and cloud preview",async()=>{const source=read("src/core/ambient-particles.js"),{particleSeed}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));assert.equal(particleSeed(2,-5,3),particleSeed(2,-5,3));assert(particleSeed(2,-5,3)>=0&&particleSeed(2,-5,3)<1);assert(source.includes("mobile?1:2")&&source.includes("mesh.visible=!inside"));assert(read("src/core/living-light.js").includes("volumeRequested&&!mobile"));});

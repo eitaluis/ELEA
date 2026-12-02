@@ -110,7 +110,7 @@ export function buildWater(T,root,foamTexture=null){
     p.push(q.x,q.y,q.z);uv.push(q.u,q.v);depth.push(q.depth);}
    if(i)for(let k=0;k<cols;k++){const a=(i-1)*(cols+1)+k,b=a+1,c=a+cols+1,d=c+1;idx.push(a,c,b,b,c,d);}
   }
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(p,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setAttribute("waterDepth",new T.Float32BufferAttribute(depth,1));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.name=name;m.receiveShadow=true;root.add(m);geos.push(g);meshes.push(m);
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(p,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setAttribute("waterDepth",new T.Float32BufferAttribute(depth,1));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.name=name;m.userData.eleaReflectionExclude=true;m.receiveShadow=true;root.add(m);geos.push(g);meshes.push(m);
  }
  const a=FALLS.crestZ,b=FALLS.baseZ;
  strip("Anora upper river",[...rows.filter(z=>z<a),a],river,false);
@@ -132,6 +132,6 @@ export function buildWater(T,root,foamTexture=null){
  #include <fog_fragment>
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- }`});const mist=new T.Points(mg,mm);mist.name="Igualda turbulent plunge spray";root.add(mist);meshes.push(mist);geos.push(mg);mats.push(mm);
+ }`});const mist=new T.Points(mg,mm);mist.name="Igualda turbulent plunge spray";mist.userData.eleaReflectionExclude=true;root.add(mist);meshes.push(mist);geos.push(mg);mats.push(mm);
  return {stats:{revision:classic?"seam-continuous-advected-foam-v7":"anora-pbr-reflection-v8",reflection:classic?"previous-environment-map":"animated-roughness-pmrem",cascadeRevision:"seam-continuous-advected-foam-v7",localReflectionPreview:!!reflectionPreview,fallRows:fallRows.length,fallColumns:17,foamMask:!!foamTexture,fallHeight:riverY(a)-riverY(b)},update(dt){time.value=(time.value+Math.max(0,Math.min(.1,dt||0)))%10000;},dispose(){root.remove(...meshes);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());norm.dispose();foamTexture?.dispose();}};
 }

@@ -1,6 +1,6 @@
 import {privateGameRedirect} from "./core/private-game-entry.mjs?v=saphira-solo-forest-20261202";
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
-import {activeRegion} from "./core/region-preview.mjs?v=utgard-pbr-v1-20261202";
+import {activeRegion} from "./core/region-preview.mjs?v=cinematic-global-v5-20261202";
 const canonicalPrivateURL=privateGameRedirect(location.href);
 if(canonicalPrivateURL){location.replace(canonicalPrivateURL);}else{
 // Lightweight entrypoint: let the HTML/CSS paint before loading the 3D runtime.
@@ -24,7 +24,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=utgard-pbr-v1-20261202");
+      await import("./main.js?v=cinematic-global-v5-20261202");
     } catch (error) {
       bootJournal.mark("import-error");
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";

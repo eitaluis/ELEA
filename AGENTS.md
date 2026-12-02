@@ -84,3 +84,8 @@ Todos os edifícios exploráveis de Palancar (e futuras localidades) devem ter l
 
 ## Atalhos de exploração a cada expansão (pedido permanente, 01/12/2026)
 Toda ampliação física do mapa deve integrar pelo menos um novo destino de teste seguro e claramente rotulado, no teclado e na lista/menu touch comum. Preservar os números anteriores; não reutilizar atalhos de áreas existentes nem disponibilizar destinos fora da malha construída. 1–9 mantidos; 10–18 usam Shift+1–9; números adicionais permanecem acessíveis na lista global (O / Locais). O runtime valida terreno, limites, colisão, estado de interação e sessão; cada localidade só declara os destinos. Blockouts são rotulados como tais. Atalhos não encurtam o mundo nem implicam viagem narrativa ou acabamento visual. Registrar teste e pin/cache a cada expansão.
+
+## Direção gráfica global obrigatória (decisão do usuário, 02/12/2026)
+- Toda evolução de iluminação, atmosfera, nuvens, partículas, pós-processamento, sombras, vegetação e reflexos pertence ao runtime compartilhado do ELEA. Aplicar por padrão a todas as regiões construídas e futuras, conforme as condições do ambiente e o perfil técnico do dispositivo; não limitar a Carvahall/Palancar.
+- Regiões declaram parâmetros, materiais/superfícies semânticas e condições interiores/exteriores. Não criar pipelines locais ou depender de nomes próprios de lugares no código global. Efeitos sem superfície aplicável (ex.: reflexo de rio em floresta sem água) permanecem inativos. Prévia experimental não é aprovação visual nem habilitação automática no mobile.
+- Validar Palancar e Du Weldenvarden separadamente, incluindo modo leve, mudança de região, descarte e fallback. Preservar o gate visual e conteúdo idêntico entre dispositivos.

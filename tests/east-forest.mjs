@@ -40,6 +40,7 @@ assert.equal(activeRegion("?region=unknown").id,PALANCAR);
 assert.equal(otherRegion(FOREST).id,PALANCAR);
 assert.equal(previewURL("https://example.test/ELEA/?interiorPreview=1#x",FOREST),"https://example.test/ELEA/?region=du-weldenvarden-west");
 assert.equal(previewURL("https://example.test/ELEA/?region=du-weldenvarden-west",PALANCAR),"https://example.test/ELEA/");
+assert.equal(previewURL("https://example.test/ELEA/?render=cinematic&clouds=volume&reflections=1&interiorPreview=1",FOREST),"https://example.test/ELEA/?render=cinematic&clouds=volume&reflections=1&region=du-weldenvarden-west");
 assert(regionPreviewAllowed({ready:true}));
 for(const key of ["online","interior","saphira","busy"])assert(!regionPreviewAllowed({ready:true,[key]:true}));
 assert(!regionPreviewAllowed({ready:false}));

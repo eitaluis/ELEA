@@ -2,16 +2,14 @@
 // Clouds are a projected procedural layer, not true volumetric ray marching.
 // Foliage transmission and sky/ground bounce are bounded approximations, not physical GI.
 export function foliageCandidate(node,material,region){
- if(!node?.isMesh||!material?.isMeshStandardMaterial||!material.map||material.alphaTest<=0)return false;
- if(region==="du-weldenvarden-west")return !!material.vertexColors&&material.side===2;
- if(region!=="palancar")return false;
- for(let n=node;n;n=n.parent){
-  if(/meadow grass · instanced LOD|Wild Grass Clump/i.test(n.name||""))return true;
- }
+ if(!node?.isMesh||!material?.isMeshStandardMaterial||!material.map||!(material.alphaTest>0))return false;
+ if(material.userData?.eleaFoliage===true)return true;
+ for(let n=node;n;n=n.parent){if(n.userData?.eleaFoliage===true)return true;}
+ // Transitional compatibility for older already-approved assets; not region-specific.
  return /leaf|leaves|needle|foliage|grass/i.test(material.name||"");
 }
 export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,search=""}={}){
- const params=new URLSearchParams(search),classic=params.get("render")==="classic",cloudOverride=params.get("clouds")==="1";
+ const params=new URLSearchParams(search),classic=params.get("render")==="classic",volumeRequested=params.get("clouds")==="volume",cloudOverride=params.get("clouds")==="1"||volumeRequested,volume=volumeRequested&&!mobile;
  const original=new Map();let mesh=null,baseIntensity=hemisphere.intensity,inside=false,elapsed=0,cloudStatus="not-configured",enabled=false;
  const lightPosition=new T.Vector3(),lightTarget=new T.Vector3(),cameraPosition=new T.Vector3();
  function applyFoliage(root,region){
@@ -46,17 +44,43 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
   const geometry=new T.SphereGeometry(4400,32,16);
   const material=new T.ShaderMaterial({
    side:T.BackSide,transparent:true,depthWrite:false,depthTest:true,fog:false,toneMapped:true,
-   uniforms:{uTime:{value:0},uEye:{value:new T.Vector3()},uSun:{value:new T.Vector3(0,1,0)},uHeight:{value:(profile.cloudBase??0)+Math.max(300,profile.cloudHeight??650)},uCoverage:{value:profile.cloudCoverage??.52},uLight:{value:new T.Color(0xffecd6)},uShade:{value:new T.Color(0x8495a7)},uOpacity:{value:cloudOverride?.64:.87}},
+   uniforms:{uTime:{value:0},uEye:{value:new T.Vector3()},uSun:{value:new T.Vector3(0,1,0)},uHeight:{value:(profile.cloudBase??0)+Math.max(300,profile.cloudHeight??650)},uCoverage:{value:profile.cloudCoverage??.52},uLight:{value:new T.Color(0xffecd6)},uShade:{value:new T.Color(0x8495a7)},uOpacity:{value:cloudOverride?.64:.87},uThickness:{value:Math.max(100,Math.min(420,profile.cloudThickness??230))}},
    vertexShader:`varying vec3 vRay;void main(){vRay=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
    fragmentShader:`varying vec3 vRay;
-    uniform float uTime,uHeight,uCoverage,uOpacity;uniform vec3 uEye,uSun,uLight,uShade;
+    uniform float uTime,uHeight,uCoverage,uOpacity,uThickness;uniform vec3 uEye,uSun,uLight,uShade;
     float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
     float fbm(vec2 p){float n=.55*noise(p);p=p*2.03+17.;n+=.27*noise(p);p=p*2.09+13.;n+=.13*noise(p);
     ${mobile?"":"p=p*2.07+7.;n+=.065*noise(p);"} return n;}
+    float volumeDensity(vec3 p,float h){
+      float envelope=smoothstep(0.,.20,h)*(1.-smoothstep(.68,1.,h));
+      vec2 drift=vec2(uTime*.007,uTime*.003);
+      float field=fbm(p.xz*.00165+drift+vec2(h*.21,-h*.16));
+      float detail=noise(p.xz*.008+vec2(h*4.3,h*2.7));
+      return max(0.,(field-uCoverage+.06)*5.+(detail-.5)*.30)*envelope;
+    }
     void main(){
       vec3 ray=normalize(vRay);if(ray.y<.045)discard;
       float above=uHeight-uEye.y;if(above<=0.)discard;
+      ${volume?`
+      // Bounded volume integration in a 3D density slab, viewed from below.
+      float start=above/ray.y,stepLength=min(uThickness/ray.y/8.,450.);
+      vec3 sum=vec3(0.);float trans=1.;
+      for(int j=0;j<8;j++){
+        vec3 pos=uEye+ray*(start+(float(j)+.5)*stepLength);
+        float h=(pos.y-uHeight)/uThickness;
+        float den=volumeDensity(pos,h);
+        if(den>.001){
+          float shade=volumeDensity(pos+uSun*80.,clamp(h+uSun.y*80./uThickness,0.,1.));
+          float lit=clamp(.82-shade*.65+h*.22,.15,1.);
+          float a=1.-exp(-den*stepLength*.012);
+          sum+=trans*a*mix(uShade,uLight,lit);trans*=1.-a;
+        }
+      }
+      float alpha=(1.-trans)*smoothstep(.045,.19,ray.y)*uOpacity;
+      if(alpha<.012)discard;
+      gl_FragColor=vec4(sum/max(1.-trans,.001),alpha);
+      `:`
       float t=above/max(ray.y,.045);
       vec2 p=(uEye.xz+ray.xz*t)*.00165+vec2(uTime*.007,uTime*.003);
       float field=fbm(p);
@@ -65,6 +89,7 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
       float lit=clamp(.5+(field-fbm(p+uSun.xz*.28))*3.,0.,1.);
       vec3 c=mix(uShade,uLight,lit);
       gl_FragColor=vec4(c,opacity);
+      `}
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
@@ -77,7 +102,7 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
   applyFoliage(root,region);
   // Preserve actual HDR panoramas by default: do not paint a second sky over them.
   if(skyStatus?.status==="loaded-hdr-pmrem"&&!cloudOverride)cloudStatus="existing-hdri-preserved";
-  else{cloudLayer(profile);cloudStatus="procedural-moving-layer";}
+  else{cloudLayer(profile);cloudStatus=volume?"volumetric-slab-preview":"procedural-moving-layer";}
   update(0,false);
  }
  function update(dt,isInside){
@@ -99,6 +124,6 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
   for(const [m,{before,key}] of original){m.onBeforeCompile=before;m.customProgramCacheKey=key;m.needsUpdate=true;}
   original.clear();if(enabled)hemisphere.intensity=baseIntensity;enabled=false;
  }
- function cloudState(){return mesh&&!inside?{height:mesh.material.uniforms.uHeight.value,time:elapsed,coverage:mesh.material.uniforms.uCoverage.value,strength:mobile?.12:.20}:null;}
- return {configure,update,dispose,cloudState,snapshot:()=>({clouds:cloudStatus,foliageMaterials:original.size,indirectSkyGroundApproximation:enabled&&!inside,cloudOctaves:mobile?3:4})};
+ function cloudState(){return mesh&&!inside?{height:mesh.material.uniforms.uHeight.value,time:elapsed,coverage:mesh.material.uniforms.uCoverage.value,strength:volume?.12:mobile?.12:.20}:null;}
+ return {configure,update,dispose,cloudState,registerFoliage(root){applyFoliage(root);},snapshot:()=>({clouds:cloudStatus,foliageMaterials:original.size,indirectSkyGroundApproximation:enabled&&!inside,cloudOctaves:mobile?3:4,volumeRequested,volumeSteps:volume?8:0})};
 }
