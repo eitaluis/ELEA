@@ -80,3 +80,24 @@ assert(hybrid.wood.index.count<previous.wood.index.count);assert.equal(hybrid.le
 for(const g of [hybrid.wood,hybrid.leaves,previous.wood,previous.leaves])g.dispose();
 const sourceLoader=fs.readFileSync("src/regions/east/du-weldenvarden-west/source-trees.js","utf8");
 assert(sourceLoader.includes("const scale=2.5/n.r"));assert(sourceLoader.includes("baseParts:[]"));
+
+ // Exercise the actual GLTFLoader with local GLBs; image decoding is stubbed
+ // only for this geometry test. The browser capture tests real textures.
+globalThis.self=globalThis;
+globalThis.createImageBitmap=async()=>({width:1024,height:1024,close(){}});
+globalThis.ProgressEvent??=class ProgressEvent {constructor(type,init){this.type=type;Object.assign(this,init);}};
+const originalFetch=globalThis.fetch;
+globalThis.fetch=async(resource,opts)=>{
+ const u=typeof resource==="string"?resource:resource.url??resource.href;
+ if(u?.startsWith("file:")){const data=fs.readFileSync(new URL(u));return new Response(data,{headers:{"content-length":String(data.length)}});}
+ return originalFetch(resource,opts);
+};
+const ownedSource=new Set();
+try{
+ const {loadSourceTrees}=await import("../src/regions/east/du-weldenvarden-west/source-trees.js");
+ const source=await loadSourceTrees(THREE,ownedSource);
+ assert.equal(source.templates.length,3);
+ assert.equal(source.baseParts.length,0);
+ const bounds=source.templates.map(t=>({source:t.source,near:t.near.map(p=>({min:p.geometry.boundingBox.min.toArray(),max:p.geometry.boundingBox.max.toArray(),vertices:p.geometry.attributes.position.count})),far:t.far.length}));
+ console.log("ACTUAL_SOURCE_TRUNKS "+JSON.stringify(bounds));
+}finally{globalThis.fetch=originalFetch;for(const o of ownedSource)o.dispose?.();}
