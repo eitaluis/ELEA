@@ -2,7 +2,7 @@
 export const PALANCAR="palancar", FOREST="du-weldenvarden-west";
 const registry={
  [PALANCAR]:{id:PALANCAR,label:"Vale Palancar",shortLabel:"Vale Palancar",scene:"./regions/palancar/elea/scene.js?v=utgard-local-v2-20261202"},
- [FOREST]:{id:FOREST,label:"Du Weldenvarden",shortLabel:"Du Weldenvarden",scene:"./regions/east/du-weldenvarden-west/scene.js?v=forest-assets-v2"}
+ [FOREST]:{id:FOREST,label:"Du Weldenvarden",shortLabel:"Du Weldenvarden",scene:"./regions/east/du-weldenvarden-west/scene.js?v=forest-monumental-v5"}
 };
 export function activeRegion(search=""){return registry[new URLSearchParams(search).get("region")===FOREST?FOREST:PALANCAR];}
 export function otherRegion(id){return registry[id===FOREST?PALANCAR:FOREST];}
