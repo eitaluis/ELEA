@@ -1,3 +1,4 @@
+import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createLivingLight} from "./core/living-light.js?v=cinematic-living-light-v2a-20261202";
@@ -326,6 +327,7 @@ function performTestJump(){
  // The regional title stays stable; the world notice identifies the test destination.
 }
 async function prepareWorld() {
+  bootJournal.mark("prepare-world");
   try {
     // Start the remote locality request while the local actors are being prepared.
     const cityModulePromise = import(REGION_SCENE_URL).then(
@@ -347,6 +349,7 @@ async function prepareWorld() {
     const localityResult = await cityModulePromise;
     if (localityResult.error) throw localityResult.error;
     const locality = localityResult.module;
+    bootJournal.mark("locality-build");
     city = await locality.createEleaScene({
       THREE,
       worldRoot: scene,
@@ -354,6 +357,7 @@ async function prepareWorld() {
       renderer,
       notify: showNotice,
       onProgress: (label, fraction) => {
+        bootJournal.mark("locality-progress",String(label||"").slice(0,100));
         const progress = 55 + Math.round(Math.max(0, Math.min(1, Number(fraction) || 0)) * 38);
         setLoading(progress, String(label || "CARREGANDO AMBIENTE").toUpperCase(), eastPreview?"Montando Du Weldenvarden":"Montando Carvahall", "Preparando terreno irregular, materiais PBR e vegetação para desktop e mobile.");
       }
@@ -361,9 +365,11 @@ async function prepareWorld() {
 
     bootTimings.localityMs = performance.now() - bootStarted;
     audio.setProfile(city.audioProfile || null);
+    if(mobileQuality)bootJournal.mark("player-models");
     const actorMobileResult = mobileQuality ? await loadActors() : null;
     if(actorMobileResult?.error)throw actorMobileResult.error;
     const loadNpcs = async () => {
+    if(mobileQuality)bootJournal.mark("npc-models");
     if (city.npcPopulation?.actors?.length) {
       npcs = new NpcRuntime(THREE, city.root || scene, city.npcPopulation, {
         colliders: city.colliders || [],
@@ -382,6 +388,7 @@ async function prepareWorld() {
     if(mobileQuality){
       actorResult=actorMobileResult;
       await loadNpcs();
+      bootJournal.mark("environment-hdr");
       skyStatus=await loadSky();
     }else{
       [actorResult,,skyStatus]=await Promise.all([actorsPromise,loadNpcs(),loadSky()]);
@@ -389,6 +396,7 @@ async function prepareWorld() {
     if (actorResult.error) throw actorResult.error;
     const [eragonStats, companion] = actorResult.result;
     saphira = companion;
+    bootJournal.mark("render-setup");
     trackingShadows.configure();
     livingLight.configure(city.root,currentRegion.id,{cloudBase:city.spawnPoints?.[0]?.position?.[1]??0,...city.environmentProfile?.cinematic},skyStatus);
     const regionalCinema=city.environmentProfile?.cinematic||{};
@@ -425,11 +433,14 @@ async function prepareWorld() {
     city?.update(0.016,{player:eragon,camera});
     trackingShadows.update(eragon.root.position);
     livingLight.update(0,false);
+    bootJournal.mark("warmup-render");
     renderPipeline.render();
+    bootJournal.mark("warmup-complete");
     // Keep the loading screen and native Saphira request free of deferred fauna downloads.
 
     setLoading(100, "CENA E MODELOS 3D CARREGADOS", eastPreview?"Du Weldenvarden · prévia aberta":"Carvahall está aberto", eastPreview?"Floresta em revisão visual. Fauna e travessia regional ainda não integradas.":"22 habitantes, 32 animais terrestres e 41 aves cadastrados. A fauna carrega separadamente.");
     bootTimings.readyMs = performance.now() - bootStarted;
+    bootJournal.mark("ready-to-enter");
     const serverStatus=await serverProbe;
     onlineAvailable=!eastPreview&&!interiorPreview&&!saphiraLocalQA&&!!serverStatus;
     privateSaphiraAvailable=onlineAvailable&&serverStatus.privateSaphira===true;
@@ -465,6 +476,7 @@ async function prepareWorld() {
 }
 
 startButton.addEventListener("click", async () => {
+  bootJournal.mark("enter-world");
   if(startButton.disabled||joining||disposed||started)return;
   const choice=onlineAvailable?lobby.values():{character:"eragon",online:false,invite:""};
   joining=true;lobby.busy(true);
@@ -476,6 +488,7 @@ startButton.addEventListener("click", async () => {
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
       nativeModule=await import("./player/saphira-native.js?v=mobile-residency-v2");
+      bootJournal.mark("native-saphira");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality});
       if(disposed){loaded.dispose();return;}
       nativeSaphiraFactory=loaded;
@@ -524,6 +537,7 @@ startButton.addEventListener("click", async () => {
   animationRunning = true;
   animate();
   if (!animationRunning || !renderedFrames) return;
+  bootJournal.mark("first-playable-frame");
   if(mobileQuality)npcs?.startDeferredVisuals();
   loading.classList.add("is-hidden");
   quickMenu.show();
@@ -713,6 +727,7 @@ function animate() {
   animationFrameId = requestAnimationFrame(animate);
   } catch (error) {
     frameError = {stage:frameStage,message:error?.message || String(error)};
+    bootJournal.mark('frame-error',frameError.stage);
     console.error('ELEA frame failure',frameError,error);
     stopAnimation();
     stopOnline();
@@ -756,6 +771,7 @@ canvas.addEventListener('webglcontextlost', event => {
   started = false;
   input.enabled = false;
   frameError = {stage:'webgl',message:'Contexto gráfico perdido. Recarregue a página.'};
+  bootJournal.mark('webgl-context-lost');
   loading.classList.remove('is-hidden');
   setLoading(100,'CONTEXTO WEBGL PERDIDO','Falha gráfica',frameError.message);
   startButton.disabled = true;
@@ -820,7 +836,7 @@ window.ELEA_RUNTIME = {
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:{...renderPipeline.snapshot(),livingLight:livingLight.snapshot()} } : null },
-  renderDiagnostics: {snapshot:()=>({...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
+  renderDiagnostics: {snapshot:()=>({bootJournal:bootJournal.snapshot(),...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),

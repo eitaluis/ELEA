@@ -309,3 +309,8 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 ## Utgard — passagem sul
 - [x] Ondulação técnica e ponto 24, preservação do Anora e cume; estudo de pouso com raio de 5,8 m.
 - [ ] Validar caminho da área de pouso à torre, dimensões do dragão real, navegação e WebGL; aprovar arte da ruína e neve.
+
+
+## Mobile — residência v3 e diagnóstico
+- [x] Descarte de fauna distante e diário local de boot.
+- [ ] QA físico iOS, memória WebKit e retorno a espécies descarregadas; streaming integral pendente.

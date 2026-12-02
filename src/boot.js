@@ -1,3 +1,4 @@
+import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
 import {activeRegion} from "./core/region-preview.mjs?v=cinematic-water-atmosphere-v3-20261202";
 // Lightweight entrypoint: let the HTML/CSS paint before loading the 3D runtime.
 const loadingTitle = document.getElementById("loading-title");
@@ -19,8 +20,10 @@ const regionPreload=document.createElement("link");regionPreload.rel="moduleprel
 requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
-      await import("./main.js?v=mobile-residency-v3");
+      bootJournal.mark("import-runtime");
+      await import("./main.js?v=boot-journal-v1");
     } catch (error) {
+      bootJournal.mark("import-error");
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
       if (loadingMessage) loadingMessage.textContent = "O motor 3D não pôde ser carregado. Verifique a conexão e tente novamente.";
       if (loadingStatus) loadingStatus.textContent = "FALHA AO CARREGAR MOTOR";

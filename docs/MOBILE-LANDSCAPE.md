@@ -21,3 +21,5 @@ O aviso de falha repetida é compatível com encerramento do processo WebKit; a 
 
 ## Residência mobile v3
 - Descarte por espécie distante de Eragon e Saphira, com histerese de 80 m entre carga e descarga. Libera mixers, skeletons, malhas, materiais e texturas; conserva roster, posição, rotas, vida e estado de voo. Retorno recarrega os mesmos modelos. A simulação distante preexistente não muda. QA físico pendente; não é streaming integral.
+
+- Diário local das últimas quatro sessões disponível em diagnostic.html, sem inicializar WebGL nem transmitir dados. Registra etapas de boot, entrada e falhas; não comprova a causa de um crash. QA Safari físico pendente.
