@@ -25,17 +25,41 @@ export function waterVertex(z,u,fall=false,sec=fall?fallSection(z):waterSection(
 }
 export function buildWater(T,root,foamTexture=null){
  const geos=[],mats=[],meshes=[],time={value:0},size=128,data=new Uint8Array(size*size*4);
- const classic=typeof location!=="undefined"&&new URLSearchParams(location.search).get("render")==="classic";
+ const params=typeof location!=="undefined"?new URLSearchParams(location.search):null,classic=params?.get("render")==="classic";
+ const reflectionPreview=!classic&&params?.get("reflections")==="1";
+ const reflectionUniforms=reflectionPreview?{uLocalReflection:{value:null},uReflectionMatrix:{value:new T.Matrix4()},uReflectionCenter:{value:new T.Vector3()},uReflectionWeight:{value:0}}:null;
+ function reflectionSite(x,y,z){
+  if(z>=FALLS.crestZ-22&&z<=FALLS.baseZ+22)return null;
+  const cx=riverX(z),level=riverY(z)+.055;
+  if(![cx,level].every(Number.isFinite)||Math.abs(x-cx)>36||y-level<.3||y-level>22||Math.abs(riverY(z+8)-riverY(z-8))>.55)return null;
+  return {x:cx,y:level,z};
+ }
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){const u=x/size*Math.PI*2,v=y/size*Math.PI*2,i=(y*size+x)*4;const dx=.11*Math.sin(u*4+v*3+2.2*Math.sin(v*3-u*2))+.07*Math.sin(u*9-v*7+1.8*Math.cos(u*2+v*5))+.035*Math.cos(u*17+v*13),dy=.11*Math.cos(u*4+v*3+2.2*Math.sin(v*3-u*2))-.08*Math.cos(u*9-v*7+1.8*Math.cos(u*2+v*5))+.04*Math.sin(u*17+v*13);data[i]=128+dx*127;data[i+1]=128+dy*127;data[i+2]=248;data[i+3]=255;}
  const norm=new T.DataTexture(data,size,size,T.RGBAFormat);norm.wrapS=norm.wrapT=T.RepeatWrapping;norm.magFilter=T.LinearFilter;norm.minFilter=T.LinearMipmapLinearFilter;norm.generateMipmaps=true;norm.needsUpdate=true;
  function material(fall){
   const m=new T.MeshStandardMaterial({color:fall?0xd9e5df:0x38544e,roughness:fall?.62:.25,metalness:0,normalMap:norm,normalScale:new T.Vector2(.85,.85),transparent:!fall,depthWrite:fall,side:T.DoubleSide,envMapIntensity:fall?.24:(classic?.72:.95)});
+  if(!fall&&reflectionPreview)m.userData.eleaWaterReflection={uniforms:reflectionUniforms,sample:reflectionSite};
   m.onBeforeCompile=s=>{
    s.uniforms.uFlowTime=time;
+   if(!fall&&reflectionPreview)Object.assign(s.uniforms,reflectionUniforms);
    if(foamTexture)s.uniforms.uFoamMask={value:foamTexture};
    s.vertexShader="attribute float waterDepth; varying vec3 vWaterPos; varying vec2 vWaterUV; varying float vWaterDepth;\n"+s.vertexShader;
    s.vertexShader=s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvWaterPos=position;vWaterUV=uv;vWaterDepth=waterDepth;");
    s.fragmentShader=(foamTexture?"uniform sampler2D uFoamMask;\n":"")+"uniform float uFlowTime; varying vec3 vWaterPos; varying vec2 vWaterUV; varying float vWaterDepth;\n"+s.fragmentShader;
+   if(!fall&&reflectionPreview){
+    s.vertexShader="varying vec3 vReflectionWorld;\n"+s.vertexShader;
+    s.vertexShader=s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvReflectionWorld=(modelMatrix*vec4(position,1.)).xyz;");
+    s.fragmentShader="uniform sampler2D uLocalReflection;uniform mat4 uReflectionMatrix;uniform vec3 uReflectionCenter;uniform float uReflectionWeight;varying vec3 vReflectionWorld;\n"+s.fragmentShader;
+    s.fragmentShader=s.fragmentShader.replace("#include <opaque_fragment>",`if(uReflectionWeight>.001){
+      vec4 project=uReflectionMatrix*vec4(vReflectionWorld,1.);
+      vec2 reflectedUV=project.xy/max(project.w,.0001)+normal.xy*.009;
+      float edgeFade=smoothstep(.01,.09,min(min(reflectedUV.x,reflectedUV.y),min(1.-reflectedUV.x,1.-reflectedUV.y)));
+      float localFade=(1.-smoothstep(10.,28.,length(vReflectionWorld.xz-uReflectionCenter.xz)))*(1.-smoothstep(.12,.65,abs(vReflectionWorld.y-uReflectionCenter.y)));
+      float weight=uReflectionWeight*edgeFade*localFade*(.12+.70*fresnel)*(1.-foam);
+      if(project.w>0.&&weight>.001)outgoingLight=mix(outgoingLight,texture2D(uLocalReflection,clamp(reflectedUV,0.,1.)).rgb,weight);
+    }
+    #include <opaque_fragment>`);
+   }
    s.fragmentShader=s.fragmentShader.replace("#include <common>",`#include <common>
  float waterHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float waterNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(waterHash(i),waterHash(i+vec2(1,0)),f.x),mix(waterHash(i+vec2(0,1)),waterHash(i+vec2(1,1)),f.x),f.y);}
@@ -75,7 +99,7 @@ export function buildWater(T,root,foamTexture=null){
     ${fall?"":"float fresnel=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),4.0);diffuseColor.a=mix(diffuseColor.a,.98,fresnel*.75);"}
    `);
   };
-  m.customProgramCacheKey=()=> (fall?"igualda-freefall-v7":classic?"anora-natural-flow-v5":"anora-pbr-reflection-v8")+Boolean(foamTexture);mats.push(m);return m;
+  m.customProgramCacheKey=()=> (fall?"igualda-freefall-v7":classic?"anora-natural-flow-v5":"anora-pbr-reflection-v8")+Boolean(foamTexture)+(!fall&&reflectionPreview?"-local-reflection":"");mats.push(m);return m;
  }
  const rows=riverSamples(),river=material(false),falls=material(true);
  function strip(name,zs,mat,fall){
@@ -109,5 +133,5 @@ export function buildWater(T,root,foamTexture=null){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});const mist=new T.Points(mg,mm);mist.name="Igualda turbulent plunge spray";root.add(mist);meshes.push(mist);geos.push(mg);mats.push(mm);
- return {stats:{revision:classic?"seam-continuous-advected-foam-v7":"anora-pbr-reflection-v8",reflection:classic?"previous-environment-map":"animated-roughness-pmrem",fallRows:fallRows.length,fallColumns:17,foamMask:!!foamTexture,fallHeight:riverY(a)-riverY(b)},update(dt){time.value=(time.value+Math.max(0,Math.min(.1,dt||0)))%10000;},dispose(){root.remove(...meshes);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());norm.dispose();foamTexture?.dispose();}};
+ return {stats:{revision:classic?"seam-continuous-advected-foam-v7":"anora-pbr-reflection-v8",reflection:classic?"previous-environment-map":"animated-roughness-pmrem",cascadeRevision:"seam-continuous-advected-foam-v7",localReflectionPreview:!!reflectionPreview,fallRows:fallRows.length,fallColumns:17,foamMask:!!foamTexture,fallHeight:riverY(a)-riverY(b)},update(dt){time.value=(time.value+Math.max(0,Math.min(.1,dt||0)))%10000;},dispose(){root.remove(...meshes);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());norm.dispose();foamTexture?.dispose();}};
 }
