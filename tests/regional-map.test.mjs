@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {mapProjection,localMapBounds} from "../src/ui/regional-map.mjs";
+test("projection preserves metric aspect and player coordinates",()=>{const p=mapProjection([-100,-200,100,200],800,520);assert.deepEqual(p.point(0,0),[400,260]);assert.equal(p.point(10,0)[0]-400,p.point(0,10)[1]-260);assert(p.point(0,-50)[1]<260);});
+test("local view never invents map beyond bounds",()=>{assert.deepEqual(localMapBounds([-100,-100,100,100],[99,0,99],50),[0,0,100,100]);assert.deepEqual(localMapBounds([-192,-192,192,192],[0,0,0],350),[-192,-192,192,192]);});

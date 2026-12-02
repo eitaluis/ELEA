@@ -92,12 +92,18 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=n
         vec3 air=mix(uFogColor*(.86+.14*rayleigh),uShaftColor*.78,min(.23,mie*.045));
         c=mix(c,air,min(fog,.58));
       }
-      if(d<.99999&&z<55.){
-       float occ=0.,radius=clamp(22./max(1.,z),2.,9.);
-       for(int i=0;i<8;i++){if(i>=uSamples)break;float angle=float(i)*2.399963;vec2 off=vec2(cos(angle),sin(angle))*uPixel*radius*(.55+.45*float(i+1)/8.);
-        float n=linearZ(texture2D(uDepth,clamp(vUv+off,0.,1.)).r),delta=z-n;
-        occ+=smoothstep(.028,.13,delta)*(1.-smoothstep(.16,.78+z*.03,delta));}
-       c*=1.-clamp(occ/float(uSamples)*uAO*(1.-smoothstep(28.,55.,z)),0.,.32);
+      if(uAO>.001&&d<.99999&&z<70.){
+       // Two metric-scaled rings; existing depth target and eight taps, no extra render pass.
+       float occ=0.,weight=0.,radius=clamp(.48/(max(z,.5)*uPixel.y),2.,22.);
+       for(int i=0;i<8;i++){if(i>=uSamples)break;
+        float angle=float(i)*2.399963;float ring=mod(float(i),2.)<.5?.42:1.;
+        vec2 off=vec2(cos(angle),sin(angle))*uPixel*radius*ring;
+        vec2 uv=clamp(vUv+off,0.,1.);float nd=texture2D(uDepth,uv).r;
+        float n=linearZ(nd),delta=z-n,reach=.32+ring*.95;
+        float sampleWeight=nd<.99999?1.:0.;
+        occ+=sampleWeight*smoothstep(.025,.12,delta)*(1.-smoothstep(reach*.55,reach,delta));weight+=sampleWeight;
+       }
+       c*=1.-clamp(occ/max(weight,1.)*uAO*1.45*(1.-smoothstep(35.,70.,z)),0.,.40);
       }
       if(uBloom>.001){vec2 r=uPixel*3.5;vec3 glow=bright(sceneAt(vUv+vec2(r.x,0.)))+bright(sceneAt(vUv-vec2(r.x,0.)))+bright(sceneAt(vUv+vec2(0.,r.y)))+bright(sceneAt(vUv-vec2(0.,r.y)));c+=glow*uBloom*.25;}
       // Screen-space solar shafts: depth-masked sky samples, not physical volumetric scattering.
@@ -178,7 +184,7 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=n
    }else{renderer.setRenderTarget(null);renderer.render(scene,camera);}
   }finally{renderMs=performance.now()-now;drawCalls=renderer.info.render.calls;triangles=renderer.info.render.triangles;renderer.info.autoReset=previous;}
  }
- return {initialize,configure,render,resize,setCloudState(c){if(material)material.uniforms.uCloud.value.set(c?.height??0,c?.time??0,c?.coverage??.52,classic?0:(c?.strength??0));},setInterior(value){inside=!!value;},snapshot:()=>({status,reason,scale,postRendered:rendered,bloom:!!target&&!mobile&&!classic,contactAO:!!target&&!classic,heightFog:!!target&&!classic,atmosphereModel:target&&!classic?"integrated-height-density-directional-scatter":"disabled",solarShafts:!!target&&!classic,shaftVisible,cloudShadows:!!material&&material.uniforms.uCloud.value.w>0&&!inside,interior:inside,postAA:false,avgFrameMs:averageMs||null,cpuRenderSubmitMs:renderMs,drawCalls,triangles}),dispose(){disposed=true;free();cssGrade(false);}};
+ return {initialize,configure,render,resize,setCloudState(c){if(material)material.uniforms.uCloud.value.set(c?.height??0,c?.time??0,c?.coverage??.52,classic?0:(c?.strength??0));},setInterior(value){inside=!!value;},snapshot:()=>({status,reason,scale,postRendered:rendered,bloom:!!target&&!mobile&&!classic,contactAO:!!target&&!classic,aoModel:target&&!classic?"two-ring-depth-contact-v7":"disabled",heightFog:!!target&&!classic,atmosphereModel:target&&!classic?"integrated-height-density-directional-scatter":"disabled",solarShafts:!!target&&!classic,shaftVisible,cloudShadows:!!material&&material.uniforms.uCloud.value.w>0&&!inside,interior:inside,postAA:false,avgFrameMs:averageMs||null,cpuRenderSubmitMs:renderMs,drawCalls,triangles}),dispose(){disposed=true;free();cssGrade(false);}};
 }
 // Keep the existing light's direction, but focus a small shadow volume around the active player.
 export function createTrackingShadows(T,scene,sun,mobile=false){

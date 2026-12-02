@@ -96,3 +96,5 @@ Toda ampliação física do mapa deve integrar pelo menos um novo destino de tes
 ## Entradas solo e multiplayer — decisão 02/12/2026
 - GitHub Pages `/ELEA/` abre solo público diretamente, sem redirecionamento, lobby ou probe privado. `publicPreview=1` continua compatível.
 - Render `/?mode=solo` abre solo privado Eragon + Saphira H12 mediante convite autorizado, sem criar sessão, sem peers e sem seleção de multiplayer. Preservar mode=solo na troca regional. Render `/` mantém opções anteriores. H12 continua protegida pelo servidor, nunca publicada no Git público.
+
+- Toda nova região deve alimentar o mapa global compartilhado com limites reais, altura e pontos registrados. Não criar mapa local independente nem inventar coordenadas canônicas. Atalho M e botão touch obrigatórios.

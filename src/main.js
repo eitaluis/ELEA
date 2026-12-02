@@ -8,7 +8,7 @@ import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=cin
 import {createAmbientParticles} from "./core/ambient-particles.js?v=cinematic-global-v5-20261202";
 import {createLivingLight} from "./core/living-light.js?v=cinematic-visible-solo-v6-20261202";
 import {createEnvironmentSky} from "./core/environment.js?v=cinematic-slate-v2";
-import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=cinematic-visible-v6a-20261202";
+import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=regional-map-ao-v7-20261202";
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
@@ -18,8 +18,8 @@ import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-private-h12-v1";
 import { RiderInventory } from "./core/rider-inventory.js?v=reactive-core-20261201";
-import { bindQuickMenu } from "./ui/quick-menu.js?v=east-forest-v3";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=ristvak-summit-v1-20261202";
+import { bindQuickMenu } from "./ui/quick-menu.js?v=regional-map-ao-v7-20261202";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=regional-map-ao-v7-20261202";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=palancar-interiors-c09af4a";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -231,7 +231,7 @@ const jumpSelect=document.getElementById('test-destination');
 const jumpPanel=document.getElementById('test-travel');
 const inventory=new RiderInventory({THREE,eragon});
 const grantTest=inventory.grantTest.bind(inventory);inventory.grantTest=()=>isOnline()||selectedRider!=="eragon"?Promise.resolve(false):grantTest();
-const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled,destinations:listTestDestinations,travel:requestTestJump,regionOptions:listRegionPreviews,openRegion:requestRegionPreview});
+const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled,destinations:listTestDestinations,travel:requestTestJump,regionOptions:listRegionPreviews,openRegion:requestRegionPreview,mapData:()=>city?{id:currentRegion.id,label:currentRegion.label,bounds:city.regionBounds,heightAt:city.heightAt,features:city.mapFeatures||[],destinations:city.testDestinations||[],position:eragon.root.position.toArray(),yaw:eragon.root.rotation.y}:null});
 function listRegionPreviews(){if(interiorPreview||saphiraLocalQA)return [];const target=otherRegion(currentRegion.id);return [{...target,disabled:isOnline()}];}
 function requestRegionPreview(id){
  if(id!==otherRegion(currentRegion.id).id)return false;

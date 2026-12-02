@@ -1,3 +1,4 @@
+import {roadX,riverX,REGION_BOUNDS} from "./modules/topography.js";
 import {buildUtgardReview} from "./modules/utgard-review.js?v=ristvak-summit-v1-20261202";
 import { CARVAHALL_AUTUMN } from "./modules/autumn.js";
 import { CARVAHALL_AUDIO_PROFILE } from "./audio-profile.js?v=biome-audio-20261202";
@@ -33,6 +34,7 @@ export async function createEleaScene(context) {
     spawnPoints: [{ id: "south-village-entry", position: [0, local.heightAt(0, 60), 60], yaw: Math.PI }],
     heightAt: local.heightAt,
     regionBounds: local.walkableSurfaces[0].bounds,
+    mapFeatures:[{kind:"water",points:Array.from({length:241},(_,i)=>{const z=-2200+(REGION_BOUNDS[3]+2200)*i/240;return [riverX(z),z];})},{kind:"road",points:Array.from({length:241},(_,i)=>{const z=-130+(REGION_BOUNDS[3]+130)*i/240;return [roadX(z),z];})}],
     assetStatus: local.assetStatus,
     npcPopulation: CARVAHALL_NPC_POPULATION,
     // Lazy nonvisual preparation only; no public NPCs or map markers.

@@ -290,3 +290,6 @@ body.mobile-portrait .quick-menu,body.mobile-portrait .topbar,body.mobile-portra
 .touch-actions button[hidden]{display:none!important}
 body.input-mobile .touch-actions{grid-template-columns:repeat(3,minmax(58px,auto));gap:6px}
 @media(max-height:380px) and (orientation:landscape){body.input-mobile .touch-actions button{min-height:44px;padding:5px 7px;font-size:9px}}
+
+/* Technical regional map uses existing ELEA UI palette; final atlas art pending approval. */
+.quick-dialog.map-panel{width:min(900px,calc(100vw - 24px));max-height:calc(100dvh - 20px);padding:16px}.map-panel #quick-content{gap:8px}.regional-map-controls{display:flex;gap:8px;flex-wrap:wrap}.regional-map-controls button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}.regional-map-canvas{width:100%;max-height:54dvh;object-fit:contain;background:#101a1b;border:1px solid var(--line);border-radius:5px}.regional-map-position{color:#e7d3a5!important}.regional-map-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 12px;color:#c2c8c2;font:12px/1.35 'DM Sans',sans-serif;max-height:120px;overflow:auto}@media(max-height:550px){.quick-dialog.map-panel{padding:10px}.regional-map-canvas{max-height:46dvh}.regional-map-legend{max-height:64px}.regional-map-controls button{min-height:38px}}

@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./css/app.css?v=reactive-controls-20261201">
+  <link rel="stylesheet" href="./css/app.css?v=regional-map-ao-v7-20261202">
   <script type="importmap">
     {
       "imports": {
@@ -54,6 +54,7 @@
 
     <nav id="quick-menu" class="quick-menu" aria-label="Atalhos do jogo" hidden>
       <div class="quick-actions">
+        <button data-quick="map" type="button">Mapa <kbd>M</kbd></button>
         <button data-quick="places" type="button">Locais <kbd>O</kbd></button>
         <button data-quick="inventory" type="button">Inventário <kbd>I</kbd></button>
         <button data-quick="controls" type="button">Controles <kbd>H</kbd></button>
@@ -102,6 +103,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/boot.js?v=ristvak-summit-v1-20261202"></script>
+  <script type="module" src="./src/boot.js?v=regional-map-ao-v7-20261202"></script>
 </body>
 </html>

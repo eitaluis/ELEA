@@ -1,14 +1,18 @@
+import {createRegionalMap} from "./regional-map.mjs?v=regional-map-ao-v7-20261202";
 import {shortcutLabel} from "../core/test-travel.js?v=palancar-south-0965e35";
 // Visible shortcuts for the existing validated regional QA travel and rider inventory.
-export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regionOptions=()=>[],openRegion=()=>false}){
+export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regionOptions=()=>[],openRegion=()=>false,mapData=()=>null}){
   const bar=document.getElementById("quick-menu"),list=document.getElementById("quick-destinations"),dialog=document.getElementById("quick-dialog"),title=document.getElementById("quick-title"),content=document.getElementById("quick-content");
   let active=null,disposed=false,notice="",trigger=null;
+  const map=createRegionalMap({read:mapData});
   function button(label,fn,disabled=false){const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;b.addEventListener("click",fn);return b;}
   function line(text){const p=document.createElement("p");p.textContent=text;return p;}
   function draw(){
-    content.replaceChildren();
+    map.close();content.replaceChildren();
+    dialog.classList.toggle("map-panel",active==="map");
     dialog.classList.toggle("places-panel",active==="places");
-    if(active==="inventory"){
+    if(active==="map"){title.textContent="Mapa da região";map.mount(content);}
+    else if(active==="inventory"){
       const s=inventory.snapshot();
       title.textContent="Inventário";
       content.append(line(s.owned?"Arma: Zar’roc · "+(s.equipped?"na mão":"na bainha"):"Nenhum item adquirido. Eragon começa desarmado."));
@@ -37,7 +41,7 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regio
       if(!regions.size)content.append(line("Nenhum destino seguro disponível."));
     }else{
       title.textContent="Controles";
-      content.append(line("WASD — mover · Shift — correr · Espaço — saltar · E — interagir"),line("I — inventário · O — locais · H — controles · 1–9 / Shift+1–9 — destinos · O abre a lista completa · Esc — fechar painel / liberar mouse"),line("F / clique esquerdo — atacar · B / clique direito (segurar) — defender · C — esquivar na direção do movimento (sem direção: para trás) · G — sacar/guardar · Q — chamar Saphira. Piloto solo de Eragon; no celular, botões equivalentes. Chamado usa proxy técnico, não o dragão privado."));
+      content.append(line("WASD — mover · Shift — correr · Espaço — saltar · E — interagir"),line("M — mapa · I — inventário · O — locais · H — controles · 1–9 / Shift+1–9 — destinos · O abre a lista completa · Esc — fechar painel / liberar mouse"),line("F / clique esquerdo — atacar · B / clique direito (segurar) — defender · C — esquivar na direção do movimento (sem direção: para trás) · G — sacar/guardar · Q — chamar Saphira. Piloto solo de Eragon; no celular, botões equivalentes. Chamado usa proxy técnico, não o dragão privado."));
       const credits=document.getElementById("environment-credits");if(credits)content.append(credits.content.cloneNode(true));
     }
   }
@@ -59,14 +63,14 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regio
   function close(){if(dialog.open)dialog.close();}
   function handleKey(e){
     if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
-    const which={KeyI:"inventory",KeyO:"places",KeyH:"controls"}[e.code];
+    const which={KeyM:"map",KeyI:"inventory",KeyO:"places",KeyH:"controls"}[e.code];
     if(dialog.open){if(e.code==="Escape")return;e.stopImmediatePropagation();if(which){e.preventDefault();open(which);}return;}
     if(which&&canOpen()){e.preventDefault();e.stopImmediatePropagation();open(which);}
   }
-  function onClose(){if(dialog.open)return;input.reset();active=null;if(trigger?.isConnected)trigger.focus?.();trigger=null;}
+  function onClose(){if(dialog.open)return;map.close();input.reset();active=null;if(trigger?.isConnected)trigger.focus?.();trigger=null;}
   function onBar(e){const b=e.target.closest("button[data-quick]");if(b)open(b.dataset.quick,b);}
   bar.addEventListener("click",onBar);dialog.addEventListener("close",onClose);
   document.getElementById("quick-close").addEventListener("click",close);
   window.addEventListener("keydown",handleKey,true);
-  return {refresh,open:()=>dialog.open,show(){bar.hidden=false;refresh();},dispose(){disposed=true;close();bar.hidden=true;bar.removeEventListener("click",onBar);dialog.removeEventListener("close",onClose);document.getElementById("quick-close").removeEventListener("click",close);window.removeEventListener("keydown",handleKey,true);}};
+  return {refresh,open:()=>dialog.open,show(){bar.hidden=false;refresh();},dispose(){disposed=true;map.close();close();bar.hidden=true;bar.removeEventListener("click",onBar);dialog.removeEventListener("close",onClose);document.getElementById("quick-close").removeEventListener("click",close);window.removeEventListener("keydown",handleKey,true);}};
 }
