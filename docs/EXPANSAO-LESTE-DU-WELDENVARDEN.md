@@ -1,6 +1,6 @@
 # Expansão leste — Ceunon / Du Weldenvarden / Osilon
 
-Estado: pesquisa inicial e especificação de uma frente paralela, 02/12/2026. Nenhuma cena, coordenada definitiva, asset ou direção de arte aprovada. Não habilitar viagem. Responsável: nova região, sem editar Carvahall ou os sistemas compartilhados durante a pesquisa.
+Estado: pesquisa inicial e fundação interna de uma frente paralela, 02/12/2026. Decisão explícita do usuário: expansão territorial dentro do próprio repositório ELEA, sem repositório novo. Nenhuma cena, coordenada definitiva, asset ou direção de arte aprovada. Não habilitar viagem. Responsável: módulos internos de expansão leste do ELEA, sem editar Carvahall ou os sistemas compartilhados durante a pesquisa.
 
 ## Evidência geográfica e recorte
 
@@ -16,7 +16,7 @@ Estado: pesquisa inicial e especificação de uma frente paralela, 02/12/2026. N
 
 ## Ordem de trabalho
 
-1. Preparar um repositório regional novo, nome sugerido DU-WELDENVARDEN, independente dos legados. A API desta sessão não expõe criação de repositório; não há repositório novo criado. Não reaproveitar ELLESMERA antigo.
+1. Manter a expansão em `src/regions/east/` e seus dados próprios, na main do ELEA. Ceunon, borda ocidental de Du Weldenvarden, Osilon e futuras áreas serão módulos/células da mesma expansão interna; nenhum repositório novo. Não reaproveitar ELLESMERA antigo.
 2. Pesquisar e apresentar opções reais para borda ocidental (árvores mistas, chão, rochas, folhas, som e perfil ambiental); comparar alternativas de produção, licenças, peso, medidas e compatibilidade; aprovação explícita antes de criar/baixar/integrar assets finais. A aparência proposta ainda é interpretação. Priorizar bosque naturalista com transição de planície aberta para mata e, gradualmente, pinheiros monumentais; não selva tropical, não floresta neon. Evitar copiar a entrada de Ceris.
 3. Primeiro recorte jogável sugerido: borda ocidental da floresta, entrada e trilha de teste, clareiras pequenas se justificadas, terreno irregular, raízes, troncos, vegetação de sub-bosque, som espacial e horizonte. Escala técnica reversível, sem metragem canônica inventada. Proxies apenas para teste, identificados.
 4. Planejar conexão futura com a saída sul do Vale Palancar, passo do Anora, bifurcação e ramal norte até Ceunon. Definir fronteiras e continuidade com responsáveis dos dois lados; não alterar CARVAHALL nesta frente. Ceunon tem pesquisa urbana própria; nenhum salto sobre água ou atalho narrativo inventado.
@@ -37,11 +37,16 @@ Ler AGENTS.md, SKILL.md, docs/ARQUITETURA.md, docs/CONTRATO-DE-CENAS.md e docs/P
 - [x] Pesquisa inicial de mapa oficial e passagens em Eragon/Eldest.
 - [x] Escopo regional e separação de responsabilidades definidos como proposta.
 - [ ] Confirmar recorte temporal com responsável do vale; aprofundar fontes.
-- [ ] Criar repositório regional novo e conferir contrato real.
+- [x] Decisão de expansão interna no ELEA registrada.
+- [ ] Implementar adaptador regional e conferir o contrato real em execução.
 - [ ] Apresentar comparação visual real com origem/licença, dados técnicos e limitações.
 - [ ] Aprovação explícita de direção e assets.
 - [ ] Implementação local, testes técnicos, integração segura e inspeção desktop/mobile.
 - [ ] Validar travessia e retorno, atualização de menu, publicação, paridade solo/online e limitações de sincronização.
 - [ ] Aprovação visual do usuário.
+
+## Integração interna
+
+A expansão deve utilizar o mundo compartilhado: módulos internos por região, sem outro HTML, outra engine ou outra versão do jogo. O manifesto de planejamento `src/regions/east/manifest.json` não é registro de viagem nem prova de cena construída. Coordenadas, limites, spawn e atalhos permanecem indefinidos até levantamento da fronteira de Palancar e construção/teste da malha. O módulo carregado atualmente por CARVAHALL não será migrado ou substituído nesta tarefa. Não habilitar destinos por manifesto de planejamento.
 
 Nenhuma alteração na cena atual, em assets ou em atalhos faz parte deste documento.
