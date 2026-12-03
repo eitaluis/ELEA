@@ -89,7 +89,7 @@
         192,
         192
       ],
-      "sceneVersion": "0.7.2-west-edge-ground-qa",
+      "sceneVersion": "0.7.3-forest-parity-qa",
       "visualApproval": "pending",
       "materialManifest": "assets/regions/east/du-weldenvarden/v2/manifest.json",
       "approach": {
@@ -175,7 +175,7 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Prior cover fade and guided proxy flight passed in browser. Independent fog and light transition and nonperiodic grass patches integrated for QA. No new assets or final art approval; production travel remains disabled.",
+  "notes": "Both entry paths use same forest source pin and actual tree signature. Isolated preview requests same approved meadow albedo as connected; fallback reported, environmental parity not yet complete. Public solo menu exposes explicit connected QA. No production travel promotion.",
   "corridorQA": {
     "status": "mounted-opt-in-solo-horizon-and-patch-qa",
     "module": "src/regions/east/east-link.mjs",
@@ -293,6 +293,19 @@
       "fogBlendMeters": 668,
       "grassPattern": "deterministic nonperiodic interpolated noise",
       "capture": "fixed 10:30 clear sky, safe graphics, 960x540"
+    },
+    "parity": {
+      "status": "shared-ground-source-and-geometry-signature-integrated",
+      "testRun": 47049948317,
+      "isolatedKey": 23,
+      "connectedKey": 53,
+      "remaining": [
+        "shared approach grass and stone composition",
+        "HDR and cinematic profile parity",
+        "actual trunk radius correction",
+        "private solo and multiplayer connected travel",
+        "visual and device QA"
+      ]
     }
   }
 }
