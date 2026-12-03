@@ -295,3 +295,21 @@ body.input-mobile .touch-actions{grid-template-columns:repeat(3,minmax(58px,auto
 .quick-dialog.map-panel{width:min(900px,calc(100vw - 24px));max-height:calc(100dvh - 20px);padding:16px}.map-panel #quick-content{gap:8px}.regional-map-controls{display:flex;gap:8px;flex-wrap:wrap}.regional-map-controls button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}.regional-map-canvas{width:100%;max-height:54dvh;object-fit:contain;background:#101a1b;border:1px solid var(--line);border-radius:5px}.regional-map-position{color:#e7d3a5!important}.regional-map-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 12px;color:#c2c8c2;font:12px/1.35 'DM Sans',sans-serif;max-height:120px;overflow:auto}@media(max-height:550px){.quick-dialog.map-panel{padding:10px}.regional-map-canvas{max-height:46dvh}.regional-map-legend{max-height:64px}.regional-map-controls button{min-height:38px}}
 /* Day/night HUD — existing approved palette, restrained luminosity. */
 .world-clock{display:block;margin-top:5px;font:500 12px/1.3 'DM Sans',sans-serif;font-variant-numeric:tabular-nums;color:#f1dfb6;text-shadow:0 1px 3px #101719,0 2px 7px #101719}.world-clock[hidden]{display:none}.elea-night .region-heading{color:#d2d9e0}.elea-night .region-kicker,.elea-night .world-clock{color:#d5c5a7}.elea-night .quick-actions button,.elea-night .quick-destinations button{background:rgba(13,23,34,.90);color:#d7dbe0;border-color:#8a80686b}.elea-night .quick-dialog{background:#101c29;color:#d7dbe0}.elea-night .vitals-hud{filter:brightness(.92)}@media(max-width:900px){.world-clock{font-size:10px;margin-top:3px}.local-shortcuts{top:66px}}
+
+/* Shared inventory V1; typographic symbols, not model previews. */
+.quick-dialog.inventory-panel{width:min(760px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 24px));max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 20px);background:#161f20}
+.inventory-tabs{display:flex;gap:6px;flex-wrap:wrap}.inventory-tabs button{flex:1}
+.inventory-tabs button[aria-pressed=true],.inventory-item[aria-pressed=true]{border-color:var(--gold);background:#303a35;color:#f1dfb6}
+.inventory-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.inventory-list,.inventory-detail{display:grid;gap:6px;min-width:0}
+.inventory-list{max-height:min(340px,49dvh);overflow-y:auto;padding:2px;overscroll-behavior:contain}
+.quick-dialog .inventory-item{display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-height:49px;padding:7px 10px}
+.inventory-symbol{display:grid;place-items:center;width:33px;height:33px;flex:none;color:var(--gold);font-size:23px;background:#222e2d;border:1px solid var(--line);border-radius:4px}
+.inventory-item-body{display:grid;gap:3px;min-width:0}.inventory-item-body strong{font-weight:600}.inventory-item-body small{font-size:11px;color:#c2c8c2;font-weight:400}
+.inventory-detail{border:1px solid var(--line);padding:12px;border-radius:5px;background:#202a29}
+.inventory-emblem{height:74px;display:grid;place-items:center;font-size:48px;color:#d8bc82;background:#141e1e;border-radius:4px}
+.inventory-detail h3{font:400 24px/1.15 Marcellus,serif;color:#f1dfb6;margin:3px 0 0}
+.inventory-type,.inventory-state{font:500 12px/1.3 "DM Sans",sans-serif;color:#d8bc82}.inventory-state{padding:6px 0;border-top:1px solid var(--line)}
+.inventory-footer{display:flex;gap:8px 18px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:9px}
+@media(max-width:520px){.inventory-grid{grid-template-columns:1fr}.inventory-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:30dvh}.inventory-item-body strong{font-size:12px}.inventory-symbol{width:24px;height:28px;font-size:17px}}
+@media(max-height:550px) and (min-width:521px){.quick-dialog.inventory-panel{padding:10px}.inventory-list{max-height:42dvh}.inventory-item-body strong{font-size:12px}.inventory-symbol{width:24px;height:30px;font-size:17px}.inventory-emblem{height:45px;font-size:30px}.inventory-detail{padding:8px}.inventory-detail h3{font-size:20px}.inventory-grid{gap:8px}}

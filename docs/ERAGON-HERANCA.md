@@ -18,3 +18,6 @@ Direção de produção: azul profundo/petróleo, couro natural, detalhes discre
 ## Implementação técnica desta etapa
 Catálogo de preparação em src/core/rider-inventory-catalog.mjs, exposto em RiderInventory.snapshot().catalog. Itens pendentes nunca são concedidos ou equipados; propriedade e equipagem do item de teste existente permanecem inalteradas. O catálogo ainda não é uma interface jogável nem um novo inventário funcional. Não altera o HUD, assets, física ou NPCs.
 Testar: node tests/rider-inventory-catalog.test.mjs. Próximos gates: fonte original, ajuste/QA do GLB, prévia de cada equipamento, conexão do inventário ao runtime e revisão visual desktop/mobile.
+
+### Interface V1
+O catálogo acima foi preservado e conectado ao modal global de inventário. Itens iniciais de Discovery foram adicionados como entradas pendentes, não como concessão. A interface de seleção já está implementada; Zar’roc permanece o único equipamento de teste. Ver [INVENTARIO.md](INVENTARIO.md).

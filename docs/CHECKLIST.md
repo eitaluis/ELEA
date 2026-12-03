@@ -349,3 +349,12 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [x] Regra permanente e verificador automático de SHA Pages/Render; /health informa revisão.
 - [ ] Confirmar workflow de paridade em verde e publicação real nos dois serviços; regularizar auto-deploy Render ou configurar hook secreto se necessário.
 - [x] Du Weldenvarden: correção de envelope dos troncos e regressão de geometria integradas em 7cfdfd8/43e24c2; CI de floresta 47002867279 aprovado e QA cinematográfico 47002760188 aprovado na revisão de correção. Não implica aprovação visual ou QA físico mobile.
+
+## Inventário e equipamentos — V1 (02/12/2026)
+- [x] Catálogo global com seleção, filtros, posse separada e estado de equipamento; I/toque.
+- [x] Preservar Zar’roc integrada em modo de teste e bloqueios de ações; nenhum novo asset final.
+- [ ] Verificar painel, saque/guarda e bone anchors em browser desktop/mobile.
+- [ ] Obter binários aprovados de arco, flechas, aljava e clipes; medir licença, peso, rig e retarget.
+- [ ] Saque/guarda animados, locomoção armada, arquearia, física, áudio, aquisição narrativa e persistência.
+- [ ] Sincronização multiplayer; piloto continua sem equipamento online.
+Ver [INVENTARIO.md](INVENTARIO.md).

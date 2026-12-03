@@ -1050,4 +1050,39 @@
     "status": "original and simplified GLBs published, candidate runtime integrated, visual and mobile QA pending",
     "note": "Geometry reduced about 80%; originals used near camera. Species appearances and counts are production interpretation."
   }
+,
+  "archeryCandidates": {
+    "status": "research-only-no-binaries-integrated",
+    "candidates": [
+      {
+        "name": "English Yew Longbow",
+        "creator": "WonderFuel",
+        "source": "https://www.fab.com/listings/a07f497b-a5c3-4ecf-9406-79ccaad494bb",
+        "license": "specific license not exposed; redistribution not verified",
+        "reportedTriangles": 3000,
+        "formats": [
+          "GLB",
+          "FBX"
+        ],
+        "status": "blocked-license"
+      },
+      {
+        "name": "Archery Set",
+        "creator": "yd",
+        "source": "https://lpc.opengameart.org/content/archery-set",
+        "license": "CC0-1.0",
+        "format": "BLEND",
+        "reportedPackageSize": "2 MB",
+        "status": "candidate-not-integrated"
+      },
+      {
+        "name": "Universal Animation Library 2",
+        "creator": "Quaternius",
+        "source": "https://quaternius.itch.io/universal-animation-library-2",
+        "license": "CC0-1.0",
+        "reportedPackageSize": "17 MB Standard",
+        "status": "source-approved; archery binaries and target rig not validated"
+      }
+    ]
+  }
 }

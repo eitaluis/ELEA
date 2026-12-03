@@ -1,9 +1,10 @@
+import {inventoryActions} from "../core/rider-inventory-catalog.mjs?v=inventory-panel-v1-20261202";
 import {createRegionalMap} from "./regional-map.mjs?v=cinematic-wind-v8-20261202";
 import {shortcutLabel} from "../core/test-travel.js?v=palancar-south-0965e35";
 // Visible shortcuts for the existing validated regional QA travel and rider inventory.
 export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regionOptions=()=>[],openRegion=()=>false,mapData=()=>null}){
   const bar=document.getElementById("quick-menu"),list=document.getElementById("quick-destinations"),dialog=document.getElementById("quick-dialog"),title=document.getElementById("quick-title"),content=document.getElementById("quick-content");
-  let active=null,disposed=false,notice="",trigger=null;
+  let active=null,disposed=false,notice="",trigger=null,inventoryFilter="all";
   const map=createRegionalMap({read:mapData});
   function button(label,fn,disabled=false){const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;b.addEventListener("click",fn);return b;}
   function line(text){const p=document.createElement("p");p.textContent=text;return p;}
@@ -11,15 +12,50 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regio
     map.close();content.replaceChildren();
     dialog.classList.toggle("map-panel",active==="map");
     dialog.classList.toggle("places-panel",active==="places");
+    dialog.classList.toggle("inventory-panel",active==="inventory");
     if(active==="map"){title.textContent="Mapa da região";map.mount(content);}
     else if(active==="inventory"){
       const s=inventory.snapshot();
-      title.textContent="Inventário";
-      content.append(line(s.owned?"Arma: Zar’roc · "+(s.equipped?"na mão":"na bainha"):"Nenhum item adquirido. Eragon começa desarmado."));
-      content.append(line("Modo de teste: a entrega por Brom ainda não está implementada. O equipamento de teste não altera a história."));
-      if(!s.owned)content.append(button(s.busy?"Carregando…":"Adicionar Zar’roc para teste",async()=>{notice="";const p=inventory.grantTest();draw();try{if(!await p)notice="Não foi possível adicionar o item.";}catch(e){notice=e.message;}if(!disposed&&dialog.open&&active==="inventory")draw();},s.busy));
-      else {content.append(button(s.equipped?"Guardar espada":"Sacar espada",()=>{notice=inventory.setEquipped(!s.equipped)?"":"Não é possível trocar durante a ação ou nesta sessão.";draw();}),button("Remover item de teste",()=>{notice=inventory.clearTest()?"":"Aguarde o fim da ação.";draw();}));}
-      if(notice)content.append(line(notice));
+      const isWeapon=x=>["sword","bow","knife"].includes(x.slot);
+      const types={sword:"Espada de Cavaleiro",bow:"Arma de longo alcance",knife:"Ferramenta e arma",quiver:"Munição e equipamento",ring:"Anel",amulet:"Amuleto",clothing:"Vestimenta",armor:"Proteção",pack:"Transporte"};
+      const descriptions={zarroc:"Lâmina vermelha e bainha cor de vinho. Entrega por Brom ainda não implementada.",brisingr:"Espada prevista para o Eragon do final de Herança.", "elven-bow":"Arco previsto para o Cavaleiro em sua fase final.", "yew-bow":"Arco de caça de teixo, de Discovery.", "hunting-knife":"Faca de caça com cabo de osso.", "wooden-pack":"Mochila de estrutura de madeira, de Discovery.",quiver:"Aljava e flechas físicas; quantidade ainda não implementada."};
+      const label=x=>x.owned?(x.equipped?"Em mãos":"Na bainha"):x.status==="test-only"?"Disponível para teste":x.status==="canon-review"?"Cânone em revisão":"Em preparação";
+      const make=(tag,cls,txt)=>{const el=document.createElement(tag);el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
+      const visible=s.catalog.filter(x=>inventoryFilter==="all"||(inventoryFilter==="arms"?isWeapon(x):!isWeapon(x))).sort((a,b)=>Number(b.id==="zarroc")-Number(a.id==="zarroc"));
+      const item=visible.find(x=>x.id===s.selectedId)||visible[0];
+      if(item&&item.id!==s.selectedId)inventory.select(item.id);
+      title.textContent="Inventário · Eragon";
+      const tabs=make("div","inventory-tabs");tabs.setAttribute("aria-label","Categorias");
+      for(const [key,name] of [["all","Todos"],["arms","Armas"],["gear","Equipamentos"]]){
+        const b=button(name,()=>{inventoryFilter=key;notice="";draw();content.querySelector('[data-inventory-filter="'+key+'"]')?.focus();});
+        b.dataset.inventoryFilter=key;b.setAttribute("aria-pressed",String(inventoryFilter===key));tabs.append(b);
+      }
+      const grid=make("div","inventory-grid"),items=make("div","inventory-list"),detail=make("section","inventory-detail");
+      items.setAttribute("aria-label","Objetos");
+      for(const entry of visible){
+        const b=button("",()=>{inventory.select(entry.id);notice="";draw();content.querySelector('[data-inventory-item="'+entry.id+'"]')?.focus();});
+        b.className="inventory-item";b.dataset.inventoryItem=entry.id;b.setAttribute("aria-pressed",String(item?.id===entry.id));
+        const icon=make("span","inventory-symbol",isWeapon(entry)?"⚔":"◇");icon.setAttribute("aria-hidden","true");
+        const body=make("span","inventory-item-body");body.append(make("strong","",entry.name),make("small","",label(entry)));b.append(icon,body);items.append(b);
+      }
+      if(item){
+        const emblem=make("div","inventory-emblem",isWeapon(item)?"⚔":"◇");emblem.setAttribute("aria-hidden","true");
+        detail.append(emblem,make("h3","",item.name),make("span","inventory-type",types[item.slot]||"Equipamento"),line(descriptions[item.id]||"Equipamento previsto; modelo e ações ainda não integrados."),make("span","inventory-state",label(item)));
+        const actions=inventoryActions(item,s);
+        if(item.id==="zarroc"){
+          if(!item.owned)detail.append(button(s.busy?"Carregando…":"Adicionar para teste",async()=>{
+            notice="";const p=inventory.grantTest();draw();
+            try{if(!await p)notice="Não foi possível adicionar o item nesta sessão ou durante a ação.";}catch(e){notice=e.message;}
+            if(!disposed&&dialog.open&&active==="inventory")draw();
+          },!actions.grant));
+          else detail.append(button(item.equipped?"Guardar espada":"Equipar espada",()=>{notice=inventory.equipSelected()?"":"Conclua a ação atual para trocar o equipamento.";draw();},!actions.equip),button("Remover item de teste",()=>{notice=inventory.clearTest()?"":"Conclua a ação atual.";draw();},!actions.remove));
+          if(!s.manageable)detail.append(line("Conclua a ação ou entre em uma sessão solo de Eragon para usar o equipamento de teste."));
+        }else detail.append(line("Ainda não adquirido. Modelo e ações pendentes."));
+      }
+      grid.append(items,detail);
+      const foot=make("div","inventory-footer");foot.append(line("Em mãos: "+(s.items.find(x=>x.equipped)?.name||"Sem arma do inventário")),line("Piloto solo · G: sacar/guardar Zar’roc. Itens não persistem após recarregar."));
+      content.append(tabs,grid,foot);
+      if(notice){const msg=line(notice);msg.setAttribute("role","status");content.append(msg);}
     }else if(active==="places"){
       title.textContent="Locais";content.append(line("Atalhos de desenvolvimento · não são viagens rápidas narrativas."));
       const previews=regionOptions();
