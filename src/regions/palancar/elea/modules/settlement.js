@@ -3,7 +3,7 @@ import {buildTherinsford} from "./therinsford-blockout.js?v=therinsford-daylight
 import {fetchSpineRelief} from "./spine-relief.js";
 import {southDestinations} from "./south-palancar.js";
 import {upperDestinations,upperFlightRoute} from "./upper-spine.js?v=palancar-topology-cache-v1-20261202";
-import {loadPolyHavenEnvironment} from "./polyhaven.js?v=palancar-topology-cache-v1-20261202";
+import {loadPolyHavenEnvironment} from "./polyhaven.js?v=east-stone-qa-v1";
 import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,heightAt as terrainHeightAt} from "./topography-ristvak-v1.js";
 import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palancar.js";
 import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=mobile-renderer-2-integrated-20261203";
@@ -54,7 +54,7 @@ export async function buildCarvahallBlockout(THREE, root, notify = () => {}, ren
     interiorZones:[...architecture.interiorZones,...garrow.interiorZones,...therinsford.interiorZones],
     pointsOfInterest: [...architecture.pointsOfInterest,...landscape.pointsOfInterest,...landscape.plains.destinations.map(d=>({id:d.id,name:d.label,category:"technical",position:d.position,status:"technical-blockout"}))],
     plains:landscape.plains,
-    sharedLandscapeAssets:{meadowMaterial:naturalAssets.meadowMaterial||null,createMeadowField:naturalAssets.createSharedMeadowField?.bind(naturalAssets)||null,meadowAvailable:!!naturalAssets.status?.meadowGrass},
+    sharedLandscapeAssets:{meadowMaterial:naturalAssets.meadowMaterial||null,createMeadowField:naturalAssets.createSharedMeadowField?.bind(naturalAssets)||null,meadowAvailable:!!naturalAssets.status?.meadowGrass,rockAvailable:!!poly.rocksLoaded,createRockField:poly.createRockField?.bind(poly)||null},
     walkableSurfaces: [
       { id: "palancar-valley-rolling-ground", type: "terrain", bounds: [REGION_BOUNDS[0],REGION_BOUNDS[1],REGION_BOUNDS[2],landscape.plains.end], heightAt: therinsford.heightAt }
     ],
