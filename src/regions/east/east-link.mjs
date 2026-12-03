@@ -45,7 +45,7 @@ export function createEastLink({plains,forest,forestOrigin}){
   const p=[],uv=[],idx=[],columns=vs.length,first=id*32,origin=xs[first];
   for(let i=0;i<=32;i++)for(const [x,y,z] of row(first+i)){p.push(x-origin,y,z);uv.push(x/2,z/2);}
   for(let i=0;i<32;i++)for(let j=0;j<columns-1;j++){const a=i*columns+j,b=a+columns,c=a+1,d=b+1;idx.push(a,c,b,b,c,d);}
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(p,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(p,3));const uvAttribute=new T.Float32BufferAttribute(uv,2);g.setAttribute("uv",uvAttribute);g.setAttribute("uv2",uvAttribute);g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
   const mesh=new T.Mesh(g,material);mesh.position.x=origin;mesh.name="TEMPORARY eastern corridor cell "+id;mesh.receiveShadow=true;return mesh;
  }
  return {west,east,x0,x1,length,cells,vs,xs,cellBounds,crossSection,row,heightAt,buildCell,provisional:true};
