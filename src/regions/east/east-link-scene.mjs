@@ -47,7 +47,10 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
    if(disposed){candidate.dispose();return;}
    try{
     const nextColliders=candidate.colliders.map(c=>link.east.worldCollider(c));
-    const nextDestinations=candidate.testDestinations.map(d=>link.east.worldDestination(d));
+    // Region-local shortcut numbers can overlap (Therinsford already owns 21).
+    const qaKeys=new Map([[21,51],[22,52],[23,53],[41,54],[42,55]]);
+    const nextDestinations=candidate.testDestinations.map(d=>({...link.east.worldDestination(d),key:qaKeys.get(d.key)}));
+    if(nextDestinations.some(d=>!Number.isSafeInteger(d.key)))throw Error('Unregistered forest QA destination');
     if(nextDestinations.some(d=>keys.has(d.key)))throw Error("Duplicate forest destination");
     candidate.root.position.fromArray(forestOrigin);candidate.root.updateMatrixWorld(true);
     registerFoliage(candidate.root);
