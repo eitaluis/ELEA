@@ -27,7 +27,7 @@ import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from ".
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
-import { WorldAudio } from "./core/world-audio.js?v=west-private-v1-20261202";
+import { WorldAudio } from "./core/world-audio.js?v=forest-recordings-20261202";
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
@@ -766,7 +766,7 @@ function animate() {
   vitalsHud.update(vitals.snapshot(),dt,started&&selectedRider==="eragon");
   frameStage = 'camera/shadows';
   updateCamera(dt);
-  audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active});
+  audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active,daylight:worldTime.snapshot().daylight});
   interiorLighting.update(guidedFlight.active?null:activeInterior);
   if (![...camera.position.toArray(), ...eragon.root.position.toArray()].every(Number.isFinite)) throw new Error('Posição inválida de câmera ou jogador');
   frameStage = 'render';
