@@ -27,7 +27,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-entry-guard-v2-20261202";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-panel-v1-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=mist-rain-response-v14-20261202";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=east-link-runtime-qa-v1";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -42,6 +42,8 @@ import { NpcRuntime } from "./npc/npc-runtime.js?v=eragon-rig-equivalence-v1-202
 
 const currentRegion=activeRegion(location.search);
 const eastPreview=currentRegion.id===FOREST;
+const eastLinkQA=currentRegion.id===EAST_LINK_QA;
+let eastLinkRevision=0;
 const REGION_SCENE_URL=currentRegion.scene;
 document.getElementById("active-location").textContent=currentRegion.label;
 
@@ -269,10 +271,10 @@ const inventory=new RiderInventory({THREE,eragon,canManage:()=>{
  const a=combat?.actors.get("eragon");
  return reactiveActive()&&!!a&&!combat.ended&&vitals.ratio("eragon")>0&&eragon.grounded&&!eragon.interactionLocked&&!interactions.poseState&&!a.pending&&!a.motion&&!a.guarding&&!a.pickupAction&&a.mode!=="stagger"&&!combat.animationLocked(a);
 }});
-const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled,destinations:listTestDestinations,travel:requestTestJump,regionOptions:listRegionPreviews,openRegion:requestRegionPreview,mapData:()=>city?{id:currentRegion.id,label:currentRegion.label,bounds:city.regionBounds,heightAt:city.heightAt,features:city.mapFeatures||[],destinations:city.testDestinations||[],position:city.root.worldToLocal(eragon.root.getWorldPosition(new THREE.Vector3())).toArray(),yaw:eragon.root.rotation.y}:null});
-function listRegionPreviews(){if(interiorPreview||saphiraLocalQA)return [];const target=otherRegion(currentRegion.id);return [{...target,disabled:isOnline()}];}
+const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled,destinations:listTestDestinations,travel:requestTestJump,regionOptions:listRegionPreviews,openRegion:requestRegionPreview,mapData:()=>city?{id:currentRegion.id+(eastLinkQA?":"+eastLinkRevision:""),label:currentRegion.label,bounds:city.regionBounds,heightAt:city.heightAt,features:city.mapFeatures||[],destinations:city.testDestinations||[],position:city.root.worldToLocal(eragon.root.getWorldPosition(new THREE.Vector3())).toArray(),yaw:eragon.root.rotation.y}:null});
+function listRegionPreviews(){if(interiorPreview||saphiraLocalQA||eastLinkQA)return [];const target=otherRegion(currentRegion.id);return [{...target,disabled:isOnline()}];}
 function requestRegionPreview(id){
- if(id!==otherRegion(currentRegion.id).id)return false;
+ if(eastLinkQA||id!==otherRegion(currentRegion.id).id)return false;
  const a=combat?.actors.get("eragon");
  const allowed=regionPreviewAllowed({online:isOnline(),interior:interiorPreview,saphira:saphiraLocalQA,ready:started&&animationRunning&&input.enabled&&vitals.ratio("eragon")>0,busy:joining||disposed||guidedFlight.active||!!recall?.inProgress()||eragon.interactionLocked||!!interactions.poseState||!!(a&&combat?.animationLocked(a))});
  if(!allowed){showNotice("Conclua a ação ou inicie uma sessão solo de teste antes de trocar de região.");return false;}
@@ -793,6 +795,7 @@ function animate() {
     if(ca&&!localCombat.ended&&(ca.pending||ca.motion||localCombat.animationLocked(ca))){controls.axisX=0;controls.axisY=0;controls.sprint=false;controls.jump=false;eragon.velocity.set(0,0,0);}
     const roomBeforeMove=roomAt(city?.interiorZones,eragon.root.position);
     eragon.setHealthRatio(selectedRider==="eragon"?vitals.ratio("eragon"):1);
+    const beforeEastMove=eastLinkQA?{position:eragon.root.position.clone(),grounded:eragon.grounded,verticalVelocity:eragon.verticalVelocity}:null;
     eragon.update(dt, controls, cameraYaw, city?.heightAt,surfaceNavigation);
     if(!eragon.interactionLocked&&!eragon.navigationHandled)collisionWorld.resolve(eragon.root.position, 0.34);
     // Technical region boundary: prevent walking beyond available terrain.
@@ -802,6 +805,7 @@ function animate() {
       p.x = THREE.MathUtils.clamp(p.x,minX + 1,maxX - 1);
       p.z = THREE.MathUtils.clamp(p.z,minZ + 1,maxZ - 1);
     }
+    if(beforeEastMove&&!Number.isFinite(city.heightAt(eragon.root.position.x,eragon.root.position.z))){eragon.root.position.copy(beforeEastMove.position);eragon.grounded=beforeEastMove.grounded;eragon.verticalVelocity=beforeEastMove.verticalVelocity;eragon.velocity.set(0,0,0);}
     if (eragon.grounded && !eragon.navigationHandled && typeof city?.heightAt === "function") {
       const ground = city.heightAt(eragon.root.position.x, eragon.root.position.z);
       if (Number.isFinite(ground)) eragon.root.position.y = ground;
@@ -833,10 +837,11 @@ function animate() {
   nativeSaphiraInstance?.setRecallState(recall?.state||"idle");
   nativeSaphiraInstance?.update(dt);
   if (!guidedFlight.active && !recall?.inProgress() && saphira?.root && typeof city?.heightAt === "function") {
-    saphira.root.position.y = city.heightAt(saphira.root.position.x, saphira.root.position.z);
+    const y=city.heightAt(saphira.root.position.x,saphira.root.position.z);if(!eastLinkQA||Number.isFinite(y))saphira.root.position.y=y;
   }
   frameStage = 'locality';
   city?.update(dt, { player: eragon, camera });
+  if(eastLinkQA&&city.assetStatus.eastLinkQA.revision!==eastLinkRevision){eastLinkRevision=city.assetStatus.eastLinkQA.revision;registerTestDestinations();}
   frameStage = 'npcs';
   if(localCombat&&!localCombat.ended&&!guidedFlight.active){defense?.update();localCombat.step(dt);defense?.update();}
   if(!reactiveActive()||!quickMenu.open())npcs?.update(dt, { player: eragon, saphira, camera, combat:guidedFlight.active||localCombat?.ended?null:localCombat });
