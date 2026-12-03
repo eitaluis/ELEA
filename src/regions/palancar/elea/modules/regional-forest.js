@@ -19,7 +19,7 @@ export function regionalForestSpots(ix,iz,env){
 }
 // Only nearby cells allocate full model LODs. Distant cells use the same placements
 // in the approved baked impostor (or lowest mesh when baking is unavailable).
-export function createRegionalForest(T,root,adult,young,makeField,env,distances){
+export function createRegionalForest(T,root,adult,young,makeField,env,distances,{mobile=false}={}){
  const cells=new Map(),range=adult.range,near=190;let elapsed=1,previous="",pending=0,disposed=false,cached={cells:0,fullCells:0,placements:0,visibleMeshInstances:0,pending:0,range,spacing:REGIONAL_SPACING,zones:{}};
  const cellDistance=(ix,iz,p)=>Math.hypot(Math.max(ix*REGIONAL_CELL-p.x,p.x-(ix+1)*REGIONAL_CELL,0),Math.max(iz*REGIONAL_CELL-p.z,p.z-(iz+1)*REGIONAL_CELL,0));
  function drop(c){for(const f of c.fields)for(const m of f.meshes){root.remove(m);m.dispose?.();}c.fields=[];}
@@ -38,7 +38,7 @@ export function createRegionalForest(T,root,adult,young,makeField,env,distances)
   const desired=[],span=Math.ceil(range/REGIONAL_CELL)+1;
   for(let j=-span;j<=span;j++)for(let i=-span;i<=span;i++){const ix=cx+i,iz=cz+j,d=cellDistance(ix,iz,p),k=ix+":"+iz;if(d<=range+96)desired.push({ix,iz,k,d});}
   desired.sort((a,b)=>a.d-b.d);
-  let budget=10;pending=0;
+  let budget=mobile?1:10;pending=0;
   for(const q of desired){let c=cells.get(q.k);const full=q.d<=(c?.full?250:near);
    if(!c){if(budget<=0){pending++;continue;}budget--;c={ix:q.ix,iz:q.iz,spots:regionalForestSpots(q.ix,q.iz,env),fields:[],full,zones:{}};for(const spot of c.spots)c.zones[spot.zone]=(c.zones[spot.zone]||0)+1;cells.set(q.k,c);if(c.spots.length)build(c,full);}
    else if(c.spots.length&&c.full!==full&&budget>0){budget--;build(c,full);}

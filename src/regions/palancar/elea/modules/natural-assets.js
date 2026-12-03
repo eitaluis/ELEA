@@ -1,4 +1,4 @@
-import {createRegionalForest} from "./regional-forest.js";
+import {createRegionalForest} from "./regional-forest.js?v=mobile-entry-v5-20261202";
 import {regionalForestBiome} from "./forest-biome.js";
 import {REGION_BOUNDS,slopeAt as regionalSlopeAt} from "./topography-ristvak-v1.js";
 import {forestExclusion} from "./forest-layout.js?v=palancar-topology-cache-v1-20261202";
@@ -346,7 +346,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
       status.forestInstances=spots.length;status.forestCells=forestField.cellCount+(youngField?.cellCount??0);status.forestLayout="zoned forest / continuous outer canopy";
       status.forestStatistics=forestStatistics(spots);
       status.forestFarLOD={adult:adultLOD.derived,young:youngLOD?.derived??null,adultRange:adultLOD.range,youngRange:youngLOD?.range??null,adultCoverage:adultLOD.coverage??null,youngCoverage:youngLOD?.coverage??null,adultFallback:adultLOD.reason??null,youngFallback:youngLOD?.reason??null};
-      ruralTrees=createRegionalForest(THREE,root,adultLOD,youngLOD,makeInstancedLodField,{bounds:REGION_BOUNDS,heightAt,slopeAt:regionalSlopeAt,excluded:(x,z)=>forestExclusion(x,z)||inTherinsfordReserve(x,z,riverX(z)),biome:(x,z,y,s)=>regionalForestBiome(x,z,y,s,riverX(z),riverHalfWidth(z),roadX(z))},isMobile?[0,38]:[15,43]);
+      ruralTrees=createRegionalForest(THREE,root,adultLOD,youngLOD,makeInstancedLodField,{bounds:REGION_BOUNDS,heightAt,slopeAt:regionalSlopeAt,excluded:(x,z)=>forestExclusion(x,z)||inTherinsfordReserve(x,z,riverX(z)),biome:(x,z,y,s)=>regionalForestBiome(x,z,y,s,riverX(z),riverHalfWidth(z),roadX(z))},isMobile?[0,38]:[15,43],{mobile:isMobile});
       status.regionalForestLayout='continuous canonical-zone interpretation / same approved adult-young spruce / streamed canopy';
       status.spruce = true;
     } catch (error) {

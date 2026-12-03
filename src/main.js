@@ -3,6 +3,7 @@ import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=public-solo-no-invite-v3-20261202";
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
+import {mobileEntryPhase,deferredEntryReady} from "./core/mobile-entry.mjs?v=mobile-entry-v5";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day-night-v9-20261202";
@@ -23,11 +24,11 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-entry-guard-v2-20261202";
 import { RiderInventory } from "./core/rider-inventory.js?v=inventory-panel-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-panel-v1-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=fire-fixture-pilot-v11-20261202";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=mobile-entry-v5-20261202";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
-import { WorldAudio } from "./core/world-audio.js?v=station-audio-v1-20261202";
+import { WorldAudio } from "./core/world-audio.js?v=mobile-entry-v5-20261202";
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
@@ -235,6 +236,7 @@ let noticeTimer = 0;
 let saphira = null;
 let started = false;
 let frameStage = 'prepare', renderedFrames = 0, frameError = null;
+let entryFrames=0,entryElapsed=0,deferredEntryStarted=false,deferredNpcStarted=false;
 let animationRunning = false;
 let animationFrameId = null;
 let pendingTestJump=null;
@@ -533,7 +535,7 @@ startButton.addEventListener("click", async () => {
   const choice=entryChoice(location.href,(onlineAvailable||privateSaphiraAvailable)?lobby.values():{character:"eragon",online:false,invite:""});
   joining=true;lobby.busy(true);
   // Resume the AudioContext within the user gesture on desktop or mobile.
-  void audio.unlock().catch(error=>console.warn("Audio unavailable:",error));
+  void audio.unlock({deferSamples:mobileQuality}).catch(error=>console.warn("Audio unavailable:",error));
   try{
     let placement=null,nativeModule=null;
     if(!publicSolo&&privateSaphiraAvailable){
@@ -591,6 +593,12 @@ startButton.addEventListener("click", async () => {
   }
   bootJournal.mark("first-frame-render");
   clock.start();
+  if(mobileQuality){
+    input.enabled=false;
+    setLoading(100,"ENTRANDO NO MUNDO","Preparando a primeira imagem","Inicializando o cenário em etapas.");
+    startAnimation();
+    return;
+  }
   animationRunning = true;
   animate();
   if (!animationRunning || !renderedFrames) return;
@@ -675,6 +683,31 @@ function animate() {
   if (!animationRunning) return;
   try {
   const elapsedReal=clock.getDelta(),dt=Math.min(elapsedReal,0.05);
+  if(mobileQuality){
+    const phase=mobileEntryPhase(entryFrames);
+    if(phase!=="simulation"){
+      frameStage="entry-"+phase;bootJournal.mark(frameStage);
+      if(phase==="locality-stream")city?.update(0,{player:eragon,camera});
+      else{
+        updateCamera(.016,true);
+        const indoors=!!activeInterior;
+        const timeState=worldTime.snapshot();
+        const direction=dayNight.update(timeState,indoors);
+        trackingShadows.update(eragon.root.position,direction);
+        renderPipeline.setInterior(indoors);
+        renderPipeline.render(0);
+        renderedFrames++;
+      }
+      entryFrames++;
+      bootJournal.mark(frameStage+"-complete",{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls});
+      animationFrameId=requestAnimationFrame(animate);return;
+    }
+    if(entryFrames===3){
+      bootJournal.mark("entry-first-simulation");
+      input.enabled=true;
+    }
+    entryElapsed+=Math.min(elapsedReal,.1);
+  }
   if(started&&!isOnline()&&!guidedFlight.active&&quickMenu.isMapOpen()){
     frameStage='map-paused';animationFrameId=requestAnimationFrame(animate);return;
   }
@@ -790,10 +823,25 @@ function animate() {
   fireFixtures.update(dt,camera.position.toArray());
   renderPipeline.render(dt);
   renderedFrames++;
-  if(renderedFrames===1){
-    bootJournal.mark("first-playable-frame");
-    if(mobileQuality)npcs?.startDeferredVisuals();
-  }
+  if(mobileQuality){
+    entryFrames++;
+    if(entryFrames===4){
+      bootJournal.mark("first-playable-frame");
+      loading.classList.add("is-hidden");quickMenu.show();syncOrientation();
+    }
+    if(!deferredEntryStarted&&deferredEntryReady(entryFrames,entryElapsed)){
+      deferredEntryStarted=true;
+      bootJournal.mark("entry-deferred-audio");
+      void audio.startSamples().catch(error=>console.warn("Deferred audio:",error));
+    }
+    // Keep asset decode and the initial audio bank from starting on the same frame.
+    if(deferredEntryStarted&&entryElapsed>=4&&!deferredNpcStarted&&audio.samplesReady()){
+      deferredNpcStarted=true;
+      bootJournal.mark("entry-deferred-npcs");
+      npcs?.startDeferredVisuals();
+    }
+    if(entryFrames===60)bootJournal.mark("entry-stable-frames",{frames:renderedFrames,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures});
+  }else if(renderedFrames===1)bootJournal.mark("first-playable-frame");
   frameStage = 'presented';
   animationFrameId = requestAnimationFrame(animate);
   } catch (error) {
@@ -819,7 +867,7 @@ function syncOrientation() {
   const suspended = portrait || document.hidden;
   document.body.classList.toggle("mobile-portrait", portrait);
   if (!started) return;
-  input.enabled = !suspended;
+  input.enabled = !suspended&&(!mobileQuality||entryFrames>=3);
   if (suspended) { input.reset(); stopAnimation(); clock.stop(); audio.setPlaying(false); }
   else if (!animationRunning) { if(!renderedFrames)bootJournal.mark("first-frame-render");clock.start(); audio.setPlaying(true); startAnimation(); }
 }
@@ -906,7 +954,7 @@ window.ELEA_RUNTIME = {
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:{...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),dayNight:dayNight.snapshot(),fireFixtures:fireFixtures.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot()} } : null },
-  renderDiagnostics: {snapshot:()=>({bootJournal:bootJournal.snapshot(),graphicsStartup:{mode:graphics.mode,safe:graphics.safe,attempts:graphics.attempts},publicSolo,privateSolo,publicSaphira,...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),dayNight:dayNight.snapshot(),fireFixtures:fireFixtures.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
+  renderDiagnostics: {snapshot:()=>({bootJournal:bootJournal.snapshot(),graphicsStartup:{mode:graphics.mode,safe:graphics.safe,attempts:graphics.attempts},publicSolo,privateSolo,publicSaphira,...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),dayNight:dayNight.snapshot(),fireFixtures:fireFixtures.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,entryFrames,entryElapsed,deferredEntryStarted,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),
