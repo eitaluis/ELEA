@@ -7,6 +7,9 @@ on:
       - 'src/regions/east/du-weldenvarden-west/region-definition.mjs'
       - 'src/regions/east/du-weldenvarden-west/scene.js'
       - 'src/core/landscape-meadow.mjs'
+      - 'src/core/landscape-cover-assets.mjs'
+      - 'src/regions/east/du-weldenvarden-west/approach-cover.mjs'
+      - 'tests/east-approach-parity.mjs'
       - 'tests/east-link-runtime.mjs'
       - 'tests/east-edge-environment.mjs'
       - 'tests/east-cover.mjs'
@@ -34,6 +37,7 @@ jobs:
           node --experimental-default-type=module tests/east-link-runtime.mjs
           node --experimental-default-type=module tests/east-edge-environment.mjs
           node --experimental-default-type=module tests/east-cover.mjs
+          node --experimental-default-type=module tests/east-approach-parity.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
