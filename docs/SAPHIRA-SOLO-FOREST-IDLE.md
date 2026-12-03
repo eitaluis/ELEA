@@ -1,6 +1,6 @@
 # Saphira — paridade de entrada (02/12/2026)
 
-Causa confirmada: a disponibilidade do GLB privado dependia de onlineAvailable; a prévia de Du Weldenvarden desativa multiplayer, portanto sempre usava proxy. Pages também não contém a API de assets. A entrada padrão do Pages encaminha para a origem privada do Render preservando a região; ?publicPreview=1 e modos QA continuam públicos/provisórios. Se o serviço privado não disponibilizar Saphira, a entrada normal não inicia silenciosamente com o proxy cinza.
+Causa confirmada: a disponibilidade do GLB privado dependia de onlineAvailable; a prévia de Du Weldenvarden desativa multiplayer, portanto sempre usava proxy. Pages também não contém a API de assets. A entrada padrão do Pages permanece na própria origem, sem autorização ou dependência do Render; usa o proxy provisório existente. O modo Render privado exige autorização e não inicia silenciosamente com o proxy cinza se H12 estiver indisponível.
 
 Du Weldenvarden solo usa o mesmo convite; a troca regional por recarga requer informar novamente o convite. Não é viagem contínua nem persistência. Multiplayer da floresta continua bloqueado. Outros dragões continuam proxies.
 

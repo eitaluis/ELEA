@@ -1,7 +1,7 @@
 import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible-solo-v6-20261202";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
-import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,publicSaphiraRequested,PRIVATE_ORIGIN,entryChoice} from "./core/private-game-entry.mjs?v=solo-entry-guard-v2-20261202";
+import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=public-solo-no-invite-v3-20261202";
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
@@ -141,13 +141,13 @@ const isOnline=()=>!!multiplayer;
 const actorState=root=>({position:root.position.toArray(),yaw:Math.atan2(Math.sin(root.rotation.y),Math.cos(root.rotation.y))});
 // GitHub Pages remains a solo client; the HTTPS Node host exposes the private room.
 const publicSolo=publicSoloPreview(location.href);
-const publicSaphira=publicSaphiraRequested(location.href);
-const nativeGameRequired=privateGameExpected(location.href)||publicSaphira;
+const publicSaphira=false; // legacy diagnostic field: public solo never requests a private model
+const nativeGameRequired=privateGameExpected(location.href);
 const privateSolo=privateSoloRequested(location.href);
-const assetBase=publicSaphira?PRIVATE_ORIGIN+"/":document.baseURI;
+const assetBase=document.baseURI;
 const probeServer=(timeout=2500)=>fetch(new URL("./health",assetBase),{cache:"no-store",signal:AbortSignal.timeout(timeout)})
   .then(async response=>{if(!response.ok)return null;const data=await response.json();return data.protocol===1?data:null;}).catch(()=>null);
-const serverProbe=publicSolo&&!publicSaphira?Promise.resolve(null):probeServer(nativeGameRequired?15000:2500);
+const serverProbe=publicSolo?Promise.resolve(null):probeServer(nativeGameRequired?15000:2500);
 function applyNetworkSnapshot(snapshot){
   npcs?.setEncounterClock(snapshot.worldTime);
   worldTime.sync(snapshot.worldTime);
@@ -485,10 +485,10 @@ async function prepareWorld() {
     bootJournal.mark("ready-to-enter");
     let serverStatus=await serverProbe;
     if(nativeGameRequired&&!serverStatus)serverStatus=await probeServer(15000);
-    const access=companionAccess({eastPreview,interiorPreview,saphiraLocalQA,serverStatus,publicSolo,privateSolo,publicSaphira});
-    onlineAvailable=!publicSolo&&!privateSolo&&access.online;privateSaphiraAvailable=access.privateSaphira;
+    const access=companionAccess({eastPreview,interiorPreview,saphiraLocalQA,serverStatus,publicSolo,privateSolo});
+    onlineAvailable=!publicSolo&&!privateSolo&&access.online;privateSaphiraAvailable=!publicSolo&&access.privateSaphira;
     if(nativeGameRequired&&!privateSaphiraAvailable)throw Error("Servidor privado de Saphira indisponível. Recarregue para tentar novamente; o jogo não iniciará com o marcador cinza.");
-    if(onlineAvailable||privateSaphiraAvailable)lobby.show({privateSaphira:privateSaphiraAvailable,onlineAllowed:onlineAvailable,publicSolo});
+    if(!publicSolo&&(onlineAvailable||privateSaphiraAvailable))lobby.show({privateSaphira:privateSaphiraAvailable,onlineAllowed:onlineAvailable,publicSolo});
     registerTestDestinations();
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
@@ -531,7 +531,7 @@ startButton.addEventListener("click", async () => {
   void audio.unlock().catch(error=>console.warn("Audio unavailable:",error));
   try{
     let placement=null,nativeModule=null;
-    if(privateSaphiraAvailable){
+    if(!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
       nativeModule=await import("./player/saphira-native.js?v=saphira-envelope-qa-v1-20261202");
