@@ -1,0 +1,38 @@
+name: Eragon approved wardrobe upload validation
+on:
+  push:
+    branches: [wardrobe/eragon-inheritance]
+    paths: ['wardrobe-input/eragon-inheritance-candidate.glb']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  validate-stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate current and fitted GLB
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = wardrobe/eragon-inheritance
+          git fetch origin main
+          git show origin/main:assets/actors/eragon.glb > /tmp/eragon-current.glb
+          node tools/wardrobe/validate-inheritance.mjs /tmp/eragon-current.glb wardrobe-input/eragon-inheritance-candidate.glb
+      - name: Stage only the verified player candidate
+        run: |
+          set -euo pipefail
+          python3 tools/wardrobe/stage-inheritance.py
+          git diff --check
+          node --input-type=module --check < src/player/eragon.js
+          node --input-type=module --check < src/main.js
+          node --input-type=module --check < src/boot.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/actors/eragon.glb assets/actors/export-files.json assets/actors/README.md data/assets.json docs/ERAGON-HERANCA.md src/player/eragon.js src/main.js src/boot.js index.html
+          git commit -m "Stage verified Eragon Inheritance wardrobe only"
+          git push origin HEAD:wardrobe/eragon-inheritance

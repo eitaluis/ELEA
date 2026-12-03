@@ -1,0 +1,2 @@
+# Upload único — novo figurino de Eragon
+Envie somente eragon-inheritance-candidate.glb (12.722.036 bytes, SHA256 6d10d43d1d6897247b000788e608eedb248aec59e56d5df285efdb249f8b0e5a) nesta pasta. Não envie ZIP/FBX/PNG. O modelo foi adaptado localmente da fonte já aprovada pelo usuário; roupas de todos os NPCs permanecem intactas. A execução valida contra o GLB atual na main e prepara o commit de integração nesta branch. Não publica automaticamente: integração à main deve preservar alterações concorrentes e confirmar licença/QA visual.
