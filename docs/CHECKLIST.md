@@ -411,3 +411,7 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [x] Chamado nativo H12 aceita Flight_Pose estática validada como piloto quando Fly ausente; Q/toque; mesma indicação idle/fly remota, raio de recall ampliado a 44 m, sem alterar o GLB. Teste sintético do seletor e controlador.
 - [x] Assistência profunda H12 solo exposta via E/toque, no exterior e fora do raio; levantar após abaixar. Não é montar: Eragon permanece em solo.
 - [ ] Validar ambos os GLBs pinados, clareiras reais e WebGL desktop/mobile/online. V18 não ganha capacidades H12. Montaria real/voo livre, animações corporais, autoridade online e publicação conjunta pendentes.
+
+## Piloto montado com proxy — 03/12/2026
+- [x] Montar, decolar, controlar voo, subir/descer, pousar e desmontar via E/teclado/toque no solo público com proxy. Lógica isolada, sem rig ou assento final. Ver [SAPHIRA-MOUNTED-FLIGHT-PILOT.md](SAPHIRA-MOUNTED-FLIGHT-PILOT.md).
+- [ ] QA navegador desktop/mobile, calibração de assento H12/V18 e animação de subida/descida, colisão aérea completa, sincronização online; verificar publicação conjunta.

@@ -12,6 +12,7 @@ import {applyEntryView} from "./core/mobile-entry-guard.mjs?v=mobile-entry-guard
 import {createMobileGpuWarmup} from "./core/mobile-gpu-warmup.mjs?v=mobile-resident-v11-20261203";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
+import {createMountedFlightPilot,proxyAirFloor} from "./core/mounted-flight-pilot.js?v=proxy-mounted-flight-pilot-v1-20261203";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day-night-v9-20261202";
 import {createAmbientParticles} from "./core/ambient-particles.js?v=rain-wet-terrain-v13a-20261202";
 import {createFireFixtures} from "./core/fire-fixtures.mjs?v=forge-audio-v1-20261202";
@@ -230,8 +231,8 @@ function updateWestPack(){
   const session=multiplayer,controller=new AbortController();westPackAbort=controller;
   void westPackModule.loadPrivateWest({session,city,npcs,signal:controller.signal}).catch(error=>{if(!controller.signal.aborted)console.warn('Optional west encounter pack:',error.message);});
 }
-let combat=null,recall=null,defense=null,equipment=null;
-const companionActive=()=>started&&input.enabled&&selectedRider==="eragon"&&!guidedFlight.active&&!saphiraLocalQA&&!interiorPreview&&!document.hidden&&(!isOnline()||!!nativeSaphiraInstance);
+let combat=null,recall=null,defense=null,equipment=null,proxyFlightPilot=null;
+const companionActive=()=>started&&input.enabled&&selectedRider==="eragon"&&!proxyFlightPilot?.active&&!guidedFlight.active&&!saphiraLocalQA&&!interiorPreview&&!document.hidden&&(!isOnline()||!!nativeSaphiraInstance);
 const reactiveActive=()=>companionActive()&&!isOnline();
 const companionReady=()=>!!nativeSaphiraInstance?nativeSaphiraInstance.capabilities?.recall===true:saphira?.stats?.status==="temporary-neutral-proxy";
 function recallSaphira(){
@@ -262,6 +263,30 @@ function registerNativeMountAssist(){
   }},
   {id:"saphira-assist-raise",action:"use",label:"Saphira levantar",shortLabel:"LEVANTAR",prompt:"Saphira · levantar · E",getPosition:anchor,maxDistance:radius+22,priority:-10,isAvailable:()=>active()&&safelyOutside()&&assistState()==="held",perform:()=>active()&&safelyOutside()&&nativeSaphiraInstance.raiseMountAssist()}
  ]);
+}
+function proxyFlightButtons(active){
+ const labels={"run-hold":active?"ACELERAR":"CORRER","jump-tap":active?"SUBIR":"PULAR","attack-tap":active?"DESCER":"ATAQUE"};
+ for(const [id,label] of Object.entries(labels)){const b=document.getElementById(id);if(b)b.textContent=label;}
+ if(active){for(const id of ["guard-hold","dodge-tap","recall-tap","stow-tap"]){const b=document.getElementById(id);if(b)b.hidden=true;}const b=document.getElementById("attack-tap");if(b)b.hidden=false;}
+}
+function installProxyFlightPilot(){
+ if(!publicSolo||saphiraLocalQA||interiorPreview||eastLinkQA||!saphira?.root)return;
+ const root=saphira.root,radius=5.8;
+ const occupied=(x,z,r)=> (npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius);
+ const clearGround=(x,z)=>recall?.clear(x,z,false)===true&&!occupied(x,z,radius);
+ const approachPoint=side=>{const p=root.position,yaw=root.rotation.y,x=p.x+Math.sin(yaw)*side*7,z=p.z+Math.cos(yaw)*side*7;return safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.5);};
+ const exitPoint=()=>[approachPoint(1),approachPoint(-1)].find(p=>p&&!occupied(p.x,p.z,.8)&&Math.abs(p.y-city.heightAt(root.position.x,root.position.z))<2)||null;
+ const allowed=()=>companionActive()&&!isOnline()&&!nativeSaphiraInstance&&!privateSaphiraAvailable&&!quickMenu.open()&&!recall?.inProgress()&&!defense?.targetId&&!activeInterior&&!eragon.interactionLocked&&!interactions.poseState&&eragon.grounded&&vitals.ratio("eragon")>0&&vitals.ratio("saphira")>0;
+ proxyFlightPilot=createMountedFlightPilot({
+  root,heightAt:city.heightAt,airFloor:(x,z)=>proxyAirFloor({heightAt:city.heightAt,bounds:city.regionBounds,colliders:city.colliders||[]},x,z,radius),clearGround,exitPoint,
+  onMount:()=>{defense?.reset();recall?.reset();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=false;eragon.interactionLocked=true;eragon._setAnimation?.("Idle");cameraYaw=root.rotation.y-Math.PI/2;cameraPitch=.20;input.reset();proxyFlightButtons(true);},
+  follow:()=>{eragon.root.position.set(root.position.x,root.position.y+2.2,root.position.z);eragon.root.rotation.y=root.rotation.y-Math.PI/2;},
+  onRelease:p=>{eragon.root.position.set(p.x,p.y,p.z);eragon.interactionLocked=false;eragon.grounded=true;eragon.verticalVelocity=0;eragon.velocity.set(0,0,0);proxyFlightButtons(false);input.reset();updateCamera(.016,true);},notify:showNotice
+ });
+ const targets=[-1,1].map(side=>({id:"proxy-mount-"+side,action:"mount",label:"Montaria técnica",shortLabel:"MONTAR",prompt:"Montar · teste com proxy · E",getPosition:()=>approachPoint(side),maxDistance:2.8,priority:1,isAvailable:()=>allowed()&&clearGround(root.position.x,root.position.z)&&!!approachPoint(side)&&!!exitPoint(),perform:()=>allowed()&&proxyFlightPilot.mount()}));
+ targets.push({id:"proxy-land",action:"dismount",label:"Pousar",shortLabel:"POUSAR",prompt:"Pousar · E",getPosition:()=>eragon.root.position,maxDistance:1,priority:100,isAvailable:()=>proxyFlightPilot.active&&!proxyFlightPilot.grounded,perform:()=>proxyFlightPilot.exit()});
+ targets.push({id:"proxy-dismount",action:"dismount",label:"Desmontar",shortLabel:"SAIR",prompt:"Desmontar · E",getPosition:()=>eragon.root.position,maxDistance:1,priority:100,isAvailable:()=>proxyFlightPilot.active&&proxyFlightPilot.grounded,perform:()=>proxyFlightPilot.exit()});
+ interactions.replaceSource("proxy-mounted-flight",targets);
 }
 function dodgeEragon(axisX=0,axisY=0){
  if(!reactiveActive()||quickMenu.open()||!combat||combat.ended)return false;
@@ -305,7 +330,7 @@ const inventory=new RiderInventory({THREE,eragon,canManage:()=>{
  const a=combat?.actors.get("eragon");
  return reactiveActive()&&!!a&&!combat.ended&&vitals.ratio("eragon")>0&&eragon.grounded&&!eragon.interactionLocked&&!interactions.poseState&&!a.pending&&!a.motion&&!a.guarding&&!a.pickupAction&&a.mode!=="stagger"&&!combat.animationLocked(a);
 }});
-const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled,destinations:listTestDestinations,travel:requestTestJump,regionOptions:listRegionPreviews,openRegion:requestRegionPreview,mapData:()=>city?{id:currentRegion.id+(eastLinkQA?":"+eastLinkRevision:""),label:currentRegion.label,bounds:city.regionBounds,heightAt:city.heightAt,features:city.mapFeatures||[],destinations:city.testDestinations||[],position:city.root.worldToLocal(eragon.root.getWorldPosition(new THREE.Vector3())).toArray(),yaw:eragon.root.rotation.y}:null});
+const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled&&!proxyFlightPilot?.active,destinations:listTestDestinations,travel:requestTestJump,regionOptions:listRegionPreviews,openRegion:requestRegionPreview,mapData:()=>city?{id:currentRegion.id+(eastLinkQA?":"+eastLinkRevision:""),label:currentRegion.label,bounds:city.regionBounds,heightAt:city.heightAt,features:city.mapFeatures||[],destinations:city.testDestinations||[],position:city.root.worldToLocal(eragon.root.getWorldPosition(new THREE.Vector3())).toArray(),yaw:eragon.root.rotation.y}:null});
 function listRegionPreviews(){if(interiorPreview||saphiraLocalQA||eastLinkQA)return [];const target=otherRegion(currentRegion.id);return [{...target,disabled:isOnline()}];}
 function requestRegionPreview(id){
  if(eastLinkQA||id!==otherRegion(currentRegion.id).id)return false;
@@ -538,6 +563,7 @@ async function prepareWorld() {
         (npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius)||
         [...(remoteActors?.peers.values()||[])].some(p=>Math.hypot(p.rider.root.position.x-x,p.rider.root.position.z-z)<r+.34),
       canMove:()=>companionActive()&&!nativeSaphiraInstance?.mountAssistActive()&&!quickMenu.open()&&!combat?.ended&&vitals.ratio("saphira")>0&&vitals.ratio("eragon")>0&&companionReady(),notify:showNotice});
+    installProxyFlightPilot();
     if(recall)defense=new CompanionDefense({combat,recall,active:()=>reactiveActive()&&!quickMenu.open()&&companionReady(),notify:showNotice});
     equipment=bindSceneEquipment({THREE,city,combat,interactions,npcs,notify:showNotice,active:reactiveActive});
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
@@ -687,6 +713,10 @@ canvas.addEventListener("click", () => {
 });
 
 function updateCamera(dt, snap = false) {
+  if(proxyFlightPilot?.active){activeInterior=null;setIndoorCameraMode("outside");if(camera.near!==.1){camera.near=.1;camera.updateProjectionMatrix();}
+   const p=eragon.root.position,dist=13,pitch=Math.max(.1,cameraPitch),desired=new THREE.Vector3(p.x+Math.sin(cameraYaw)*dist*Math.cos(pitch),p.y+4+dist*Math.sin(pitch),p.z+Math.cos(cameraYaw)*dist*Math.cos(pitch));
+   const ground=city.heightAt(desired.x,desired.z);if(Number.isFinite(ground))desired.y=Math.max(desired.y,ground+2);if(snap)camera.position.copy(desired);else camera.position.lerp(desired,1-Math.exp(-7*dt));camera.lookAt(p.x,p.y+.5,p.z);return;
+  }
   if(guidedFlight.active){const p=eragon.root.position,h=guidedFlight.snapshot().heading;setIndoorCameraMode("outside");camera.position.set(p.x-h[0]*14,p.y+7,p.z-h[1]*14);camera.lookAt(p.x+h[0]*15,p.y-1,p.z+h[1]*15);return;}
   const zones=city?.interiorZones||[],p=eragon.root.position,room=roomAt(zones,p);
   const changed=room?.id!==activeInterior?.id;
@@ -821,6 +851,11 @@ function animate() {
       eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;
       if(sample.done){const [lx,ly,lz]=sample.landing;eragon.root.position.set(lx,ly,lz);eragon.grounded=true;const route=city.flightTestRoute,landing=route?.companionLanding||[lx+7,city.heightAt(lx+7,lz),lz];saphira.root.position.set(...landing);cameraYaw=0;cameraPitch=.16;input.reset();updateCamera(.016,true);showNotice(route?.completionNotice||"Travessia técnica concluída · clareira superior");}
     }
+  }else if(started&&proxyFlightPilot?.active){
+    const look=input.consumeLook();cameraYaw-=look.x*.0026;cameraPitch=THREE.MathUtils.clamp(cameraPitch+look.y*.0021,CAMERA_MIN_PITCH,CAMERA_MAX_PITCH);
+    const controls=input.getState();proxyFlightPilot.update(dt,controls);
+    interactions.update(eragon.root.position,{actor:eragon,actors:{eragon,saphira},resources:vitals});
+    if(controls.interact)window.dispatchEvent(new CustomEvent("elea:interact",{detail:{actor:eragon,position:eragon.root.position.clone()}}));
   }else if (started && !quickMenu.open()) {
     performTestJump();
     if(!guidedFlight.active){
@@ -885,10 +920,10 @@ function animate() {
   frameStage = 'saphira';
   saphira?.update(dt);
   saphiraPreviewController?.update(dt);
-  if(!guidedFlight.active)recall?.update(dt);
+  if(!guidedFlight.active&&!proxyFlightPilot?.active)recall?.update(dt);
   nativeSaphiraInstance?.setRecallState(recall?.state||"idle");
   nativeSaphiraInstance?.update(dt);
-  if (!guidedFlight.active && !recall?.inProgress() && saphira?.root && typeof city?.heightAt === "function") {
+  if (!guidedFlight.active && !proxyFlightPilot?.active && !recall?.inProgress() && saphira?.root && typeof city?.heightAt === "function") {
     const y=city.heightAt(saphira.root.position.x,saphira.root.position.z);if(!eastLinkQA||Number.isFinite(y))saphira.root.position.y=y;
   }
   frameStage = 'locality';
@@ -897,7 +932,7 @@ function animate() {
   if(eastLinkQA&&city.assetStatus.eastLinkQA.revision!==eastLinkRevision){eastLinkRevision=city.assetStatus.eastLinkQA.revision;registerTestDestinations();}
   frameStage = 'npcs';
   if(mobileQuality&&frameCheckpoint(entryFrames))bootJournal.mark('entry-npc-update',{frame:entryFrames});
-  if(localCombat&&!localCombat.ended&&!guidedFlight.active){defense?.update();localCombat.step(dt);defense?.update();}
+  if(localCombat&&!localCombat.ended&&!guidedFlight.active&&!proxyFlightPilot?.active){defense?.update();localCombat.step(dt);defense?.update();}
   if(!reactiveActive()||!quickMenu.open())npcs?.update(dt, { player: eragon, saphira, camera, combat:guidedFlight.active||localCombat?.ended?null:localCombat });
   updateWestPack();
   updateHostedSolo();
@@ -1060,7 +1095,7 @@ window.ELEA_RUNTIME = {
   equipmentDiagnostics:{snapshot:()=>equipment?.snapshot()||[]},
   companionDiagnostics:{snapshot:()=>({...(recall?.snapshot()||{}),defense:defense?.snapshot()||null})},
   combatDiagnostics:{snapshot:()=>({enabled:reactiveActive(),state:combat?.snapshot()||null,eragonRig:eragon.rigCompatibility||null,eragonClips:eragon.combatAnimation?.snapshot()||null})},
-  flightDiagnostics:{snapshot:()=>guidedFlight.snapshot()},
+  flightDiagnostics:{snapshot:()=>({...guidedFlight.snapshot(),mountedProxy:proxyFlightPilot?.snapshot()||null})},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position,lookAt})=>({key,id,label,position:[...position],...(lookAt?{lookAt:[...lookAt]}:{})})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   saphiraPreview:{snapshot:()=>saphiraPreviewController?.snapshot()||{active:false,localOnly:true}},

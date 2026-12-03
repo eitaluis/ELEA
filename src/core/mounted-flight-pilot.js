@@ -1,0 +1,66 @@
+// Technical flight controls on the neutral proxy only. No real saddle, rig or final animation.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const approach=(v,t,d)=>v+clamp(t-v,-d,d);
+export function proxyAirFloor({heightAt,bounds,colliders=[]},x,z,radius=5.8){
+ if(!Number.isFinite(x)||!Number.isFinite(z)||!bounds||bounds.length!==4||x-radius<bounds[0]||x+radius>bounds[2]||z-radius<bounds[1]||z+radius>bounds[3])return null;
+ let peak=heightAt(x,z);
+ if(!Number.isFinite(peak))return null;
+ for(let i=0;i<8;i++){const a=i*Math.PI/4,y=heightAt(x+radius*Math.cos(a),z+radius*Math.sin(a));if(!Number.isFinite(y))return null;peak=Math.max(peak,y);}
+ for(const b of colliders){
+  if(!b||b.active===false||![b.minX,b.maxX,b.minZ,b.maxZ].every(Number.isFinite))continue;
+  const dx=Math.max(b.minX-x,0,x-b.maxX),dz=Math.max(b.minZ-z,0,z-b.maxZ);
+  if(dx*dx+dz*dz>=radius*radius)continue;
+  const ground=heightAt(x+clamp(0,b.minX-x,b.maxX-x),z+clamp(0,b.minZ-z,b.maxZ-z));
+  if(!Number.isFinite(ground))return null;
+  // Unknown blocker height: conservative provisional clearance; not certified canopy collision.
+  peak=Math.max(peak,Number.isFinite(b.maxY)?b.maxY:ground+50);
+ }
+ return peak+20;
+}
+export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exitPoint,onMount=()=>{},onRelease=()=>{},follow=()=>{},notify=()=>{}}){
+ let phase="idle",speed=0,vertical=0,targetY=0;
+ const p=root.position;
+ function mount(){
+  if(phase!=="idle"||!clearGround(p.x,p.z)||!exitPoint())return false;
+  const y=heightAt(p.x,p.z);if(!Number.isFinite(y)||Math.abs(p.y-y)>.2)return false;
+  if(!Number.isFinite(airFloor(p.x,p.z)))return false;
+  phase="grounded";speed=vertical=0;targetY=y;onMount();follow();notify("Montaria técnica · proxy. Espaço/Subir para decolar.");return true;
+ }
+ function takeoff(){const floor=airFloor(p.x,p.z);if(!Number.isFinite(floor))return false;phase="takeoff";targetY=Math.max(p.y,floor+2);speed=vertical=0;return true;}
+ function exit(){
+  if(phase==="idle")return false;
+  if(phase==="grounded"){const out=clearGround(p.x,p.z)&&exitPoint();if(!out){notify("Sem espaço seguro para desmontar.");return false;}phase="idle";speed=vertical=0;onRelease(out);notify("Desmontagem técnica concluída.");return true;}
+  if(phase!=="airborne"){notify("Aguarde a manobra terminar.");return false;}
+  if(!clearGround(p.x,p.z)||!exitPoint()){notify("Pouso bloqueado: procure uma clareira.");return false;}
+  phase="landing";speed=vertical=0;return true;
+ }
+ function altitude(y,dt,max=8){
+  const diff=y-p.y;const v=approach(vertical,clamp(diff*2,-max,max),dt*5);
+  if(Math.abs(diff)<.06||Math.abs(v*dt)>=Math.abs(diff)&&Math.sign(v)===Math.sign(diff)){p.y=y;vertical=0;return true;}
+  p.y+=v*dt;vertical=v;return false;
+ }
+ function update(dt,controls={}){
+  if(phase==="idle")return;dt=clamp(Number(dt)||0,0,.05);
+  const y=heightAt(p.x,p.z);
+  if(!Number.isFinite(y)){speed=vertical=0;return;}
+  if(phase==="grounded"){p.y=y;if(controls.jump&&clearGround(p.x,p.z))takeoff();follow();return;}
+  if(phase==="landing"){
+   if(!clearGround(p.x,p.z)||!exitPoint()){takeoff();notify("Pouso interrompido: área ocupada.");follow();return;}
+   if(altitude(y,dt,5)){phase="grounded";targetY=y;notify("Saphira em solo · E para desmontar.");}follow();return;
+  }
+  const floor=airFloor(p.x,p.z);if(!Number.isFinite(floor)){speed=vertical=0;follow();return;}
+  if(phase==="takeoff"){if(altitude(Math.max(targetY,floor+2),dt)){phase="airborne";targetY=p.y;notify("Voo técnico · W/A/S/D, Espaço sobe, F desce, E pousa.");}follow();return;}
+  if(controls.jump)targetY+=12;if(controls.attack)targetY-=12;
+  targetY=clamp(targetY,floor,Math.max(floor,y+220));
+  root.rotation.y=Math.atan2(Math.sin(root.rotation.y-clamp(Number(controls.axisX)||0,-1,1)*dt*1.1),Math.cos(root.rotation.y-clamp(Number(controls.axisX)||0,-1,1)*dt*1.1));
+  speed=approach(speed,clamp(Number(controls.axisY)||0,0,1)*(controls.sprint?42:24),dt*10);
+  const nx=p.x+Math.cos(root.rotation.y)*speed*dt,nz=p.z-Math.sin(root.rotation.y)*speed*dt,there=airFloor(nx,nz);
+  if(!Number.isFinite(there)||there>y+220){speed=0;altitude(targetY,dt);follow();return;}
+  // Climb before moving into a higher footprint. Never descend below the current or next footprint.
+  if(p.y<Math.max(floor,there)-.03){speed=0;targetY=Math.max(targetY,there);altitude(Math.max(targetY,floor,there),dt);follow();return;}
+  altitude(Math.max(targetY,floor,there),dt);
+  if(p.y>=there-.03){p.x=nx;p.z=nz;}else speed=0;
+  follow();
+ }
+ return {mount,exit,update,get active(){return phase!=="idle";},get grounded(){return phase==="grounded";},snapshot:()=>({phase,speed,vertical,targetY,technical:true,proxyOnly:true})};
+}

@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import {createMountedFlightPilot,proxyAirFloor} from "../src/core/mounted-flight-pilot.js";
+const bounds=[-100,-100,100,100],heightAt=(x,z)=>x>45&&x<60?30:0;
+const floor=(x,z)=>proxyAirFloor({heightAt,bounds,colliders:[]},x,z);
+assert.equal(floor(0,0),20);assert.equal(floor(98,0),null);assert.equal(floor(47,0),50);
+assert.equal(proxyAirFloor({heightAt,bounds,colliders:[{minX:1,maxX:2,minZ:-1,maxZ:1}]},0,0),70);
+assert.equal(proxyAirFloor({heightAt,bounds,colliders:[{minX:1,maxX:2,minZ:-1,maxZ:1,maxY:40}]},0,0),60);
+assert.equal(proxyAirFloor({heightAt:()=>NaN,bounds},0,0),null);
+const root={position:{x:0,y:0,z:0},rotation:{y:0}};let blocked=false,released=0,followed=0,mounted=0;
+const pilot=createMountedFlightPilot({root,heightAt,airFloor:floor,clearGround:()=>!blocked,exitPoint:()=>blocked?null:{x:0,y:0,z:7},onMount:()=>mounted++,onRelease:()=>released++,follow:()=>followed++});
+assert.equal(pilot.exit(),false);assert.ok(pilot.mount());assert.equal(mounted,1);assert.equal(pilot.mount(),false);
+pilot.update(.05,{jump:true});assert.equal(pilot.snapshot().phase,"takeoff");assert.equal(pilot.exit(),false);
+for(let i=0;i<600&&pilot.snapshot().phase!=="airborne";i++)pilot.update(.05,{});
+assert.equal(pilot.snapshot().phase,"airborne");assert.ok(root.position.y>=22-.06);
+for(let i=0;i<400;i++){pilot.update(.05,{axisY:1});assert.ok(root.position.y>=floor(root.position.x,root.position.z)-.06);assert.ok(root.position.x<=94.2);}
+assert.ok(root.position.x>45);
+blocked=true;assert.equal(pilot.exit(),false);assert.equal(pilot.snapshot().phase,"airborne");
+blocked=false;assert.ok(pilot.exit());pilot.update(.05,{});blocked=true;pilot.update(.05,{});assert.equal(pilot.snapshot().phase,"takeoff");blocked=false;
+for(let i=0;i<800&&pilot.snapshot().phase!=="airborne";i++)pilot.update(.05,{});
+assert.equal(pilot.snapshot().phase,"airborne");assert.ok(pilot.exit());for(let i=0;i<2000&&!pilot.grounded;i++)pilot.update(.05,{});
+assert.ok(pilot.grounded);assert.ok(pilot.exit());assert.equal(released,1);assert.equal(pilot.active,false);assert.ok(followed>20);
+console.log("Proxy mount/flight: takeoff, steering, ridge, boundary, blocked landing, recovery, safe exit.");
