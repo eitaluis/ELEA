@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {CompanionRecall} from "../src/core/companion-recall.js";
-import {nativeFlightClip,nativeRecallConfig,recallAnimation} from "../src/player/saphira-motion.js";
+import {nativeFlightClip,nativeFlightPoseClip,nativeRecallConfig,recallAnimation,recallVisualMode} from "../src/player/saphira-motion.js";
 const fly={name:"Fly",duration:2,tracks:[{name:"Root.position",times:[0,2],values:[0,0,0,0,.3,0]}]};
 assert.equal(nativeFlightClip([fly],["Root"]),fly);
 assert.equal(nativeFlightClip([{...fly,tracks:[{...fly.tracks[0],values:[0,0,0,2,0,0]}]}],["Root"]),null);
@@ -18,3 +18,15 @@ for(let i=0;i<5000&&recall.inProgress();i++)recall.update(.05);
 assert.equal(recall.state,"arrived");assert.ok(Math.hypot(root.position.x,root.position.z)>=40.34);
 assert.equal(recall.snapshot().temporaryProxy,false);assert.equal(root.position.y,0);
 console.log("Native companion recall checks passed.");
+
+const pose={name:"Flight_Pose",duration:3,tracks:[{name:"Wing.quaternion",times:[0,3],values:[0,0,0,1,0,0,0,-1]}]};
+assert.equal(nativeFlightPoseClip([pose]),pose);
+assert.equal(nativeFlightPoseClip([pose,pose]),null);
+assert.equal(nativeFlightPoseClip([{...pose,tracks:[{...pose.tracks[0],values:[0,0,0,1,0,0,.5,Math.sqrt(.75)]}]}]),null);
+assert.equal(nativeFlightPoseClip([{...pose,tracks:[{...pose.tracks[0],name:"Root.position"}]}]),null);
+assert.equal(recallVisualMode("takeoff","pose"),"idle");
+assert.equal(recallVisualMode("fly","pose"),"fly");
+assert.equal(recallVisualMode("land","pose"),"idle");
+assert.equal(recallVisualMode("hold","pose"),"idle");
+assert.equal(recallVisualMode("takeoff","animated"),"fly");
+console.log("Pose-only pilot checks passed.");

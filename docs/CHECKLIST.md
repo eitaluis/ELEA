@@ -406,3 +406,8 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 ## Paridade regional — 03/12/2026
 - [x] Corrigir teste de health que bloqueava deploy; habilitar entrada multiplayer regional negociada, isolar peers/portas, preservar exclusividade global; ampliar timeout de cold start privado.
 - [ ] CI completo e deploy SHA comum; testar dois clientes reais na floresta, H12 e mobile, transferência contínua e persistência regional. Combate, inventário e NPCs ainda não autoritativos.
+
+## Saphira — gameplay piloto (03/12/2026)
+- [x] Chamado nativo H12 aceita Flight_Pose estática validada como piloto quando Fly ausente; Q/toque; mesma indicação idle/fly remota, raio de recall ampliado a 44 m, sem alterar o GLB. Teste sintético do seletor e controlador.
+- [x] Assistência profunda H12 solo exposta via E/toque, no exterior e fora do raio; levantar após abaixar. Não é montar: Eragon permanece em solo.
+- [ ] Validar ambos os GLBs pinados, clareiras reais e WebGL desktop/mobile/online. V18 não ganha capacidades H12. Montaria real/voo livre, animações corporais, autoridade online e publicação conjunta pendentes.

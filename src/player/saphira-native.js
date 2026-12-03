@@ -5,7 +5,7 @@ import {summarizePoseBounds} from "./saphira-envelope.js?v=saphira-envelope-qa-v
 import {buildLivingIdle} from "./saphira-idle.mjs?v=saphira-living-idle-20261202";
 // Shared native visual; one downloaded model, independent skinned instances.
 // H12 is an approved candidate for integration, not a final actor or collision rig.
-import {nativeFlightClip,nativeRecallConfig,recallAnimation} from "./saphira-motion.js?v=saphira-native-recall-20261202";
+import {nativeFlightClip,nativeFlightPoseClip,nativeRecallConfig,recallVisualMode} from "./saphira-motion.js?v=saphira-flight-assist-pilot-v1-20261203";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
@@ -48,6 +48,8 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch,asset
  if(!clip||boneCount!==(isV18?V18_NATIVE.joints:350)||!meshCount){releaseShared(base);throw Error("Rig de Saphira incompatível.");}
  const rootNames=[];base.traverse(o=>{if(!o.parent||o.parent===base||o.isBone&&!o.parent?.isBone)rootNames.push(o.name);});
  const flight=isV18?null:nativeFlightClip(gltf.animations,rootNames);
+ const poseFlight=!isV18&&!flight?nativeFlightPoseClip(gltf.animations):null;
+ const flightMode=flight?"animated":poseFlight?"pose":null;
  const livingIdle=isV18?clip:(buildLivingIdle(THREE,clip,base)||clip);
  const instances=new Set();
  const stats={status:"native-saphira-"+version.toLowerCase()+"-candidate",version,finalAsset:false,boneCount,meshCount,fileBytes:bytes.byteLength,clips:[...gltf.animations.map(a=>a.name),...(livingIdle===clip?[]:[livingIdle.name])],distribution:"authorized-private-server",quality:mobile?"mobile":"desktop",textureBudget};
@@ -57,21 +59,21 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch,asset
   root.name="Saphira "+version+" · visual";root.userData.eleaSaphiraNative=true;
   // GLB faces -Z; shared companion runtime uses +X as forward.
   visual.rotation.y=-Math.PI/2;root.add(visual);
-  const idleAction=mixer.clipAction(livingIdle),flightAction=flight?mixer.clipAction(flight):null;
+  const idleAction=mixer.clipAction(livingIdle),flightAction=(flight||poseFlight)?mixer.clipAction(flight||poseFlight):null;
   let activeAction=idleAction,action="idle",mountPreview=null;idleAction.play();mixer.update(0);root.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(root,true);
   if(!Number.isFinite(box.min.y)){mixer.stopAllAction();root.remove(visual);throw Error("Limites de Saphira inválidos.");}
   visual.position.y-=box.min.y;
   const radius=Math.max(isV18?V18_NATIVE.radius:36,Math.hypot(Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),Math.max(Math.abs(box.min.z),Math.abs(box.max.z)))+2);
-  const instance={root,capabilities:{version,mount:!isV18,flight:!!flightAction,flightClip:flight?.name||null,radius,recallConfig:nativeRecallConfig(radius)},
-   setRecallState(state){if(mountPreview?.active())return false;const requested=recallAnimation(state),next=requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
+  const instance={root,capabilities:{version,mount:false,mountAssist:!isV18,flight:!!flight,recall:!!flightAction,flightMode,flightClip:(flight||poseFlight)?.name||null,radius,recallConfig:nativeRecallConfig(flightMode==="pose"?Math.max(44,radius):radius)},
+   setRecallState(state){if(mountPreview?.active())return false;const requested=recallVisualMode(state,flightMode),next=requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
    inspectMountRig(){return isV18?{ok:false,reason:"V18-mount-not-calibrated"}:inspectMountRig(THREE,root,visual);},
    previewMountAssist(profile){if(isV18)return {ok:false,reason:"V18-mount-not-calibrated"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();const p=createMountAssistPreview(THREE,root,visual,profile);if(!p.report.ok){p.dispose();return p.report;}mountPreview=p;return p.report;},
    previewCalibratedMountAssist(side,deep=false){if(isV18)return {ok:false,reason:"V18-mount-not-calibrated"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();mountPreview=null;const p=createCalibratedAssistPreview(THREE,root,visual,side,deep);if(!p.report.ok)return p.report;mountPreview=p;return p.report;},
    raiseMountAssist(){return mountPreview?.raise()||false;},
    cancelMountAssist(){mountPreview?.dispose();mountPreview=null;},
    mountAssistActive(){return mountPreview?.active()||false;},
-   snapshot(){return {version,animation:action,idleClip:livingIdle.name,flight:!!flightAction,flightClip:flight?.name||null,radius,mountAssist:mountPreview?.snapshot()||null};},
+   snapshot(){return {version,animation:action,idleClip:livingIdle.name,flight:!!flight,recall:!!flightAction,flightMode,flightClip:(flight||poseFlight)?.name||null,radius,mountAssist:mountPreview?.snapshot()||null};},
    update(dt){if(mountPreview?.active()){mountPreview.update(dt);return;}if(mountPreview){mountPreview.dispose();mountPreview=null;}mixer.update(dt);},dispose(){
    if(!instances.delete(instance))return;
    mountPreview?.dispose();mountPreview=null;
@@ -97,7 +99,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch,asset
    const measure=c=>{if(!c)return null;const action=mixer.clipAction(c);action.reset().play();action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;const samples=[];
     for(let i=0;i<=12;i++){mixer.setTime(c.duration*i/12);root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root,true);samples.push({min:b.min.toArray(),max:b.max.toArray()});}
     action.stop();const bounds=summarizePoseBounds(samples);if(!bounds)throw Error("Limites de pose inválidos");return {clip:c.name,...bounds};};
-   const ground=measure(clip),idle=measure(livingIdle),air=measure(flight);
+   const ground=measure(clip),idle=measure(livingIdle),air=measure(flight||poseFlight);
    // No guessed landing clip, rider attachment or contact geometry.
    poseEnvelope={ground,idle,air,safetyRadius:Math.max(ground.safetyRadius,idle.safetyRadius,air?.safetyRadius||36,placementRadius()),landingClipVerified:false,riderAnchorVerified:false,contactHullVerified:false,releaseAllowed:false,kind:"sampled-private-visual-bounds"};
    return poseEnvelope;

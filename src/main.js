@@ -233,12 +233,35 @@ function updateWestPack(){
 let combat=null,recall=null,defense=null,equipment=null;
 const companionActive=()=>started&&input.enabled&&selectedRider==="eragon"&&!guidedFlight.active&&!saphiraLocalQA&&!interiorPreview&&!document.hidden&&(!isOnline()||!!nativeSaphiraInstance);
 const reactiveActive=()=>companionActive()&&!isOnline();
-const companionReady=()=>!!nativeSaphiraInstance?nativeSaphiraInstance.capabilities?.flight===true:saphira?.stats?.status==="temporary-neutral-proxy";
+const companionReady=()=>!!nativeSaphiraInstance?nativeSaphiraInstance.capabilities?.recall===true:saphira?.stats?.status==="temporary-neutral-proxy";
 function recallSaphira(){
  if(nativeSaphiraInstance?.mountAssistActive())return false;
  if(!companionActive()||quickMenu.open()||combat?.ended||vitals.ratio("eragon")<=0||vitals.ratio("saphira")<=0)return false;
  if(!companionReady()){showNotice("Saphira: clipe de voo compatível ainda indisponível.");return false;}
- return recall?.request()||false;
+ const requested=recall?.request()||false;
+ if(requested&&nativeSaphiraInstance?.capabilities.flightMode==="pose"&&recall?.inProgress())showNotice("Saphira ouviu · voo técnico (pose aérea, sem batimento).");
+ return requested;
+}
+// Existing calibrated H12 pose exposed via the shared E/touch interaction, not a rider mount.
+function registerNativeMountAssist(){
+ interactions.unregisterSource("saphira-mount-assist");
+ if(!nativeSaphiraInstance?.capabilities.mountAssist||isOnline())return;
+ const radius=nativeSaphiraInstance.capabilities.radius;
+ const active=()=>companionActive()&&!isOnline()&&!quickMenu.open()&&!recall?.inProgress()&&!defense?.targetId&&!activeInterior&&!eragon.interactionLocked&&!interactions.poseState&&eragon.grounded&&!combat?.ended&&vitals.ratio("eragon")>0&&vitals.ratio("saphira")>0;
+ const safelyOutside=()=>{const p=eragon.root.position,d=saphira.root.position;return Math.hypot(p.x-d.x,p.z-d.z)>=radius+1;};
+ const assistState=()=>nativeSaphiraInstance?.snapshot().mountAssist?.state;
+ const groundOK=()=>{const p=saphira.root.position;return recall?.clear(p.x,p.z,false)===true;};
+ const available=()=>active()&&safelyOutside()&&groundOK();
+ const anchor=()=>saphira.root.position;
+ interactions.replaceSource("saphira-mount-assist",[
+  {id:"saphira-assist-lower",action:"use",label:"Preparar montaria (teste)",shortLabel:"ABAIXAR",prompt:"Saphira · preparar montaria (teste) · E",getPosition:anchor,maxDistance:radius+22,priority:-10,isAvailable:()=>available()&&!nativeSaphiraInstance.mountAssistActive(),perform:()=>{
+   if(!available()||nativeSaphiraInstance.mountAssistActive())return false;
+   const p=eragon.root.position,d=saphira.root.position,yaw=saphira.root.rotation.y;
+   const localZ=Math.sin(yaw)*(p.x-d.x)+Math.cos(yaw)*(p.z-d.z);
+   try{const result=nativeSaphiraInstance.previewCalibratedMountAssist(localZ>=0?"right":"left",true);showNotice(result.ok?"Saphira abaixa · assistência técnica; montaria ainda indisponível.":"Pose não validada neste local.");return result.ok;}catch(e){showNotice("Assistência indisponível nesta pose.");return false;}
+  }},
+  {id:"saphira-assist-raise",action:"use",label:"Saphira levantar",shortLabel:"LEVANTAR",prompt:"Saphira · levantar · E",getPosition:anchor,maxDistance:radius+22,priority:-10,isAvailable:()=>active()&&safelyOutside()&&assistState()==="held",perform:()=>active()&&safelyOutside()&&nativeSaphiraInstance.raiseMountAssist()}
+ ]);
 }
 function dodgeEragon(axisX=0,axisY=0){
  if(!reactiveActive()||quickMenu.open()||!combat||combat.ended)return false;
@@ -287,7 +310,7 @@ function listRegionPreviews(){if(interiorPreview||saphiraLocalQA||eastLinkQA)ret
 function requestRegionPreview(id){
  if(eastLinkQA||id!==otherRegion(currentRegion.id).id)return false;
  const a=combat?.actors.get("eragon");
- const allowed=regionPreviewAllowed({online:isOnline(),interior:interiorPreview,saphira:saphiraLocalQA,ready:started&&animationRunning&&input.enabled&&vitals.ratio("eragon")>0,busy:joining||disposed||guidedFlight.active||!!recall?.inProgress()||eragon.interactionLocked||!!interactions.poseState||!!(a&&combat?.animationLocked(a))});
+ const allowed=regionPreviewAllowed({online:isOnline(),interior:interiorPreview,saphira:saphiraLocalQA,ready:started&&animationRunning&&input.enabled&&vitals.ratio("eragon")>0,busy:joining||disposed||guidedFlight.active||!!nativeSaphiraInstance?.mountAssistActive()||!!recall?.inProgress()||eragon.interactionLocked||!!interactions.poseState||!!(a&&combat?.animationLocked(a))});
  if(!allowed){showNotice("Conclua a ação ou inicie uma sessão solo de teste antes de trocar de região.");return false;}
  worldTime.persist();input.reset();location.assign(previewURL(location.href,id));return true;
 }
@@ -514,7 +537,7 @@ async function prepareWorld() {
       occupied:(x,z,r)=>Math.hypot(eragon.root.position.x-x,eragon.root.position.z-z)<r+.34||
         (npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius)||
         [...(remoteActors?.peers.values()||[])].some(p=>Math.hypot(p.rider.root.position.x-x,p.rider.root.position.z-z)<r+.34),
-      canMove:()=>companionActive()&&!quickMenu.open()&&!combat?.ended&&vitals.ratio("saphira")>0&&vitals.ratio("eragon")>0&&companionReady(),notify:showNotice});
+      canMove:()=>companionActive()&&!nativeSaphiraInstance?.mountAssistActive()&&!quickMenu.open()&&!combat?.ended&&vitals.ratio("saphira")>0&&vitals.ratio("eragon")>0&&companionReady(),notify:showNotice});
     if(recall)defense=new CompanionDefense({combat,recall,active:()=>reactiveActive()&&!quickMenu.open()&&companionReady(),notify:showNotice});
     equipment=bindSceneEquipment({THREE,city,combat,interactions,npcs,notify:showNotice,active:reactiveActive});
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
@@ -591,7 +614,7 @@ startButton.addEventListener("click", async () => {
     if(!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-native-variant-v18-20261203");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-flight-assist-pilot-v1-20261203");
       bootJournal.mark("native-saphira");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase});
       if(disposed){loaded.dispose();return;}
@@ -622,6 +645,7 @@ startButton.addEventListener("click", async () => {
       cameraYaw=Math.atan2(placement.player.x-placement.ground.x,placement.player.z-placement.ground.z);
       eragon.root.rotation.y=cameraYaw;cameraPitch=.16;updateCamera(.016,true);
       interactions.unregisterSource("fauna-survival");
+      registerNativeMountAssist();
     }
     if(multiplayer){
       const origin=eragon.root.position.clone();
@@ -631,7 +655,7 @@ startButton.addEventListener("click", async () => {
       registerTestDestinations();
       multiplayer.start(()=>({scene:currentRegion.id,rider:actorState(eragon.root),dragon:{...actorState(saphira.root),...(selectedRider==="eragon"&&nativeSaphiraInstance?{animation:nativeSaphiraInstance.snapshot().animation==="fly"?"fly":"idle"}:{})}}));
     }
-  }catch(e){stopOnline();nativeSaphiraInstance?.dispose();nativeSaphiraInstance=null;nativeSaphiraFactory?.dispose();nativeSaphiraFactory=null;nativeSaphiraPlacement=null;recall?.configure({radius:5.8,nearDistance:10,rings:[7,10,14,19,25,32,40],walkLimit:16,cruiseHeight:20,headingOffset:Math.PI/2,replanDistance:5,temporaryProxy:true});lobby.status(e.message);lobby.busy(false);joining=false;return;}
+  }catch(e){stopOnline();interactions.unregisterSource("saphira-mount-assist");nativeSaphiraInstance?.dispose();nativeSaphiraInstance=null;nativeSaphiraFactory?.dispose();nativeSaphiraFactory=null;nativeSaphiraPlacement=null;recall?.configure({radius:5.8,nearDistance:10,rings:[7,10,14,19,25,32,40],walkLimit:16,cruiseHeight:20,headingOffset:Math.PI/2,replanDistance:5,temporaryProxy:true});lobby.status(e.message);lobby.busy(false);joining=false;return;}
   lobby.clearInvite();lobby.hide();joining=false;
   started = true;
   audio.setPlaying(true);
