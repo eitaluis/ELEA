@@ -1,5 +1,5 @@
 import {createInteriorProps} from "./garrow-props.js";
-// Technical blockout only. No final assets. All new dimensions and NPC counts are inferred.
+// Original approved mill/stable direction, first architecture pass; other buildings remain blockouts. Dimensions and NPC counts are inferred.
 import {therinsfordPlan} from "./therinsford-plan.js";
 export function therinsfordBuildings(roadX){
  return therinsfordPlan(roadX).lots.map((lot,i)=>{
@@ -54,7 +54,7 @@ export function therinsfordRoutes(roadX){
  return actors;
 }
 export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=null){
- const group=new T.Group();group.name="TEMPORARY Therinsford architectural blockout";root.add(group);group.visible=false;
+ const group=new T.Group();group.name="Therinsford — original mill/stable architecture; other buildings technical";root.add(group);group.visible=false;
  const geometries=new Set(),buildings=therinsfordBuildings(roadX),colliders=[],interactables=[],interiorZones=[],doors=[],floors=[],placements={};
  function place(key,point,fallback=null){const p=placements[key]||(placements[key]={points:[],fallback:[],...(key==="bed"?{longAxis:"z"}:{})});p.points.push(point);if(fallback)p.fallback.push(fallback);}
  function mesh(parent,g,mat,x,y,z){geometries.add(g);const o=new T.Mesh(g,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
@@ -65,7 +65,7 @@ export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=nu
   floors.push({x,z,w,d,y});
   box(p,x,y-.18,z,w,.36,d,b.kind==="stable"?M.strawFloor:M.plank);
   colliders.push(...b.solids);
-  const wall=M.wood;
+  const crafted=b.kind==="mill"||b.kind==="stable",wall=b.kind==="mill"?M.stone:M.wood;
   box(p,x-side*w/2,y+h/2,z,.24,h,d,wall);
   for(const k of [-1,1]){
    box(p,x,y+h/2,z+k*d/2,w,h,.24,wall);
@@ -73,14 +73,17 @@ export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=nu
   }
   const dh=b.kind==="stable"?3:2.1;
   box(p,x+side*w/2,y+(h+dh)/2,z,.24,h-dh,door,wall);
-  const span=d/2+.35,rise=(b.kind==="home"?1.3:1.8)+(i%3)*.20,len=Math.hypot(span,rise),roof=i%3?M.shingles:M.thatch;
+  const span=d/2+.35,rise=b.kind==="stable"?4.2:b.kind==="mill"?3.1:(b.kind==="home"?1.3:1.8)+(i%3)*.20,len=Math.hypot(span,rise),roof=crafted?M.shingles:i%3?M.shingles:M.thatch;
   for(const k of [-1,1]){const o=box(p,x,y+h+rise/2,z+k*span/2,w+.75,.16,len,roof);o.rotation.x=k*Math.atan2(rise,span);}
   for(const k of [-1,1]){
    const g=new T.BufferGeometry(),xx=x+k*w/2;g.setAttribute("position",new T.Float32BufferAttribute([xx,y+h,z-d/2,xx,y+h,z+d/2,xx,y+h+rise,z,xx,y+h,z+d/2,xx,y+h,z-d/2,xx,y+h+rise,z],3));g.setAttribute("uv",new T.Float32BufferAttribute([0,0,1,0,.5,1,1,0,0,0,.5,1],2));g.computeVertexNormals();mesh(p,g,wall,0,0,0);
   }
+  if(crafted)buildCraftDetails(T,p,M,b,y,h,rise,box,mesh);
   for(const f of b.furniture){
  const xx=x+f.a,zz=z+f.b;
- if(f.id==="millstone"){mesh(p,new T.CylinderGeometry(f.w/2,f.w/2,f.h,20),M.stone,xx,y+f.h/2,zz);continue;}
+ if(f.id==="millstone"){buildMillstoneStudy(T,p,M,xx,y,zz,f,box,mesh);continue;}
+ if(b.kind==="stable"&&f.id.startsWith("stall-")){for(let j=0;j<5;j++)box(p,xx,y+.14+j*.24,zz,f.w,.21,f.d,M.plank);for(const end of [-1,1])box(p,xx,y+.675,zz+end*(f.d/2-.11),f.w,1.35,.22,M.darkWood);box(p,xx,y+1.29,zz,f.w,.12,f.d,M.darkWood);continue;}
+ if(b.kind==="stable"&&f.id==="tack-rack"){for(let j=0;j<3;j++)box(p,xx,y+.35+j*.58,zz,.38,.13,f.d,M.darkWood);for(const end of [-1,1])box(p,xx,y+.825,zz+end*(f.d/2-.08),f.w,1.65,.16,M.wood);continue;}
  const fallback=box(p,xx,y+f.h/2,zz,f.w,f.h,f.d,M[f.mat]||M.wood);
  const key=b.kind==="home"?({bed:"bed",table:"table",storage:"dresser"}[f.id]):null;
  if(key)place(key,{x:xx,y,z:zz,limits:[f.w,f.h,f.d],yaw:0},fallback);
@@ -95,18 +98,79 @@ export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=nu
   }else{
    if(b.kind==="stable")for(const k of [-1,1])box(p,x+side*(w/2+.10),y+dh/2,z+k*door*.75,.15,dh,door/2,M.darkWood);
    const label=b.kind==="mill"?"Examinar mós":b.kind==="stable"?"Examinar baias":"Examinar bigorna";
-   interactables.push({id:b.id+"-inspect",action:"inspect",label,shortLabel:"EXAMINAR",prompt:label+" · E",position:[x,y,z],maxDistance:1.65,onInteract(){notify(label+" — estrutura técnica provisória.");return true;}});
+   const f=b.furniture.find(v=>v.id===(b.kind==="mill"?"millstone":b.kind==="stable"?"tack-rack":"anvil"));
+   const anchor=b.kind==="stable"?[x+f.a+b.side*1.2,y,z]:[x+f.a,y,z+f.b+f.d/2+.75];
+   interactables.push({id:b.id+"-inspect",action:"inspect",label,shortLabel:"EXAMINAR",prompt:label+" · E",position:anchor,maxDistance:1.65,onInteract(){notify(b.kind==="mill"?"Mós de Dempton — equipamento em revisão técnica.":b.kind==="stable"?"Baias e área de arreios de Haberth.":label+" — estrutura técnica provisória.");return true;}});
   }
-  interiorZones.push({id:b.id,kind:b.kind,bounds:[x-w/2,z-d/2,x+w/2,z+d/2],floorY:y,ceilingY:y+h,wallInset:.24,cameraBlockers:b.solids.filter(c=>c.id.includes("-stall-")||c.id.endsWith("-tack-rack")),profile:b.id,detailStatus:"technical-blockout-not-final"});
+  interiorZones.push({id:b.id,kind:b.kind,bounds:[x-w/2,z-d/2,x+w/2,z+d/2],floorY:y,ceilingY:y+h,wallInset:.24,cameraBlockers:b.solids.filter(c=>c.id.includes("-stall-")||c.id.endsWith("-tack-rack")),profile:b.id,detailStatus:crafted?"approved-original-architecture-first-pass-qa-pending":"technical-blockout-not-final"});
  }
  const floorHeight=(x,z)=>{if(z<26760||z>27160)return ground(x,z);const f=floors.find(b=>Math.abs(x-b.x)<=b.w/2&&Math.abs(z-b.z)<=b.d/2);return f?Math.max(ground(x,z),f.y):ground(x,z);};
  const testDestinations=[["mill",19],["stable",20],["smith",21]].map(([id,key])=>{const b=buildings.find(v=>v.id==="therinsford-"+id),[x,z]=b.entry;return {key,id:b.id+"-entrance",label:b.label+" · entrada (blockout)",position:[x,floorHeight(x,z),z],yaw:b.side*Math.PI/2,technical:true};});
  const props=renderer?createInteriorProps(T,group,placements,renderer):null;
- const status={state:"technical-blockout-with-approved-interior-reuse",buildings:buildings.length,homes:buildings.filter(b=>b.kind==="home").length,finalAssets:0,visible:false,approvedPropInstances:Object.values(placements).reduce((a,p)=>a+p.points.length,0),furniture:props?.status||{}};
+ const status={state:"mill-stable-original-architecture-first-pass",craftArchitecture:{mill:"original-stone-and-timber-shell",stable:"original-timber-shell-and-ten-stall-partitions",millMechanism:"static-technical-millstones; hydraulic supply and M2/M3 binary validation pending",visualQA:"pending"},buildings:buildings.length,homes:buildings.filter(b=>b.kind==="home").length,finalAssets:0,visible:false,approvedPropInstances:Object.values(placements).reduce((a,p)=>a+p.points.length,0),furniture:props?.status||{}};
  return {heightAt:floorHeight,colliders,interactables,interiorZones,testDestinations,status,
  update(dt,context){const pos=context.player?.root?.position;group.visible=!!pos&&Math.abs(pos.z-26960)<1200;status.visible=group.visible;props?.update(!!pos&&Math.abs(pos.z-26960)<340&&Math.abs(pos.x-buildings[0].x)<300);for(const d of doors)if(!d.target.enabled){d.pivot.rotation.y=d.side*Math.min(Math.PI/2,Math.abs(d.pivot.rotation.y)+Math.max(0,dt)*2.8);if(Math.abs(d.pivot.rotation.y)>1.42)d.c.active=false;}},
  dispose(){props?.dispose();root.remove(group);for(const g of geometries)g.dispose();group.clear();}
  };
+}
+
+// Approved original architecture pass. All structural details remain inside
+// existing wall/furniture envelopes or above actor headroom; no new blockers.
+function buildCraftDetails(T,p,M,b,y,h,rise,box,mesh){
+ const {x,z,w,d,side,door,kind}=b;
+ const mill=kind==="mill";
+ const beam=(a,c,thick=.18,mat=M.darkWood)=>{
+  const v=new T.Vector3(c[0]-a[0],c[1]-a[1],c[2]-a[2]);
+  const o=box(p,(a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2,thick,v.length(),thick,mat);
+  o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o;
+ };
+ // Foundation strips share the existing wall footprint. Leave the doorway open.
+ for(const k of [-1,1]){
+  box(p,x,y+.22,z+k*d/2,w,.44,.24,M.stone);
+  box(p,x+side*w/2,y+.22,z+k*(d+door)/4,.24,.44,(d-door)/2,M.stone);
+  box(p,x,y+h-.13,z+k*d/2,w,.25,.24,M.darkWood);
+ }
+ box(p,x-side*w/2,y+.22,z,.24,.44,d,M.stone);
+ box(p,x-side*w/2,y+h-.13,z,.24,.25,d,M.darkWood);
+ // Vertical timber framing on both faces of the long walls; shallow geometry
+ // is contained within the 24 cm wall, so existing collider remains valid.
+ for(const k of [-1,1]){
+  for(let j=0;j<=Math.ceil(w/2.5);j++){
+   const xx=x-w/2+j*w/Math.ceil(w/2.5);
+   box(p,xx,y+h/2,z+k*d/2,.18,h,.246,M.darkWood);
+  }
+ }
+ for(const k of [-1,1]){
+  box(p,x+side*w/2,y+(h/2),z+k*door/2,.245,h,.18,M.darkWood);
+  box(p,x+side*w/2,y+h-.12,z+k*(d+door)/4,.245,.24,(d-door)/2,M.darkWood);
+  box(p,x-side*w/2,y+h/2,z+k*(d/2-.12),.245,h,.2,M.darkWood);
+ }
+ box(p,x+side*w/2,y+(kind==="stable"?3:2.1)+.10,z,.245,.20,door+.18,M.darkWood);
+ // Exposed trusses: ties, inclined rafters, king posts. All above h-.25.
+ const count=Math.ceil(w/3);
+ for(let j=0;j<=count;j++){
+  const xx=x-w/2+j*w/count;
+  beam([xx,y+h-.13,z-d/2],[xx,y+h-.13,z+d/2],.20);
+  beam([xx,y+h,z-d/2],[xx,y+h+rise,z],.18);
+  beam([xx,y+h+rise,z],[xx,y+h,z+d/2],.18);
+  beam([xx,y+h-.13,z],[xx,y+h+rise,z],.16);
+ }
+ beam([x-w/2,y+h+rise,z],[x+w/2,y+h+rise,z],.22);
+ // Gable battens over the existing closed gable, not fake openings.
+ for(const k of [-1,1])for(let j=-3;j<=3;j++){
+  const dz=j*d/8,hh=rise*(1-Math.abs(dz)/(d/2));
+  if(hh>.18)box(p,x+k*w/2,y+h+hh/2,z+dz,.08,hh,.13,M.darkWood);
+ }
+}
+function buildMillstoneStudy(T,p,M,x,y,z,f,box,mesh){
+ // Honest interim original mechanism study; no moving machinery without
+ // verified water supply. Fits the existing 2.15m collider envelope.
+ const r=f.w/2;
+ for(const dx of [-.65,.65])for(const dz of [-.65,.65])box(p,x+dx,y+.16,z+dz,.20,.32,.20,M.darkWood);
+ box(p,x,y+.32,z,1.75,.14,1.75,M.wood);
+ mesh(p,new T.CylinderGeometry(r*.91,r*.91,.23,48),M.stone,x,y+.50,z);
+ mesh(p,new T.CylinderGeometry(r*.94,r*.94,.24,48),M.stoneDark,x,y+.745,z);
+ mesh(p,new T.CylinderGeometry(.10,.10,.26,16),M.iron,x,y+.99,z);
 }
 
 // Generic horse previews, not final representations of the named horses or coats.
