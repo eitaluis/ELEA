@@ -13,8 +13,8 @@ import { tickBird } from "./bird-flight.js?v=birds-v1";
 import { ObjectReservations } from "./object-actions.mjs?v=transport-pilot-v1";
 import { createTransportSession } from "./transport-runtime.mjs?v=transport-basket-contact-v2";
 import {releaseStation,restoreStationPose,tickStation} from "./station-runtime.mjs?v=bellows-pilot1-fire-contact-pilot1";
-import {tickNpcFire,cancelNpcFire} from "./fire-runtime.mjs?v=household-fire-v1";
-import {tickHousehold,householdDiagnostic} from "./household-runtime.mjs?v=household-fire-v1";
+import {tickNpcFire,cancelNpcFire} from "./fire-runtime.mjs?v=household-fire-v2";
+import {tickHousehold,householdDiagnostic} from "./household-runtime.mjs?v=household-fire-v2";
 const TRANSPORT_MODELS={workerMale:"npc-worker-male",adultFemale:"npc-villager-female",elderFemale:"npc-healer-elder",youngFemale:"npc-young-villager"};
 
 const MODEL_URLS = {

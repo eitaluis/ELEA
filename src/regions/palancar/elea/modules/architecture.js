@@ -1,4 +1,4 @@
-import {createHouseholdCandles,householdTableSurface} from "../../../../core/household-candles.mjs?v=household-candles-v2";
+import {createHouseholdCandles,householdTableSurface} from "../../../../core/household-candles.mjs?v=household-candles-v3";
 import {makeStaticBoxBatches} from "../../../../core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {INTERIOR_PREVIEW,homePreview,splitWall,previewLightSources} from "./interior-preview.js";
 import {TAVERN_STORAGE,FORGE_TOOLS,homeStorage,footprint} from "./approved-interior-layout.js";

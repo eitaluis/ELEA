@@ -1,5 +1,5 @@
 import {householdWalk} from "./household-navigation.mjs?v=household-nav-v1";
-import {createNpcFireSession,cancelNpcFire} from "./fire-runtime.mjs?v=household-fire-v1";
+import {createNpcFireSession,cancelNpcFire} from "./fire-runtime.mjs?v=household-fire-v2";
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const at=(a)=>[a.group.position.x,a.group.position.z];
@@ -45,6 +45,7 @@ export function tickHousehold(runtime,actor,dt,night){
   if(actor.fireWork){const phase=finishFire(actor,dt);if(phase)setStage(s,"settle");return true;}
   actor.fireRetry=Math.max(0,(actor.fireRetry||0)-dt);
   const task=home.fireTask,source=task&&records.find(o=>o.kind==="fire-source"&&o.id===task.sourceId),target=task&&records.find(o=>o.kind==="fire-target"&&o.id===task.targetId);
+  if(!task||!source||!target){actor.fireDiagnostic={phase:"waiting-for-objects",reason:!task?"no-contact-task":!source?"source-unavailable":"target-unavailable"};}
   if(task&&source&&target&&!target.isLit()&&actor.fireRetry===0){
    actor.fireWork=createNpcFireSession(runtime,actor,task,source,target);
    if(actor.fireWork){finishFire(actor,dt);return true;}

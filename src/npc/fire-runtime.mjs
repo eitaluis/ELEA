@@ -13,7 +13,7 @@ export function createNpcFireSession(runtime,actor,task,source,target){
  const gripWorld=()=>obj.localToWorld(grip.clone());
  const flame=()=>source.marker.getWorldPosition(new T.Vector3());
  const homeGrip=gripWorld(),offset=flame().sub(homeGrip),targetFlame=new T.Vector3(...target.anchor);
- let saved=[],held=false,elapsed=0,eventSent=false,blockedTime=0,maxGripError=0,flameError=null,reason=null,navigation={};
+ let saved=[],held=false,elapsed=0,eventSent=false,blockedTime=0,maxGripError=0,flameError=null,returnError=null,reason=null,navigation={};
  function restorePose(){for(const [bone,q] of saved)bone.quaternion.copy(q);saved=[];}
  function basePose(moving,dt){restorePose();actor.moving=moving;runtime._setAnimation(actor,moving?"Walk":"Idle");actor.mixer?.update(dt);actor.group.updateWorldMatrix(true,true);}
  function pose(aim,blend=1){saved=chain.bones.map(b=>[b,b.quaternion.clone()]);return solveArmContact(T,chain,hand().lerp(aim,blend));}
@@ -81,13 +81,13 @@ export function createNpcFireSession(runtime,actor,task,source,target){
   grabLitSource(){if(!source.isLit()||hand().distanceTo(gripWorld())>.055)return false;held=true;follow();return true;},
   flameContact(){flameError=flame().distanceTo(targetFlame);return held&&source.isLit()&&flameError<=.065;},
   ignite(){return target.ignite();},
-  returnSource(){if(!held||gripWorld().distanceTo(homeGrip)>.055)return false;homeObject();return true;},
+  returnSource(){if(!held||gripWorld().distanceTo(homeGrip)>.055)return false;homeObject();returnError=obj.position.distanceTo(home);return true;},
   abortCarry:homeObject,
   resume(){restorePose();actor.moving=false;}
  };
  const action=new FireLightingAction({actor:actor.definition.id,source:source.id,target:target.id,adapter,reservations:runtime.objectReservations});
  if(!action.start())return null;
- return {action,restorePose,tick(dt){restorePose();const result=action.tick(dt);actor.state="fire-"+result;return result;},cancel(why){action.cancel(why);restorePose();},snapshot:()=>({phase:action.state,reason:reason||action.reason||null,held,lit:action.lit,maxGripError,flameError})};
+ return {action,restorePose,tick(dt){restorePose();const result=action.tick(dt);actor.state="fire-"+result;return result;},cancel(why){action.cancel(why);restorePose();},snapshot:()=>({phase:action.state,reason:reason||action.reason||null,held,lit:action.lit,maxGripError,flameError,returnError})};
 }
 export function cancelNpcFire(actor,why){
  if(!actor.fireWork)return;actor.fireWork.cancel(why);actor.fireDiagnostic=actor.fireWork.snapshot();actor.fireWork=null;

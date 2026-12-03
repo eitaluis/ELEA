@@ -34,7 +34,7 @@ import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=inventory-shared-v1-20261203-torch-v1";
 import {mapDirectoryMetadata} from "./regions/map-directory.mjs?v=map-directory-v1-20261203-map-atlas-v2-20261203-map-atlas-frames-v3-20261203";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=saphira-direct-mount-v3-20261203";
-import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=forest-trunk-radius-v1-household-routine-v1";
+import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=forest-trunk-radius-v1-household-routine-v1-homeqa-v2";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=saphira-direct-mount-v3-20261203";
@@ -45,7 +45,7 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=mobile-renderer-2-integrated-20261203";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=stacked-surfaces-v1-20261202";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=desktop-startup-v1-20261203-fire-contact-pilot1-household-routine-v1";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=desktop-startup-v1-20261203-fire-contact-pilot1-household-routine-v1-homeqa-v2";
 
 const currentRegion=activeRegion(location.search);
 const eastPreview=currentRegion.id===FOREST;
@@ -439,7 +439,7 @@ window.addEventListener("keydown",handleTestKey);
 jumpSelect?.addEventListener("change",handleTestSelect);
 // QA placement only, never available in production/online gameplay.
 function probeInterior(id,levelId=null){
- if((!interiorPreview&&!(firePreview&&id==="seven-sheaves"))||isOnline()||!started||guidedFlight.active||eragon.interactionLocked||interactions.poseState)return null;
+ if((!interiorPreview&&!(firePreview&&["seven-sheaves","carvahall-home-west"].includes(id)))||isOnline()||!started||guidedFlight.active||eragon.interactionLocked||interactions.poseState)return null;
  const room=city?.interiorZones?.find(r=>r.id===id);if(!room)return null;
  const [x0,z0,x1,z1]=room.bounds,cx=(x0+x1)/2,cz=(z0+z1)/2,points=[];
  for(let x=x0+.62;x<x1-.62;x+=.35)for(let z=z0+.62;z<z1-.62;z+=.35)points.push([x,z]);
@@ -1179,7 +1179,22 @@ window.ELEA_RUNTIME = {
     cancelMountAssist:()=>nativeSaphiraInstance?.cancelMountAssist(),
     surveySummit:()=>{if(isOnline()||!nativeSaphiraFactory||!nativeSaphiraInstance||guidedFlight.active||recall?.inProgress())return {state:'requires-idle-authorized-solo-H12',releaseAllowed:false};try{const envelope=nativeSaphiraFactory.measureEnvelope();return {state:'sampled-private-bounds',envelope,terrain:city?.surveySummitLanding?.(envelope.safetyRadius)||null,releaseAllowed:false};}catch(e){return {state:'measurement-failed',error:String(e.message||e),releaseAllowed:false};}},snapshot:()=>({configured:privateSaphiraAvailable,version:nativeSaphiraFactory?.stats?.version||null,loaded:!!nativeSaphiraFactory,local:!!nativeSaphiraInstance,motion:nativeSaphiraInstance?.snapshot()||null,remote:[...(remoteActors?.peers.values()||[])].filter(p=>!!p.dragonVisual).length})},
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null,
-    ...(firePreview?{advanceFireQA(seconds=10){
+    ...(firePreview?{advanceHouseholdQA(seconds=10){
+      const roomId="carvahall-home-west",owner="elain",sourceId=roomId+"-portable-source",targetId=roomId+"-candles";
+      if(!started||isOnline()||!worldTime.snapshot().fixed||worldTime.snapshot().night<.5||activeInterior?.id!==roomId||!npcs||!Number.isFinite(seconds)||seconds<=0||seconds>8)return {ok:false,reason:"requires fixed-night public solo west-home review"};
+      const actor=npcs.actors.find(a=>a.definition.id===owner),objects=city.getNpcActionObjects?.()||[],home=objects.find(o=>o.kind==="household"&&o.id===roomId);
+      if(!actor?.visual||!home||!objects.some(o=>o.id===sourceId)||!objects.some(o=>o.id===targetId))return {ok:false,reason:"actor or real fixtures not loaded"};
+      if(!home.fireTask)return {ok:false,reason:"no collision-clear fire stances",homeSource:city.assetStatus.firePilot?.homeSource};
+      const rows=[],states=new Set();let steps=0;
+      for(let i=0;i<Math.ceil(seconds*30);i++){
+        city.update(1/30,{player:eragon,camera});
+        npcs.update(1/30,{player:eragon,saphira,camera,combat:localCombat?.ended?null:localCombat,night:true});
+        const phase=actor.fireDiagnostic?.phase||actor.householdState?.stage||"day";steps++;if(i%30===0||!states.has(phase)){rows.push({step:i,phase,stage:actor.householdState?.stage||null,position:actor.group.position.toArray(),fire:actor.fireDiagnostic?{...actor.fireDiagnostic}:null});states.add(phase);}
+        if(actor.fireDiagnostic?.phase==="done")break;
+      }
+      fireFixtures.update(1/30,camera.position.toArray(),roomId);
+      return {ok:true,steps,rows,actor:npcs.snapshot().actors.find(a=>a.id===owner),doorOpen:home.isOpen(),reserved:[sourceId,targetId].filter(id=>npcs.objectReservations.owners.has(id)),fixtures:fireFixtures.snapshot(),homeSource:city.assetStatus.firePilot?.homeSource};
+    },advanceFireQA(seconds=10){
       if(!started||isOnline()||!worldTime.snapshot().fixed||worldTime.snapshot().night<.5||activeInterior?.id!=="seven-sheaves"||!npcs||!Number.isFinite(seconds)||seconds<=0||seconds>15)return {ok:false,reason:"requires fixed-night solo Seven Sheaves review"};
       const target="seven-sheaves-interior-torch",source="seven-sheaves-portable-source";
       const objects=city.getNpcActionObjects?.()||[];

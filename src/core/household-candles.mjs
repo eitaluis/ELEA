@@ -28,7 +28,7 @@ export function createHouseholdCandles({place,remove,isLit,setLit}) {
     if(r.model){r.lit=isLit(r.id);discard(r.model);r.model=null;}
     r.state="unloaded";
   }
-  function targets(){return [...rows.values()].filter(r=>r.model).map(r=>({id:r.id,roomId:r.roomId,kind:"fire-target",object:r.model.root,anchor:r.model.contactAnchor||r.model.anchor,isLit:()=>isLit(r.id),ignite:()=>{if(!r.model)return false;const ok=setLit(r.id,true);if(ok)r.lit=true;return ok;}}));}
+  function targets(){return [...rows.values()].filter(r=>r.model).map(r=>{const model=r.model;return {id:r.id,roomId:r.roomId,kind:"fire-target",object:model.root,anchor:model.contactAnchor||model.anchor,isLit:()=>r.model===model&&isLit(r.id),ignite:()=>{if(r.model!==model)return false;const ok=setLit(r.id,true);if(ok)r.lit=true;return ok;}};});}
   function snapshot(){return [...rows.values()].map(r=>({id:r.id,roomId:r.roomId,state:r.state,lit:r.model?isLit(r.id):r.lit,anchor:r.model?.anchor||null,reason:r.reason||null}));}
   function clear(){for(const key of rows.keys())detach(key);}
   function dispose(){clear();disposed=true;}
