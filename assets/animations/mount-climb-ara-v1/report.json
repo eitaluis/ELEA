@@ -1,6 +1,6 @@
 {
   "status": "retargeted-candidate-not-integrated",
-  "targetSha256": "853716b8faf17f7f3b18962e1cb3468a562dce3d7fc41f13d14624d350c3186a",
+  "targetSha256": "6d10d43d1d6897247b000788e608eedb248aec59e56d5df285efdb249f8b0e5a",
   "targetRigSignatures": [
     "22218e7c"
   ],
@@ -122,8 +122,8 @@
     "LeftHand": 65.8412997668212,
     "RightHand": 24.002588295084337
   },
-  "packedBytes": 15467,
-  "sha256": "dbc011bb74afe64bc0b92cab9cd0fc7d15ce96786e7f8e843ef6a23df8c4ed38",
+  "packedBytes": 15466,
+  "sha256": "b4ec38949ad151ccee81627c19efc7a9103cfbf7a9656f4f7f0b2fbed0bad773",
   "license": "CC0-1.0",
   "rootMotion": "none; rotation-only",
   "contactIK": false,
