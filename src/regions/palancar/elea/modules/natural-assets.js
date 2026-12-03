@@ -79,15 +79,28 @@ async function loadPbrMaterial(THREE, ktx2, baseUrl, repeatX, repeatY, resolutio
   });
 }
 
-async function loadModelLevels(loader, urls) {
-  const results = [];
-  for (const url of urls) {
-    const gltf = await loader.loadAsync(url);
+async function loadModelLevels(loader, urls, serial=true) {
+  const load=async url=>{
+    const gltf=await loader.loadAsync(url);
     gltf.scene.updateMatrixWorld(true);
-    // Consumers only need the scene; retaining the parser also retains original GLB buffers.
-    results.push({scene:gltf.scene});
+    return {scene:gltf.scene};
+  };
+  // Each group contains at most three LODs. Preserve the existing serialized mobile path.
+  const results=[];
+  try{
+    if(serial){for(const url of urls)results.push(await load(url));}
+    else {
+      const settled=await Promise.allSettled(urls.map(load));
+      results.push(...settled.filter(v=>v.status==="fulfilled").map(v=>v.value));
+      const failed=settled.find(v=>v.status==="rejected");if(failed)throw failed.reason;
+    }
+    return results;
+  }catch(error){
+    const resources=new Set();
+    for(const result of results)result.scene.traverse(node=>{if(node.isMesh){resources.add(node.geometry);for(const mat of [].concat(node.material||[])){resources.add(mat);for(const v of Object.values(mat))if(v?.isTexture)resources.add(v);}}});
+    for(const resource of resources)resource?.dispose?.();
+    throw error;
   }
-  return results;
 }
 
 function makeLod(THREE, levels, distances, x, y, z, scale, rotationY = 0) {
@@ -347,11 +360,11 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
     onProgress("CARREGANDO ÁRVORES E VEGETAÇÃO", 0.38);
     const treeLevelIndices = isMobile ? [1, 2] : [0, 1, 2];
     try {
-      const treeLevels = await loadModelLevels(loader, treeLevelIndices.map((level) => ASSETS.spruce[level]));
+      const treeLevels = await loadModelLevels(loader, treeLevelIndices.map((level) => ASSETS.spruce[level]),isMobile);
       modelRoots.push(...treeLevels.map((entry) => entry.scene));
       const spots=forestSpots();
       let youngLevels=null;
-      try{youngLevels=await loadModelLevels(loader,treeLevelIndices.map(l=>ASSETS.young[l]));modelRoots.push(...youngLevels.map(v=>v.scene));status.youngSpruce="loaded";}catch(e){status.youngSpruce="fallback-adult-size-variation: "+String(e.message||e);}
+      try{youngLevels=await loadModelLevels(loader,treeLevelIndices.map(l=>ASSETS.young[l]),isMobile);modelRoots.push(...youngLevels.map(v=>v.scene));status.youngSpruce="loaded";}catch(e){status.youngSpruce="fallback-adult-size-variation: "+String(e.message||e);}
       const adults=spots.filter(p=>!p.young||!youngLevels).map(p=>({...p,scale:p.young?p.scale*.38:p.scale}));
       function forestLevels(levels){
         try{const derived=bakeForestImpostor(THREE,renderer,levels[isMobile?0:1]);derivedLods.push(derived);
@@ -376,7 +389,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
     onProgress("FORMANDO CAMPOS DE CAPIM", 0.56);
     try {
       const grassLevelIndices = isMobile ? [2] : [0, 1, 2];
-      const grassLevels = await loadModelLevels(loader, grassLevelIndices.map((level) => ASSETS.meadowGrass[level]));
+      const grassLevels = await loadModelLevels(loader, grassLevelIndices.map((level) => ASSETS.meadowGrass[level]),isMobile);
       applyDryGrassLevels(grassLevels);
       modelRoots.push(...grassLevels.map((entry) => entry.scene));
       sharedMeadowLevels=grassLevels;
@@ -396,7 +409,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
     try {
       const grassLevelIndices = isMobile ? [2] : [0, 1, 2];
       onProgress("CAPIM BAIXO: CARREGANDO MODELOS", .69);
-      const grassLevels = await loadModelLevels(loader, grassLevelIndices.map((level) => ASSETS.grass[level]));
+      const grassLevels = await loadModelLevels(loader, grassLevelIndices.map((level) => ASSETS.grass[level]),isMobile);
       onProgress("CAPIM BAIXO: PREPARANDO INSTÂNCIAS", .70);
       applyDryGrassLevels(grassLevels);
       modelRoots.push(...grassLevels.map((entry) => entry.scene));

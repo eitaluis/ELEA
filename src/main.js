@@ -32,7 +32,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-entry-guard-v2-20261202";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-panel-v1-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=east-visual-qa-v1";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=desktop-startup-v1-20261203";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -43,7 +43,7 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=mobile-renderer-2-integrated-20261203";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=stacked-surfaces-v1-20261202";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-resident-v11-20261203";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=desktop-startup-v1-20261203";
 
 const currentRegion=activeRegion(location.search);
 const eastPreview=currentRegion.id===FOREST;
@@ -303,8 +303,7 @@ const clock = new THREE.Clock();
 
 function setLoading(progress, status, title, message) {
   const previous = parseFloat(loadingProgress.style.width) || 0;
-  if (progress < previous) return;
-  loadingProgress.style.width = progress + "%";
+  loadingProgress.style.width = Math.max(previous,progress) + "%";
   loadingStatus.textContent = status;
   if (title) loadingTitle.textContent = title;
   if (message) loadingMessage.textContent = message;
@@ -413,9 +412,11 @@ async function prepareWorld() {
     const actorsPromise = mobileQuality ? null : loadActors();
     setLoading(55, "CARREGANDO CENA INDEPENDENTE", eastPreview?"Montando a floresta":"Montando o povoado", eastPreview?"Carregando o módulo interno da floresta.":"Palancar é carregado pelo módulo regional do ELEA.");
     const localityResult = await cityModulePromise;
+    bootTimings.regionImportMs=performance.now()-bootStarted;
     if (localityResult.error) throw localityResult.error;
     const locality = localityResult.module;
     bootJournal.mark("locality-build");
+    const localityStarted=performance.now();
     city = await locality.createEleaScene({
       THREE,
       worldRoot: scene,
@@ -435,6 +436,7 @@ async function prepareWorld() {
     });
 
     bootTimings.localityMs = performance.now() - bootStarted;
+    bootTimings.regionBuildMs=performance.now()-localityStarted;
     audio.setProfile(city.audioProfile || null);
     if(mobileQuality)bootJournal.mark("player-models");
     const actorMobileResult = mobileQuality ? await loadActors() : null;
@@ -525,7 +527,7 @@ async function prepareWorld() {
     // Keep the loading screen and native Saphira request free of deferred fauna downloads.
 
     setLoading(100, "CENA E MODELOS 3D CARREGADOS", eastPreview?"Du Weldenvarden · prévia aberta":"Carvahall está aberto", eastPreview?"Floresta em revisão visual. Fauna e travessia regional ainda não integradas.":"22 habitantes, 32 animais terrestres e 41 aves cadastrados. A fauna carrega separadamente.");
-    bootTimings.readyMs = performance.now() - bootStarted;
+    bootTimings.sceneReadyMs = performance.now() - bootStarted;
     bootJournal.mark("ready-to-enter");
     let serverStatus=await serverProbe;
     if(nativeGameRequired&&!serverStatus)serverStatus=await probeServer(15000);
@@ -534,6 +536,7 @@ async function prepareWorld() {
     if(nativeGameRequired&&!privateSaphiraAvailable)throw Error("Servidor privado de Saphira indisponível. Recarregue para tentar novamente; o jogo não iniciará com o marcador cinza.");
     if(!publicSolo&&(onlineAvailable||privateSaphiraAvailable))lobby.show({privateSaphira:privateSaphiraAvailable,onlineAllowed:onlineAvailable,publicSolo});
     registerTestDestinations();
+    bootTimings.readyMs=performance.now()-bootStarted;
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
     loadingMessage.textContent =
@@ -919,7 +922,7 @@ function animate() {
     }
     if(entryFrames===60||entryFrames%120===0)mobileResourceSnapshot=uniqueGeometryBytes(scene);
     if(entryFrames===60)bootJournal.mark("entry-stable-frames",{frames:renderedFrames,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures});
-  }else if(renderedFrames===1)bootJournal.mark("first-playable-frame");
+  }else if(renderedFrames===1){bootTimings.firstFrameMs=performance.now()-bootStarted;bootJournal.mark("first-playable-frame",{bootTimings:{...bootTimings}});setTimeout(()=>{if(!disposed&&started)npcs?.startDeferredVisuals();},1000);}
   frameStage = 'presented';
   animationFrameId = requestAnimationFrame(animate);
   } catch (error) {

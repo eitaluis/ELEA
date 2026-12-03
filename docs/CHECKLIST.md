@@ -388,3 +388,8 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 ## Mobile Renderer 2.0 — revisão integrada
 - [x] Política adaptativa, residência de terreno, lote de caixas estáticas, orçamento de props/atores, variante técnica de água, LOD leste, instrumentação.
 - [ ] Validação de costuras/teleporte e interiores, redução de geometria de personagens com aprovação visual, residência integral leste/arquitetura e materiais, medição de 300k/150/30 FPS, QA Safari físico e crossplay.
+
+
+## Desktop startup — 03/12/2026
+- [x] LODs de cada grupo de vegetação em paralelo no desktop (máximo três); mobile preserva a sequência. Fauna/transportes desktop começam após o primeiro frame; nenhuma redução de conteúdo. Etapas do terreno e tempo real de disponibilidade do botão registrados.
+- [ ] Medir antes/depois em desktop real e navegador CI, download frio/quente, shader warmup, latência de H12. Verificar imports dos consumidores e publicação conjunta. UI final passa por aprovação visual.

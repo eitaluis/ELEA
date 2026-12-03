@@ -166,6 +166,7 @@ export class NpcRuntime {
   startDeferredVisuals(){
     if(!this.deferredLoader||this.disposed)return;
     const loader=this.deferredLoader;this.deferredLoader=null;
+    if(!this.lowMemory){this.faunaReady=this._loadFauna(loader);this.transportReady=this._loadTransportClips(loader);return;}
     this.mobileLoader=loader;
     this.mobileStreaming=true;
     this.mobileVisualBusy=true;
@@ -197,8 +198,7 @@ export class NpcRuntime {
     this.stats.status = "integrated-candidate-models-not-visually-approved";
     this.stats.modelsIntegrated = true;
     this.stats.visualApproval = false;
-    if(this.lowMemory)this.deferredLoader=loader;
-    else {this.faunaReady=this._loadFauna(loader);this.transportReady=this._loadTransportClips(loader);}
+    this.deferredLoader=loader;
     return { loadedVariants: loaded, actorCount: this.actors.length };
   }
 

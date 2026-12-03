@@ -1,8 +1,8 @@
 // Temporary region preview navigation; not world travel or a save-state transition.
 export const PALANCAR="palancar", FOREST="du-weldenvarden-west", EAST_LINK_QA="east-link-qa";
 const registry={
- [EAST_LINK_QA]:{id:EAST_LINK_QA,label:"Palancar — Du Weldenvarden · QA",shortLabel:"Corredor leste",scene:"./regions/east/east-link-scene.mjs?v=east-visual-qa-v1"},
- [PALANCAR]:{id:PALANCAR,label:"Vale Palancar",shortLabel:"Vale Palancar",scene:"./regions/palancar/elea/scene.js?v=therinsford-stable-v3-20261203"},
+ [EAST_LINK_QA]:{id:EAST_LINK_QA,label:"Palancar — Du Weldenvarden · QA",shortLabel:"Corredor leste",scene:"./regions/east/east-link-scene.mjs?v=desktop-startup-v1-20261203"},
+ [PALANCAR]:{id:PALANCAR,label:"Vale Palancar",shortLabel:"Vale Palancar",scene:"./regions/palancar/elea/scene.js?v=desktop-startup-v1-20261203"},
  [FOREST]:{id:FOREST,label:"Du Weldenvarden",shortLabel:"Du Weldenvarden",scene:"./regions/east/du-weldenvarden-west/scene.js?v=east-stone-qa-v1"}
 };
 export function activeRegion(search=""){const q=new URLSearchParams(search);if(q.get("publicPreview")==="1"&&q.get("eastLinkQA")==="1"&&q.get("interiorPreview")!=="1"&&q.get("saphiraPreview")!=="1"&&q.get("region")!==FOREST)return registry[EAST_LINK_QA];return registry[q.get("region")===FOREST?FOREST:PALANCAR];}

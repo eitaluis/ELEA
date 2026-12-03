@@ -10,10 +10,11 @@ import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=mobile-r
 import { createCarvahallMaterials } from "./materials.js";
 import { buildCarvahallLandscape } from "./landscape.js?v=mobile-resident-v11-terrain-20261203";
 import { buildCarvahallArchitecture } from "./architecture.js?v=mobile-renderer-2-integrated-20261203";
-import { addCarvahallNaturalAssets } from "./natural-assets.js?v=east-cover-qa-v1";
+import { addCarvahallNaturalAssets } from "./natural-assets.js?v=desktop-startup-v1-20261203";
 
 export async function buildCarvahallBlockout(THREE, root, notify = () => {}, renderer = null, onProgress = () => {}, worldScene = root.parent, {lowMemory,fireFixtures,firePreview=false} = {}) {
   const materials = createCarvahallMaterials(THREE);
+  onProgress("CARREGANDO RELEVO DO VALE",.02);
   const [prepared,spine]=renderer?await Promise.all([fetchPreparedTerrain(),fetchSpineRelief()]):[{values:null,status:"not-requested-no-renderer"},{data:null,status:"not-requested-no-renderer"}];
   setPreparedTerrain(prepared.values);setSpineRelief(spine.data);
   // Foam texture is an optional color mask; it never affects collision.
@@ -26,6 +27,7 @@ export async function buildCarvahallBlockout(THREE, root, notify = () => {}, ren
    }catch(e){foamStatus="procedural-fallback: "+String(e.message||e);}finally{clearTimeout(timer);}
   }
   const mobile=lowMemory??(typeof navigator!=="undefined"&&(navigator.maxTouchPoints>0||(typeof window!=="undefined"&&window.matchMedia("(max-width: 760px)").matches)));
+  onProgress("CONSTRUINDO TERRENO E RIOS",.07);
   const landscape = buildCarvahallLandscape(THREE, root, materials,foamTexture,renderer,{mobile});
   const loadNatural=()=>addCarvahallNaturalAssets(THREE,root,renderer,landscape.heightAt,onProgress,worldScene,{lowMemory:mobile}),loadPoly=()=>loadPolyHavenEnvironment(THREE,root,renderer,mobile?"mobile":"desktop",onProgress);
   const [naturalAssets,poly]=renderer?(mobile?[await loadNatural(),await loadPoly()]:await Promise.all([loadNatural(),loadPoly()])):[{status:{},update(){},dispose(){}},{status:{},surfaceMaterials:{},metrics:{},skyFile:null,dispose(){}}];
@@ -39,6 +41,7 @@ export async function buildCarvahallBlockout(THREE, root, notify = () => {}, ren
   if (naturalAssets.status?.grass || naturalAssets.status?.meadowGrass) landscape.disableFallbackGrass();
   if (naturalAssets.status?.ridge) landscape.disableFallbackMountains();
 
+  onProgress("MONTANDO CASAS E INTERIORES",.94);
   const architecture = buildCarvahallArchitecture(THREE, root, materials, notify, landscape.heightAt,renderer,{fireFixtures,firePreview,mobile});
   const garrow=createGarrowFarm(THREE,root,landscape.heightAt,renderer,notify,{mobile});
   const therinsford=buildTherinsford(THREE,root,materials,landscape.heightAt,roadX,notify,renderer);
