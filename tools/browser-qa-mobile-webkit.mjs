@@ -22,6 +22,16 @@ try{
    await page.waitForFunction(()=>window.ELEA_RUNTIME?.renderDiagnostics.snapshot().entryFrames>=4,null,{timeout:180000});
    await page.locator("#move-pad").tap({timeout:30000});
    await page.waitForFunction(()=>window.ELEA_RUNTIME?.renderDiagnostics.snapshot().entryFrames>=60,null,{timeout:90000});
+   await page.locator('button[data-quick="map"]').tap({timeout:30000});
+   await page.locator(".regional-map-canvas[data-map-revision='atlas-v4']").waitFor({timeout:30000});
+   await page.getByRole("button",{name:"Atlas",exact:true}).tap();
+   if(await page.locator(".regional-map-canvas").getAttribute("data-map-view")!=="atlas")throw Error("Mobile atlas not rendered");
+   await page.getByRole("button",{name:"Ver mapa regional",exact:true}).tap();
+   if(await page.locator(".regional-map-canvas").getAttribute("data-map-view")!=="region")throw Error("Mobile map did not restore");
+   await page.getByRole("searchbox",{name:"Buscar em todas as regiões"}).fill("Horst");
+   if(!await page.locator(".map-index-item").count())throw Error("Mobile map directory missing Horst");
+   await page.locator("#quick-close").tap();
+   result.map={revision:"atlas-v4",touch:true,search:true};
    result.render=await page.evaluate(()=>ELEA_RUNTIME.renderDiagnostics.snapshot());
    result.budget={triangles:result.render.triangles,calls:result.render.drawCalls,policy:result.render.mobileRenderPolicy,resources:result.render.memory?.resources};
    result.ok=!result.crashed&&result.navigations===1&&!result.render.frameError&&!result.render.contextLost&&result.render.mobile&&result.render.publicSolo&&result.errors.length===0;

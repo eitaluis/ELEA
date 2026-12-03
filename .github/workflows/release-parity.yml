@@ -33,7 +33,7 @@ jobs:
           node-version: "22"
       - name: Gate Render release on shared entry and server contracts
         run: |
-          node --test tests/release-entry.test.mjs server/*.test.mjs
+          node --test tests/release-entry.test.mjs tests/regional-map.test.mjs tests/map-directory.test.mjs server/*.test.mjs
       - name: Optionally request Render deployment
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
@@ -61,7 +61,7 @@ jobs:
                   return json.load(r)
           # Verify actual served bytes in addition to deployment metadata.
           # All paths are public runtime files, never private binaries or credentials.
-          files = ["index.html","css/app.css","css/ui-a.css","src/boot.js","src/main.js","src/core/region-preview.mjs","src/core/private-game-entry.mjs","src/player/eragon.js","src/player/saphira-native.js","src/multiplayer/actors.mjs","src/multiplayer/client.mjs","src/regions/palancar/elea/scene.js","src/regions/east/du-weldenvarden-west/scene.js"]
+          files = ["index.html","css/app.css","css/ui-a.css","src/boot.js","src/main.js","src/core/region-preview.mjs","src/core/private-game-entry.mjs","src/ui/quick-menu.js","src/ui/regional-map.mjs","src/regions/map-directory.mjs","src/player/eragon.js","src/player/saphira-native.js","src/multiplayer/actors.mjs","src/multiplayer/client.mjs","src/regions/palancar/elea/scene.js","src/regions/east/du-weldenvarden-west/scene.js"]
           expected = {p: hashlib.sha256(open(p,"rb").read()).hexdigest() for p in files}
           def verify_bytes():
               for base in ["https://eitaluis.github.io/ELEA/","https://elea-private-pilot-uom8.onrender.com/"]:
