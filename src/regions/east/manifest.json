@@ -20,13 +20,36 @@
     {
       "id": "northern-plains",
       "name": "Planícies do norte",
-      "status": "planned",
-      "sceneEntry": null,
+      "status": "technical-blockout-partial",
+      "sceneEntry": "src/regions/palancar/elea/scene.js",
       "spawnPoints": [],
-      "testDestinations": [],
+      "testDestinations": [
+        43,
+        44
+      ],
       "evidence": [
         "Eragon — Thunder Roar and Lightning Crackle"
-      ]
+      ],
+      "terrainModule": "src/regions/east/northern-plains.mjs",
+      "localFrame": "palancar",
+      "localBoundsMeters": [
+        -3600,
+        36000,
+        3600,
+        37200
+      ],
+      "lengthMeters": 1200,
+      "cells": 3,
+      "globalPlacement": null,
+      "fork": {
+        "status": "reserved",
+        "branches": [
+          "north: Ceunon",
+          "east: Yazuac",
+          "south: destination not specified"
+        ]
+      },
+      "riverStatus": "temporary seam continuation; canonical northward turn pending"
     },
     {
       "id": "ceunon",
@@ -151,5 +174,5 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Internal solo preview: western approach blockout physically joins forest in local coordinates. Palancar, Ceunon and interregional travel remain unconnected; global origin/transform and production travel disabled."
+  "notes": "Internal technical previews: plains blockout extends Palancar south boundary; western approach joins forest locally. Full interregional route, global placement, river turn, branch roads and production travel remain disabled."
 }
