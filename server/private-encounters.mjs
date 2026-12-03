@@ -39,5 +39,7 @@ export async function createPrivateEncounters({directory,publicRoot=fileURLToPat
    species.push({id,name:id[0].toUpperCase()+id.slice(1),count:COUNTS[i],group:i+1,heightM:HEIGHTS[i],speed:SPEEDS[i],shortFlight:id==="rowlet",facingYaw:Number.isFinite(m.facingYaw)?m.facingYaw:Math.PI,clips:m.clips,credit:m.credit,bytes:m.bytes,sha256:m.sha256,candidate:{visualApproved:true,rightsCleared:true,binaryVerified:true}});
   }catch(e){console.warn("Private encounter unavailable:",id,String(e.message||e));}
  }
- return {list:()=>({enabled:species.length>0,status:"READY",species}),load(id){if(!models.has(id))throw new RoomError(404,"Modelo privado indisponível.");return models.get(id);}};
+ let layout=null;
+ if(species.length){const {prepareWestEncounterLayout}=await import("../src/regions/palancar/west-encounters/scene-layout.mjs");layout=prepareWestEncounterLayout();if(!layout.validated)throw Error("Private encounter layout unavailable");}
+ return {list:()=>({enabled:species.length>0&&layout?.validated===true,status:"READY",species,layout}),load(id){if(!models.has(id))throw new RoomError(404,"Modelo privado indisponível.");return models.get(id);}};
 }

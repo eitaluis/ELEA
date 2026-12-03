@@ -18,13 +18,13 @@ import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
 import {CompanionRecall} from "./core/companion-recall.js?v=saphira-native-recall-20261202";
-import {createReactiveWorld} from "./core/reactive-world.js?v=saphira-native-recall-20261202";
+import {createReactiveWorld} from "./core/reactive-world.js?v=west-behavior-v2-20261202";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-entry-guard-v2-20261202";
 import { RiderInventory } from "./core/rider-inventory.js?v=inventory-panel-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-panel-v1-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=mobile-entry-v5-20261202";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=west-behavior-v2-20261202";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -35,7 +35,7 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=stacked-surfaces-v1-20261202";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=stacked-surfaces-v1-20261202";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-residency-v3";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=west-behavior-v2-20261202";
 
 const currentRegion=activeRegion(location.search);
 const eastPreview=currentRegion.id===FOREST;
@@ -151,7 +151,7 @@ const probeServer=(timeout=2500)=>fetch(new URL("./health",assetBase),{cache:"no
   .then(async response=>{if(!response.ok)return null;const data=await response.json();return data.protocol===1?data:null;}).catch(()=>null);
 const serverProbe=publicSolo?Promise.resolve(null):probeServer(nativeGameRequired?15000:2500);
 function applyNetworkSnapshot(snapshot){
-  npcs?.setEncounterClock(snapshot.worldTime);
+  npcs?.setEncounterClock(snapshot.worldTime,snapshot.encounters);
   worldTime.sync(snapshot.worldTime);
   remoteActors?.apply(snapshot.players,multiplayer?.id);
   for(const id of snapshot.doors||[]){
@@ -560,7 +560,7 @@ startButton.addEventListener("click", async () => {
       multiplayer=new PrivateSession({onSnapshot:applyNetworkSnapshot,onStatus:networkStatus,onLost:networkLost});
       await multiplayer.join(choice.invite,choice.character);
       if(disposed){stopOnline();return;}
-      const session=multiplayer;void import('./regions/palancar/west-encounters/private-client.js?v=west-private-v1').then(m=>{if(multiplayer===session&&!disposed)westPackModule=m;}).catch(e=>console.warn('Optional encounter module:',e.message));
+      const session=multiplayer;void import('./regions/palancar/west-encounters/private-client.js?v=west-behavior-v2').then(m=>{if(multiplayer===session&&!disposed)westPackModule=m;}).catch(e=>console.warn('Optional encounter module:',e.message));
       lobby.clearInvite();
     }
     selectedRider=choice.character;

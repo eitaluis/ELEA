@@ -10,9 +10,9 @@ export async function loadPrivateWest({session,city,npcs,signal}){
  let pack;
  try{pack=await session.request("/api/private-encounters/list",{});}
  catch(e){if(e.status===404)return 0;throw e;}
- if(!pack.enabled||!pack.species?.length||signal?.aborted)return 0;
- const layout=await city.prepareWestEncounterLayout();
- if(!layout.validated||signal?.aborted)return 0;
+ if(!pack.enabled||!pack.species?.length||!pack.layout?.validated||signal?.aborted)return 0;
+ const layout=await city.prepareWestEncounterLayout(pack.layout);
+ if(!layout.validated||signal?.aborted){if(!signal?.aborted)console.warn('Private encounter route validation rejected on current terrain');return 0;}
  const loader=new GLTFLoader(),draco=new DRACOLoader();
  draco.setDecoderPath("https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/");
  loader.setDRACOLoader(draco);

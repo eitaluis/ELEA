@@ -41,7 +41,7 @@ export async function createEleaScene(context) {
     surveySummitLanding:radius=>scanRistvakLanding(local.heightAt,local.walkableSurfaces[0].bounds,utgard.status.survey,{radius,searchRadius:320,grid:8,drop:180}),
     npcPopulation: CARVAHALL_NPC_POPULATION,
     // Lazy nonvisual preparation only; no public NPCs or map markers.
-    prepareWestEncounterLayout: async () => (await import("../west-encounters/scene-layout.mjs?v=west-prep-v1")).prepareWestEncounterLayout({terrainHeight:local.heightAt,colliders:local.colliders}),
+    prepareWestEncounterLayout: async candidate => (await import("../west-encounters/scene-layout.mjs?v=west-behavior-v2")).prepareWestEncounterLayout({terrainHeight:local.heightAt,colliders:[...local.colliders,...utgard.colliders],candidate}),
     getNpcActionObjects:local.getNpcActionObjects,
     combatItems:local.combatItems,
     update(dt,context){local.update(dt,context);utgard.update(context);},

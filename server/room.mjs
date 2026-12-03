@@ -15,7 +15,7 @@ export function sanitizeState(state){
     throw new RoomError(400,"Estado de ator inválido.");
   return {scene:state.scene,rider:cleanActor(state.rider),dragon:cleanActor(state.dragon)};
 }
-export function createRoom({invites,now=Date.now,ttl=60000}={}){
+export function createRoom({invites,now=Date.now,ttl=60000,encounterSimulation=null}={}){
   if(!Array.isArray(invites)||invites.length!==3||new Set(invites).size!==3||
      invites.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_+/=-]{32,128}$/.test(x)))
     throw new Error("Configure exatamente três convites aleatórios distintos (32–128 caracteres base64 ou base64url).");
@@ -33,7 +33,8 @@ export function createRoom({invites,now=Date.now,ttl=60000}={}){
   }
   function snapshot(){
     sweep();
-    return {protocol:PROTOCOL,revision,worldTime:now(),doors:[...doors],players:[...sessions.values()].map(p=>({id:p.id,character:p.character,state:p.state}))};
+    const worldTime=now(),players=[...sessions.values()].map(p=>({id:p.id,character:p.character,state:p.state}));
+    return {protocol:PROTOCOL,revision,worldTime,doors:[...doors],players,...(encounterSimulation?{encounters:encounterSimulation.advance(players,worldTime)}:{})};
   }
   return {
     join({invite,character,protocol}={}){

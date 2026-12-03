@@ -4,6 +4,8 @@ import {serveStatic} from "./static.mjs";
 import {createPrivateSaphira,privateAssetConfig} from "./private-saphira.mjs";
 import {pathToFileURL} from "node:url";
 import {createPrivateEncounters} from "./private-encounters.mjs";
+import {createEncounterSimulation} from "../src/npc/encounter-behavior.mjs";
+import {prepareEncounterRoster} from "../src/regions/palancar/west-encounters/contract.mjs";
 const JSON_LIMIT=8192;
 function send(res,status,body){
   res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});
@@ -22,7 +24,10 @@ async function readJson(req){
 export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEncounters=null,revision=process.env.RENDER_GIT_COMMIT}={}){
   if(!Array.isArray(origins)||!origins.length||origins.some(o=>{try{return new URL(o).origin!==o||!/^https?:\/\//.test(o);}catch{return true;}}))
     throw Error("Configure ELEA_ORIGINS com origens exatas, sem barras finais.");
-  const room=createRoom({invites,now,ttl});
+  const pack=privateEncounters?.list();
+  const encounterDefs=pack?.layout?.validated?prepareEncounterRoster({pack,layout:pack.layout,authorization:{privateSession:true,authorizedByServer:true},verifiedSpecies:new Set(pack.species.map(s=>s.id))}):[];
+  const encounterSimulation=encounterDefs.length?createEncounterSimulation(encounterDefs,{now:now||Date.now}):null;
+  const room=createRoom({invites,now,ttl,encounterSimulation});
   const allowed=new Set(origins),attempts=new Map();
   const server=http.createServer(async(req,res)=>{
     const origin=req.headers.origin;

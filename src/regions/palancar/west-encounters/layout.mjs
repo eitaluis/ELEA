@@ -36,3 +36,20 @@ export function buildWestEncounterLayout({heightAt,walkable,woodland=()=>false}=
  }
  return {slots,unplaced,validated:slots.length===12&&unplaced.length===0,zone:WEST_RESERVATION};
 }
+
+export function verifyWestEncounterLayout(candidate,{heightAt,walkable,woodland}={}){
+ const reject={slots:[],unplaced:["authoritative-layout-rejected"],validated:false};
+ if(!candidate?.validated||candidate.zone?.id!==WEST_RESERVATION.id||candidate.slots?.length!==12||typeof heightAt!=="function"||typeof walkable!=="function"||typeof woodland!=="function")return reject;
+ const expected=new Map(anchors.flatMap((a,i)=>Array.from({length:a[2]},(_,j)=>["west-slot-"+(i+1)+"-"+(j+1),i+1])));
+ const seen=new Set(),slots=[];
+ for(const s of candidate.slots){
+  const t=s?.territory;if(!expected.has(s?.id)||seen.has(s.id)||s.group!==expected.get(s.id)||!t||![t.x,t.z,t.radius].every(Number.isFinite)||t.radius!==8||!finite(s.home)||!Array.isArray(s.route)||s.route.length!==4)return reject;
+  const safe=p=>insideWest(p,WEST_RESERVATION.margin)&&Math.hypot(p[0]-t.x,p[2]-t.z)<=t.radius&&woodland(p[0],p[2])===true&&walkable(p[0],p[2],.45)===true;
+  const point=p=>[p[0],heightAt(p[0],p[2])+.04,p[2]];
+  if(!safe(s.home)||s.route.some(n=>!finite(n?.position)||!safe(n.position)||Math.abs(point(n.position)[1]-n.position[1])>1.5))return reject;
+  const route=s.route.map(n=>({...n,position:point(n.position)}));
+  if(!route.every((n,i)=>segmentInside(n.position,route[(i+1)%route.length].position,p=>safe(point(p)))))return reject;
+  seen.add(s.id);slots.push({...s,home:point(s.home),route});
+ }
+ return {slots,unplaced:[],validated:true,zone:WEST_RESERVATION};
+}

@@ -11,6 +11,7 @@ export function createReactiveWorld({vitals,city,npcs,eragon,saphira,inventory,n
   // The existing dragon controller owns feeding, flight and bite; no duplicate attack path.
   if(saphira?.root)combat.register("saphira",{name:"Saphira",kind:"dragon",root:saphira.root,radius:2,forwardYawOffset:Math.PI/2,canAttack:()=>false,canMove:()=>false});
   for(const actor of npcs?.actors||[]){
+    if(actor.encounter)continue;
     const def=actor.definition;
     const interrupt=()=>{npcs._cancelTransport(actor,"combat");actor.life.threat=null;actor.life.fear=0;actor.moving=false;};
     combat.register(def.id,{kind:actor.animal?"animal":"npc",name:def.displayName||def.id,root:actor.group,

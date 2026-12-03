@@ -1,4 +1,5 @@
-import {encounterPose,canLoadEncounter} from "./encounter-motion.mjs?v=west-private-v1";
+import {canLoadEncounter} from "./encounter-motion.mjs?v=west-private-v1";
+import {compileEncounterPath,renderEncounterSnapshot} from "./encounter-behavior.mjs?v=west-behavior-v2";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {limitModelTextures,nearbySpecies,distantResidentSpecies} from "../core/mobile-memory.mjs?v=mobile-residency-v3";
 import {verifyRig} from "../core/rig-compatibility.js?v=reactive-clips-20261201";
@@ -338,18 +339,19 @@ export class NpcRuntime {
       this._setAnimation(actor, "Idle", 0);
   }
 
-  setEncounterClock(ms){
-    if(Number.isFinite(ms)){this.encounterClock={ms,at:performance.now()};}
+  setEncounterClock(ms,records){
+    if(Number.isFinite(ms)){this.encounterClock={ms,at:performance.now(),records:new Map((Array.isArray(records)?records:[]).filter(r=>typeof r?.id==="string").map(r=>[r.id,r]))};}
   }
   addEncounterActors(definitions,models){
-    if(this.disposed||!this.encounterClock)return 0;
+    if(this.disposed||!this.encounterClock?.records?.size)return 0;
     this.removeEncounterActors();
     for(const [key,source] of models){
       this.modelLibrary.set(key,{scene:source.scene,animations:source.animations});
     }
     for(const def of definitions){
       if(!canLoadEncounter(def)||!models.has(def.visualKey)||this.actors.some(a=>a.definition.id===def.id))continue;
-      const actor=this._createActor(def,this.actors.length);
+      const path=compileEncounterPath(def);if(!path||!this.encounterClock.records.has(def.id))continue;
+      const actor=this._createActor(def,this.actors.length);actor.encounterPath=path;
       try{this._attachVisual(actor,def.visualKey,models.get(def.visualKey));this.actors.push(actor);}
       catch(e){actor.mixer?.stopAllAction();this.root.remove(actor.group);console.warn("Encounter attach failed",def.id,e);}
     }
@@ -362,17 +364,24 @@ export class NpcRuntime {
     this.stats.total=this.actors.length;
   }
   _tickEncounter(actor,dt,playerPos){
-    if(!this.encounterClock||!actor.visual){actor.visible=false;actor.group.visible=false;return false;}
-    const t=(this.encounterClock.ms+Math.max(0,performance.now()-this.encounterClock.at))/1000;
-    const p=encounterPose(actor.definition,t);
+    const clock=this.encounterClock,record=clock?.records?.get(actor.definition.id);
+    if(!record||!actor.visual){actor.visible=false;actor.group.visible=false;return false;}
+    const age=Math.max(0,(performance.now()-clock.at)/1000);
+    if(age>3){actor.visible=false;actor.group.visible=false;actor.encounterDistance=undefined;return false;}
+    const p=renderEncounterSnapshot(actor.encounterPath,record,age,actor.encounterDistance,dt);
     if(!p){actor.visible=false;actor.group.visible=false;return false;}
+    actor.encounterDistance=p.distance;
     actor.group.position.set(p.x,this.heightAt(p.x,p.z)+.04+p.height,p.z);
     const dist=playerPos?actor.group.position.distanceTo(playerPos):Infinity;
     actor.group.visible=actor.visible=dist<=75;
     actor.state=p.mode;actor.moving=p.moving;
-    actor.group.rotation.y=p.yaw;
-    if(!p.moving&&dist<5&&playerPos){this._face(actor,playerPos.x-p.x,playerPos.z-p.z,dt);actor.state="observe";}
-    if(actor.visible){this._setAnimation(actor,p.moving?(p.mode==="fly"?"Fly":"Walk"):"Idle");actor.mixer?.update(dt);}
+    const turn=Math.atan2(Math.sin(p.yaw-actor.group.rotation.y),Math.cos(p.yaw-actor.group.rotation.y));
+    actor.group.rotation.y+=turn*(1-Math.exp(-12*dt));
+    if(actor.visible){
+      this._setAnimation(actor,p.moving?"Walk":"Idle");
+      actor.activeAction?.setEffectiveTimeScale(p.moving?Math.max(.65,Math.min(1.65,p.speed/(actor.definition.speed||.8))):1);
+      actor.mixer?.update(dt);
+    }
     return actor.visible;
   }
   _birdLOD(actor,distance) {

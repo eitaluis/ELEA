@@ -28,7 +28,7 @@ export function sampleEncounterPath(path,distance,direction=1){
  let s=path.segments.find(s=>d<s.start+s.size)||path.segments.at(-1);
  // At a vertex the reverse direction uses the incoming segment.
  if(direction<0&&Math.abs(d-s.start)<1e-7){const i=path.segments.indexOf(s);s=path.segments[(i+path.segments.length-1)%path.segments.length];}
- const f=Math.max(0,Math.min(1,(d<s.start?d+path.length:d)-s.start)/s.size);
+ const f=Math.max(0,Math.min(1,((d<s.start?d+path.length:d)-s.start)/s.size));
  return {x:s.p[0]+(s.q[0]-s.p[0])*f,y:s.p[1]+(s.q[1]-s.p[1])*f,z:s.p[2]+(s.q[2]-s.p[2])*f,
  yaw:Math.atan2((s.p[0]-s.q[0])*direction,(s.p[2]-s.q[2])*direction)};
 }
