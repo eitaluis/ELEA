@@ -1,4 +1,4 @@
-import {createRegionalEnvironment,blendRegionalCinema} from "./core/regional-environment.mjs?v=forest-light-parity-v1";
+import {createRegionalEnvironment,blendRegionalCinema} from "./core/regional-environment.mjs?v=forest-light-parity-v1-cinematic-baseline-v17-20261203";
 import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook,cinematicRegionProfile} from "./core/cinematic-look.mjs?v=forest-light-parity-v1";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
@@ -567,8 +567,9 @@ async function prepareWorld() {
     const [eragonStats, companion] = actorResult.result;
     saphira = companion;
     bootJournal.mark("render-setup");
+    regionalEnvironment.captureInterior();
     cinematicLook.configure(city.environmentProfile?.cinematic);
-    if(city.environmentTransition)regionalEnvironment.capture();
+    regionalEnvironment.capture();
     trackingShadows.configure();
     const dynamicSky=await dayNight.configure(city.root,city.environmentProfile);
     livingLight.configure(city.root,currentRegion.id,{cloudBase:city.spawnPoints?.[0]?.position?.[1]??0,...city.environmentProfile?.cinematic},dynamicSky?{status:"dynamic-sky"}:skyStatus);
@@ -1016,8 +1017,8 @@ function animate() {
   audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active,daylight:timeState.daylight,fireSources:fireFixtures.audioSources(),weather:weatherState,dragon:dragonAudioSource});
   if(city?.environmentTransition){
     const blend=city.environmentTransition();
-    if(blend.target!==regionalLightSource||indoors!==regionalLightIndoor){regionalLightSource=blend.target;regionalLightIndoor=indoors;regionalLightTarget=cinematicRegionProfile(THREE,blend.target,location.search,indoors);}
-    const baseline=regionalEnvironment.sample(regionalLightTarget,blend.weight,dt,blend.fogWeight);
+    if(blend.target!==regionalLightSource||indoors!==regionalLightIndoor){regionalLightSource=blend.target;regionalLightIndoor=indoors;regionalLightTarget=cinematicRegionProfile(THREE,blend.target,effectSearch,indoors);}
+    const baseline=regionalEnvironment.sample(regionalLightTarget,blend.weight,dt,blend.fogWeight,indoors);
     if(!dayNight.setRegionalBaseline(baseline))regionalEnvironment.apply(baseline);
     const w=regionalEnvironment.snapshot().weight;
     if(blend.target!==regionalCinemaTarget||Math.abs(w-regionalCinemaWeight)>=.02||(w!==regionalCinemaWeight&&(w===0||w===1))){
@@ -1026,6 +1027,12 @@ function animate() {
       renderPipeline.configure(regionalCinemaProfile);
       ambientParticles.setRegionalProfile(regionalCinemaProfile);
     }
+  }
+  // On isolated scenes the same baseline contract is needed at doorways.
+  if(!city?.environmentTransition&&regionalLightIndoor!==indoors){
+    regionalLightIndoor=indoors;
+    const baseline=regionalEnvironment.sample(null,0,dt,0,indoors);
+    if(!dayNight.setRegionalBaseline(baseline))regionalEnvironment.apply(baseline);
   }
   const timeDirection=dayNight.update(timeState,indoors,weatherState);
   trackingShadows.update(eragon.root.position,timeDirection);

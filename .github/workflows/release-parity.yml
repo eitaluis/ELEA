@@ -33,7 +33,7 @@ jobs:
           node-version: "22"
       - name: Gate Render release on shared entry and server contracts
         run: |
-          node --test tests/release-entry.test.mjs tests/regional-map.test.mjs tests/map-directory.test.mjs server/*.test.mjs
+          node --test tests/release-entry.test.mjs tests/regional-map.test.mjs tests/map-directory.test.mjs tests/regional-light-baselines.test.mjs server/*.test.mjs
       - name: Optionally request Render deployment
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
