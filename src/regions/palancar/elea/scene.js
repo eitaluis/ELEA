@@ -3,7 +3,7 @@ import {roadX,riverX,REGION_BOUNDS} from "./modules/topography-ristvak-v1.js";
 import {buildUtgardReview} from "./modules/utgard-review.js?v=utgard-view-v2-20261202";
 import { CARVAHALL_AUTUMN } from "./modules/autumn.js";
 import { CARVAHALL_AUDIO_PROFILE } from "./audio-profile.js?v=palancar-topology-cache-v1-20261202";
-import { buildCarvahallBlockout } from "./modules/settlement.js?v=ristvak-upper-qa-v2-20261202";
+import { buildCarvahallBlockout } from "./modules/settlement.js?v=fire-fixture-pilot-v11-20261202";
 import { CARVAHALL_NPC_POPULATION } from "./npc-population.js?v=station-audio-v1-20261202";
 
 export async function createEleaScene(context) {
@@ -14,7 +14,7 @@ export async function createEleaScene(context) {
   const root = new THREE.Group();
   root.name = "Carvahall · vila modular original";
   worldRoot.add(root);
-  const local = await buildCarvahallBlockout(THREE, root, context.notify || (() => {}), context.renderer || null, context.onProgress || (() => {}), worldRoot, {lowMemory:context.lowMemory});
+  const local = await buildCarvahallBlockout(THREE, root, context.notify || (() => {}), context.renderer || null, context.onProgress || (() => {}), worldRoot, {lowMemory:context.lowMemory,fireFixtures:context.fireFixtures,firePreview:context.firePreview});
 
   const utgard=buildUtgardReview(THREE,root,local.heightAt,local.walkableSurfaces[0].bounds,context.renderer||null,!!context.interiorPreview);
   local.assetStatus.utgard=utgard.status;

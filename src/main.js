@@ -7,7 +7,7 @@ import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day-night-v9-20261202";
 import {createAmbientParticles} from "./core/ambient-particles.js?v=cinematic-global-v5-20261202";
-import {createFireFixtures} from "./core/fire-fixtures.mjs?v=day-night-fast-fire-v10-20261202";
+import {createFireFixtures} from "./core/fire-fixtures.mjs?v=fire-fixture-pilot-v11-20261202";
 import {createWorldTime} from "./core/world-time.mjs?v=day-night-fast-fire-v10-20261202";
 import {createDayNight} from "./core/day-night.mjs?v=day-night-fast-fire-v10-20261202";
 import {createLivingLight} from "./core/living-light.js?v=day-night-v9-20261202";
@@ -23,7 +23,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-entry-guard-v2-20261202";
 import { RiderInventory } from "./core/rider-inventory.js?v=inventory-panel-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-panel-v1-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=station-audio-v1-20261202";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=fire-fixture-pilot-v11-20261202";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -106,7 +106,7 @@ const livingLight=createLivingLight(THREE,scene,camera,sun,hemisphere,{mobile:mo
 const ambientParticles=createAmbientParticles(THREE,scene,camera,renderer,{mobile:mobileQuality,search:effectSearch});
 let timeStorage=null;try{timeStorage=sessionStorage;}catch{}
 const worldTime=createWorldTime(location.search,timeStorage);
-const fireFixtures=createFireFixtures(THREE,scene,{mobile:mobileQuality,safe:graphics.safe});
+const fireFixtures=createFireFixtures(THREE,scene,{mobile:mobileQuality,safe:graphics.safe,renderer});
 const dayNight=createDayNight(THREE,scene,renderer,camera,sun,hemisphere,{safe:graphics.safe,enabled:new URLSearchParams(location.search).get("cycle")!=="0"});
 const trackingShadows=createTrackingShadows(THREE,scene,sun,mobileQuality);
 const audio = new WorldAudio(THREE,{mobile:mobileQuality});
@@ -385,6 +385,7 @@ async function prepareWorld() {
       worldRoot: scene,
       registerFoliage:root=>livingLight.registerFoliage(root),
       fireFixtures,
+      firePreview:publicSolo&&!publicSaphira&&new URLSearchParams(location.search).get("firePreview")==="1",
       lowMemory:mobileQuality,
       interiorPreview,
       player: eragon,

@@ -2,7 +2,7 @@ import {INTERIOR_PREVIEW,homePreview,splitWall,previewLightSources} from "./inte
 import {TAVERN_STORAGE,FORGE_TOOLS,homeStorage,footprint} from "./approved-interior-layout.js";
 import {COMMERCIAL} from "./commercial-navigation.js";
 import {createInteriorProps} from "./garrow-props.js";
-export function buildCarvahallArchitecture(THREE, root, materials, notify, heightAt = () => 0, renderer = null) {
+export function buildCarvahallArchitecture(THREE, root, materials, notify, heightAt = () => 0, renderer = null, {fireFixtures,firePreview=false} = {}) {
   const groundAt = (x, z) => Number(heightAt(x, z)) || 0;
   const groundPoint = (x, z) => new THREE.Vector3(x, groundAt(x, z), z);
   const geometries = [];
@@ -671,6 +671,21 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
 
   const forgeActions = addBlacksmithInterior(forge.x, forge.z);
   addTavernInterior(tavern.x, tavern.z);
+  // Production interpretation: one approved candle cluster on the existing fixed bar.
+  // The regular world starts unlit; only explicit solo QA may show the lit model.
+  const firePilot={state:fireFixtures&&renderer?"waiting-near-tavern":"not-requested",id:"seven-sheaves-bar-candles",owner:"morn",preview:!!firePreview};
+  let firePlacement=null,fireDisposed=false;
+  const candleX=tavern.x-3.25,candleZ=tavern.z-2.6;
+  function loadFirePilot(player){
+   if(!fireFixtures||!renderer||fireDisposed||firePilot.state!=="waiting-near-tavern"||Math.hypot(player.x-tavern.x,player.z-tavern.z)>45)return;
+   firePilot.state="loading";
+   // Bar top center 1.34 m + .06 m half thickness. Keep source dimensions.
+   void fireFixtures.placeOnSurface({id:firePilot.id,kind:"candle",parent:root,position:[candleX,groundAt(candleX,candleZ)+1.40,candleZ],maxFootprint:.48,lit:firePreview}).then(model=>{
+    if(!model){firePilot.state="unavailable";return;}
+    if(fireDisposed){fireFixtures.unregister(model.id);root.remove(model.root);return;}
+    firePlacement=model;Object.assign(firePilot,{state:"registered",lod:model.lod,anchor:model.anchor,size:model.size});
+   }).catch(e=>{if(!fireDisposed){firePilot.state="failed";firePilot.reason=String(e.message||e);}});
+  }
   addButcherInterior(butcher.x, butcher.z);
   TAVERN_STORAGE.forEach((p,i)=>addApprovedProp("seven-sheaves-approved-barrel-"+i,tavern.x,tavern.z,p));
   FORGE_TOOLS.forEach((p,i)=>addApprovedProp("horst-approved-tool-"+i,forge.x,forge.z,p));
@@ -727,7 +742,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
   const decorUpdate = {
     update(dt, context = {}) {
       const p=context.player?.root?.position;
-      if(p)interiorProps?.update(Math.hypot(p.x,p.z)<145);
+      if(p){interiorProps?.update(Math.hypot(p.x,p.z)<145);loadFirePilot(p);}
       for (const building of structures) building.door?.update(dt);
       for (const smoke of smokeSystems) smoke.update(dt);
       forgeActions.update(dt);
@@ -748,6 +763,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
       // No cutaway roof mode during normal gameplay. ELEA constrains the indoor camera.
     },
     dispose() {
+      fireDisposed=true;if(firePlacement){fireFixtures?.unregister(firePlacement.id);root.remove(firePlacement.root);firePlacement=null;}
       interiorProps?.dispose();
       for (const geo of geometries) geo.dispose();
       for (const mat of materialsOwned) mat.dispose();
@@ -762,6 +778,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
     pointsOfInterest,
     structures,
     furnitureStatus:interiorProps?.status||{},
+    firePilot,
     getNpcActionObjects:()=>[...(interiorProps?.getNpcActionObjects()||[]),forgeActions.station],
     interiorZones: structures.map(b => ({id:b.id,kind:b.kind,bounds:[b.x-b.width/2,b.z-b.depth/2,b.x+b.width/2,b.z+b.depth/2],floorY:groundAt(b.x,b.z),ceilingY:groundAt(b.x,b.z)+2.65,wallInset:.28,cameraBlockers:colliders.filter(c=>(c.id.startsWith(b.id+'-')||b.id==='sloan-butchery'&&c.id.startsWith('sloan-backroom-'))&&c.id.includes('partition')),profile:b.kind==='home'?b.id:b.kind,previewLights:INTERIOR_PREVIEW?previewLightSources(b.kind,b.x,b.z,b.width,b.depth,groundAt(b.x,b.z),b.previewPlan?.hearth):[],previewPlan:b.previewPlan||null,detailStatus:b.kind==='home'?'approved-props-varied-final-layout-pending':'approved-props-and-existing-layout-visual-QA-pending'})),
     update: decorUpdate.update,
