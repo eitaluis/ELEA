@@ -2,13 +2,18 @@
 // No new model, texture, species or canonical road is introduced.
 const clamp=t=>Math.max(0,Math.min(1,t));
 function hash(x,z,s){let n=Math.imul(x,374761393)^Math.imul(z,668265263)^Math.imul(s,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;}
+// Interpolated nonperiodic lattice noise. No repeating sine stripes across the plain.
+export function plainsPatch(x,z){
+ const noise=(size,salt)=>{const u=x/size,v=z/size,a=Math.floor(u),b=Math.floor(v),smooth=t=>t*t*(3-2*t),tx=smooth(u-a),tz=smooth(v-b),mix=(l,r,t)=>l+(r-l)*t;return mix(mix(hash(a,b,salt),hash(a+1,b,salt),tx),mix(hash(a,b+1,salt),hash(a+1,b+1,salt),tx),tz);};
+ return clamp((noise(46,83)*.68+noise(13,97)*.32-.5)*1.7+.5);
+}
 export function createPlainsCoverSampler({heightAt,contains,exclude=()=>false,density=()=>1}){
  return (ix,iz,size)=>{
   const spots=[],step=2,cols=size/step;
   for(let i=0;i<cols;i++)for(let j=0;j<cols;j++){
    const a=ix*cols+i,b=iz*cols+j,x=(a+.15+.7*hash(a,b,1))*step,z=(b+.15+.7*hash(a,b,2))*step;
    if(!contains(x,z)||exclude(x,z))continue;
-   const patch=.5+.5*Math.sin(x*.071+Math.sin(z*.043)*2)*Math.cos(z*.063-x*.012);
+   const patch=plainsPatch(x,z);
    if(hash(a,b,3)>(.12+.52*patch)*clamp(density(x,z)))continue;
    const y=heightAt(x,z);
    if(!Number.isFinite(y)||![[.6,0],[-.6,0],[0,.6],[0,-.6]].every(([dx,dz])=>{const h=heightAt(x+dx,z+dz);return Number.isFinite(h)&&Math.abs(h-y)<.30;}))continue;
