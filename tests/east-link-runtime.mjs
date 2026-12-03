@@ -48,3 +48,9 @@ console.log("EAST_LINK_RUNTIME_QA "+JSON.stringify({lazyRequests:requests,westUp
 
 assert.equal(connectedRegionPreview().id,EAST_LINK_QA);
 const publicLink=new URL(previewURL('https://eitaluis.github.io/ELEA/?hour=10.5',EAST_LINK_QA));assert.equal(activeRegion(publicLink.search).id,EAST_LINK_QA);assert.equal(publicLink.searchParams.get('hour'),'10.5');
+
+const localGrove=testSpawns().find(d=>d.key===23);assert(localGrove.lookAt&&localGrove.lookAt[0]<localGrove.position[0]);
+// The atlas origin must be applied to both the actor and the camera target.
+const {createRegionFrame}=await import("../src/core/region-frame.mjs");const frame=createRegionFrame("forest",[96000,0,0]);
+const globalGrove=frame.worldDestination(localGrove);assert.deepEqual(frame.toLocal(globalGrove.lookAt),localGrove.lookAt);assert.deepEqual(frame.toLocal(globalGrove.position),localGrove.position);
+console.log("EAST_GROVE_VIEW_QA "+JSON.stringify({local:localGrove.lookAt,global:globalGrove.lookAt,facesInterior:true}));
