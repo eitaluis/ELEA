@@ -83,3 +83,21 @@ Os dois arquivos foram anexados diretamente pelo usuário e extraídos nesta ses
 Nenhuma Action ativa ou trilha NLA no rig, nenhum marcador da cena. Os arquivos não contêm Actions identificadas de caminhada, voo, decolagem, pouso, montaria ou combate. Cinco expressões faciais variáveis e uma pose estática não equivalem a biblioteca corporal. A regra do usuário permanece: compartilhar movimentos efetivamente desenvolvidos/aprovados para Saphira, inclusive os criados com referência em Zubeia; não atribuir a estes .blend clipes inexistentes. Retarget a partir de poses avaliadas/baked, nunca copiar controles ORG/MCH/IK brutos. Licença de Zubeia não fornecida nos arquivos; confirmar autoria e permissão de uso/derivação antes de distribuir. Nenhum original, textura, rig ou curvas publicado. Auditoria por leitura SDNA/FCurve, sem execução de scripts/drivers e sem Blender instalado. Script local e relatório reproduzidos com resultados idênticos. Sem retarget ou QA visual.
 
 A revisão 7cd9ddc registra V17 como candidata local de QA de Saphira, não substituição da H12 privada. Não fixar nova referência de animação antes da aprovação correspondente; acompanhar também a sequência global de montaria em desenvolvimento. Nenhuma alteração do runtime ou publicação de assets nesta etapa.
+
+
+## Conversão GLB local de inspeção — 03/12/2026
+
+Os modelos-base aprovados T01 e F02 foram convertidos localmente sem Blender, usando matrizes de bind e clusters dos FBXs fornecidos, sem publicar os binários. A escala de origem foi convertida cm→m e não é escala canônica nem calibrada para gameplay. Thorn aponta -Z e Fírnen +Z. Cada ator preserva a malha original, UVs e normais; Fírnen exclui o piso de demonstração. Deduplicação de atributos preserva costuras. Os materiais de inspeção contêm apenas albedo JPEG 2K, original em Thorn e máscara cromática verde preliminar em Fírnen. Não representam PBR final.
+
+| | Thorn | Fírnen |
+|---|---:|---:|
+| Triângulos | 59.692 | 37.986 |
+| Vértices de renderização | 34.525 | 22.214 |
+| Juntas de skin exportadas | 196 | 167 |
+| Bytes GLB | 4.197.140 | 3.832.036 |
+| SHA-256 | 5789c2ce959585066d6dfdb95fb8754296619c494243cb93f120c385cf11936d | 85fd58beb319f5d551362f2ed056d3e6c87f25236ecdb9e6094401da31a8ecaa |
+| Animações exportadas | 0 | 0 |
+
+Validação dos arquivos serializados: cabeçalho e tamanhos GLB, limites e índices de acessores, imagem decodificável, hierarquia acíclica, juntas e pesos válidos, máximo quatro influências e erro de soma <= 1,2e-7. Skinning CPU em bind com erro máximo de posição 3,82e-5 m (T01) e 6,63e-6 m (F02), na escala de origem. Parser independente trimesh leu as contagens exatas de faces. Pruning de quatro influências afetou 4.131 vértices do corpo de T01 e 2.072 de F02; maior fração descartada em um vértice 35,3% e 27,9%, respectivamente. Portanto, erro baixo em bind NÃO comprova deformação em movimento; revisar asas, rosto e patas em retarget e recuperar influências quando necessário. As juntas exportadas são clusters, não a totalidade dos controles do FBX.
+
+Prévia CPU de duas vistas por modelo inspecionada, sem WebGL, PBR completo ou comparação dimensional entre atores. O pacote local ELEA-Thorn-Firnen-GLB-inspecao.zip contém os dois GLBs, scripts, relatórios e prévia; não inserir originais ou derivados no Git público. Os FBXs originais devem ser mantidos para retarget e recuperação de pesos. F02 não usa seu clip próprio como substituto da biblioteca de Saphira. Não foi feita transferência de animações, montaria, integração de runtime, teste de navegador ou publicação. Licenças continuam pendentes. Próximo gate: validar acabamento verde, normal maps/PBR, calibração de eixos e escala, retarget das fontes autorizadas efetivamente aprovadas na Saphira e QA de deformação/montaria. Não alterar H12 ou candidata V17 nem duplicar controlador.
