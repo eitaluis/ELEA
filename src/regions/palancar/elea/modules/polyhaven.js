@@ -7,7 +7,7 @@ export async function metadata(id){const ctrl=new AbortController(),timer=setTim
 export function bounded(p,ms=18000){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("asset timeout")),ms);})]).finally(()=>clearTimeout(timer));}
 function disposeModel(model){const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(n=>{if(n.isMesh){gs.add(n.geometry);for(const m of Array.isArray(n.material)?n.material:[n.material]){ms.add(m);for(const v of Object.values(m||{}))if(v?.isTexture)ts.add(v);}}});gs.forEach(g=>g?.dispose());ms.forEach(m=>m?.dispose());ts.forEach(t=>t.dispose());}
 export async function loadPolyHavenEnvironment(T,root,renderer,quality,onProgress=()=>{}){
- const status={},surfaceMaterials={},textures=[],geos=[],instances=[],models=[],metrics={};let skyFile=null;const res=quality==="mobile"?"1k":"2k";
+ const status={},surfaceMaterials={},textures=[],geos=[],instances=[],models=[],metrics={},rockTemplates=[];let skyFile=null;const res=quality==="mobile"?"1k":"2k";
  async function job(key,id){status[key]="loading";try{const files=await metadata(id);
  if(key==="sky"){const f=choose(files,"hdri",res,["hdr"]);skyFile={url:f.url,size:f.size,md5:f.md5,id};metrics[key]=skyFile;status[key]="metadata-resolved-awaiting-runtime";}
  else if(key==="rocks"){const f=choose(files,"gltf","1k",["gltf"]),manager=new T.LoadingManager(),base=new URL(".",f.url).href;
@@ -18,7 +18,7 @@ export async function loadPolyHavenEnvironment(T,root,renderer,quality,onProgres
  models.push(gltf.scene);gltf.scene.updateMatrixWorld(true);const parts=[];gltf.scene.traverse(n=>{if(n.isMesh&&n.geometry&&!n.isSkinnedMesh)parts.push(n);});if(parts.length<2)throw Error("separate stone meshes unavailable");
  let seed=8142;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296),dummy=new T.Object3D();
  const spots=Array.from({length:72},(_,i)=>{const z=-145+rnd()*290;return {z,x:riverX(z)+(i%2?-1:1)*(riverHalfWidth(z)+1.2+rnd()*3),scale:.42+rnd()*.88,yaw:rnd()*6.283};});
- parts.slice(0,12).forEach((part,index)=>{const g=part.geometry.clone().applyMatrix4(part.matrixWorld);g.computeBoundingBox();const b=g.boundingBox,size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3()),scale=1/Math.max(size.x,size.y,size.z,.001);g.translate(-center.x,-b.min.y,-center.z);g.scale(scale,scale,scale);geos.push(g);const list=spots.filter((_,i)=>i%Math.min(parts.length,12)===index);if(!list.length)return;const mesh=new T.InstancedMesh(g,part.material,list.length);mesh.name="Poly Haven Rock Moss Set 01 "+index;mesh.receiveShadow=true;mesh.castShadow=true;list.forEach((p,i)=>{dummy.position.set(p.x,heightAt(p.x,p.z)-.06,p.z);dummy.rotation.set(0,p.yaw,0);dummy.scale.setScalar(p.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();root.add(mesh);instances.push(mesh);});metrics[key]={sourceSize:f.size,md5:f.md5,dependencyCount:table.size,instances:72};status[key]="loaded";}
+ parts.slice(0,12).forEach((part,index)=>{const g=part.geometry.clone().applyMatrix4(part.matrixWorld);g.computeBoundingBox();const b=g.boundingBox,size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3()),scale=1/Math.max(size.x,size.y,size.z,.001);g.translate(-center.x,-b.min.y,-center.z);g.scale(scale,scale,scale);geos.push(g);rockTemplates.push({geometry:g,material:part.material});const list=spots.filter((_,i)=>i%Math.min(parts.length,12)===index);if(!list.length)return;const mesh=new T.InstancedMesh(g,part.material,list.length);mesh.name="Poly Haven Rock Moss Set 01 "+index;mesh.receiveShadow=true;mesh.castShadow=true;list.forEach((p,i)=>{dummy.position.set(p.x,heightAt(p.x,p.z)-.06,p.z);dummy.rotation.set(0,p.yaw,0);dummy.scale.setScalar(p.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();root.add(mesh);instances.push(mesh);});metrics[key]={sourceSize:f.size,md5:f.md5,dependencyCount:table.size,instances:72};status[key]="loaded";}
  else{let f;try{f=choose(files,"Diffuse",res,["jpg","png"]);}catch{f=choose(files,"diff",res,["jpg","png"]);}
  metrics[key]={size:f.size,md5:f.md5,url:f.url};let expired=false,tex;const raw=new T.TextureLoader().loadAsync(f.url).then(t=>{if(expired){t.dispose();throw Error("late texture discarded");}return t;});try{tex=await bounded(raw);}catch(e){expired=true;throw e;}
  tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy?.()||1);tex.needsUpdate=true;textures.push(tex);surfaceMaterials[key]={map:tex};status[key]="loaded-albedo";
@@ -34,5 +34,17 @@ export async function loadPolyHavenEnvironment(T,root,renderer,quality,onProgres
  }}
  }catch(e){status[key]="fallback: "+String(e.message||e);console.warn("CARVAHALL Poly Haven",id,e);}}
  onProgress("PREPARANDO MATERIAIS POLY HAVEN",.84);const entries=Object.entries(APPROVED_POLYHAVEN);if(quality==='mobile'){for(const [k,id] of entries)await job(k,id);}else await Promise.all(entries.map(([k,id])=>job(k,id)));
- return {status,surfaceMaterials,skyFile,metrics,rocksLoaded:status.rocks==="loaded",dispose(){root.remove(...instances);geos.forEach(g=>g.dispose());textures.forEach(t=>t.dispose());models.forEach(disposeModel);}};
+ return {status,surfaceMaterials,skyFile,metrics,rocksLoaded:status.rocks==="loaded",
+ createRockField(target,spots){
+  if(status.rocks!=="loaded"||!rockTemplates.length)return null;
+  const meshes=[],dummy=new T.Object3D();
+  for(let k=0;k<rockTemplates.length;k++){
+   const part=rockTemplates[k],list=spots.filter(p=>p.variant%rockTemplates.length===k);
+   if(!list.length)continue;
+   const mesh=new T.InstancedMesh(part.geometry,part.material,list.length);mesh.name="QA shared Rock Moss Set 01";mesh.receiveShadow=true;mesh.castShadow=false;
+   list.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.yaw,0);dummy.scale.setScalar(p.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
+   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();target.add(mesh);meshes.push(mesh);
+  }
+  return {update(){},dispose(){for(const mesh of meshes){target.remove(mesh);mesh.dispose();}}};
+ },dispose(){root.remove(...instances);geos.forEach(g=>g.dispose());textures.forEach(t=>t.dispose());models.forEach(disposeModel);}};
 }
