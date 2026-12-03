@@ -1,0 +1,62 @@
+[
+  {
+    "path": "assets/audio/weather/rain-open.ogg",
+    "source": "https://freesound.org/s/464334/",
+    "author": "Andron827",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      1,
+      60.355
+    ],
+    "processing": "32 kHz stereo; high-pass 70 Hz; 2s linear loop overlap; RMS target -25 dBFS, peak cap 0.88; Vorbis q3",
+    "durationSeconds": 57.355,
+    "channels": 2,
+    "sampleRate": 32000,
+    "bytes": 811222,
+    "sha256": "0c74627e4f0b016215beae88e67ecadf3d6a1f1b5685b6363cbe65559782777c",
+    "gitBlobSha1": "478e97cc2875d3914f9685301158f1068ec3d040",
+    "rmsDbFS": -28.24,
+    "peak": 0.7979,
+    "status": "decoded and measured; listening QA pending"
+  },
+  {
+    "path": "assets/audio/weather/rain-leaves.ogg",
+    "source": "https://freesound.org/s/584272/",
+    "author": "SamsterBirdies",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      0.5,
+      49.427
+    ],
+    "processing": "32 kHz stereo; high-pass 90 Hz; 2s linear loop overlap; RMS target -25 dBFS, peak cap 0.88; Vorbis q3",
+    "durationSeconds": 46.927,
+    "channels": 2,
+    "sampleRate": 32000,
+    "bytes": 646090,
+    "sha256": "09832d68344eb3cef7f09eb70646b4e695a6e070d8119ef12ed7fbebf3b718a6",
+    "gitBlobSha1": "4f35956b6704e8e554f13a185715f9a0ee050f24",
+    "rmsDbFS": -32.65,
+    "peak": 0.7958,
+    "status": "decoded and measured; listening QA pending"
+  },
+  {
+    "path": "assets/audio/weather/rain-shelter.ogg",
+    "source": "https://freesound.org/s/232731/",
+    "author": "PhilllChabbb",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      0.15,
+      16.136
+    ],
+    "processing": "32 kHz stereo; high-pass 55 Hz; 0.6s linear loop overlap; RMS target -25 dBFS, peak cap 0.88; Vorbis q3",
+    "durationSeconds": 15.386,
+    "channels": 2,
+    "sampleRate": 32000,
+    "bytes": 191180,
+    "sha256": "ebb37803b0db0ce6ecc82c199b1e3bdb89c645e26def72c3c4c1c62a82d6a003",
+    "gitBlobSha1": "5de8c9244cf61ee3a0d9e888d83aa6ceac7279d7",
+    "rmsDbFS": -25.12,
+    "peak": 0.3157,
+    "status": "decoded and measured; listening QA pending"
+  }
+]
