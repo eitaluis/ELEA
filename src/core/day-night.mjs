@@ -2,10 +2,11 @@
 // safe profile uses a single lightweight gradient shader. No extra render target.
 // Stars/moon disc are original provisional production interpretation, not canonical astronomy.
 export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=false,enabled=true}={}){
+ let moonTexture=null,moonRequested=false,disposed=false;
  let sky=null,base=null,materials=new Map(),lastScan=-Infinity,root=null,state=null,clockEl=null,hudKey="",savedBackground=null;
- const dayColor=new T.Color(),nightSun=new T.Color(0x9db9eb),twilightSun=new T.Color(0xffad68),nightSky=new T.Color(0x7188b1),nightGround=new T.Color(0x393b48),nightFog=new T.Color(0x111b2a),twilightFog=new T.Color(0x9b7c85),clear=new T.Color(0x101b2f),eye=new T.Vector3(),direction=new T.Vector3(),moon=new T.Vector3();
+ const nightSun=new T.Color(0x9db9eb),twilightSun=new T.Color(0xffad68),nightSky=new T.Color(0x7188b1),nightGround=new T.Color(0x393b48),nightFog=new T.Color(0x111b2a),twilightFog=new T.Color(0x9b7c85),clear=new T.Color(0x101b2f),eye=new T.Vector3(),direction=new T.Vector3(),moon=new T.Vector3();
  const nightGLSL=`
- uniform float uEleaNight,uEleaDay,uEleaTwilight;uniform vec3 uEleaMoon;
+ uniform float uEleaNight,uEleaDay,uEleaTwilight,uEleaMoonReady;uniform vec3 uEleaMoon;uniform sampler2D uEleaMoonMap;
  float eleaHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  vec3 eleaNightSky(vec3 ray){
   float horizon=pow(1.-max(ray.y,0.),3.);
@@ -17,10 +18,17 @@ export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=fals
   c+=star*vec3(.75,.87,1.0)*(.35+.65*h);
   float md=dot(ray,uEleaMoon);
   float disc=smoothstep(.99972,.99984,md)*smoothstep(-.025,.02,ray.y);
-  c+=vec3(.55,.70,1.0)*pow(max(0.,md),420.)*.055+disc*vec3(1.25,1.22,1.12);
+  vec3 moonColor=vec3(1.25,1.22,1.12);
+  if(disc>.001&&uEleaMoonReady>.5){
+   vec3 right=normalize(cross(vec3(0.,1.,0.),uEleaMoon));vec3 up=cross(uEleaMoon,right);
+   vec2 p=vec2(dot(ray,right),dot(ray,up))/.021;float z=sqrt(max(0.,1.-dot(p,p)));
+   vec2 uv=vec2(.5+atan(p.x,z)/6.283185,.5+asin(clamp(p.y,-1.,1.))/3.141593);
+   moonColor=texture2D(uEleaMoonMap,uv).rgb*2.6;
+  }
+  c+=vec3(.55,.70,1.0)*pow(max(0.,md),420.)*.055+disc*moonColor;
   return c;
  }`;
- function uniforms(){return {uEleaNight:{value:0},uEleaDay:{value:1},uEleaTwilight:{value:0},uEleaMoon:{value:new T.Vector3(0,1,0)}};}
+ function uniforms(){return {uEleaNight:{value:0},uEleaDay:{value:1},uEleaTwilight:{value:0},uEleaMoon:{value:new T.Vector3(0,1,0)},uEleaMoonReady:{value:0},uEleaMoonMap:{value:null}};}
  function makeSimple(){
   return new T.Mesh(new T.BoxGeometry(1,1,1),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{...uniforms(),uEleaSun:{value:new T.Vector3(0,1,0)}},vertexShader:`varying vec3 vWorldPosition;void main(){vWorldPosition=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}`,fragmentShader:`varying vec3 vWorldPosition;uniform vec3 uEleaSun;${nightGLSL}
  void main(){vec3 ray=normalize(vWorldPosition-cameraPosition);float h=clamp(ray.y,0.,1.);
@@ -52,6 +60,7 @@ export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=fals
  function update(s,inside=false){
   if(!base||!sky||!s)return;state=s;
   const d=s.daylight,n=s.night,tw=s.twilight,u=sky.material.uniforms;
+  if(!safe&&n>.05&&!moonRequested){moonRequested=true;new T.TextureLoader().load(new URL("../../assets/environment/day-night/moon-lroc-2k.jpg",import.meta.url).href,t=>{if(disposed||!sky){t.dispose();return;}moonTexture=t;t.colorSpace=T.SRGBColorSpace;sky.material.uniforms.uEleaMoonMap.value=t;sky.material.uniforms.uEleaMoonReady.value=1;},undefined,()=>{});}
   direction.fromArray(s.sun).normalize();moon.fromArray(s.moon).normalize();
   camera.getWorldPosition(eye);sky.position.copy(eye);u.uEleaDay.value=d;u.uEleaNight.value=n;u.uEleaTwilight.value=tw;u.uEleaMoon.value.copy(moon);
   if(u.sunPosition)u.sunPosition.value.copy(direction).multiplyScalar(450000);if(u.uEleaSun)u.uEleaSun.value.copy(direction);
@@ -71,6 +80,6 @@ export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=fals
   // The tracking shadow system uses this direction; retain one directional light and shadow map.
   return d>.15?direction:moon;
  }
- function dispose(){if(sky){scene.remove(sky);sky.geometry.dispose();sky.material.dispose();sky=null;}if(base){for(const [m,v] of materials)m.envMapIntensity=v;scene.background=savedBackground;scene.traverse(n=>{if(n.isSky)n.visible=true;});delete scene.userData.eleaDynamicSky;}materials.clear();if(clockEl)clockEl.hidden=true;document.body.classList.remove("elea-night");document.body.style.removeProperty("--elea-night");base=null;}
- return {configure,update,dispose,snapshot:()=>({enabled:!!sky,sky:safe?"gradient-safe":"three-r160-sky",state,environmentMaterials:materials.size,reflectionMode:"existing-probe-intensity-only"})};
+ function dispose(){disposed=true;moonTexture?.dispose();moonTexture=null;if(sky){scene.remove(sky);sky.geometry.dispose();sky.material.dispose();sky=null;}if(base){for(const [m,v] of materials)m.envMapIntensity=v;scene.background=savedBackground;scene.traverse(n=>{if(n.isSky)n.visible=true;});delete scene.userData.eleaDynamicSky;}materials.clear();if(clockEl)clockEl.hidden=true;document.body.classList.remove("elea-night");document.body.style.removeProperty("--elea-night");base=null;}
+ return {configure,update,dispose,snapshot:()=>({enabled:!!sky,sky:safe?"gradient-safe":"three-r160-sky",state,environmentMaterials:materials.size,moonTexture:!!moonTexture,reflectionMode:"existing-probe-intensity-only"})};
 }

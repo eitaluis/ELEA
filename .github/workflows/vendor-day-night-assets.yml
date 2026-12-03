@@ -1,0 +1,29 @@
+name: Vendor approved day-night assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/vendor-day-night-assets.py'
+      - '.github/workflows/vendor-day-night-assets.yml'
+permissions:
+  contents: write
+concurrency:
+  group: vendor-day-night-assets
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/vendor-day-night-assets.py
+      - name: Commit verified files only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/environment/day-night/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'assets: vendor approved lunar texture, wall torches and candles'
+          git pull --rebase origin main
+          git push origin HEAD:main
