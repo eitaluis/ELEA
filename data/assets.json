@@ -396,30 +396,31 @@
       "generator": "Ara 3D Gen CLI 0.9.0",
       "sourceGeometry": "MakeHuman CC0 1.0",
       "animationSource": "CMU Graphics Lab Motion Capture Database",
-      "license": "MakeHuman CC0 1.0 body; CMU motion terms; Red_Ilya outfit CC BY 4.0",
+      "license": "MakeHuman CC0 1.0 body; CMU motion terms; Red_Ilya outfit CC Attribution (see source)",
       "format": "GLB 2.0",
       "heightMeters": 1.71,
-      "triangles": 45477,
+      "triangles": 56332,
       "bones": 69,
-      "materials": 16,
+      "materials": 13,
       "clips": [
         "Idle",
         "Walk",
         "Run"
       ],
-      "status": "wardrobe-v3-integrated-candidate-awaiting-in-game-visual-QA",
+      "status": "inheritance-wardrobe-technical-candidate-awaiting-in-game-visual-QA",
       "userRequestedIntegration": true,
       "limitations": [
         "height/body proportions are production interpretation, not canonical measurement",
         "generic knife is not confirmed as the bone-handled hunting knife",
         "bow, buckskin case and wooden-frame pack are not included",
         "no sit/lie, jump, attack or hit-reaction clip in current export",
-        "Minor shoulder intersections observed in Blender pose renders; desktop/mobile in-game QA pending"
+        "Minor shoulder intersections observed in Blender pose renders; desktop/mobile in-game QA pending",
+        "New fitted outfit; shoulder/armhole and movement clipping need in-game inspection; face remains first-book candidate."
       ],
-      "bytes": 17898780,
-      "gitBlobSha": "1e497936a8c0ffab709fa4edcc01b57a896aa8a0",
-      "sha256": "853716b8faf17f7f3b18962e1cb3468a562dce3d7fc41f13d14624d350c3186a",
-      "wardrobeSource": "https://sketchfab.com/3d-models/medieval-peasant-outfit-free-e7aa183b848646558ceb3a3f449e344b"
+      "bytes": 12722036,
+      "gitBlobSha": "f9631bd99d1b7468efd449b037806cabc5d406ed",
+      "sha256": "6d10d43d1d6897247b000788e608eedb248aec59e56d5df285efdb249f8b0e5a",
+      "wardrobeSource": "https://sketchfab.com/3d-models/medieval-clothing-free-4df74f937a074e8daa9b512dc600422e"
     },
     {
       "id": "carvahall-worker-male",
@@ -1049,8 +1050,7 @@
     "runtime": "src/npc/bird-flight.js",
     "status": "original and simplified GLBs published, candidate runtime integrated, visual and mobile QA pending",
     "note": "Geometry reduced about 80%; originals used near camera. Species appearances and counts are production interpretation."
-  }
-,
+  },
   "archeryCandidates": {
     "status": "research-only-no-binaries-integrated",
     "candidates": [
@@ -1084,8 +1084,7 @@
         "status": "source-approved; archery binaries and target rig not validated"
       }
     ]
-  }
-,
+  },
   "eragonRigEquivalence20261202": {
     "status": "numerical-bind-equivalence-verified-browser-QA-pending",
     "sourceBlob": "0624a38d782f76fc080f31b9f85869a0c3e20970",

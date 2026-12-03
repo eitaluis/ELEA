@@ -374,3 +374,7 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 ## Saphira — inércia do chamado
 - [x] Controlador nativo: aceleração/frenagem, orientação gradual e testes isolados (20/60/120 Hz, crista, proxy, reset e pouso bloqueado).
 - [ ] Revisão privada com Fly compatível, envelope animado e QA real desktop/mobile; V3 não promovida. Publicação conjunta a verificar. Ver [SAPHIRA-RECALL-INERTIA.md](SAPHIRA-RECALL-INERTIA.md).
+
+### Eragon — figurino de Herança
+- [x] Asset aprovado pelo usuário, upload e validação de estrutura/rig/animação (47016025517), integração do GLB exclusivo de Eragon.
+- [ ] QA visual de ombros, braços, movimento, combate e montaria; desktop/mobile; confirmação de publicação conjunta. Rosto e equipamentos finais pendentes.
