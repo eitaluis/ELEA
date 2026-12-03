@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createNearbyGroundCover} from "../src/core/nearby-ground-cover.mjs";
-import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity} from "../src/regions/east/plains-cover.mjs";
+import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity,plainsPatch} from "../src/regions/east/plains-cover.mjs";
 const sample=createPlainsCoverSampler({heightAt:(x,z)=>.1*Math.sin(x/30),contains:(x,z)=>Math.abs(x)<400&&Math.abs(z)<400,exclude:(x,z)=>Math.abs(z)<5});
 const spots=sample(0,0,32);
 assert(spots.length>0);assert.deepEqual(spots,sample(0,0,32));assert(spots.every(p=>p.z>=5&&Number.isFinite(p.y)));
@@ -29,3 +29,8 @@ console.log("EAST_STONE_QA "+JSON.stringify({samples:total,rocks,rockCreated,roc
 assert.equal(approachCoverDensity(-20),1);assert.equal(approachCoverDensity(0),1);assert.equal(approachCoverDensity(240),.5);assert.equal(approachCoverDensity(480),0);assert.equal(approachCoverDensity(700),0);
 const fade=createPlainsCoverSampler({heightAt:()=>0,contains:()=>true,density:()=>0});assert.equal(fade(0,0,32).length,0);
 console.log("EAST_COVER_FADE_QA "+JSON.stringify({length:480,continuous:true}));
+
+const patchValues=Array.from({length:200},(_,i)=>plainsPatch(i*13.17,i*7.93));assert(patchValues.every(v=>Number.isFinite(v)&&v>=0&&v<=1));assert(Math.max(...patchValues)-Math.min(...patchValues)>.35);
+assert.deepEqual(patchValues,Array.from({length:200},(_,i)=>plainsPatch(i*13.17,i*7.93)));
+assert(Math.abs(plainsPatch(46-.00001,13)-plainsPatch(46+.00001,13))<.0001);
+console.log("EAST_PATCH_QA "+JSON.stringify({min:Math.min(...patchValues),max:Math.max(...patchValues),deterministic:true,continuous:true}));
