@@ -65,3 +65,21 @@ Os FBXs originais fornecidos foram reabertos localmente. Um script de auditoria 
 - Pacote local V2 de preparação contém script de auditoria e resultado JSON reproduzível; não incluir metadados detalhados, FBX, texturas ou derivados restritos no Git público. O código de conversão Blender continua sem execução.
 - Zubeia e Saphira V3 foram localizados na Biblioteca, mas a materialização dos dois arquivos foi recusada. Não é possível afirmar que os clips de Zubeia estão disponíveis nem transferir os movimentos da Saphira V3 nesta sessão. A V3 é QA, não produção. Nenhum clip alternativo foi aplicado.
 - Manter src/core/mount-sequence.js e a revisão vigente da assistência H12 como dependência compartilhada. Não antecipar alterações concorrentes de montaria. Nenhum código de runtime, binário, import, cache ou publicação visual alterado.
+
+
+## Zubeia — auditoria das duas fontes reapresentadas (03/12/2026)
+
+Os dois arquivos foram anexados diretamente pelo usuário e extraídos nesta sessão. ZIP Cycles SHA-256 34b338b45d9dfae5639b6880b58748e8ac43ebefa9a15424e3c42e8a98f78841; 7z V4 SHA-256 8391dab6ee944e33c81e2d0eb7c2e3a59825d783d881292a85c3ce2d3e189fda. Ambos contêm .blend 3.6, dez texturas, cena 0–200 a 24 fps, rig de 1.311 ossos (372 nomes DEF-, 264 ORG-, 233 MCH-) e 145 drivers no objeto rig. Não confundir contagem de prefixos com número efetivo de ossos com pesos. Os hashes dos nomes dos ossos e dos pares centrais frame/valor por canal das Actions coincidem; não foi comparada a avaliação completa de constraints, drivers ou handles de interpolação.
+
+| Action | Curvas | Variáveis | Frames |
+|---|---:|---:|---|
+| brow_angry | 770 | 99 | 0–10 |
+| brow_happy | 162 | 54 | 0–10 |
+| brow_sad | 334 | 93 | 0–10 |
+| brow_surprise | 162 | 54 | 0–10 |
+| cheekpuff | 88 | 30 | 0–10 |
+| cover | 4479 | 0 | 100 |
+
+Nenhuma Action ativa ou trilha NLA no rig, nenhum marcador da cena. Os arquivos não contêm Actions identificadas de caminhada, voo, decolagem, pouso, montaria ou combate. Cinco expressões faciais variáveis e uma pose estática não equivalem a biblioteca corporal. A regra do usuário permanece: compartilhar movimentos efetivamente desenvolvidos/aprovados para Saphira, inclusive os criados com referência em Zubeia; não atribuir a estes .blend clipes inexistentes. Retarget a partir de poses avaliadas/baked, nunca copiar controles ORG/MCH/IK brutos. Licença de Zubeia não fornecida nos arquivos; confirmar autoria e permissão de uso/derivação antes de distribuir. Nenhum original, textura, rig ou curvas publicado. Auditoria por leitura SDNA/FCurve, sem execução de scripts/drivers e sem Blender instalado. Script local e relatório reproduzidos com resultados idênticos. Sem retarget ou QA visual.
+
+A revisão 7cd9ddc registra V17 como candidata local de QA de Saphira, não substituição da H12 privada. Não fixar nova referência de animação antes da aprovação correspondente; acompanhar também a sequência global de montaria em desenvolvimento. Nenhuma alteração do runtime ou publicação de assets nesta etapa.
