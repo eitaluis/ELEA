@@ -5,14 +5,22 @@ import {gunzipSync,gzipSync} from "node:zlib";
 import * as T from "three";
 import {rigSignatures,EXPECTED_RIGS} from "../src/core/rig-compatibility.js";
 const sha=b=>createHash("sha256").update(b).digest("hex");
-const sourceDir="assets/animations/mount-source-v1/",out="assets/animations/mount-climb-ara-v1/";
-const raw=fs.readFileSync("assets/actors/eragon.glb"),source=fs.readFileSync(sourceDir+"climb-source.json.gz"),sr=JSON.parse(fs.readFileSync(sourceDir+"report.json")),s=JSON.parse(gunzipSync(source));
+const reviewTargets=Object.freeze({
+ "arya-a01":{rig:["cd0d46e5"],sha:"f74023da7b1ffc6f3af04ffd125fabbf350e54204ff7bf0f2ec232f8f120e93a"},
+ "murtagh-m01":{rig:["2d9ea7eb"],sha:"41b53d0fc6a5edc919be251323a0fa29ec0d09e1b90c3ddc08c9784575669ddb"}
+});
+const review=process.env.ELEA_RIDER_REVIEW||null;
+if(review!==null&&!Object.hasOwn(reviewTargets,review))throw Error("Unknown review target");
+const target=review?"review/"+review+"/"+review+".glb":"assets/actors/eragon.glb";
+const sourceDir="assets/animations/mount-source-v1/",out=review?"review/"+review+"/climb/":"assets/animations/mount-climb-ara-v1/";
+const raw=fs.readFileSync(target),source=fs.readFileSync(sourceDir+"climb-source.json.gz"),sr=JSON.parse(fs.readFileSync(sourceDir+"report.json")),s=JSON.parse(gunzipSync(source));
+if(review&&sha(raw)!==reviewTargets[review].sha)throw Error("Review target hash mismatch");
 if(sha(source)!==sr.sha256||s.license!=="CC0-1.0")throw Error("Source integrity");
 if(raw.readUInt32LE(0)!==0x46546c67||raw.readUInt32LE(4)!==2||raw.readUInt32LE(8)!==raw.length)throw Error("GLB invalid");
 const chunks=new Map();for(let i=12;i<raw.length;){const n=raw.readUInt32LE(i),k=raw.readUInt32LE(i+4);i+=8;if(i+n>raw.length||chunks.has(k))throw Error("Invalid GLB chunks");chunks.set(k,raw.subarray(i,i+n));i+=n;}
 const j=JSON.parse(chunks.get(0x4e4f534a)),bin=chunks.get(0x004e4942);
 const sig=await rigSignatures(j,i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],p=(v.byteOffset||0)+(a.byteOffset||0),stride=v.byteStride||64;if(a.type!=="MAT4"||a.componentType!==5126||a.sparse||v.buffer!==0||p+(a.count-1)*stride+64>bin.length)throw Error("Invalid bind accessor");return Array.from({length:a.count*16},(_,k)=>bin.readFloatLE(p+Math.floor(k/16)*stride+k%16*4));});
-if(JSON.stringify(sig)!==JSON.stringify(EXPECTED_RIGS.eragon))throw Error("Target rig changed");
+if(JSON.stringify(sig)!==JSON.stringify(review?reviewTargets[review].rig:EXPECTED_RIGS.eragon))throw Error("Target rig changed");
 function rig(nodes){
  const root=new T.Group(),p=new Map(),b=nodes.map(n=>{const o=new T.Object3D();o.name=n.name||"";if(n.matrix)new T.Matrix4().fromArray(n.matrix).decompose(o.position,o.quaternion,o.scale);else{o.position.fromArray(n.translation||[0,0,0]);o.quaternion.fromArray(n.rotation||[0,0,0,1]).normalize();o.scale.fromArray(n.scale||[1,1,1]);}return o;});
  nodes.forEach((n,i)=>(n.children||[]).forEach(c=>{if(!b[c]||p.has(c)||i===c)throw Error("Ambiguous hierarchy");p.set(c,i);}));
