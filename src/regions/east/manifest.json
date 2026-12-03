@@ -175,9 +175,9 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Previous grass contract passed; stones and meadow-to-forest albedo interpolation integrated for QA, browser startup cause and current tests pending. Production travel disabled.",
+  "notes": "Previous grass revision boots and traverses seam in Chromium twice; current stone placement/disposal contract passed. Visual capture and shader regression added, current browser/visual QA pending. Production travel remains disabled.",
   "corridorQA": {
-    "status": "mounted-opt-in-solo-stone-and-soil-qa",
+    "status": "mounted-opt-in-solo-visual-evidence-qa",
     "module": "src/regions/east/east-link.mjs",
     "frameContract": "src/core/region-frame.mjs",
     "from": "northern-plains east edge",
@@ -236,7 +236,9 @@
       "deterministic": true,
       "test": "https://github.com/eitaluis/ELEA/actions/runs/47033116347",
       "contractTest": "https://github.com/eitaluis/ELEA/actions/runs/47033116347",
-      "contractStatus": "previous-grass-contract-passed"
+      "contractStatus": "previous-grass-contract-passed",
+      "browserStatus": "passed-on-prior-revision",
+      "browserTest": "https://github.com/eitaluis/ELEA/actions/runs/47033116347"
     },
     "stones": {
       "status": "technical-preview-integrated",
@@ -248,7 +250,9 @@
       "cellMeters": 32,
       "loadRadiusMeters": 65,
       "unloadRadiusMeters": 81,
-      "newAssets": false
+      "newAssets": false,
+      "contractStatus": "passed",
+      "contractTest": "https://github.com/eitaluis/ELEA/actions/runs/47034104651"
     },
     "soilTransition": {
       "status": "albedo-blend-integrated",
@@ -256,6 +260,17 @@
       "source": "borrowed Palancar meadow albedo and existing forest floor",
       "normalRoughness": "forest retained",
       "test": "https://github.com/eitaluis/ELEA/actions/runs/47034104651"
+    },
+    "visualEvidence": {
+      "status": "capture-workflow-integrated-not-inspected",
+      "script": "tests/qa-east-link-browser.mjs",
+      "destinations": [
+        46,
+        47,
+        55,
+        53
+      ],
+      "artifact": "east-link-visual-review"
     }
   }
 }
