@@ -1,6 +1,6 @@
 // Survey / technical blockout only. No canonical length, final roads, or live
 // interregional travel implied. Both boundaries come from the active scene samplers.
-import {createRegionFrame} from "../../core/region-frame.mjs";
+import {createRegionFrame} from "../../core/region-frame.mjs?v=forest-grove-view-v1";
 const clamp=t=>Math.max(0,Math.min(1,t)),smooth=t=>{t=clamp(t);return t*t*(3-2*t);},mix=(a,b,t)=>a+(b-a)*t;
 const bracket=(a,n)=>{let lo=0,hi=a.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(a[m]<=n)lo=m;else hi=m;}return lo;};
 export const LINK_CELL=2048,LINK_ROW=64;
