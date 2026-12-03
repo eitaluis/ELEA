@@ -42,6 +42,7 @@ export function createAmbientParticles(T,scene,camera,renderer,{mobile=false,sea
   }
   mesh.geometry.setDrawRange(0,count);pos.needsUpdate=true;seed.needsUpdate=true;
  }
+ function setRegionalProfile(profile={}){const p=profile.particles||{},next=p.enabled===false?0:Math.max(0,Math.min(1,p.density??.60));if(next!==density){density=next;lastX=lastZ=Infinity;}if(mesh)mesh.material.uniforms.uTint.value.set(p.color??0xd5c6a0);}
  function dispose(){if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh=null;}region=null;count=0;lastX=lastZ=Infinity;}
- return {configure,update,dispose,snapshot:()=>({enabled:!!mesh,visible:!!mesh&&mesh.visible,count,density,mode:"world-cell-motes"})};
+ return {configure,update,setRegionalProfile,dispose,snapshot:()=>({enabled:!!mesh,visible:!!mesh&&mesh.visible,count,density,mode:"world-cell-motes"})};
 }
