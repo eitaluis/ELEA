@@ -1,6 +1,6 @@
 // H12 mount assistance candidate: real named joints, four planted contact chains.
 // Diagnostic only. No source GLB edits, no scale changes, no rider attachment.
-import {validateAssistSamples} from "../core/mount-sequence.js";
+import {validateAssistSamples} from "../core/mount-sequence.js?v=h12-assist-private-qa-v1-20261202";
 const PREFIXES=["L_FrontLeg","R_FrontLeg","L_RearLeg","R_RearLeg"];
 export function solveH12MountAssist(T,root,visual,{side="left",drop=1,lean=7,pitch=2}={}){
  if(!["left","right"].includes(side)||![drop,lean,pitch].every(Number.isFinite)||drop<.25||drop>1.6||lean<3||lean>12||pitch<0||pitch>5)throw Error("Invalid assist request");
@@ -85,4 +85,15 @@ export function solveH12MountAssist(T,root,visual,{side="left",drop=1,lean=7,pit
   if(!report.ok)report.reason="body or skin contacts outside QA limits";
   return {report,apply(t){if(!report.ok)throw Error("Unvalidated pose");applyFrame(t);},restore};
  }finally{restore();}
+}
+
+export function createCalibratedAssistPreview(T,root,visual,side="left"){
+ const fit=solveH12MountAssist(T,root,visual,{side,drop:1,lean:7,pitch:2});
+ if(!fit.report.ok){fit.restore();return {report:fit.report};}
+ let time=0,state="lowering",disposed=false;
+ return {report:fit.report,active:()=>!disposed&&state!=="done",
+  raise(){if(disposed||state!=="held")return false;time=0;state="raising";return true;},
+  update(dt){if(disposed||state==="done")return;time=Math.min(1.4,time+Math.max(0,Math.min(.1,Number(dt)||0)));const p=time/1.4,e=p*p*(3-2*p);fit.apply(state==="raising"?1-e:state==="held"?1:e);if(time>=1.4){if(state==="lowering")state="held";else if(state==="raising"){fit.restore();state="done";}}},
+  snapshot:()=>({state,side,report:fit.report,qaOnly:true,releaseAllowed:false}),dispose(){if(disposed)return;disposed=true;fit.restore();}
+ };
 }

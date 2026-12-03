@@ -86,3 +86,7 @@
 
 - [x] Retarget candidato ClimbUp_1m em Eragon real (20 juntas, 21 quadros; workflow 47012632371). Sem integração até teste visual/IK.
 - [x] QA automatizado Utgard desktop/mobile: materiais locais, destinos 22–24, visada e descarte; inspeção visual humana pendente.
+
+- [x] H12 real desktop/mobile auditada em runner privado; paridade de rig exata. Solver candidato de assistência passou 4/4 no GLB real, 49 amostras por transição, quatro contatos de pele; ligado ao modo privado de QA.
+- [ ] Inspecionar pose visual e toda a malha, encaixar sela/apoios reais e sincronizar Eragon. H14 não inspecionada; acesso ao cume permanece bloqueado.
+- [ ] QA real de entrada/saída pela porta de Carvahall com teclado e toque (workflow browser-qa-doors), sem confundir teste de carga com teste de travessia.
