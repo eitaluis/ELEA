@@ -13,7 +13,7 @@ jobs:
   verify:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 20
     steps:
       - name: Coalesce rapid parallel main updates
         env:
@@ -25,6 +25,15 @@ jobs:
             echo "Superseded revision; skipping obsolete hook."
             exit 1
           fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Gate Render release on shared entry and server contracts
+        run: |
+          node --test tests/release-entry.test.mjs server/*.test.mjs
       - name: Optionally request Render deployment
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
@@ -43,13 +52,27 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import json, os, time, urllib.request
+          import hashlib, json, os, time, urllib.request
           target = os.environ["RELEASE_SHA"]
           repo = os.environ["GITHUB_REPOSITORY"]
           headers = {"Authorization":"Bearer "+os.environ["GH_TOKEN"], "Accept":"application/vnd.github+json", "User-Agent":"elea-release-parity"}
           def get(url, headers=None):
               with urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=20) as r:
                   return json.load(r)
+          # Verify actual served bytes in addition to deployment metadata.
+          # All paths are public runtime files, never private binaries or credentials.
+          files = ["index.html","css/app.css","css/ui-a.css","src/boot.js","src/main.js","src/core/region-preview.mjs","src/core/private-game-entry.mjs","src/player/eragon.js","src/player/saphira-native.js","src/multiplayer/actors.mjs","src/multiplayer/client.mjs","src/regions/palancar/elea/scene.js","src/regions/east/du-weldenvarden-west/scene.js"]
+          expected = {p: hashlib.sha256(open(p,"rb").read()).hexdigest() for p in files}
+          def verify_bytes():
+              for base in ["https://eitaluis.github.io/ELEA/","https://elea-private-pilot-uom8.onrender.com/"]:
+                  for p in files:
+                      request=urllib.request.Request(base+p+"?release="+target,headers={"Cache-Control":"no-cache","User-Agent":"elea-release-parity"})
+                      with urllib.request.urlopen(request,timeout=12) as response:
+                          actual=hashlib.sha256(response.read()).hexdigest()
+                      if actual != expected[p]:
+                          print("Runtime mismatch",base,p,flush=True)
+                          return False
+              return True
           for attempt in range(32):
               try:
                   head = get(f"https://api.github.com/repos/{repo}/branches/main",headers)["commit"]["sha"]
@@ -74,8 +97,14 @@ jobs:
                   print("Render check temporarily unavailable:",type(e).__name__)
               print("Target",target,"Pages",p.get("conclusion") or p.get("status") or "not yet", "Render",render.get("revision") or "unknown",flush=True)
               if pages_ok and render_ok:
-                  print("Both hosts verified on",target)
-                  raise SystemExit(0)
+                  try:
+                      if verify_bytes():
+                          if get(f"https://api.github.com/repos/{repo}/branches/main",headers)["commit"]["sha"] != target:
+                              raise SystemExit("Superseded during byte verification; latest run must verify.")
+                          print("Both hosts verified on",target,"including shared runtime bytes")
+                          raise SystemExit(0)
+                  except (OSError, ValueError, KeyError) as e:
+                      print("Runtime verification temporarily unavailable:",type(e).__name__)
               time.sleep(20)
           raise SystemExit("Release parity failed: check Pages deployment and Render auto-deploy/hook. Never report both published without SHA agreement.")
           PY

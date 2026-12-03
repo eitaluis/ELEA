@@ -418,3 +418,7 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 
 - [x] Piloto H12 montado: âncora por triângulo real, controles e câmera compartilhados, flag mounted para Eragon online, testes isolados. Sem troca do GLB.
 - [ ] QA GLB pinado em browser solo e dois clientes, desktop/mobile, contato cavaleiro/sela, subida/descida, batimento e colisão completa.
+
+## Release unificado v2 — 03/12/2026
+- [x] Sincronizar pins do preload/runtime e cenas do corredor; gate de contratos e comparação de bytes em ambos os servidores.
+- [ ] Confirmar execução da nova verificação, QA físico e resolver lacunas funcionais de paridade (H12 pública, montaria nativa, inventário/combate/NPCs online). Não confundir SHA comum com paridade funcional.

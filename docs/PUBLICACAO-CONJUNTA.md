@@ -20,3 +20,6 @@ Deploy Hook confirmado ativo: revisão 08bf893 publicada no Render, com commits 
 
 ### Regressão de publicação 03/12/2026
 Render falhou no build 22b3fe5: o teste /health esperava contrato anterior, sem saphiraVersion. Teste atualizado para exigir versão nula sem asset e H12 quando configurada, sem expor fonte/segredos. Não altera variante ativa nem configuração privada. CI e novo deploy precisam confirmar.
+
+## Release parity v2 — 03/12/2026
+O histórico confirmou paridade em bc0ff7e e ac6403f. A revisão 33d9166 chegou a Pages enquanto Render construía; a validação de Palancar falhou por pins divergentes entre boot e main e o corredor ainda importava a cena anterior. Corrigidos pins do grafo de entrada/corredor. Novo gate executa contratos de servidor e teste de pins antes do hook; quando ambos os SHAs coincidem, compara os bytes dos arquivos públicos críticos com o checkout (não acessa assets privados). A publicação padrão de Pages continua independente e pode anteceder Render; não é troca atômica. Para controle atômico seria necessário outro mecanismo de promoção/roteamento, não disponível nesta configuração. Em caso de divergência, o release não fica verde. Não alterar licenças nem promover candidatas.
