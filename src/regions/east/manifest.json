@@ -175,9 +175,9 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Previous mounted corridor Chromium walking seam passed. Progressive approved tree instances and shared light/fog blending integrated for technical edge QA; no new final art. Production placement and travel remain disabled.",
+  "notes": "Prior seam walk passed; edge contract QA passed (143 trees, clear trail, reversible atmosphere), later browser startup timed out. Dry meadow cover integrated in opt-in corridor with existing approved assets; latest browser and visual validation pending. Production travel remains disabled.",
   "corridorQA": {
-    "status": "mounted-opt-in-solo-walk-validated-previous-revision",
+    "status": "mounted-opt-in-solo-ground-cover-qa",
     "module": "src/regions/east/east-link.mjs",
     "frameContract": "src/core/region-frame.mjs",
     "from": "northern-plains east edge",
@@ -206,7 +206,9 @@
       "validate surveyed scale",
       "mounted flight and multiplayer validation",
       "current edge revision browser and visual QA",
-      "regional HDR/particles/postprocessing transition"
+      "regional HDR/particles/postprocessing transition",
+      "current revision startup timeout diagnosis and browser retest",
+      "rock placement and cross-biome soil blending"
     ],
     "sceneEntry": "src/regions/east/east-link-scene.mjs",
     "previewQuery": "?publicPreview=1&eastLinkQA=1",
@@ -223,6 +225,16 @@
     ],
     "forestLoadDistanceMeters": 4500,
     "browserTest": "https://github.com/eitaluis/ELEA/actions/runs/47014148198",
-    "edgeTest": "https://github.com/eitaluis/ELEA/actions/runs/47015654280"
+    "edgeTest": "https://github.com/eitaluis/ELEA/actions/runs/47015654280",
+    "cover": {
+      "status": "technical-preview-integrated",
+      "source": "existing Palancar Meadow Grass Patch and meadow PBR",
+      "newAssets": false,
+      "cellMeters": 32,
+      "loadRadiusMeters": 65,
+      "unloadRadiusMeters": 81,
+      "deterministic": true,
+      "test": "https://github.com/eitaluis/ELEA/actions/runs/47033116347"
+    }
   }
 }
