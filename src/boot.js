@@ -22,7 +22,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=fire-fixture-pilot-v11-20261202");
+      await import("./main.js?v=fire-fixture-qa-v11a-20261202");
     } catch (error) {
       bootJournal.mark("import-error",error?.code||null);
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";

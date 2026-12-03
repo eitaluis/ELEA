@@ -26,6 +26,7 @@ try{
    const url=new URL("http://127.0.0.1:8765/");url.searchParams.set("publicPreview","1");url.searchParams.set("region",region);url.searchParams.set("hour",mode==="night"?"22":"10.5");url.searchParams.set("render",mode==="safe"||mode==="night"?"cinematic":mode);
    // Compare the approved standard moving layer, not the unverified volumetric/reflection previews.
    if(mode==="cinematic"||mode==="night")url.searchParams.set("clouds","1");
+   if(region==="palancar"&&mode==="night")url.searchParams.set("firePreview","1");
    if(mode==="safe"){url.searchParams.set("gpu","safe");url.searchParams.set("clouds","volume");url.searchParams.set("reflections","1");}
    await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:45000});
    await page.waitForFunction(()=>!document.querySelector("#start-button")?.disabled||document.querySelector("#error-message")?.classList.contains("visible"),null,{timeout:180000});
@@ -46,6 +47,17 @@ try{
     profile.map={keyboard:true,position:await page.locator(".regional-map-position").textContent(),local:true};
     await page.screenshot({path:output+"/map.png",timeout:120000});
     await page.keyboard.press("Escape");await page.waitForFunction(()=>!document.querySelector("#quick-dialog").open);
+   }
+   if(region==="palancar"&&["classic","safe","night"].includes(mode)){
+    await page.waitForFunction(()=>["registered","failed","unavailable"].includes(ELEA_RUNTIME.environmentDiagnostics.snapshot()?.firePilot?.state),null,{timeout:90000});
+    profile.firePilot=await page.evaluate(()=>({pilot:ELEA_RUNTIME.environmentDiagnostics.snapshot().firePilot,fixtures:ELEA_RUNTIME.renderDiagnostics.snapshot().fireFixtures}));
+    assert.equal(profile.firePilot.pilot.state,"registered",JSON.stringify(profile.firePilot));assert.equal(profile.firePilot.fixtures.registered,1);assert.equal(profile.firePilot.fixtures.lit,mode==="night"?1:0);assert.equal(profile.firePilot.pilot.lod,mode==="safe"?2:0);
+    if(mode==="night"){
+     assert(await page.evaluate(()=>ELEA_RUNTIME.interiorDiagnostics.probe("seven-sheaves")));
+     await page.waitForFunction(()=>ELEA_RUNTIME.interiorDiagnostics.snapshot().room==="seven-sheaves"&&ELEA_RUNTIME.renderDiagnostics.snapshot().fireFixtures.activeLights===1,null,{timeout:45000});
+     await page.screenshot({path:output+"/seven-sheaves-fire-preview.png",timeout:120000});
+     profile.firePilot.interiorLight=true;
+    }
    }
    assert.equal(profile.errors.length,0);assert.equal(profile.shaderErrors.length,0);assert.equal(profile.privateRequests.length,0);
   }catch(e){profile.failure=String(e.message||e);}

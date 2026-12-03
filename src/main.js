@@ -142,6 +142,7 @@ const actorState=root=>({position:root.position.toArray(),yaw:Math.atan2(Math.si
 // GitHub Pages remains a solo client; the HTTPS Node host exposes the private room.
 const publicSolo=publicSoloPreview(location.href);
 const publicSaphira=false; // legacy diagnostic field: public solo never requests a private model
+const firePreview=publicSolo&&!publicSaphira&&new URLSearchParams(location.search).get("firePreview")==="1";
 const nativeGameRequired=privateGameExpected(location.href);
 const privateSolo=privateSoloRequested(location.href);
 const assetBase=document.baseURI;
@@ -312,7 +313,7 @@ window.addEventListener("keydown",handleTestKey);
 jumpSelect?.addEventListener("change",handleTestSelect);
 // QA placement only, never available in production/online gameplay.
 function probeInterior(id,levelId=null){
- if(!interiorPreview||isOnline()||!started||guidedFlight.active||eragon.interactionLocked||interactions.poseState)return null;
+ if((!interiorPreview&&!(firePreview&&id==="seven-sheaves"))||isOnline()||!started||guidedFlight.active||eragon.interactionLocked||interactions.poseState)return null;
  const room=city?.interiorZones?.find(r=>r.id===id);if(!room)return null;
  const [x0,z0,x1,z1]=room.bounds,cx=(x0+x1)/2,cz=(z0+z1)/2,points=[];
  for(let x=x0+.62;x<x1-.62;x+=.35)for(let z=z0+.62;z<z1-.62;z+=.35)points.push([x,z]);
@@ -385,7 +386,7 @@ async function prepareWorld() {
       worldRoot: scene,
       registerFoliage:root=>livingLight.registerFoliage(root),
       fireFixtures,
-      firePreview:publicSolo&&!publicSaphira&&new URLSearchParams(location.search).get("firePreview")==="1",
+      firePreview,
       lowMemory:mobileQuality,
       interiorPreview,
       player: eragon,
@@ -891,7 +892,7 @@ window.ELEA_RUNTIME = {
   version: "0.8.5-crossplay-pilot",
   multiplayer:{snapshot:()=>({available:onlineAvailable,online:isOnline(),character:selectedRider,peers:remoteActors?.peers.size||0,doors:[...openDoors]})},
   activeScene: eastPreview?"du-weldenvarden-west-preview":"carvahall-first-autonomous-population",
-  interiorDiagnostics:{...(interiorPreview?{probe:probeInterior}:{}),snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,lighting:interiorLighting.snapshot(),zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus,bounds:r.bounds,floorY:r.floorY,ceilingY:r.ceilingY,previewPlan:r.previewPlan||null,previewLevels:r.previewLevels||null}))})},
+  interiorDiagnostics:{...((interiorPreview||firePreview)?{probe:probeInterior}:{}),snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,lighting:interiorLighting.snapshot(),zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus,bounds:r.bounds,floorY:r.floorY,ceilingY:r.ceilingY,previewPlan:r.previewPlan||null,previewLevels:r.previewLevels||null}))})},
   inventory:{snapshot:()=>inventory.snapshot()},
   equipmentDiagnostics:{snapshot:()=>equipment?.snapshot()||[]},
   companionDiagnostics:{snapshot:()=>({...(recall?.snapshot()||{}),defense:defense?.snapshot()||null})},
