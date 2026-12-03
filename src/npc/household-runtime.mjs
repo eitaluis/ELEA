@@ -5,7 +5,7 @@ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const at=(a)=>[a.group.position.x,a.group.position.z];
 const inside=(p,b)=>p[0]>b[0]&&p[0]<b[2]&&p[1]>b[1]&&p[1]<b[3];
 function setStage(s,stage){s.stage=stage;s.nav={};s.retry=0;s.blocked=false;}
-function animate(runtime,actor,dt,indoor){const p=actor.group.position;p.y=runtime.heightAt(p.x,p.z)+(indoor?.14:.04);runtime._setAnimation(actor,actor.moving?"Walk":"Idle");actor.mixer?.update(dt);}
+function animate(runtime,actor,dt,indoor){const p=actor.group.position;p.y=runtime.heightAt(p.x,p.z)+(indoor ? .14 : .04);runtime._setAnimation(actor,actor.moving?"Walk":"Idle");actor.mixer?.update(dt);}
 function walk(runtime,actor,s,goal,dt,home){
  if(s.retry>0){s.retry=Math.max(0,s.retry-dt);actor.moving=false;return false;}
  const result=householdWalk(runtime,actor,goal,dt,s.nav);

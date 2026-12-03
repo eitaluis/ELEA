@@ -1,4 +1,4 @@
-import {createHouseholdCandles,householdTableSurface} from "../../../../core/household-candles.mjs?v=household-candles-v1";
+import {createHouseholdCandles,householdTableSurface} from "../../../../core/household-candles.mjs?v=household-candles-v2";
 import {makeStaticBoxBatches} from "../../../../core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {INTERIOR_PREVIEW,homePreview,splitWall,previewLightSources} from "./interior-preview.js";
 import {TAVERN_STORAGE,FORGE_TOOLS,homeStorage,footprint} from "./approved-interior-layout.js";
@@ -207,6 +207,8 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
     return {
       pivot,
       collider,
+      requestOpen:()=>target.setOpen(true),
+      isOpen:()=>collider.active===false,
       update(dt) {
         if (!pivot.userData.opening) return;
         pivot.rotation.y = Math.min(Math.PI * 0.48, pivot.rotation.y + dt * 2.8);
@@ -698,7 +700,37 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
       if(surface)householdCandles.attach(roomId,surface);
     });
   };
-  approvedFurniture.table.onUnloaded=()=>householdCandles?.clear();
+  const homeSourceId="carvahall-home-west-portable-source";
+  const homeSourceRoom="carvahall-home-west";
+  const homeSourceStatus=firePilot.homeSource={id:homeSourceId,state:"waiting",technical:true};
+  let cachedHomeTask=null,cachedHomeTarget=null;
+  const clearStance=([x,z])=>!colliders.some(c=>c?.active!==false&&x>=c.minX-.305&&x<=c.maxX+.305&&z>=c.minZ-.305&&z<=c.maxZ+.305);
+  function stanceNear(box,anchor){
+    if(!box||!anchor?.every(Number.isFinite))return null;
+    const [x,,z]=anchor,margin=.36;
+    const options=[[x,box.maxZ+margin,0],[x,box.minZ-margin,Math.PI],[box.maxX+margin,z,Math.PI/2],[box.minX-margin,z,-Math.PI/2]];
+    return options.filter(clearStance).sort((a,b)=>Math.hypot(a[0]-x,a[1]-z)-Math.hypot(b[0]-x,b[1]-z))[0]||null;
+  }
+  function westFireTask(){
+    const source=firePlacements.get(homeSourceId),target=householdCandles?.targets().find(t=>t.roomId===homeSourceRoom);
+    if(!source||!target)return null;
+    if(cachedHomeTarget===target.object)return cachedHomeTask;
+    cachedHomeTarget=target.object;
+    const sourceAnchor=source.object.localToWorld(new THREE.Vector3(...source.grip)).toArray();
+    const sourceStance=stanceNear(colliders.find(c=>c.id===homeSourceRoom+"-hearth-furniture"),sourceAnchor);
+    const targetStance=stanceNear(colliders.find(c=>c.id===homeSourceRoom+"-table-furniture"),target.anchor);
+    cachedHomeTask=sourceStance&&targetStance?{sourceId:source.id,targetId:target.id,sourceStance,targetStance,navigate:true,tiltRadians:Math.PI*75/180}:null;
+    homeSourceStatus.contactStances=cachedHomeTask?{source:sourceStance,target:targetStance}:null;
+    return cachedHomeTask;
+  }
+  const householdRecords=houses.map(h=>({
+    id:h.id,kind:"household",bounds:[h.x-h.width/2,h.z-h.depth/2,h.x+h.width/2,h.frontZ],
+    outside:[h.x,h.frontZ+.95],inside:[h.x,h.frontZ-.95],
+    settle:[h.x,h.z+h.depth*.12],
+    requestOpen:h.door.requestOpen,isOpen:h.door.isOpen,
+    get fireTask(){return h.id===homeSourceRoom?westFireTask():null;}
+  }));
+  approvedFurniture.table.onUnloaded=()=>{householdCandles?.clear();cachedHomeTarget=null;cachedHomeTask=null;};
   const portableId="seven-sheaves-portable-source";
   firePilot.portable={state:"waiting",id:portableId};
   const candleX=tavern.x-3.25,candleZ=tavern.z-2.6;
@@ -713,6 +745,19 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
   firePilot.torches=wallFixtures.map(({id,state,lit,roomId})=>({id,state,lit,roomId:roomId??null}));
   function loadFirePilot(player){
    if(!fireFixtures||!renderer||fireDisposed)return;
+   if(homeSourceStatus.state==="waiting"&&Math.hypot(player.x-houses[0].x,player.z-houses[0].z)<=55){
+    const hearth=root.getObjectByName(homeSourceRoom+"-hearth");
+    if(hearth){hearth.updateWorldMatrix(true,true);const bb=new THREE.Box3().setFromObject(hearth);
+     if(!bb.isEmpty()&&bb.max.x-bb.min.x>=.35&&bb.max.z-bb.min.z>=.35){
+      const center=bb.getCenter(new THREE.Vector3());const position=[center.x,bb.max.y,bb.max.z-.17];homeSourceStatus.state="loading";
+      void fireFixtures.placePortable({id:homeSourceId,parent:root,position,roomId:homeSourceRoom}).then(model=>{
+       if(!model){homeSourceStatus.state="unavailable";return;}
+       if(fireDisposed){fireFixtures.unregister(model.id);root.remove(model.root);return;}
+       firePlacements.set(model.id,model);Object.assign(homeSourceStatus,{state:"registered",anchor:model.anchor,lod:model.lod});
+      }).catch(e=>{if(!fireDisposed){homeSourceStatus.state="failed";homeSourceStatus.reason=String(e.message||e);}});
+     }else homeSourceStatus.state="invalid-support";
+    }else homeSourceStatus.state="missing-hearth";
+   }
    if(firePilot.state==="waiting-near-tavern"&&Math.hypot(player.x-tavern.x,player.z-tavern.z)<=55){
     firePilot.state="loading";
     void fireFixtures.placeOnSurface({id:firePilot.id,kind:"candle",parent:root,position:[candleX,groundAt(candleX,candleZ)+1.40,candleZ],maxFootprint:.48,lit:true,roomId:tavern.id}).then(model=>{
@@ -835,7 +880,8 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
     furnitureStatus:interiorProps?.status||{},staticBatch:staticBatch?.snapshot()||null,
     firePilot,
     getNpcActionObjects:()=>{
-      const items=[...(interiorProps?.getNpcActionObjects()||[]),forgeActions.station,...(householdCandles?.targets()||[])];
+      const items=[...(interiorProps?.getNpcActionObjects()||[]),forgeActions.station,...householdRecords,...(householdCandles?.targets()||[])];
+       const householdSource=firePlacements.get(homeSourceId);if(householdSource)items.push(householdSource);
       const source=firePlacements.get(portableId),target=firePlacements.get("seven-sheaves-interior-torch");
       if(source)items.push(source);
       if(target)items.push({id:target.id,kind:"fire-target",object:target.root,anchor:target.anchor,isLit:()=>fireFixtures.isLit(target.id),ignite:()=>{const ok=fireFixtures.setLit(target.id,true);if(ok){const status=firePilot.torches.find(t=>t.id===target.id);if(status)status.lit=true;}return ok;}});

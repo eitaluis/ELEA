@@ -73,14 +73,14 @@ export const CARVAHALL_NPC_POPULATION = {
       fireTask:{sourceId:"seven-sheaves-portable-source",targetId:"seven-sheaves-interior-torch",sourceStance:[-15.42,35.48,Math.PI],targetStance:[-16.40,34.82,0],routeIndex:0}
     },
     {
-      id: "gertrude", displayName: "Gertrude", identityType: "named", profession: "Curandeira", visualKey: "elderFemale",
+      id: "gertrude", household:"carvahall-home-northwest", displayName: "Gertrude", identityType: "named", profession: "Curandeira", visualKey: "elderFemale",
       canonStatus: "profissão canônica; rotina ambiental inferida",
       evidence: "Curandeira da vila; é chamada para cuidar de Garrow após o ataque dos Ra'zac. Nenhum evento posterior é antecipado aqui.",
       scale: 0.97, speed: 0.58,
       route: outdoor([[-35,38,9],[-30.5,31.5,7],[-25.5,24,8],[-29.5,30.5,6]])
     },
     {
-      id: "elain", displayName: "Elain", identityType: "named", profession: "Família de Horst · culinária", visualKey: "adultFemale",
+      id: "elain", household:"carvahall-home-west", displayName: "Elain", identityType: "named", profession: "Família de Horst · culinária", visualKey: "adultFemale",
       canonStatus: "relação canônica; referência culinária oficial; rotina inferida",
       evidence: "Esposa de Horst e mãe de Albriech e Baldor; material oficial complementar menciona sua habilidade culinária.",
       scale: 0.96, speed: 0.46,
@@ -95,21 +95,21 @@ export const CARVAHALL_NPC_POPULATION = {
       route: outdoor([[-43,-13,22,Math.PI/2],[-40.5,-12,8],[-43,-13,18]])
     },
     {
-      id: "resident-south", displayName: "Morador", identityType: "anonymous", profession: "Habitante de Carvahall", visualKey: "workerMale",
+      id: "resident-south", household:"carvahall-home-south", displayName: "Morador", identityType: "anonymous", profession: "Habitante de Carvahall", visualKey: "workerMale",
       canonStatus: "ambientação interpretativa",
       evidence: "A existência de moradores anônimos é compatível com o povoado habitado; identidade e rotina são criação de produção.",
       scale: 0.98, speed: 0.82,
       route: outdoor([[3,55,5],[4.2,37,5],[1.8,20,6],[2,39,5]])
     },
     {
-      id: "resident-center", displayName: "Moradora", identityType: "anonymous", profession: "Habitante de Carvahall", visualKey: "adultFemale",
+      id: "resident-center", household:"carvahall-home-east", displayName: "Moradora", identityType: "anonymous", profession: "Habitante de Carvahall", visualKey: "adultFemale",
       canonStatus: "ambientação interpretativa",
       evidence: "A existência de moradores anônimos é compatível com o povoado habitado; identidade e rotina são criação de produção.",
       scale: 0.95, speed: 0.7,
       route: outdoor([[8.5,19,7],[11,9,6],[8,-2,6],[5.8,8,6]])
     },
     {
-      id: "resident-north", displayName: "Morador", identityType: "anonymous", profession: "Habitante de Carvahall", visualKey: "workerMale",
+      id: "resident-north", household:"carvahall-home-southeast", displayName: "Morador", identityType: "anonymous", profession: "Habitante de Carvahall", visualKey: "workerMale",
       canonStatus: "ambientação interpretativa",
       evidence: "A existência de moradores anônimos é compatível com o povoado habitado; identidade e rotina são criação de produção.",
       scale: 1.02, speed: 0.76,

@@ -13,7 +13,8 @@ import { tickBird } from "./bird-flight.js?v=birds-v1";
 import { ObjectReservations } from "./object-actions.mjs?v=transport-pilot-v1";
 import { createTransportSession } from "./transport-runtime.mjs?v=transport-basket-contact-v2";
 import {releaseStation,restoreStationPose,tickStation} from "./station-runtime.mjs?v=bellows-pilot1-fire-contact-pilot1";
-import {tickNpcFire,cancelNpcFire} from "./fire-runtime.mjs?v=fire-contact-pilot1";
+import {tickNpcFire,cancelNpcFire} from "./fire-runtime.mjs?v=household-fire-v1";
+import {tickHousehold,householdDiagnostic} from "./household-runtime.mjs?v=household-fire-v1";
 const TRANSPORT_MODELS={workerMale:"npc-worker-male",adultFemale:"npc-villager-female",elderFemale:"npc-healer-elder",youngFemale:"npc-young-villager"};
 
 const MODEL_URLS = {
@@ -645,6 +646,7 @@ export class NpcRuntime {
     const currentAction=actor.combatAnimation?.active?.getClip().name;
     if(currentAction&&(!["work-harvest","work-plant"].includes(currentAction)||actor.life.threat||actor.definition.transportTask||!ca))actor.combatAnimation.sync(null,0);
     if(this._fearTick(actor,dt,threats,perceived)){releaseStation(actor,'fear');cancelNpcFire(actor,'fear');this._cancelTransport(actor,'fear');return;}
+    if(!actor.animal&&tickHousehold(this,actor,dt,night))return;
     if(!actor.animal&&tickNpcFire(this,actor,dt,night))return;
     if(!actor.animal&&this._tickTransport(actor,dt))return;
     const node = actor.route[actor.routeIndex];
@@ -767,7 +769,8 @@ export class NpcRuntime {
         visible: actor.visible,
         bird:actor.definition.bird===true,flight:actor.flightState?.mode||null,detail:actor.birdDetail||null,
         station:actor.route.some(n=>n.station)?actor.stationDiagnostic||null:null,
-        fire:actor.definition.fireTask?actor.fireDiagnostic||null:null,
+        household:householdDiagnostic(actor),
+        fire:actor.definition.fireTask||actor.definition.household?actor.fireDiagnostic||null:null,
         transport:actor.definition.transportTask?{clipsReady:!!actor.transportClipsReady,retry:actor.transportRetry??null,diagnostic:actor.transportDiagnostic||null,session:actor.transport?.action.state||null}:null,
         position: [actor.group.position.x, actor.group.position.y, actor.group.position.z]
       }))

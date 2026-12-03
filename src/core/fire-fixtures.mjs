@@ -47,9 +47,16 @@ export function createFireFixtures(T,scene,{mobile=false,safe=false,renderer=nul
   root.name=id;parent.add(root);root.updateWorldMatrix(true,true);
   const flameBounds=new T.Box3();for(const node of flameNodes)if(node.name!=="glow")flameBounds.expandByObject(node);
   if(flameBounds.isEmpty()){parent.remove(root);throw Error("Missing flame contact bounds");}
-  const anchor=flameBounds.getCenter(new T.Vector3()).toArray();
+  const center=flameBounds.getCenter(new T.Vector3()),anchor=center.toArray();
+  // Contact is a real flame vertex, not empty space between grouped flames.
+  let best=Infinity,contactAnchor=null;const vertex=new T.Vector3();
+  for(const node of flameNodes)if(node.name!=="glow")node.traverse(mesh=>{
+    const pos=mesh.geometry?.attributes?.position;if(!mesh.isMesh||!pos)return;
+    for(let i=0;i<pos.count;i++){vertex.fromBufferAttribute(pos,i);mesh.localToWorld(vertex);const d=vertex.distanceToSquared(center);if(d<best){best=d;contactAnchor=vertex.toArray();}}
+  });
+  if(kind==="candle"&&!contactAnchor){parent.remove(root);throw Error("Missing actual candle flame vertices");}
   if(!register({id,kind,root,flameNodes,position:anchor,lit,roomId})){parent.remove(root);return null;}
-  return {id,root,lod,anchor,size:size.toArray()};
+  return {id,root,lod,anchor,contactAnchor,size:size.toArray()};
  }
  // Tevy bracket's measured back plane is local Z=0, flame projects +Z.
  async function placeOnWall({id,parent,position,yaw=0,lit=false,roomId=null}){
