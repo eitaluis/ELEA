@@ -32,7 +32,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=saphira-direct-mount-v3-20261203-household-routine-v1-homeqa-v2");
+      await import("./main.js?v=saphira-direct-mount-v3-20261203-household-routine-v1-homeqa-v2-scopefix");
     } catch (error) {
       bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";

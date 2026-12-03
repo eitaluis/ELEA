@@ -1188,7 +1188,7 @@ window.ELEA_RUNTIME = {
       const rows=[],states=new Set();let steps=0;
       for(let i=0;i<Math.ceil(seconds*30);i++){
         city.update(1/30,{player:eragon,camera});
-        npcs.update(1/30,{player:eragon,saphira,camera,combat:localCombat?.ended?null:localCombat,night:true});
+        npcs.update(1/30,{player:eragon,saphira,camera,combat:null,night:true});
         const phase=actor.fireDiagnostic?.phase||actor.householdState?.stage||"day";steps++;if(i%30===0||!states.has(phase)){rows.push({step:i,phase,stage:actor.householdState?.stage||null,position:actor.group.position.toArray(),fire:actor.fireDiagnostic?{...actor.fireDiagnostic}:null});states.add(phase);}
         if(actor.fireDiagnostic?.phase==="done")break;
       }
@@ -1202,7 +1202,7 @@ window.ELEA_RUNTIME = {
       const rows=[];const actor=npcs.actors.find(a=>a.definition.id==="morn");
       if(!actor?.visual)return {ok:false,reason:"Morn not loaded"};
       for(let i=0;i<Math.ceil(seconds*30);i++){
-        npcs.update(1/30,{player:eragon,saphira,camera,combat:localCombat?.ended?null:localCombat,night:true});
+        npcs.update(1/30,{player:eragon,saphira,camera,combat:null,night:true});
         if(i%30===0||actor.fireDiagnostic?.phase==="done")rows.push({step:i,position:actor.group.position.toArray(),routeIndex:actor.routeIndex,fire:actor.fireDiagnostic?{...actor.fireDiagnostic}:null});
         if(actor.fireDiagnostic?.phase==="done")break;
       }
