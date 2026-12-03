@@ -1,0 +1,6 @@
+import assert from "node:assert/strict";
+import {InteractionSystem} from "../src/core/interactions.js";
+const system=new InteractionSystem(),p={x:0,y:0,z:0},ctx={actor:{root:{position:p}},canReach:()=>true};let calls=0;
+const door={id:"door",action:"door.open",position:[1,0,0],enabled:true,setOpen(open){assert(open);calls++;this.enabled=false;return true;}};system.registerTarget(door);
+assert.equal(system.update(p,ctx),door);assert.equal(system.activate(ctx),true);assert.equal(system.getCurrentTarget(),null);assert.equal(system.activate(ctx),false);assert.equal(calls,1);
+const target={id:"bench",action:"inspect",position:[1,0,0],perform(){calls++;return true;}};system.registerTarget(target);assert.equal(system.update(p,ctx),target);p.x=10;assert.equal(system.activate(ctx),false);assert.equal(calls,1);p.x=0;system.update(p,ctx);assert.equal(system.activate({...ctx,canReach:()=>false}),false);assert.equal(calls,1);system.update(p,ctx);target.enabled=false;assert.equal(system.activate(ctx),false);target.enabled=true;target.position=[NaN,0,0];assert.equal(system.update(p,ctx),null);target.position=[1,0,0];assert.equal(system.update(p,ctx),target);assert.equal(system.activate(ctx),true);assert.equal(calls,2);console.log("Interaction guard: door once, stale range, visibility, disabled and invalid target passed.");

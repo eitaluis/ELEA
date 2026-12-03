@@ -11,7 +11,7 @@ function readPosition(target, scratch = { x: 0, y: 0, z: 0 }) {
       return { x: source.position.x, y: Number(source.position.y) || 0, z: source.position.z };
     }
   }
-  if (Array.isArray(source)) return { x: Number(source[0]) || 0, y: Number(source[1]) || 0, z: Number(source[2]) || 0 };
+  if (Array.isArray(source)) { if(source.length<3||!source.slice(0,3).every(Number.isFinite))return null; return {x:source[0],y:source[1],z:source[2]}; }
   if (source && Number.isFinite(source.x) && Number.isFinite(source.z)) {
     return { x: source.x, y: Number(source.y) || 0, z: source.z };
   }
@@ -206,6 +206,26 @@ export class InteractionSystem {
     }
   }
 
+  // One guard for selection and activation: no stale disabled, distant or occluded target.
+  targetDistance(target,playerPosition,context={}){
+    if(!target||target.enabled===false||!playerPosition||![playerPosition.x,playerPosition.y,playerPosition.z].every(Number.isFinite))return null;
+    const targetContext={...context,playerPosition,target};
+    if(typeof target.isAvailable==="function"&&!target.isAvailable(targetContext))return null;
+    const position=readPosition(target);
+    if(!position||![position.x,position.y,position.z].every(Number.isFinite))return null;
+    if(typeof context.canReach==="function"&&!context.canReach(target,position))return null;
+    const distance=Math.hypot(position.x-playerPosition.x,position.y-playerPosition.y,position.z-playerPosition.z);
+    const limit=Number.isFinite(target.maxDistance)?target.maxDistance:this.defaultDistance;
+    return distance<=limit?distance:null;
+  }
+
+  validateCurrent(context={}){
+    if(this.poseState)return this.poseExitTarget;
+    const target=this.currentTarget,position=context.actor?.root?.position??context.playerPosition??context.position;
+    if(!target||this.targetDistance(target,position,context)===null){this._setCurrent(null);return null;}
+    return target;
+  }
+
   update(playerPosition, context = {}) {
     if (this.poseState) {
       this._setCurrent(this.poseExitTarget);
@@ -218,18 +238,8 @@ export class InteractionSystem {
     const candidates = [];
     for (const entry of this.entries.values()) {
       const target = entry.target;
-      if (target.enabled === false) continue;
-      const targetContext = { ...context, playerPosition, target };
-      if (typeof target.isAvailable === "function" && !target.isAvailable(targetContext)) continue;
-      const position = readPosition(target);
-      if (!position) continue;
-      if(typeof context.canReach==='function'&&!context.canReach(target,position))continue;
-      const dx = position.x - playerPosition.x;
-      const dy = (position.y || 0) - (playerPosition.y || 0);
-      const dz = position.z - playerPosition.z;
-      const distance = Math.hypot(dx, dy, dz);
-      const maxDistance = Number.isFinite(target.maxDistance) ? target.maxDistance : this.defaultDistance;
-      if (distance > maxDistance) continue;
+      const distance=this.targetDistance(target,playerPosition,context);
+      if(distance===null)continue;
       candidates.push({ target, distance, priority: Number(target.priority) || 0 });
     }
     candidates.sort((a, b) => b.priority - a.priority || a.distance - b.distance);
@@ -239,7 +249,7 @@ export class InteractionSystem {
 
   activate(context = {}) {
     if (this.poseState) return this._exitPose();
-    const target = this.currentTarget;
+    const target = this.validateCurrent(context);
     if (!target) return false;
     const action = this.actions.get(target.action);
     const actionContext = { ...context, target, interaction: target.action };
@@ -247,6 +257,7 @@ export class InteractionSystem {
     if (result && typeof result.then === "function") {
       result.catch((error) => console.error("Falha na interação " + target.id + ":", error));
     }
+    if(target.enabled===false&&!this.poseState)this._setCurrent(null);
     return result === undefined ? true : result;
   }
 

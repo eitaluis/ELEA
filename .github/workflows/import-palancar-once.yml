@@ -10,6 +10,8 @@ on:
       - "src/regions/palancar/tests/**"
       - "tests/palancar-monorepo.mjs"
       - "tests/stacked-surfaces-core.mjs"
+      - "tests/interaction-activation.test.mjs"
+      - "src/core/interactions.js"
       - "tests/ristvak-stacked-navigation.mjs"
       - "src/core/stacked-surfaces.js"
       - "src/core/collision.js"
@@ -36,6 +38,7 @@ jobs:
           node --experimental-default-type=module "$root/tests/terrain-materials.mjs"
           node --experimental-default-type=module "$root/tests/mountain-exposure.mjs"
           node --experimental-default-type=module tests/stacked-surfaces-core.mjs
+          node --experimental-default-type=module tests/interaction-activation.test.mjs
           node --experimental-default-type=module tests/ristvak-stacked-navigation.mjs
           node --experimental-default-type=module "$root/tests/ristvak-access-survey.mjs"
       - name: Check local modules syntax

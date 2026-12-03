@@ -73,3 +73,7 @@
 
 - [x] Diagnóstico privado H12 com envelope amostrado e nova busca do cume por raio conservador; sem liberar acesso.
 - [ ] Executar diagnóstico com H12 real; validar contato das patas, ponto de montaria, trajetória e área de desembarque.
+
+## Carvahall — robustez de interação
+- [x] Revalidar alvo na ativação (distância, disponibilidade, alcance e coordenadas); limpar ação de porta desabilitada, preservar abertura única; mesmo guard antes de enviar evento online. 15 verificações isoladas passaram.
+- [ ] Regressão navegador em desktop/mobile, inclusive abrir porta, entrar, sair e não oferecer fechamento.

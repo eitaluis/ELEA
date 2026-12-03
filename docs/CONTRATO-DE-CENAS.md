@@ -199,3 +199,6 @@ Além do terreno legado, walkableSurfaces aceita type `stacked`, bounds X/Z, tri
 
 ## Day/night and fire actions (V9)
 Shared clock (3600 real seconds / 24 in-game hours), solo session storage preserves hour across regional previews, server worldTime supplies online synchronization; `hour=0..23.999` fixed solo QA, `cycle=0` legacy static sky. Sky, directional light, hemisphere, fog, cloud shading, HDR probe intensity, exposure and HUD follow common time. Region may later declare fire fixtures and NPC action adapters; no automatically lit props by clock. FireLightingAction is technical contract pending visual clips, grip/ignition contact and regional registrations; no new behavior attached yet.
+
+## Ativação de interações
+O runtime revalida a seleção no momento da ação com posição real do ator, disponibilidade, distância e canReach; localidades fornecem target e callbacks, não bypass de alcance. Portas que se desabilitam após abrir perdem imediatamente o prompt. No online a mesma validação antecede o pedido ao servidor.

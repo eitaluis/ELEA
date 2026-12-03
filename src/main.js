@@ -27,7 +27,7 @@ import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} fr
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
 import { WorldAudio } from "./core/world-audio.js?v=west-private-v1-20261202";
-import { InteractionSystem } from "./core/interactions.js?v=garrow-bedroom-56dcd85";
+import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=stacked-surfaces-v1-20261202";
@@ -846,15 +846,12 @@ window.addEventListener("pagehide",()=>{audio.setPlaying(false);if(isOnline()){s
 window.addEventListener("elea:interact", (event) => {
   if(vitals.ratio("eragon")<=0||(reactiveActive()&&combat?.animationLocked(combat.actors.get("eragon"))))return;
   const detail = event.detail || {};
-  const target=interactions.getCurrentTarget();
+  const actionContext={...detail,actor:eragon,actors:{eragon,saphira},resources:vitals,canReach:(target,position)=>canReachInterior(city?.interiorZones||[],eragon.root.position,position,target.action)};
+  const target=interactions.validateCurrent(actionContext);
+  if(!target)return;
   if(multiplayer&&target?.action==="door.open"){multiplayer.openDoor(String(target.id));audio.emit("interaction.door",{position:target.position||eragon.root.position});return;}
   if(multiplayer&&target&&!["sit","lie-down","__pose-exit"].includes(target.action)){showNotice("Interação indisponível no piloto online.");return;}
-  const played = interactions.activate({
-    ...detail,
-    actor: detail.actor || eragon,
-    actors: { eragon, saphira },
-    resources: vitals
-  });
+  const played = interactions.activate(actionContext);
   if(played!==false&&target){
     const type=target.action==="door.open"||target.action==="door.toggle"?"interaction.door":target.action==="sit"||target.action==="lie-down"?"interaction.furniture":"interaction.object";
     audio.emit(type,{position:target.position||eragon.root.position});
