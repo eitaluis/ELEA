@@ -77,3 +77,6 @@
 ## Carvahall — robustez de interação
 - [x] Revalidar alvo na ativação (distância, disponibilidade, alcance e coordenadas); limpar ação de porta desabilitada, preservar abertura única; mesmo guard antes de enviar evento online. 15 verificações isoladas passaram.
 - [ ] Regressão navegador em desktop/mobile, inclusive abrir porta, entrar, sair e não oferecer fechamento.
+
+- [x] Contrato de sequência de montaria e diagnóstico reversível de abaixar/inclinar Saphira com quatro apoios; assistência exige perfil calibrado no H12 real.
+- [ ] Confirmar pacote Brown Leather, calibrar sela/ossos/patas, retarget Quaternius, validar montaria e desmontagem reais antes de liberar cume. QA interior anterior cancelado.

@@ -1,3 +1,4 @@
+import {inspectMountRig,createMountAssistPreview} from "./saphira-mount-assist.js?v=mount-assist-calibration-v1-20261202";
 import {summarizePoseBounds} from "./saphira-envelope.js?v=saphira-envelope-qa-v1-20261202";
 import {buildLivingIdle} from "./saphira-idle.mjs?v=saphira-living-idle-20261202";
 // Shared native visual; one downloaded model, independent skinned instances.
@@ -52,16 +53,22 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch,asset
   // GLB faces -Z; shared companion runtime uses +X as forward.
   visual.rotation.y=-Math.PI/2;root.add(visual);
   const idleAction=mixer.clipAction(livingIdle),flightAction=flight?mixer.clipAction(flight):null;
-  let activeAction=idleAction,action="idle";idleAction.play();mixer.update(0);root.updateMatrixWorld(true);
+  let activeAction=idleAction,action="idle",mountPreview=null;idleAction.play();mixer.update(0);root.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(root,true);
   if(!Number.isFinite(box.min.y)){mixer.stopAllAction();root.remove(visual);throw Error("Limites de Saphira inválidos.");}
   visual.position.y-=box.min.y;
   const radius=Math.max(36,Math.hypot(Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),Math.max(Math.abs(box.min.z),Math.abs(box.max.z)))+2);
   const instance={root,capabilities:{flight:!!flightAction,flightClip:flight?.name||null,radius,recallConfig:nativeRecallConfig(radius)},
-   setRecallState(state){const requested=recallAnimation(state),next=requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
-   snapshot(){return {animation:action,idleClip:livingIdle.name,flight:!!flightAction,flightClip:flight?.name||null,radius};},
-   update(dt){mixer.update(dt);},dispose(){
+   setRecallState(state){if(mountPreview?.active())return false;const requested=recallAnimation(state),next=requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
+   inspectMountRig(){return inspectMountRig(THREE,root,visual);},
+   previewMountAssist(profile){if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();const p=createMountAssistPreview(THREE,root,visual,profile);if(!p.report.ok){p.dispose();return p.report;}mountPreview=p;return p.report;},
+   raiseMountAssist(){return mountPreview?.raise()||false;},
+   cancelMountAssist(){mountPreview?.dispose();mountPreview=null;},
+   mountAssistActive(){return mountPreview?.active()||false;},
+   snapshot(){return {animation:action,idleClip:livingIdle.name,flight:!!flightAction,flightClip:flight?.name||null,radius,mountAssist:mountPreview?.snapshot()||null};},
+   update(dt){if(mountPreview?.active()){mountPreview.update(dt);return;}if(mountPreview){mountPreview.dispose();mountPreview=null;}mixer.update(dt);},dispose(){
    if(!instances.delete(instance))return;
+   mountPreview?.dispose();mountPreview=null;
    mixer.stopAllAction();mixer.uncacheRoot(visual);
    const skeletons=new Set();visual.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skeletons.add(o.skeleton);});
    for(const s of skeletons)s.dispose();
@@ -103,5 +110,5 @@ export function attachNativeSaphira(actor,factory,placement){
  actor.root.add(instance.root);actor.root.name="Saphira · H12";
  actor.root.position.set(placement.ground.x,placement.ground.y,placement.ground.z);
  actor.stats=factory.stats;actor.clips=factory.clips;
- return {capabilities:instance.capabilities,setRecallState:state=>instance.setRecallState(state),snapshot:()=>instance.snapshot(),update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
+ return {capabilities:instance.capabilities,inspectMountRig:()=>instance.inspectMountRig(),previewMountAssist:p=>instance.previewMountAssist(p),raiseMountAssist:()=>instance.raiseMountAssist(),cancelMountAssist:()=>instance.cancelMountAssist(),mountAssistActive:()=>instance.mountAssistActive(),setRecallState:state=>instance.setRecallState(state),snapshot:()=>instance.snapshot(),update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
 }

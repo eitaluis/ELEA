@@ -11,6 +11,9 @@ on:
       - "tests/palancar-monorepo.mjs"
       - "tests/stacked-surfaces-core.mjs"
       - "tests/interaction-activation.test.mjs"
+      - "tests/mount-sequence.mjs"
+      - "src/core/mount-sequence.js"
+      - "src/player/saphira-mount-assist.js"
       - "src/core/interactions.js"
       - "tests/ristvak-stacked-navigation.mjs"
       - "src/core/stacked-surfaces.js"
@@ -39,6 +42,9 @@ jobs:
           node --experimental-default-type=module "$root/tests/mountain-exposure.mjs"
           node --experimental-default-type=module tests/stacked-surfaces-core.mjs
           node --experimental-default-type=module tests/interaction-activation.test.mjs
+          node --experimental-default-type=module tests/mount-sequence.mjs
+          node --input-type=module --check < src/player/saphira-mount-assist.js
+          node --input-type=module --check < src/player/saphira-native.js
           node --experimental-default-type=module tests/ristvak-stacked-navigation.mjs
           node --experimental-default-type=module "$root/tests/ristvak-access-survey.mjs"
       - name: Check local modules syntax

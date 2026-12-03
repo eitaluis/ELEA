@@ -6,6 +6,9 @@ SPECS={"rock":"dark_rock","snow":"snow_02"}
 if "--ristvak" in sys.argv:
     OUT=OUT.parent/"ristvak-v1"
     SPECS={"tower":"medieval_blocks_03"}
+if "--saddle" in sys.argv:
+    OUT=pathlib.Path("assets/actors/approved-saddle-leather-v1")
+    SPECS={"leather":"brown_leather"}
 def fetch(url,limit):
     p=urllib.parse.urlparse(url)
     if p.scheme!="https" or not p.hostname or not any(p.hostname==h or p.hostname.endswith("."+h) for h in ("polyhaven.com","polyhaven.org")):raise ValueError("Unexpected host "+url)
