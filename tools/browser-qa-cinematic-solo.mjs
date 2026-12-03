@@ -9,7 +9,7 @@ const output="qa-cinematic/"+region;await fs.mkdir(output,{recursive:true});
 const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage","--no-sandbox"]});
 const report={region,commit:process.env.GITHUB_SHA,profiles:[]};
 try{
- for(const mode of ["classic","cinematic","safe","night"]){
+ for(const mode of ["classic","cinematic","safe","night","mist"]){
   const context=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1});
   const profile={mode,errors:[],shaderErrors:[],privateRequests:[]};report.profiles.push(profile);
   try{
@@ -23,9 +23,10 @@ try{
    page.on("pageerror",e=>profile.errors.push(e.message));
    page.on("console",m=>{if(/Shader Error|VALIDATE_STATUS|shader.*compile|shader.*link/i.test(m.text()))profile.shaderErrors.push(m.text().slice(0,3000));});
    page.on("request",r=>{if(/onrender\.com|\/health(?:\?|$)|\/api\/rooms|\/api\/session/i.test(r.url()))profile.privateRequests.push(r.url());});
-   const url=new URL("http://127.0.0.1:8765/");url.searchParams.set("publicPreview","1");url.searchParams.set("region",region);url.searchParams.set("hour",mode==="night"?"22":"10.5");url.searchParams.set("render",mode==="safe"||mode==="night"?"cinematic":mode);
+   const url=new URL("http://127.0.0.1:8765/");url.searchParams.set("publicPreview","1");url.searchParams.set("region",region);url.searchParams.set("hour",mode==="night"?"22":"10.5");url.searchParams.set("render",["safe","night","mist"].includes(mode)?"cinematic":mode);
    // Compare the approved standard moving layer, not the unverified volumetric/reflection previews.
-   if(mode==="cinematic"||mode==="night")url.searchParams.set("clouds","1");
+   if(["cinematic","night","mist"].includes(mode))url.searchParams.set("clouds","1");
+   if(mode==="mist")url.searchParams.set("weather","mist");
    if(region==="palancar"&&mode==="night")url.searchParams.set("firePreview","1");
    if(mode==="safe"){url.searchParams.set("gpu","safe");url.searchParams.set("clouds","volume");url.searchParams.set("reflections","1");}
    await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:45000});
@@ -36,7 +37,8 @@ try{
    profile.state=await page.evaluate(()=>({render:ELEA_RUNTIME.renderDiagnostics.snapshot(),network:ELEA_RUNTIME.multiplayer.snapshot()}));
    const g=profile.state.render;assert(g.publicSolo&&!profile.state.network.online&&!profile.state.network.available);assert(!g.contextLost&&!g.frameError);
    if(mode==="safe"){assert(g.graphicsStartup.safe&&!g.postRendered&&g.status==="direct-render-gpu-safe");assert.equal(g.livingLight.clouds,"classic-disabled");assert.equal(g.ambientParticles.enabled,false);assert.equal(g.waterReflection.requested,false);assert.equal(g.livingLight.windMaterials,0);}else{assert(g.postRendered);assert.equal(g.heightFog,mode!=="classic");assert.equal(g.cinematicLook.active,mode!=="classic");assert.equal(g.livingLight.windMaterials>0,mode!=="classic");}
-   assert.equal(g.worldTime.hour,mode==="night"?22:10.5);assert(g.dayNight.enabled);if(mode==="night"){assert(g.worldTime.night>.9);assert(await page.evaluate(()=>document.body.classList.contains("elea-night")));}
+   assert.equal(g.worldTime.hour,mode==="night"?22:10.5);assert(g.dayNight.enabled);assert.equal(g.weather.mode,mode==="mist"?"mist":"clear");if(mode==="mist"){assert.equal(g.weather.mist,.85);assert.equal(g.weather.overcast,.35);}
+   if(mode==="night"){assert(g.worldTime.night>.9);assert(await page.evaluate(()=>document.body.classList.contains("elea-night")));}
    await page.screenshot({path:output+"/"+mode+".png",timeout:120000});
    if(mode==="cinematic"){
     await page.keyboard.press("KeyM");
@@ -71,7 +73,15 @@ try{
   for(let y=Math.floor(a.height*.16);y<a.height*.80;y++)for(let x=Math.floor(a.width*.18);x<a.width*.82;x++){const i=(y*a.width+x)*4;const d=(Math.abs(a.data[i]-b.data[i])+Math.abs(a.data[i+1]-b.data[i+1])+Math.abs(a.data[i+2]-b.data[i+2]))/3;sum+=d;total++;if(d>=12)changed++;}
   report.pixelDifference={changedFraction:changed/total,meanRGBDelta:sum/total,passed:changed/total>=.12&&sum/total>=5};
  }
+ const clearView=report.profiles.find(p=>p.mode==="cinematic")?.state?.render,mistView=report.profiles.find(p=>p.mode==="mist")?.state?.render;
+ report.weatherSameView=!!clearView&&!!mistView&&["camera","cameraDirection","player"].every(k=>clearView[k]?.length===mistView[k]?.length&&clearView[k].every((v,i)=>Math.abs(v-mistView[k][i])<.05))&&clearView.pixelRatio===mistView.pixelRatio;
+ if(report.weatherSameView){
+  const clear=PNG.sync.read(await fs.readFile(output+"/cinematic.png")),mist=PNG.sync.read(await fs.readFile(output+"/mist.png"));
+  let changed=0,total=0,sum=0;
+  for(let y=Math.floor(clear.height*.16);y<clear.height*.80;y++)for(let x=Math.floor(clear.width*.18);x<clear.width*.82;x++){const i=(y*clear.width+x)*4;const d=(Math.abs(clear.data[i]-mist.data[i])+Math.abs(clear.data[i+1]-mist.data[i+1])+Math.abs(clear.data[i+2]-mist.data[i+2]))/3;sum+=d;total++;if(d>=12)changed++;}
+  report.weatherPixelDifference={changedFraction:changed/total,meanRGBDelta:sum/total,passed:changed/total>=.08&&sum/total>=3};
+ }
  await fs.writeFile(output+"/report.json",JSON.stringify(report,null,2));
  console.log(JSON.stringify(report));
- if(!report.sameView||!report.pixelDifference?.passed||report.profiles.some(p=>p.failure))process.exitCode=1;
+ if(!report.sameView||!report.pixelDifference?.passed||!report.weatherSameView||!report.weatherPixelDifference?.passed||report.profiles.some(p=>p.failure))process.exitCode=1;
 }finally{await browser.close();}
