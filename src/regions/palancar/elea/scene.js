@@ -3,7 +3,7 @@ import {roadX,riverX,REGION_BOUNDS} from "./modules/topography-ristvak-v1.js";
 import {buildUtgardReview} from "./modules/utgard-review.js?v=utgard-view-v2-20261202";
 import { CARVAHALL_AUTUMN } from "./modules/autumn.js";
 import { CARVAHALL_AUDIO_PROFILE } from "./audio-profile.js?v=palancar-topology-cache-v1-20261202";
-import { buildCarvahallBlockout } from "./modules/settlement.js?v=mobile-resident-v11-terrain-20261203";
+import { buildCarvahallBlockout } from "./modules/settlement.js?v=east-cover-qa-v1";
 import { CARVAHALL_NPC_POPULATION } from "./npc-population.js?v=therinsford-craft-v1-20261202";
 
 export async function createEleaScene(context) {
@@ -39,6 +39,8 @@ export async function createEleaScene(context) {
     regionBounds: local.walkableSurfaces[0].bounds,
     mapFeatures:[{kind:"water",points:[...Array.from({length:241},(_,i)=>{const z=-2200+(REGION_BOUNDS[3]+2200)*i/240;return [riverX(z),z];}),...plains.riverPoints.slice(1)]},{kind:"road",points:[...Array.from({length:241},(_,i)=>{const z=-130+(REGION_BOUNDS[3]+130)*i/240;return [roadX(z),z];}),...plains.roadPoints.slice(1)]}],
     assetStatus: local.assetStatus,
+    sharedLandscapeAssets:local.sharedLandscapeAssets,
+    plains:local.plains,
     // Explicit offline diagnostics only; no destination or landing registration.
     surveySummitLanding:radius=>scanRistvakLanding(local.heightAt,local.walkableSurfaces[0].bounds,utgard.status.survey,{radius,searchRadius:320,grid:8,drop:180}),
     npcPopulation: CARVAHALL_NPC_POPULATION,
