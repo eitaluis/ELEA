@@ -1,0 +1,102 @@
+name: Export rider review candidates
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-rider-review.yml"
+      - "previews/riders/arya-a01.json"
+      - "previews/riders/murtagh-m01.json"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rider-review-export
+  cancel-in-progress: false
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        actor: [arya-a01, murtagh-m01]
+    env:
+      ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+      ACTOR: ${{ matrix.actor }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Export candidate using Eragon generator version
+        run: |
+          set -euo pipefail
+          npx -y ara3d@0.9.0 --version
+          npx -y ara3d@0.9.0 export --params "previews/riders/$ACTOR.json" --formats zip --detail medium --animations idle,walk,run --out "build/$ACTOR"
+      - name: Extract candidate and original licence
+        run: |
+          python - <<'PY'
+          import os, glob, zipfile, pathlib, json, struct, hashlib
+          actor=os.environ["ACTOR"]
+          files=glob.glob("build/"+actor+"/*.zip")
+          assert len(files)==1, files
+          out=pathlib.Path("review") / actor
+          out.mkdir(parents=True,exist_ok=True)
+          with zipfile.ZipFile(files[0]) as z:
+              glbs=[n for n in z.namelist() if n.lower().endswith(".glb")]
+              lic=[n for n in z.namelist() if n.lower().endswith("license.txt")]
+              assert len(glbs)==1 and lic, (glbs,lic)
+              b=z.read(glbs[0]); l=z.read(lic[0])
+          assert len(b)>20 and struct.unpack_from("<4sII",b)==(b"glTF",2,len(b))
+          size,kind=struct.unpack_from("<II",b,12)
+          assert kind==0x4e4f534a and 20+size<=len(b)
+          j=json.loads(b[20:20+size])
+          assert j.get("skins") and j.get("meshes")
+          clips=[a.get("name","") for a in j.get("animations",[])]
+          assert {"idle","walk","run"}.issubset({x.lower() for x in clips}), clips
+          triangles=0
+          for mesh in j["meshes"]:
+              for p in mesh["primitives"]:
+                  assert p.get("mode",4)==4
+                  idx=p.get("indices",p["attributes"]["POSITION"])
+                  triangles+=j["accessors"][idx]["count"]//3
+          joints=set(x for s in j["skins"] for x in s["joints"])
+          assert all("uri" not in b for b in j.get("buffers",[]))
+          assert all("uri" not in im for im in j.get("images",[]))
+          (out/(actor+".glb")).write_bytes(b)
+          (out/"LICENSE.txt").write_bytes(l)
+          (out/"report.json").write_text(json.dumps({"actor":actor,"generator":"Ara 3D Gen 0.9.0","state":"review only, not visually approved","sha256":hashlib.sha256(b).hexdigest(),"bytes":len(b),"triangles":triangles,"joints":len(joints),"clips":clips,"materials":len(j.get("materials",[])),"images":len(j.get("images",[]))},indent=2))
+          PY
+      - name: Measure rig compatibility with current Eragon
+        run: |
+          node --experimental-default-type=module --input-type=module <<'JS'
+          import fs from "node:fs";
+          import {rigSignatures} from "./src/core/rig-compatibility.js";
+          async function signature(path){
+            const b=fs.readFileSync(path),len=b.readUInt32LE(12);
+            const j=JSON.parse(b.subarray(20,20+len).toString());
+            const bin=28+len;
+            if(b.readUInt32LE(bin-4)!==0x004e4942)throw Error("Missing BIN");
+            return rigSignatures(j,async i=>{
+              const a=j.accessors[i],v=j.bufferViews[a.bufferView];
+              if(a.componentType!==5126||a.type!=="MAT4"||a.sparse||v.buffer!==0||(v.byteStride&&v.byteStride!==64))throw Error("Unexpected bind accessor");
+              const offset=bin+(v.byteOffset||0)+(a.byteOffset||0);
+              if(offset+a.count*64>b.length)throw Error("Bind range");
+              return Array.from({length:a.count*16},(_,k)=>b.readFloatLE(offset+4*k));
+            });
+          }
+          const actor=process.env.ACTOR,folder="review/"+actor;
+          const report=JSON.parse(fs.readFileSync(folder+"/report.json"));
+          report.eragonRig=await signature("assets/actors/eragon.glb");
+          report.candidateRig=await signature(folder+"/"+actor+".glb");
+          report.exactBindMatch=JSON.stringify(report.eragonRig)===JSON.stringify(report.candidateRig);
+          report.sharedAnimationReady=false;
+          fs.writeFileSync(folder+"/report.json",JSON.stringify(report,null,2));
+          console.log(report);
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rider-review-${{ matrix.actor }}
+          path: review/
+          if-no-files-found: error
+          retention-days: 14
