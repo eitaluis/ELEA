@@ -1,0 +1,222 @@
+[
+  {
+    "path": "assets/audio/work/bellows-01.ogg",
+    "source": "https://freesound.org/s/567083/",
+    "author": "cabled_mess",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      0.72,
+      1.48
+    ],
+    "processing": "32 kHz mono; high-pass 65 Hz; isolated envelope-selected stroke; 25/45 ms fades; RMS -23 dBFS target, peak cap",
+    "durationSeconds": 0.76,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 10151,
+    "sha256": "75ac5987083a4e5472871d16b5054a5c5127f34393670c7852339b6183f0c550",
+    "gitBlobSha1": "d321f0f24e6c05bf1885b34722deb1443d3f6d4d",
+    "decodedRmsDbFS": -23.06,
+    "decodedPeakDbFS": -7.15,
+    "status": "decoded and measured; listening and in-game QA pending"
+  },
+  {
+    "path": "assets/audio/work/bellows-02.ogg",
+    "source": "https://freesound.org/s/567083/",
+    "author": "cabled_mess",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      1.65,
+      2.38
+    ],
+    "processing": "32 kHz mono; high-pass 65 Hz; isolated envelope-selected stroke; 25/45 ms fades; RMS -23 dBFS target, peak cap",
+    "durationSeconds": 0.73,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 9771,
+    "sha256": "83b24d53e587f058246f491234248525fa5a4dcc70504cd03e40dc9b0df3b851",
+    "gitBlobSha1": "e3a1f86a894c9659850a290fc274be7038ca7a45",
+    "decodedRmsDbFS": -23.07,
+    "decodedPeakDbFS": -5.47,
+    "status": "decoded and measured; listening and in-game QA pending"
+  },
+  {
+    "path": "assets/audio/work/bellows-03.ogg",
+    "source": "https://freesound.org/s/567083/",
+    "author": "cabled_mess",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      3.37,
+      4.14
+    ],
+    "processing": "32 kHz mono; high-pass 65 Hz; isolated envelope-selected stroke; 25/45 ms fades; RMS -23 dBFS target, peak cap",
+    "durationSeconds": 0.77,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 10205,
+    "sha256": "97d54bdae27ca7a01480c1d56c8b02db60e34fb2f8a64e46ce831cd0301b1a78",
+    "gitBlobSha1": "92e22d6b8d959e1575e8669323a7863bbb4688de",
+    "decodedRmsDbFS": -23.1,
+    "decodedPeakDbFS": -7.52,
+    "status": "decoded and measured; listening and in-game QA pending"
+  },
+  {
+    "path": "assets/audio/work/bellows-04.ogg",
+    "source": "https://freesound.org/s/567083/",
+    "author": "cabled_mess",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      4.34,
+      5.13
+    ],
+    "processing": "32 kHz mono; high-pass 65 Hz; isolated envelope-selected stroke; 25/45 ms fades; RMS -23 dBFS target, peak cap",
+    "durationSeconds": 0.79,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 10190,
+    "sha256": "af1208c474b0deda0ad38cc78cb2cc6f83a4e75cf8be5f42599d9691f9268a1d",
+    "gitBlobSha1": "7c128cb8d665ea5353aac92eb59b9d338639f1eb",
+    "decodedRmsDbFS": -23.14,
+    "decodedPeakDbFS": -5.18,
+    "status": "decoded and measured; listening and in-game QA pending"
+  },
+  {
+    "path": "assets/audio/work/bellows-05.ogg",
+    "source": "https://freesound.org/s/567083/",
+    "author": "cabled_mess",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      6.12,
+      6.88
+    ],
+    "processing": "32 kHz mono; high-pass 65 Hz; isolated envelope-selected stroke; 25/45 ms fades; RMS -23 dBFS target, peak cap",
+    "durationSeconds": 0.76,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 10212,
+    "sha256": "b34793292a35317e13e4af650a95d52de6fcfe82d6acae810071ad0e6c8849a6",
+    "gitBlobSha1": "61113d3e54245549c707f0562890e1afd01fe3d8",
+    "decodedRmsDbFS": -23.03,
+    "decodedPeakDbFS": -6.07,
+    "status": "decoded and measured; listening and in-game QA pending"
+  },
+  {
+    "path": "assets/audio/work/bellows-06.ogg",
+    "source": "https://freesound.org/s/567083/",
+    "author": "cabled_mess",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      7.89,
+      8.65
+    ],
+    "processing": "32 kHz mono; high-pass 65 Hz; isolated envelope-selected stroke; 25/45 ms fades; RMS -23 dBFS target, peak cap",
+    "durationSeconds": 0.76,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 10328,
+    "sha256": "f47f35b5ffe579eee709878f5e5f5011bb0b1b452e28de80c311e5b9dce05806",
+    "gitBlobSha1": "ad75d4496dea034990e2de1d6da66fc866ea1446",
+    "decodedRmsDbFS": -23.04,
+    "decodedPeakDbFS": -6.23,
+    "status": "decoded and measured; listening and in-game QA pending"
+  },
+  {
+    "path": "assets/audio/work/bellows-07.ogg",
+    "source": "https://freesound.org/s/567083/",
+    "author": "cabled_mess",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      8.9,
+      9.67
+    ],
+    "processing": "32 kHz mono; high-pass 65 Hz; isolated envelope-selected stroke; 25/45 ms fades; RMS -23 dBFS target, peak cap",
+    "durationSeconds": 0.77,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 10087,
+    "sha256": "c609a5bda0685dae7a7dc3c588d705f939d8108ccc7c49065de36c1bfecdf1fc",
+    "gitBlobSha1": "17157109dc3dbf90ed5b6c42588d8e83bed7d3c8",
+    "decodedRmsDbFS": -23.05,
+    "decodedPeakDbFS": -6.21,
+    "status": "decoded and measured; listening and in-game QA pending"
+  },
+  {
+    "path": "assets/audio/work/bellows-08.ogg",
+    "source": "https://freesound.org/s/567083/",
+    "author": "cabled_mess",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      10.14,
+      10.91
+    ],
+    "processing": "32 kHz mono; high-pass 65 Hz; isolated envelope-selected stroke; 25/45 ms fades; RMS -23 dBFS target, peak cap",
+    "durationSeconds": 0.77,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 10152,
+    "sha256": "c83bce1f023b8ec9dd08b4181e1f957c352e63bf1d81c4b39abf684676cd77c4",
+    "gitBlobSha1": "05f1e6b289ae0d385204041c754b5db04c9dd20a",
+    "decodedRmsDbFS": -23.01,
+    "decodedPeakDbFS": -7.76,
+    "status": "decoded and measured; listening and in-game QA pending"
+  },
+  {
+    "path": "assets/audio/work/hammer-light.ogg",
+    "source": "https://freesound.org/s/386113/",
+    "author": "ldezem",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      0,
+      0.4
+    ],
+    "processing": "32 kHz mono; high-pass 45 Hz; 1 ms attack fade and 60 ms tail fade; original impact and decay; RMS -22 dBFS target, peak cap",
+    "durationSeconds": 0.4,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 7025,
+    "sha256": "6201080563e1486d70896c95a8445f1b1c9a433b7e43383dc58597753df9a7fc",
+    "gitBlobSha1": "28883c178f1e9ad901b6708e65de5665a31770d0",
+    "decodedRmsDbFS": -22.26,
+    "decodedPeakDbFS": -4.49,
+    "status": "decoded and measured; listening and in-game QA pending"
+  },
+  {
+    "path": "assets/audio/work/hammer-heavy.ogg",
+    "source": "https://freesound.org/s/386129/",
+    "author": "ldezem",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      0,
+      1.2
+    ],
+    "processing": "32 kHz mono; high-pass 45 Hz; 1 ms attack fade and 60 ms tail fade; original impact and decay; RMS -22 dBFS target, peak cap",
+    "durationSeconds": 1.2,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 10835,
+    "sha256": "b098ce3faf9471ae03d7d50aed543c67ce4a9959ac5fd465b6889272bc14498e",
+    "gitBlobSha1": "0d8e954993b1dc10daaceac332c364a2faa8eb70",
+    "decodedRmsDbFS": -25.11,
+    "decodedPeakDbFS": -1.54,
+    "status": "decoded and measured; listening and in-game QA pending"
+  },
+  {
+    "path": "assets/audio/work/fire.ogg",
+    "source": "https://freesound.org/s/263864/",
+    "author": "ceich93",
+    "license": "CC0-1.0",
+    "sourceIntervalSeconds": [
+      1,
+      48
+    ],
+    "processing": "32 kHz mono; high-pass 70 Hz; gentle saturating peak control for isolated crackles; 2 s linear loop crossfade; RMS -29 dBFS target, peak cap",
+    "durationSeconds": 45.0,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 435663,
+    "sha256": "bad2ad37a130edb1dac9fc792edf8d69a0bbb701474b47c0bb650291deceb3e4",
+    "gitBlobSha1": "39a20bd08df7da22a1615d6d8d4c7168920f8950",
+    "decodedRmsDbFS": -29.07,
+    "decodedPeakDbFS": -3.48,
+    "status": "decoded and measured; listening and in-game QA pending"
+  }
+]
