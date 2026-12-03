@@ -2,7 +2,7 @@
 export class CompanionRecall {
   constructor({root,playerRoot,heightAt=()=>0,colliders=[],bounds=null,occupied=()=>false,groundSafe=()=>true,canMove=()=>true,notify=()=>{},radius=5.8,cruiseHeight=20,nearDistance=10,rings=[7,10,14,19,25,32,40],walkLimit=16,headingOffset=0,replanDistance=5,temporaryProxy=true}){
     Object.assign(this,{root,playerRoot,heightAt,colliders,bounds,occupied,groundSafe,canMove,notify,radius,cruiseHeight,nearDistance,rings,walkLimit,headingOffset,replanDistance,temporaryProxy});
-    this.state="idle";this.destination=null;this.replan=0;this.elapsed=0;this.lastRequest=-Infinity;
+    this.state="idle";this.destination=null;this.replan=0;this.elapsed=0;this.lastRequest=-Infinity;this.resetFlightVelocity();
   }
   configure(config){if(this.inProgress())return false;Object.assign(this,config);this.reset();return true;}
   ground(x,z){const y=this.heightAt(x,z);return Number.isFinite(y)?y:0;}
@@ -52,9 +52,22 @@ export class CompanionRecall {
     if(!this.destination){this.state="blocked";this.notify("Saphira não encontrou espaço seguro para pousar.");return false;}
     if(!this.clear(p.x,p.z,false)&&Math.abs(p.y-this.ground(p.x,p.z))<1){this.state="blocked";this.notify("Saphira não tem espaço livre para decolar.");return false;}
     this.replan=.4;
+    this.resetFlightVelocity();
     this.state=Math.abs(p.y-this.ground(p.x,p.z))<.2&&this.dist(p,this.destination)<this.walkLimit&&this.lineClear(p,this.destination)?"walk":"takeoff";
     this.notify("Saphira ouviu seu chamado.");
     return true;
+  }
+  resetFlightVelocity(){this.flightVelocity={horizontal:0,vertical:0};}
+  // Native recall only: accelerate and brake against remaining distance; preserve proxy and safety envelope.
+  flightStep(delta,maxSpeed,acceleration,dt,axis){
+    if(!delta||dt<=0){if(!delta)this.flightVelocity[axis]=0;return 0;}
+    const sign=Math.sign(delta),distance=Math.abs(delta);
+    const speed=Math.max(0,this.flightVelocity[axis]*sign);
+    const target=Math.min(maxSpeed,Math.sqrt(2*acceleration*distance));
+    const next=speed+Math.max(-acceleration*dt,Math.min(acceleration*dt,target-speed));
+    const step=Math.min(distance,next*dt);
+    this.flightVelocity[axis]=step>=distance?0:sign*next;
+    return sign*step;
   }
   turn(dx,dz,dt){
     if(Math.hypot(dx,dz)<.01)return;
@@ -62,12 +75,12 @@ export class CompanionRecall {
     const yaw=Math.atan2(-dx,-dz)+this.headingOffset;
     let delta=yaw-this.root.rotation.y;
     delta=Math.atan2(Math.sin(delta),Math.cos(delta));
-    this.root.rotation.y+=delta*Math.min(1,dt*5);
+    this.root.rotation.y+=this.temporaryProxy?delta*Math.min(1,dt*5):Math.max(-1.1*dt,Math.min(1.1*dt,delta*(1-Math.exp(-dt*3))));
   }
   move(target,speed,dt){
     const p=this.root.position,dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz);
     if(d<.04)return true;
-    const step=Math.min(d,speed*dt);
+    const step=this.temporaryProxy?Math.min(d,speed*dt):this.flightStep(d,speed,5,dt,"horizontal");
     this.turn(dx,dz,dt);p.x+=dx/d*step;p.z+=dz/d*step;
     return d-step<.04;
   }
@@ -77,8 +90,8 @@ export class CompanionRecall {
     for(let i=0;i<=n;i++){const t=i/n;y=Math.max(y,this.ground(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t));}
     return y+this.cruiseHeight;
   }
-  altitude(y,speed,dt){const p=this.root.position,delta=y-p.y;p.y+=Math.sign(delta)*Math.min(Math.abs(delta),speed*dt);return Math.abs(y-p.y)<.05;}
-  reset(){this.state="idle";this.destination=null;this.playerAtPlan=null;this.replan=0;this.lastRequest=-Infinity;}
+  altitude(y,speed,dt){const p=this.root.position,delta=y-p.y;p.y+=this.temporaryProxy?Math.sign(delta)*Math.min(Math.abs(delta),speed*dt):this.flightStep(delta,speed,3,dt,"vertical");if(Math.abs(y-p.y)<.05){if(!this.temporaryProxy){p.y=y;this.flightVelocity.vertical=0;}return true;}return false;}
+  reset(){this.state="idle";this.destination=null;this.playerAtPlan=null;this.replan=0;this.lastRequest=-Infinity;this.resetFlightVelocity();}
   inProgress(){return !["idle","arrived","blocked"].includes(this.state);}
   update(dt){
     dt=Math.max(0,Math.min(.05,Number(dt)||0));
@@ -95,7 +108,7 @@ export class CompanionRecall {
         else {this.destination=null;this.state="hold";}
       }
     }
-    if(!this.destination){this.altitude(this.ground(p.x,p.z)+this.cruiseHeight,6,dt);return;}
+    if(!this.destination){this.flightVelocity.horizontal=0;const safeHeight=this.ground(p.x,p.z)+this.cruiseHeight;this.altitude(this.temporaryProxy?safeHeight:Math.max(p.y,safeHeight),6,dt);return;}
     const t=this.destination;
     if(this.state==="hold")this.state="takeoff";
     if(this.state==="walk"){
@@ -105,19 +118,20 @@ export class CompanionRecall {
     }
     if(this.state==="takeoff"){
       const cruise=this.cruiseFor(p,t);
+      if(!this.temporaryProxy)this.turn(t.x-p.x,t.z-p.z,dt);
       if(this.altitude(cruise,6,dt))this.state="fly";return;
     }
     if(this.state==="fly"){
       const cruise=this.cruiseFor(p,t);
-      if(p.y<cruise-.1){this.altitude(cruise,8,dt);return;}
+      if(p.y<cruise-.1){this.flightVelocity.horizontal=0;this.altitude(cruise,8,dt);return;}
       this.altitude(cruise,8,dt);
-      if(this.move(t,15,dt))this.state="land";return;
+      if(this.move(t,15,dt)){this.flightVelocity.horizontal=0;this.state="land";}return;
     }
     if(this.state==="land"){
       if(!this.clear(t.x,t.z)){this.state="hold";this.destination=null;this.replan=0;return;}
       if(this.altitude(t.y,4.5,dt))this.arrive();
     }
   }
-  arrive(){this.state="arrived";this.notify("Saphira chegou.");}
+  arrive(){this.resetFlightVelocity();this.state="arrived";this.notify("Saphira chegou.");}
   snapshot(){return {state:this.state,destination:this.destination?{...this.destination}:null,distanceToEragon:this.dist(this.root.position,this.playerRoot.position),temporaryProxy:this.temporaryProxy,radius:this.radius,nearDistance:this.nearDistance};}
 }

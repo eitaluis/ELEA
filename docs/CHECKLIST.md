@@ -369,3 +369,8 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 ## P0 — estabilidade mobile
 - [x] Recuperação local antes do runtime após entrada interrompida e QA específico WebKit (emulação).
 - [ ] Resultado WebKit, diagnóstico da sessão no celular e confirmação da causa; correção direcionada e duas entradas reais no Safari físico. Não considerar estabilidade entregue até validação.
+
+
+## Saphira — inércia do chamado
+- [x] Controlador nativo: aceleração/frenagem, orientação gradual e testes isolados (20/60/120 Hz, crista, proxy, reset e pouso bloqueado).
+- [ ] Revisão privada com Fly compatível, envelope animado e QA real desktop/mobile; V3 não promovida. Publicação conjunta a verificar. Ver [SAPHIRA-RECALL-INERTIA.md](SAPHIRA-RECALL-INERTIA.md).

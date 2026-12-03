@@ -20,7 +20,7 @@ import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
-import {CompanionRecall} from "./core/companion-recall.js?v=saphira-native-recall-20261202";
+import {CompanionRecall} from "./core/companion-recall.js?v=saphira-recall-inertia-v1-20261202";
 import {createReactiveWorld} from "./core/reactive-world.js?v=west-behavior-v2-20261202";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
