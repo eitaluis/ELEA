@@ -2,7 +2,7 @@
 // the open corridor is production art. Reuse the actual regional scene factories.
 import {createEastLink,createEastLinkStream} from "./east-link.mjs?v=east-cover-qa-v1";
 import {createNearbyGroundCover} from "../../core/nearby-ground-cover.mjs?v=east-cover-qa-v1";
-import {createPlainsCoverSampler,createPlainsStoneSampler} from "./plains-cover.mjs?v=east-stone-qa-v1";
+import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity} from "./plains-cover.mjs?v=east-edge-continuity-v1";
 import {PLAINS_LENGTH,PLAINS_STEP} from "./northern-plains.mjs?v=plains-exit-qa-v1";
 import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=desktop-startup-v1-20261203";
 import {extendedHeightAt as forestHeight,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=east-stone-qa-v1";
@@ -20,20 +20,42 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
  const assets=west.sharedLandscapeAssets;
  const stream=createEastLinkStream(T,corridorRoot,assets?.meadowMaterial||road.material,link);
  const coverRoot=new T.Group();coverRoot.name="QA dry meadow cover · shared model instances";root.add(coverRoot);
+ let forest=null,disposed=false;
+ let forestCoverBlockers=[];
+ const forestPath=()=>forest?.mapFeatures?.find(f=>f.kind==="road")?.points||[];
+ function localPathDistance(x,z){
+  let best=Infinity;
+  const points=forestPath();
+  for(let i=1;i<points.length;i++){
+   const [ax,az]=points[i-1],[bx,bz]=points[i],dx=bx-ax,dz=bz-az;
+   const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
+   best=Math.min(best,Math.hypot(x-ax-dx*t,z-az-dz*t));
+  }
+  return best;
+ }
+ const containsCover=(x,z)=>(z>=start&&inside(wb,x,z))||(x>link.x0&&x<=link.x1&&Number.isFinite(link.heightAt(x,z)))||(!!forest&&x>link.x1&&x<link.x1+480&&inside(fb,x,z));
+ const coverDensity=x=>approachCoverDensity(x-link.x1);
+ function excludeCover(x,z,margin){
+  if(inside(wb,x,z))return !west.plains||Math.abs(x-west.plains.roadX(z))<margin||Math.abs(x-west.plains.riverX(z))<west.plains.riverHalfWidth(z)+margin+3;
+  if(x>link.x1&&forest){
+   const p=link.east.toLocal([x,0,z]);
+   return localPathDistance(p[0],p[2])<margin||forestCoverBlockers.some(b=>x>b.minX-.5&&x<b.maxX+.5&&z>b.minZ-.5&&z<b.maxZ+.5);
+  }
+  return false;
+ }
  const cover=assets?.meadowAvailable&&assets.createMeadowField?createNearbyGroundCover({
   maxAdds:lowMemory?1:2,
   sampleCell:createPlainsCoverSampler({
    heightAt:(x,z)=>heightAt(x,z),
-   contains:(x,z)=>(z>=start&&inside(wb,x,z))||(x>link.x0&&x<link.x1&&Number.isFinite(link.heightAt(x,z))),
-   exclude:(x,z)=>inside(wb,x,z)&&(!west.plains||Math.abs(x-west.plains.roadX(z))<5||Math.abs(x-west.plains.riverX(z))<west.plains.riverHalfWidth(z)+8)
+   contains:containsCover,density:coverDensity,
+   exclude:(x,z)=>excludeCover(x,z,5)
   }),
   // Source material already participates in the shared foliage hook; do not retain disposable cell nodes in wind shadow registries.
   createField:spots=>assets.createMeadowField(coverRoot,spots)
  }):null;
- const stones=assets?.rockAvailable&&assets.createRockField?createNearbyGroundCover({cellSize:32,radius:65,hysteresis:16,maxAdds:1,sampleCell:createPlainsStoneSampler({heightAt:(x,z)=>heightAt(x,z),contains:(x,z)=>(z>=start&&inside(wb,x,z))||(x>link.x0&&x<link.x1&&Number.isFinite(link.heightAt(x,z))),exclude:(x,z)=>inside(wb,x,z)&&(!west.plains||Math.abs(x-west.plains.roadX(z))<6||Math.abs(x-west.plains.riverX(z))<west.plains.riverHalfWidth(z)+9)}),createField:spots=>assets.createRockField(coverRoot,spots)}):null;
+ const stones=assets?.rockAvailable&&assets.createRockField?createNearbyGroundCover({cellSize:32,radius:65,hysteresis:16,maxAdds:1,sampleCell:createPlainsStoneSampler({heightAt:(x,z)=>heightAt(x,z),contains:containsCover,density:coverDensity,exclude:(x,z)=>excludeCover(x,z,6)}),createField:spots=>assets.createRockField(coverRoot,spots)}):null;
  const colliders=[...west.colliders],destinations=[...west.testDestinations],features=[...west.mapFeatures],points=[...(west.pointsOfInterest||[])];
- const status={mode:"solo-technical-preview",productionEnabled:false,forest:"unloaded",revision:0,sector:"palancar",resident:[],total:link.cells,forestError:null,environment:"spatial blend to existing forest profile",forestAtmosphereWeight:0,groundCover:{status:cover?"approved-meadow-models":"source-unavailable",material:assets?.meadowMaterial?"approved-meadow-pbr":"existing-road-fallback",residentCells:0,instances:0},stoneCover:{status:stones?"approved-rock-models":"source-unavailable",residentCells:0,instances:0},companion:"shared existing solo companion; no mounted flight validation"};
- let forest=null,disposed=false;
+ const status={mode:"solo-technical-preview",productionEnabled:false,forest:"unloaded",revision:0,sector:"palancar",resident:[],total:link.cells,forestError:null,environment:"spatial blend to existing forest profile",forestAtmosphereWeight:0,coverFadeMeters:480,groundCover:{status:cover?"approved-meadow-models":"source-unavailable",material:assets?.meadowMaterial?"approved-meadow-pbr":"existing-road-fallback",residentCells:0,instances:0},stoneCover:{status:stones?"approved-rock-models":"source-unavailable",residentCells:0,instances:0},companion:"shared existing solo companion; no mounted flight validation"};
  const bounds=[wb[0],Math.min(wb[1],fb[1]),fb[2],Math.max(wb[3],fb[3])];
  function sectorAt(x,z){
   if(inside(wb,x,z))return "palancar";
@@ -74,6 +96,9 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
     features.push(...candidate.mapFeatures.map(f=>link.east.worldFeature(f)));
     points.push(...nextDestinations.map(d=>({id:d.id,name:d.label,position:d.position})));
     forest=candidate;
+    forestCoverBlockers=nextColliders;
+    // Re-evaluate cells sampled while the forest was still unavailable.
+    cover?.dispose();stones?.dispose();
     status.forestAssets={version:candidate.version||null,soilTransition:candidate.assetStatus?.replacementAssets?.soilTransition||"not-reported",sourceTrunks:candidate.assetStatus?.sourceTreeMeshes?.active===true,edgeTrees:candidate.assetStatus?.westApproach?.edgeTrees??null};
     status.forest="ready";status.revision++;notify("Prévia da floresta carregada · passagem técnica disponível.");
    }catch(e){candidate.dispose();throw e;}
