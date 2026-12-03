@@ -17,3 +17,18 @@ export function createPlainsCoverSampler({heightAt,contains,exclude=()=>false}){
   return spots;
  };
 }
+
+// Small exposed stones, below step-height: no boulders or collision changes.
+// The model owner's normalized source mesh fits within the supplied scale.
+export function createPlainsStoneSampler({heightAt,contains,exclude=()=>false}){
+ return (ix,iz,size)=>{
+  const spots=[],step=8,cols=size/step;
+  for(let i=0;i<cols;i++)for(let j=0;j<cols;j++){
+   const a=ix*cols+i,b=iz*cols+j,x=(a+.12+.76*hash(a,b,31))*step,z=(b+.12+.76*hash(a,b,32))*step;
+   if(!contains(x,z)||exclude(x,z)||hash(a,b,33)>.28)continue;
+   const y=heightAt(x,z);if(!Number.isFinite(y)||![[.4,0],[-.4,0],[0,.4],[0,-.4]].every(([dx,dz])=>{const h=heightAt(x+dx,z+dz);return Number.isFinite(h)&&Math.abs(h-y)<.16;}))continue;
+   spots.push({x,y:y-.035,z,scale:.09+.14*hash(a,b,34),yaw:hash(a,b,35)*Math.PI*2,variant:Math.floor(hash(a,b,36)*12)});
+  }
+  return spots;
+ };
+}
