@@ -10,7 +10,7 @@ import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=mobile-r
 import { createCarvahallMaterials } from "./materials.js";
 import { buildCarvahallLandscape } from "./landscape.js?v=mobile-resident-v11-terrain-20261203";
 import { buildCarvahallArchitecture } from "./architecture.js?v=mobile-renderer-2-integrated-20261203";
-import { addCarvahallNaturalAssets } from "./natural-assets.js?v=mobile-v10-20261203";
+import { addCarvahallNaturalAssets } from "./natural-assets.js?v=east-cover-qa-v1";
 
 export async function buildCarvahallBlockout(THREE, root, notify = () => {}, renderer = null, onProgress = () => {}, worldScene = root.parent, {lowMemory,fireFixtures,firePreview=false} = {}) {
   const materials = createCarvahallMaterials(THREE);
@@ -54,6 +54,7 @@ export async function buildCarvahallBlockout(THREE, root, notify = () => {}, ren
     interiorZones:[...architecture.interiorZones,...garrow.interiorZones,...therinsford.interiorZones],
     pointsOfInterest: [...architecture.pointsOfInterest,...landscape.pointsOfInterest,...landscape.plains.destinations.map(d=>({id:d.id,name:d.label,category:"technical",position:d.position,status:"technical-blockout"}))],
     plains:landscape.plains,
+    sharedLandscapeAssets:{meadowMaterial:naturalAssets.meadowMaterial||null,createMeadowField:naturalAssets.createSharedMeadowField?.bind(naturalAssets)||null,meadowAvailable:!!naturalAssets.status?.meadowGrass},
     walkableSurfaces: [
       { id: "palancar-valley-rolling-ground", type: "terrain", bounds: [REGION_BOUNDS[0],REGION_BOUNDS[1],REGION_BOUNDS[2],landscape.plains.end], heightAt: therinsford.heightAt }
     ],
