@@ -8,7 +8,7 @@ import {sampleTerrainHeight} from "../terrain-prototype.mjs?v=east-forest-v1";
 
 const LIMIT=192,STEP=1.5,COUNT=LIMIT*2/STEP,SIDE=COUNT+1;
 const asset=(name)=>new URL("../../../../assets/regions/east/du-weldenvarden/"+name,import.meta.url).href;
-const trail=x=>8*Math.sin(x/47)+3*Math.sin(x/17);
+export const trail=x=>8*Math.sin(x/47)+3*Math.sin(x/17);
 const spawnXs=[-160,-35,140];
 function random(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 // Jittered staggered stands, with clearances only where the shared actor needs them.
