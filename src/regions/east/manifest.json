@@ -175,9 +175,9 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Previous stone/soil browser and captures passed and reviewed; images not visually approved. New gradual cover fade and public guided proxy QA route integrated, latest tests pending. Production travel and final mount disabled.",
+  "notes": "Prior cover fade and guided proxy flight passed in browser. Independent fog and light transition and nonperiodic grass patches integrated for QA. No new assets or final art approval; production travel remains disabled.",
   "corridorQA": {
-    "status": "mounted-opt-in-solo-cover-fade-and-guided-proxy-qa",
+    "status": "mounted-opt-in-solo-horizon-and-patch-qa",
     "module": "src/regions/east/east-link.mjs",
     "frameContract": "src/core/region-frame.mjs",
     "from": "northern-plains east edge",
@@ -239,7 +239,8 @@
       "contractStatus": "previous-grass-contract-passed",
       "browserStatus": "passed-on-prior-revision",
       "browserTest": "https://github.com/eitaluis/ELEA/actions/runs/47033116347",
-      "fadeMeters": 480
+      "fadeMeters": 480,
+      "fadeStatus": "contract-and-browser-passed-prior-revision"
     },
     "stones": {
       "status": "technical-preview-integrated",
@@ -276,12 +277,22 @@
       "run": 47035105233
     },
     "guidedFlight": {
-      "status": "integrated-tests-pending",
+      "status": "browser-passed-prior-revision",
       "proxy": true,
       "mounted": false,
       "route": "east-link-guided-flight",
       "key": 9,
-      "clearanceMeters": 110
+      "clearanceMeters": 110,
+      "test": "https://github.com/eitaluis/ELEA/actions/runs/47038255656",
+      "sameActors": true
+    },
+    "horizon": {
+      "status": "integrated-qa-pending",
+      "lightStartsMetersBeforeForest": 150,
+      "fogStartsMetersInsideApproach": 100,
+      "fogBlendMeters": 668,
+      "grassPattern": "deterministic nonperiodic interpolated noise",
+      "capture": "fixed 10:30 clear sky, safe graphics, 960x540"
     }
   }
 }
