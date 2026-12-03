@@ -6,8 +6,8 @@ import {createNearbyGroundCover} from "../../core/nearby-ground-cover.mjs?v=east
 import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity} from "./plains-cover.mjs?v=east-horizon-qa-v1";
 import {PLAINS_LENGTH,PLAINS_STEP} from "./northern-plains.mjs?v=plains-exit-qa-v1";
 import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=palancar-arrival-v1-20261203-fire-placement-v1";
-import {extendedHeightAt as forestHeight,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=east-stone-qa-v1";
-const FOREST_ORIGIN=[96000,0,0],FOREST_BOUNDS=[-960,-192,192,192];
+import {extendedHeightAt as forestHeight,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=forest-parity-qa-v1";
+import {FOREST_ORIGIN,FOREST_BOUNDS} from "./du-weldenvarden-west/region-definition.mjs?v=forest-parity-qa-v1";
 const inside=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];
 const midpoint=a=>(a[0]+a[1])/2;
 export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler,forestOrigin=FOREST_ORIGIN,lowMemory=false,notify=()=>{},registerFoliage=()=>{}}){
@@ -102,7 +102,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
     status.flightQA=flightRoute?"guided-proxy-route-available":"no-safe-route-declared";
     // Re-evaluate cells sampled while the forest was still unavailable.
     cover?.dispose();stones?.dispose();
-    status.forestAssets={version:candidate.version||null,soilTransition:candidate.assetStatus?.replacementAssets?.soilTransition||"not-reported",sourceTrunks:candidate.assetStatus?.sourceTreeMeshes?.active===true,edgeTrees:candidate.assetStatus?.westApproach?.edgeTrees??null};
+    status.forestAssets={treeParity:candidate.assetStatus?.treeParity||null,version:candidate.version||null,soilTransition:candidate.assetStatus?.replacementAssets?.soilTransition||"not-reported",meadowOwnership:candidate.assetStatus?.replacementAssets?.meadowOwnership||"not-reported",sourceTrunks:candidate.assetStatus?.sourceTreeMeshes?.active===true,edgeTrees:candidate.assetStatus?.westApproach?.edgeTrees??null};
     status.forest="ready";status.revision++;notify("Prévia da floresta carregada · passagem técnica disponível.");
    }catch(e){candidate.dispose();throw e;}
   }catch(e){status.forest="failed";status.forestError=String(e);notify("Falha na prévia da floresta. A passagem permanece bloqueada.");console.error(e);}
