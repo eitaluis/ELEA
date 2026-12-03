@@ -122,8 +122,8 @@
     "LeftHand": 65.8412997668212,
     "RightHand": 24.002588295084337
   },
-  "packedBytes": 15466,
-  "sha256": "b4ec38949ad151ccee81627c19efc7a9103cfbf7a9656f4f7f0b2fbed0bad773",
+  "packedBytes": 15470,
+  "sha256": "241823b9f3a3be5126aa6ff6e3bf0d9a8cf4081d5e1f05723e1f9b353902f0ff",
   "license": "CC0-1.0",
   "rootMotion": "none; rotation-only",
   "contactIK": false,
