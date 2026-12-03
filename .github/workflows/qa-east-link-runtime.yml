@@ -6,6 +6,9 @@ on:
       - 'src/regions/east/east-link-scene.mjs'
       - 'tests/east-link-runtime.mjs'
       - 'tests/east-edge-environment.mjs'
+      - 'tests/east-cover.mjs'
+      - 'src/core/nearby-ground-cover.mjs'
+      - 'src/regions/east/plains-cover.mjs'
       - 'src/core/regional-environment.mjs'
       - 'src/regions/east/west-approach.mjs'
       - 'tests/qa-east-link-browser.mjs'
@@ -27,6 +30,7 @@ jobs:
           node --experimental-default-type=module --check src/main.js
           node --experimental-default-type=module tests/east-link-runtime.mjs
           node --experimental-default-type=module tests/east-edge-environment.mjs
+          node --experimental-default-type=module tests/east-cover.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
