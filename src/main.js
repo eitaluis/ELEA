@@ -125,7 +125,7 @@ const worldTime=createWorldTime(location.search,timeStorage);
 const fireFixtures=createFireFixtures(THREE,scene,{mobile:mobileQuality,safe:graphics.safe,renderer});
 const dayNight=createDayNight(THREE,scene,renderer,camera,sun,hemisphere,{safe:graphics.safe,enabled:new URLSearchParams(location.search).get("cycle")!=="0"});
 const regionalEnvironment=createRegionalEnvironment(THREE,scene,renderer,sun,hemisphere);
-let regionalCinemaWeight=-1,regionalCinemaTarget=null,regionalCinemaProfile=null;
+let regionalCinemaWeight=-1,regionalCinemaTarget=null,regionalCinemaProfile=null,regionalLightTarget=null,regionalLightSource=null,regionalLightIndoor=null;
 const trackingShadows=createTrackingShadows(THREE,scene,sun,mobileQuality);
 const audio = new WorldAudio(THREE,{mobile:mobileQuality});
 
@@ -995,8 +995,8 @@ function animate() {
   audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active,daylight:timeState.daylight,fireSources:fireFixtures.audioSources(),weather:weatherState,dragon:dragonAudioSource});
   if(city?.environmentTransition){
     const blend=city.environmentTransition();
-    const target=cinematicRegionProfile(THREE,blend.target,location.search,indoors);
-    const baseline=regionalEnvironment.sample(target,blend.weight,dt,blend.fogWeight);
+    if(blend.target!==regionalLightSource||indoors!==regionalLightIndoor){regionalLightSource=blend.target;regionalLightIndoor=indoors;regionalLightTarget=cinematicRegionProfile(THREE,blend.target,location.search,indoors);}
+    const baseline=regionalEnvironment.sample(regionalLightTarget,blend.weight,dt,blend.fogWeight);
     if(!dayNight.setRegionalBaseline(baseline))regionalEnvironment.apply(baseline);
     const w=regionalEnvironment.snapshot().weight;
     if(blend.target!==regionalCinemaTarget||Math.abs(w-regionalCinemaWeight)>=.02||(w!==regionalCinemaWeight&&(w===0||w===1))){
