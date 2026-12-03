@@ -3,7 +3,7 @@
 import {createEastLink,createEastLinkStream} from "./east-link.mjs?v=east-link-runtime-qa-v1";
 import {PLAINS_LENGTH,PLAINS_STEP} from "./northern-plains.mjs?v=plains-exit-qa-v1";
 import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=rain-wet-terrain-v13-20261202";
-import {extendedHeightAt as forestHeight,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=rain-wet-terrain-v13-20261202";
+import {extendedHeightAt as forestHeight,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=west-edge-qa-v2";
 const FOREST_ORIGIN=[96000,0,0],FOREST_BOUNDS=[-960,-192,192,192];
 const inside=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];
 const midpoint=a=>(a[0]+a[1])/2;
@@ -17,7 +17,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
  if(!road?.material)throw Error("Missing existing Palancar road material");
  const stream=createEastLinkStream(T,corridorRoot,road.material,link);
  const colliders=[...west.colliders],destinations=[...west.testDestinations],features=[...west.mapFeatures],points=[...(west.pointsOfInterest||[])];
- const status={mode:"solo-technical-preview",productionEnabled:false,forest:"unloaded",revision:0,sector:"palancar",resident:[],total:link.cells,forestError:null,environment:"Palancar global profile retained for QA",companion:"shared existing solo companion; no mounted flight validation"};
+ const status={mode:"solo-technical-preview",productionEnabled:false,forest:"unloaded",revision:0,sector:"palancar",resident:[],total:link.cells,forestError:null,environment:"spatial blend to existing forest profile",forestAtmosphereWeight:0,companion:"shared existing solo companion; no mounted flight validation"};
  let forest=null,disposed=false;
  const bounds=[wb[0],Math.min(wb[1],fb[1]),fb[2],Math.max(wb[3],fb[3])];
  function sectorAt(x,z){
@@ -67,6 +67,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
   const p=context?.player?.root?.position;if(!p)return;
   stream.update(p.x,p.z);
   const snapshot=stream.snapshot();status.resident=snapshot.resident;status.sector=sectorAt(p.x,p.z);
+  const a=forest?Math.max(0,Math.min(1,(p.x-(link.x1-600))/(600+768))):0;status.forestAtmosphereWeight=a*a*(3-2*a);
   // Request only in the vicinity of the forest; retain it for this QA session
   // so its registered render materials remain valid. Palancar NPC state remains intact.
   if(p.x>=link.x1-4500)void loadForest();
@@ -87,7 +88,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
  return {...west,id:"east-link-qa",version:"0.1.0-runtime-technical-preview",root,colliders,testDestinations:destinations,pointsOfInterest:points,mapFeatures:features,regionBounds:bounds,heightAt,sectorAt,audioProfile:audio,
   // This is not the guided-flight / private dragon test. Preserve existing
   // actors, stacked supports, NPC state, time, inventory, interactions.
-  flightTestRoute:null,assetStatus:{...west.assetStatus,eastLinkQA:status},update,
+  environmentTransition(){return {target:forest?.environmentProfile||null,weight:status.forestAtmosphereWeight};},flightTestRoute:null,assetStatus:{...west.assetStatus,eastLinkQA:status},update,
   dispose(){if(disposed)return;disposed=true;stream.dispose();forest?.dispose();west.dispose();worldRoot.remove(root);}
  };
 }
