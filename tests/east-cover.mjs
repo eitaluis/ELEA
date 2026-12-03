@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {createNearbyGroundCover} from "../src/core/nearby-ground-cover.mjs";
+import {createPlainsCoverSampler} from "../src/regions/east/plains-cover.mjs";
+const sample=createPlainsCoverSampler({heightAt:(x,z)=>.1*Math.sin(x/30),contains:(x,z)=>Math.abs(x)<400&&Math.abs(z)<400,exclude:(x,z)=>Math.abs(z)<5});
+const spots=sample(0,0,32);
+assert(spots.length>0);assert.deepEqual(spots,sample(0,0,32));assert(spots.every(p=>p.z>=5&&Number.isFinite(p.y)));
+assert.equal(sample(50,50,32).length,0);
+let created=0,disposed=0;
+const stream=createNearbyGroundCover({sampleCell:sample,maxAdds:2,createField:spots=>{created++;assert(spots.length>0);return {update(){},dispose(){disposed++;}};}});
+for(let i=0;i<30;i++)stream.update(10,10,{},.23);
+const initial=stream.snapshot();assert(initial.instances>0&&initial.residentCells<=36);
+for(let i=0;i<30;i++)stream.update(280,280,{},.23);
+assert(disposed>0);assert(stream.snapshot().residentCells<=36);
+stream.update(10000,10000,{},.23);assert.equal(stream.snapshot().residentCells,0);assert.equal(created,disposed);
+stream.dispose();
+console.log("EAST_COVER_QA "+JSON.stringify({sample:spots.length,initial,created,disposed,deterministic:true,routeClear:true}));
