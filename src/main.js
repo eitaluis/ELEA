@@ -27,7 +27,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-entry-guard-v2-20261202";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-panel-v1-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=east-link-runtime-qa-v1";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=west-edge-qa-v2";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -114,6 +114,7 @@ let timeStorage=null;try{timeStorage=sessionStorage;}catch{}
 const worldTime=createWorldTime(location.search,timeStorage);
 const fireFixtures=createFireFixtures(THREE,scene,{mobile:mobileQuality,safe:graphics.safe,renderer});
 const dayNight=createDayNight(THREE,scene,renderer,camera,sun,hemisphere,{safe:graphics.safe,enabled:new URLSearchParams(location.search).get("cycle")!=="0"});
+const regionalEnvironment=createRegionalEnvironment(THREE,scene,renderer,sun,hemisphere);
 const trackingShadows=createTrackingShadows(THREE,scene,sun,mobileQuality);
 const audio = new WorldAudio(THREE,{mobile:mobileQuality});
 
@@ -461,6 +462,7 @@ async function prepareWorld() {
     saphira = companion;
     bootJournal.mark("render-setup");
     cinematicLook.configure(city.environmentProfile?.cinematic);
+    if(city.environmentTransition)regionalEnvironment.capture();
     trackingShadows.configure();
     const dynamicSky=await dayNight.configure(city.root,city.environmentProfile);
     livingLight.configure(city.root,currentRegion.id,{cloudBase:city.spawnPoints?.[0]?.position?.[1]??0,...city.environmentProfile?.cinematic},dynamicSky?{status:"dynamic-sky"}:skyStatus);
@@ -862,6 +864,7 @@ function animate() {
   cinematicLook.update(indoors);
   const timeState=worldTime.update(started?elapsedReal:0,isOnline());
   const weatherState=worldWeather.update(timeState.hour);
+  if(city?.environmentTransition){const blend=city.environmentTransition();const baseline=regionalEnvironment.sample(blend.target,blend.weight,dt);if(!dayNight.setRegionalBaseline(baseline))regionalEnvironment.apply(baseline);}
   const timeDirection=dayNight.update(timeState,indoors,weatherState);
   trackingShadows.update(eragon.root.position,timeDirection);
   renderPipeline.setTimeState(timeDirection?timeState:null,weatherState);
