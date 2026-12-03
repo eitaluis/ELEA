@@ -34,3 +34,12 @@ export function createHouseholdCandles({place,remove,isLit,setLit}) {
   function dispose(){clear();disposed=true;}
   return {attach,detach,clear,dispose,targets,snapshot};
 }
+
+// Position derived from the actually loaded table's world-space bounds.
+// Keep enough clear tabletop width for the approved 0.35 m candle tray.
+export function householdTableSurface(min,max){
+ if(![min,max].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)))return null;
+ const width=max[0]-min[0],depth=max[2]-min[2],height=max[1]-min[1];
+ if(Math.min(width,depth)<.43||height<.3||height>1.2)return null;
+ return {position:[(min[0]+max[0])*.5,max[1],(min[2]+max[2])*.5],maxFootprint:Math.min(.48,width-.08,depth-.08)};
+}
