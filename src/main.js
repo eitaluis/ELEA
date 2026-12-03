@@ -32,7 +32,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=elea-ui-a-v1-20261203";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=desktop-startup-v1-20261203";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=east-edge-continuity-v1";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -327,7 +327,7 @@ function showNotice(message) {
 function listTestDestinations(){
  if(saphiraLocalQA)return []; // No teleports or guided proxy flight during giant actor QA.
  const destinations=[...(city?.testDestinations||[])];
- if(!isOnline()&&!privateSaphiraAvailable&&city?.flightTestRoute?.technical){const [x,,z]=city.flightTestRoute.points[0];destinations.push({key:9,id:"guided-flight",label:"Voo técnico · Igualda (proxy)",position:[x,city.heightAt(x,z),z]});}
+ if(!isOnline()&&!privateSaphiraAvailable&&city?.flightTestRoute?.technical){const [x,,z]=city.flightTestRoute.points[0];destinations.push({key:9,id:"guided-flight",label:city.flightTestRoute.label||"Voo técnico · Igualda (proxy)",position:[x,city.heightAt(x,z),z]});}
  const seen=new Set();return destinations.filter(d=>Number.isSafeInteger(d.key)&&d.key>=1&&!seen.has(d.key)&&safeTestPoint(city,collisionWorld,d.position)&&(seen.add(d.key),true)).sort((a,b)=>a.key-b.key);
 }
 function registerTestDestinations(){
@@ -375,6 +375,7 @@ function performTestJump(){
  defense?.reset();recall?.reset();
  if(key===9){
   const route=city.flightTestRoute;if(!route||!saphira?.root||!safeTestPoint(city,collisionWorld,route.landing))return;
+  if(route.companionLanding&&!safeTestPoint(city,collisionWorld,route.companionLanding,5.8)){showNotice("Clareira de pouso indisponível.");return;}
   if(!guidedFlight.start(route))return;
   input.reset();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=false;
   const p=route.points[0];saphira.root.position.set(...p);eragon.root.position.set(p[0],p[1]+2,p[2]);
@@ -792,7 +793,7 @@ function animate() {
       saphira.root.position.set(x,y,z);saphira.root.rotation.y=Math.atan2(-dz,dx);
       eragon.root.position.set(x,y+2,z);eragon.root.rotation.y=Math.atan2(-dx,-dz);
       eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;
-      if(sample.done){const [lx,ly,lz]=sample.landing;eragon.root.position.set(lx,ly,lz);eragon.grounded=true;saphira.root.position.set(lx+7,city.heightAt(lx+7,lz),lz);cameraYaw=0;cameraPitch=.16;input.reset();updateCamera(.016,true);showNotice("Travessia técnica concluída · clareira superior");}
+      if(sample.done){const [lx,ly,lz]=sample.landing;eragon.root.position.set(lx,ly,lz);eragon.grounded=true;const route=city.flightTestRoute,landing=route?.companionLanding||[lx+7,city.heightAt(lx+7,lz),lz];saphira.root.position.set(...landing);cameraYaw=0;cameraPitch=.16;input.reset();updateCamera(.016,true);showNotice(route?.completionNotice||"Travessia técnica concluída · clareira superior");}
     }
   }else if (started && !quickMenu.open()) {
     performTestJump();
