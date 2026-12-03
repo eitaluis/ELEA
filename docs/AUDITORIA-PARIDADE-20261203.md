@@ -1,0 +1,22 @@
+# Auditoria de paridade — 03/12/2026
+
+Base inspecionada: 22b3fe5e6e8a4b5de3ccdd70b656006a8ef35154. Uma única main e runtime. Pages aberto sem convite; Render privado solo/online com H12 protegida. Eragon usa o GLB global; remoto clona o mesmo visual, preservando visibilidade dos componentes. A versão ativa de Saphira é a H12 autorizada, não as candidatas V17/V18 em QA. Nenhuma promoção visual ou alteração de licença.
+
+## Corrigido nesta etapa
+- Chamado da Saphira por Eragon online usa CompanionRecall existente, a mesma configuração H12, colisão e terreno; ocupação inclui cavaleiros remotos. Teclado/toque. A animação idle/fly segue junto com o estado de posição do dragão, servidor aceita apenas valores conhecidos; compatibilidade com clientes anteriores preservada. Remoto usa o mesmo factory. Não sincroniza combate, montaria ou animações experimentais.
+- Revisões rápidas: aguardar janela de 60 s antes do hook e verificar HEAD. Pages e Render ainda têm deploys independentes; paridade é confirmada pelo SHA e não inferida de um push. O Render estava live em 08bf893 durante a auditoria, após correção de senha; Pages tinha publicação 4bff88b observada, commits posteriores em fila/cancelados. Snapshot, não estado permanente.
+
+## Lacunas restantes
+| Recurso | Lacuna | Próximo requisito |
+|---|---|---|
+| H12 aberta | restrição de distribuição; proxy rotulado | confirmar licença/asset equivalente autorizado, sem expor bytes privados |
+| Arya/Murtagh, Fírnen/Thorn | proxies técnicos | arte/rig e aprovação; não substituir por Eragon/Saphira |
+| Voo livre/montaria | QA/experimental | aprovar animações, contato e colisão; protocolo compartilhado |
+| Inventário e combate | solo funcional de teste | autoridade de servidor, equipamento/vida/dano e poses replicados |
+| NPCs/fauna | mundo compartilhado, simulação parcial online | estado autoritativo por região, vida/rotinas e persistência |
+| Du Weldenvarden e corredor | prévia solo; sala suporta Palancar | protocolo regional, coordenadas/transferência, isolamento por região |
+| Clima e efeitos QA | opções experimentais | validar e promover configuração comum; não forçar preview |
+| UI, materiais, terreno | runtime comum | validar visual nos três acessos, dispositivo físico, cache |
+| Mobile | estabilidade/streaming não concluídos | QA Safari real, memória e frame pacing |
+
+Não remover as travas de segurança online para fingir paridade. Nenhum asset novo, nenhum segredo acessado. Verificar CI e inspeção visual antes de entrega universal.

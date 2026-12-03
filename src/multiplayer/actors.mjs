@@ -10,7 +10,7 @@ function marker(T,dragon=false){
 }
 export function selectLocalActor(T,actor,dragon,character){
   const identity=riderById(character);if(!identity)throw Error("Personagem inválido.");
-  actor.root.name=identity.name;dragon.root.name=identity.dragon+" · proxy técnico";
+  actor.root.name=identity.name;dragon.root.name=identity.dragon+(character==="eragon"?"":" · proxy técnico");
   if(character!=="eragon"){actor.visualRoot.visible=false;const proxy=marker(T);actor.root.add(proxy.root);actor.model=proxy.root;}
   const labels=document.querySelectorAll("#vitals-hud .vital-heading > span:first-child");
   [identity.name+" · VIDA",identity.dragon+" · VIDA",identity.name+" · MAGIA"].forEach((name,i)=>{if(labels[i])labels[i].textContent=name.toUpperCase();});
@@ -35,7 +35,7 @@ export class RemoteActors{
     let mixer=null,actions=null;
     if(p.character==="eragon"&&this.template?.visualRoot){
       const visual=clone(this.template.visualRoot);visual.visible=true;
-      visual.traverse(o=>{if(o.name==="Eragon_Carvahall_period")o.visible=true;});
+      // Preserve the shared production model and all authored child visibility.
       rider.root.children[0].visible=false;rider.root.add(visual);
       mixer=new T.AnimationMixer(visual.children[0]);
       actions=new Map(this.template.clips.map(clip=>[clip.name.toLowerCase(),mixer.clipAction(clip)]));
@@ -68,7 +68,7 @@ export class RemoteActors{
       }
       const name=speed>.45?"run":speed>.04?"walk":"idle",next=p.actions?.get(name);
       if(next&&next!==p.active){p.active?.fadeOut(.15);next.reset().fadeIn(.15).play();p.active=next;}
-      p.mixer?.update(dt);p.dragonVisual?.update(dt);
+      p.mixer?.update(dt);if(p.dragonVisual){p.dragonVisual.setRecallState(target.dragon.animation==="fly"?"fly":"idle");p.dragonVisual.update(dt);}
     }
   }
   dispose(){for(const id of this.peers.keys())this.remove(id);}

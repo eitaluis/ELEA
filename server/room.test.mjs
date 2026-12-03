@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createRoom,validateInvites} from "./room.mjs";
+import {createRoom,validateInvites,sanitizeState} from "./room.mjs";
 import {createApi} from "./index.mjs";
 const invites=["a".repeat(43),"b".repeat(43),"c".repeat(43)];
 const join=(room,i,character)=>room.join({invite:invites[i],character,protocol:1});
@@ -69,3 +69,5 @@ test("host-generated base64 invites are accepted",()=>{
 
 test("short private passwords and legacy codes share the same validation",()=>{const values=["Qa8-test","Hb9-test","Nc7-test"];assert.equal(createRoom({invites:values}).join({invite:values[0],character:"eragon",protocol:1}).character,"eragon");for(const bad of [["short",values[1],values[2]],[values[0],values[0],values[2]],[values[0],values[1],"white space"],[values[0],values[1]]])assert.throws(()=>validateInvites(bad));});
 test("five wrong passwords trigger shared join and asset cooldown",async t=>{const values=["Qa8-test","Hb9-test","Nc7-test"];const api=createApi({invites:values,origins:["http://localhost:8787"]});await new Promise(r=>api.listen(0,"127.0.0.1",r));t.after(()=>new Promise(r=>api.close(r)));const base="http://127.0.0.1:"+api.address().port;const post=(path,invite)=>fetch(base+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invite,character:"eragon",protocol:1,quality:"desktop"})});for(let i=0;i<5;i++)assert.equal((await post("/api/join","wrongpass")).status,403);const blocked=await post("/api/private-assets/saphira",values[0]);assert.equal(blocked.status,429);assert.ok(Number(blocked.headers.get("retry-after"))>0);assert.equal((await post("/api/join",values[0])).status,429);});
+
+test("dragon animation state is optional, validated and visible to other clients",()=>{const room=createRoom({invites});const a=join(room,0,"eragon");const b=join(room,1,"arya");const flying={...state,dragon:{...state.dragon,animation:"fly"}};room.sync(a.token,{seq:0,state:flying});assert.equal(room.sync(b.token,{seq:0,state}).players.find(p=>p.id===a.id).state.dragon.animation,"fly");assert.throws(()=>sanitizeState({...state,dragon:{...state.dragon,animation:"unknown"}}),{status:400});assert.deepEqual(sanitizeState(state),state);});

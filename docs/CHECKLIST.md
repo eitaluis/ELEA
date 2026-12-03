@@ -398,3 +398,7 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 ## Interface global A — 03/12/2026
 - [x] Opção A aprovada pelo usuário e integrada: entrada, HUD, inventário, mapa, locais, controles agrupados e lobby; sem novos assets. Créditos, teclado e ações touch preservados.
 - [ ] QA visual em jogo desktop/mobile, validar publicação conjunta e desempenho.
+
+## Paridade por recurso — 03/12/2026
+- [x] Chamado H12 online para Eragon via controlador global e estado de animação idle/fly sincronizado; validação de protocolo retrocompatível. Publicação coalescida.
+- [ ] QA de dois clientes autorizados, desktop/mobile, voo/chamado, colisões e áudio; verificar os dois deploys. Inventário, combate, fauna/NPCs e regiões online ainda exigem integração de estado compartilhado; H12 pública depende de direitos de distribuição. Não declarar paridade completa.

@@ -13,7 +13,9 @@ const cleanActor = v => ({position:[...v.position],yaw:v.yaw});
 export function sanitizeState(state){
   if(!state||state.scene!=="palancar"||!actor(state.rider)||!actor(state.dragon))
     throw new RoomError(400,"Estado de ator inválido.");
-  return {scene:state.scene,rider:cleanActor(state.rider),dragon:cleanActor(state.dragon)};
+  const dragon=cleanActor(state.dragon);
+  if(state.dragon.animation!==undefined){if(!["idle","fly"].includes(state.dragon.animation))throw new RoomError(400,"Animação de dragão inválida.");dragon.animation=state.dragon.animation;}
+  return {scene:state.scene,rider:cleanActor(state.rider),dragon};
 }
 export function validInvite(value){return typeof value==="string"&&/^[A-Za-z0-9_+/=-]{8,128}$/.test(value);}
 export function validateInvites(invites){

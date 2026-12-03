@@ -15,6 +15,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:
+      - name: Coalesce rapid parallel main updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 60
+          HEAD_SHA=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+          if [ "$HEAD_SHA" != "$GITHUB_SHA" ]; then
+            echo "Superseded revision; skipping obsolete hook."
+            exit 1
+          fi
       - name: Optionally request Render deployment
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}

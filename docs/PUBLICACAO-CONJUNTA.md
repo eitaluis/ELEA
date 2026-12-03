@@ -14,3 +14,6 @@ Registrar SHA da main, SHA publicado em Pages, SHA ativo no Render, resultado do
 
 ## Evidência de 02/12/2026
 Floresta: 7cfdfd8 corrigiu ajuste dos troncos; 43e24c2 sincronizou teste de regressão. Validate Du Weldenvarden 47002867279 passou; Browser QA cinematic 47002760188 passou na revisão da correção. QA físico e visual final pendentes. Render estava ativo em e977a44, atrás de Pages e da main, mesmo com autoDeploy=yes. Não atribuir a causa da ausência de auto-deploy sem verificar integração.
+
+## Revisão 03/12/2026
+Deploy Hook confirmado ativo: revisão 08bf893 publicada no Render, com commits posteriores em fila; Pages também publica main. Alto volume de pushes gera cancelamentos e filas. A verificação aguarda uma janela de 60 s e confere HEAD antes de disparar novo hook, evitando solicitar publicação de revisões ultrapassadas. Não é uma barreira atômica entre hosts; aguardar a verificação do SHA exato e os testes. O secret existente não foi lido nem alterado.

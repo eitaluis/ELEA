@@ -28,7 +28,7 @@ import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-rec
 import {CompanionRecall} from "./core/companion-recall.js?v=saphira-recall-inertia-v1-20261202";
 import {createReactiveWorld} from "./core/reactive-world.js?v=west-behavior-v2-20261202";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
-import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-variant-v18-20261203";
+import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=cross-mode-parity-v1-20261203";
 import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=palancar-map-travel-v2-20261203";
@@ -231,11 +231,12 @@ function updateWestPack(){
   void westPackModule.loadPrivateWest({session,city,npcs,signal:controller.signal}).catch(error=>{if(!controller.signal.aborted)console.warn('Optional west encounter pack:',error.message);});
 }
 let combat=null,recall=null,defense=null,equipment=null;
-const reactiveActive=()=>started&&input.enabled&&!isOnline()&&selectedRider==="eragon"&&!guidedFlight.active&&!saphiraLocalQA&&!interiorPreview&&!document.hidden;
+const companionActive=()=>started&&input.enabled&&selectedRider==="eragon"&&!guidedFlight.active&&!saphiraLocalQA&&!interiorPreview&&!document.hidden&&(!isOnline()||!!nativeSaphiraInstance);
+const reactiveActive=()=>companionActive()&&!isOnline();
 const companionReady=()=>!!nativeSaphiraInstance?nativeSaphiraInstance.capabilities?.flight===true:saphira?.stats?.status==="temporary-neutral-proxy";
 function recallSaphira(){
  if(nativeSaphiraInstance?.mountAssistActive())return false;
- if(!reactiveActive()||quickMenu.open()||combat?.ended||vitals.ratio("eragon")<=0||vitals.ratio("saphira")<=0)return false;
+ if(!companionActive()||quickMenu.open()||combat?.ended||vitals.ratio("eragon")<=0||vitals.ratio("saphira")<=0)return false;
  if(!companionReady()){showNotice("Saphira: clipe de voo compatível ainda indisponível.");return false;}
  return recall?.request()||false;
 }
@@ -511,8 +512,9 @@ async function prepareWorld() {
     if(saphira?.root)recall=new CompanionRecall({root:saphira.root,playerRoot:eragon.root,heightAt:city.heightAt,colliders:city.colliders||[],bounds:city.regionBounds,
       radius:5.8,headingOffset:Math.PI/2,groundSafe:(x,z,r)=>!!safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],r),
       occupied:(x,z,r)=>Math.hypot(eragon.root.position.x-x,eragon.root.position.z-z)<r+.34||
-        (npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius),
-      canMove:()=>reactiveActive()&&!quickMenu.open()&&!combat?.ended&&vitals.ratio("saphira")>0&&vitals.ratio("eragon")>0&&companionReady(),notify:showNotice});
+        (npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius)||
+        [...(remoteActors?.peers.values()||[])].some(p=>Math.hypot(p.rider.root.position.x-x,p.rider.root.position.z-z)<r+.34),
+      canMove:()=>companionActive()&&!quickMenu.open()&&!combat?.ended&&vitals.ratio("saphira")>0&&vitals.ratio("eragon")>0&&companionReady(),notify:showNotice});
     if(recall)defense=new CompanionDefense({combat,recall,active:()=>reactiveActive()&&!quickMenu.open()&&companionReady(),notify:showNotice});
     equipment=bindSceneEquipment({THREE,city,combat,interactions,npcs,notify:showNotice,active:reactiveActive});
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
@@ -627,7 +629,7 @@ startButton.addEventListener("click", async () => {
       for(const [dx,dz] of offsets){const x=origin.x+dx,z=origin.z+dz,p=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z]);if(p){eragon.root.position.set(p.x,p.y,p.z);break;}}
       if(!nativeSaphiraInstance)for(const [dx,dz] of offsets.map(([x,z])=>[x*4+8,z*4+8])){const x=eragon.root.position.x+dx,z=eragon.root.position.z+dz,p=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.8);if(p){saphira.root.position.set(p.x,p.y,p.z);break;}}
       registerTestDestinations();
-      multiplayer.start(()=>({scene:"palancar",rider:actorState(eragon.root),dragon:actorState(saphira.root)}));
+      multiplayer.start(()=>({scene:"palancar",rider:actorState(eragon.root),dragon:{...actorState(saphira.root),...(selectedRider==="eragon"&&nativeSaphiraInstance?{animation:nativeSaphiraInstance.snapshot().animation==="fly"?"fly":"idle"}:{})}}));
     }
   }catch(e){stopOnline();nativeSaphiraInstance?.dispose();nativeSaphiraInstance=null;nativeSaphiraFactory?.dispose();nativeSaphiraFactory=null;nativeSaphiraPlacement=null;recall?.configure({radius:5.8,nearDistance:10,rings:[7,10,14,19,25,32,40],walkLimit:16,cruiseHeight:20,headingOffset:Math.PI/2,replanDistance:5,temporaryProxy:true});lobby.status(e.message);lobby.busy(false);joining=false;return;}
   lobby.clearInvite();lobby.hide();joining=false;
@@ -806,7 +808,7 @@ function animate() {
     const attackButton=document.getElementById("attack-tap");if(attackButton)attackButton.hidden=!reactiveActive()||!!combat?.ended;
     const ca=localCombat?.actors.get("eragon");
     const available=!!localCombat&&!localCombat.ended;
-    for(const [id,show] of [["guard-hold",available],["dodge-tap",available],["recall-tap",available&&!!recall&&companionReady()],["stow-tap",available&&(inventory.owned||!!ca?.equipment)]]){
+    for(const [id,show] of [["guard-hold",available],["dodge-tap",available],["recall-tap",companionActive()&&!!recall&&companionReady()],["stow-tap",available&&(inventory.owned||!!ca?.equipment)]]){
       const b=document.getElementById(id);if(b)b.hidden=!show;
     }
     const stow=document.getElementById("stow-tap");if(stow)stow.textContent=ca?.equipment&&!ca.equipment.carriedBy?"DEVOLVER":inventory.equipped?"GUARDAR":"SACAR";
@@ -815,8 +817,8 @@ function animate() {
       if(ca.guarding){eragon.root.rotation.y=cameraYaw;controls.axisX=controls.axisY=0;controls.sprint=controls.jump=false;eragon.velocity.set(0,0,0);}
       if(controls.dodge)dodgeEragon(controls.axisX,controls.axisY);
       if(controls.stow){if(ca.equipment&&!ca.equipment.carriedBy)localCombat.drop("eragon");else if(inventory.owned)inventory.setEquipped(!inventory.equipped);}
-      if(controls.recall)recallSaphira();
     }
+    if(controls.recall)recallSaphira();
     eragon.combatActor=localCombat?.ended&&ca?.mode!=="dead"?null:ca||null;eragon.combatTime=localCombat?.time||0;
     if(ca&&!localCombat.ended&&(ca.pending||ca.motion||localCombat.animationLocked(ca))){controls.axisX=0;controls.axisY=0;controls.sprint=false;controls.jump=false;eragon.velocity.set(0,0,0);}
     const roomBeforeMove=roomAt(city?.interiorZones,eragon.root.position);
