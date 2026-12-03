@@ -12,9 +12,9 @@ export function selectFireLights(records,position,limit=4){
 export function createFireFixtures(T,scene,{mobile=false,safe=false,renderer=null}={}){
  const records=new Map(),lights=[],models=new Map();let elapsed=0,disposed=false,loaderPromise=null,ktx2=null;
  const maxLights=safe?2:mobile?3:5;
- function register({id,kind,root,flameNodes,position,lit=false}){
+ function register({id,kind,root,flameNodes,position,lit=false,audioProfile=null,roomId=null}){
   const spec=FIRE_ASSETS[kind];if(disposed||!spec||!id||records.has(id)||!root||!Array.isArray(flameNodes)||!flameNodes.length||!Array.isArray(position)||position.length!==3||!position.every(Number.isFinite))return false;
-  const r={id,kind,root,flameNodes,position:[...position],lit:!!lit,range:spec.range,power:spec.power};
+  const r={id,kind,root,flameNodes,position:[...position],lit:!!lit,range:spec.range,power:spec.power,audioProfile,roomId};
   records.set(id,r);for(const node of flameNodes)node.visible=r.lit;return true;
  }
  async function makeLoader(){
@@ -58,5 +58,6 @@ export function createFireFixtures(T,scene,{mobile=false,safe=false,renderer=nul
   lights.forEach((l,i)=>{const r=candidates[i];if(!r){l.intensity=0;return;}const phase=r.position[0]*.13+r.position[2]*.31;l.position.fromArray(r.position);l.distance=r.range;l.intensity=r.power*(.93+.07*Math.sin(elapsed*8.1+phase)+.035*Math.sin(elapsed*13.7-phase));});
  }
  function dispose(){disposed=true;ktx2?.dispose();for(const l of lights)scene.remove(l);lights.length=0;for(const r of records.values())r.flameNodes.forEach(n=>n.visible=false);records.clear();const geometries=new Set(),materials=new Set(),textures=new Set();for(const p of models.values())p.then(root=>{root.traverse(n=>{if(!n.isMesh)return;if(n.geometry&&!geometries.has(n.geometry)){geometries.add(n.geometry);n.geometry.dispose();}for(const m of Array.isArray(n.material)?n.material:[n.material])if(m&&!materials.has(m)){materials.add(m);for(const value of Object.values(m))if(value?.isTexture&&!textures.has(value)){textures.add(value);value.dispose();}m.dispose();}});}).catch(()=>{});models.clear();}
- return {register,loadApproved,placeOnSurface,setLit,unregister,update,dispose,snapshot:()=>({registered:records.size,fixtures:[...records.values()].map(r=>({id:r.id,kind:r.kind,lit:r.lit,position:r.position})),lit:[...records.values()].filter(r=>r.lit).length,lightPool:lights.length,activeLights:lights.filter(l=>l.intensity>0).length})};
+ function audioSources(){return [...records.values()].filter(r=>r.audioProfile==="wood-fire"&&r.lit&&r.root.visible!==false).map(r=>({id:r.id,lit:true,visible:true,audioProfile:r.audioProfile,roomId:r.roomId,position:r.position}));}
+ return {register,loadApproved,placeOnSurface,setLit,unregister,update,dispose,audioSources,snapshot:()=>({registered:records.size,fixtures:[...records.values()].map(r=>({id:r.id,kind:r.kind,lit:r.lit,position:r.position})),lit:[...records.values()].filter(r=>r.lit).length,lightPool:lights.length,activeLights:lights.filter(l=>l.intensity>0).length})};
 }

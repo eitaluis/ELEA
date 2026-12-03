@@ -9,7 +9,7 @@ import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day-night-v9-20261202";
 import {createAmbientParticles} from "./core/ambient-particles.js?v=rain-wet-terrain-v13a-20261202";
-import {createFireFixtures} from "./core/fire-fixtures.mjs?v=fire-fixture-pilot-v11-20261202";
+import {createFireFixtures} from "./core/fire-fixtures.mjs?v=forge-audio-v1-20261202";
 import {createRainWeather} from "./core/rain-weather.mjs?v=rain-wet-terrain-v13a-20261202";
 import {createWorldWeather} from "./core/world-weather.mjs?v=rain-wet-terrain-v13-20261202";
 import {createWorldTime} from "./core/world-time.mjs?v=day-night-fast-fire-v10-20261202";
@@ -31,7 +31,7 @@ import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from ".
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
-import { WorldAudio } from "./core/world-audio.js?v=mobile-entry-v5-20261202";
+import { WorldAudio } from "./core/world-audio.js?v=forge-audio-v1-20261202";
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
@@ -863,7 +863,7 @@ function animate() {
   vitalsHud.update(vitals.snapshot(),dt,started&&selectedRider==="eragon");
   frameStage = 'camera/shadows';
   updateCamera(dt);
-  audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active,daylight:worldTime.snapshot().daylight});
+  audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active,daylight:worldTime.snapshot().daylight,fireSources:fireFixtures.audioSources()});
   interiorLighting.update(guidedFlight.active?null:activeInterior);
   if (![...camera.position.toArray(), ...eragon.root.position.toArray()].every(Number.isFinite)) throw new Error('Posição inválida de câmera ou jogador');
   frameStage = 'render';

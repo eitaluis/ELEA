@@ -22,7 +22,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=local-encounters-v08-20261202");
+      await import("./main.js?v=forge-audio-v1-20261202");
     } catch (error) {
       bootJournal.mark("import-error",error?.code||null);
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
