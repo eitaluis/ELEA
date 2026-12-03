@@ -717,7 +717,13 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
     if(cachedHomeTarget===target.object)return cachedHomeTask;
     cachedHomeTarget=target.object;
     const sourceAnchor=source.object.localToWorld(new THREE.Vector3(...source.grip)).toArray();
-    const sourceStance=stanceNear(colliders.find(c=>c.id===homeSourceRoom+"-hearth-furniture"),sourceAnchor);
+    const hearthBox=colliders.find(c=>c.id===homeSourceRoom+"-hearth-furniture");
+    // Elain's existing rig: the right shoulder is about 0.15 m to +X
+    // when facing -Z. Align the pickup to the near hearth edge.
+    // 97 original Idle keys: estimated reach 0.514 m; aligned pickup
+    // distance 0.478–0.500 m on a flat reference, versus 0.620–0.642 m.
+    const aligned=hearthBox?[sourceAnchor[0]-.15,hearthBox.maxZ+.32,0]:null;
+    const sourceStance=aligned&&clearStance(aligned)?aligned:null;
     const targetStance=stanceNear(colliders.find(c=>c.id===homeSourceRoom+"-table-furniture"),target.anchor);
     cachedHomeTask=sourceStance&&targetStance?{sourceId:source.id,targetId:target.id,sourceStance,targetStance,navigate:true,tiltRadians:Math.PI*75/180}:null;
     homeSourceStatus.contactStances=cachedHomeTask?{source:sourceStance,target:targetStance}:null;
@@ -749,7 +755,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
     const hearth=root.getObjectByName(homeSourceRoom+"-hearth");
     if(hearth){hearth.updateWorldMatrix(true,true);const bb=new THREE.Box3().setFromObject(hearth);
      if(!bb.isEmpty()&&bb.max.x-bb.min.x>=.35&&bb.max.z-bb.min.z>=.35){
-      const center=bb.getCenter(new THREE.Vector3());const position=[center.x,bb.max.y,bb.max.z-.17];homeSourceStatus.state="loading";
+      const center=bb.getCenter(new THREE.Vector3());const position=[center.x,bb.max.y,bb.max.z-.08];homeSourceStatus.state="loading";
       void fireFixtures.placePortable({id:homeSourceId,parent:root,position,roomId:homeSourceRoom}).then(model=>{
        if(!model){homeSourceStatus.state="unavailable";return;}
        if(fireDisposed){fireFixtures.unregister(model.id);root.remove(model.root);return;}

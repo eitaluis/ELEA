@@ -9,7 +9,7 @@ import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palanc
 import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=palancar-arrival-v1-20261203";
 import { createCarvahallMaterials } from "./materials.js";
 import { buildCarvahallLandscape } from "./landscape.js?v=mobile-resident-v11-terrain-20261203";
-import { buildCarvahallArchitecture } from "./architecture.js?v=mobile-renderer-2-integrated-20261203-fire-placement-v1-fire-contact-pilot1-fire-qa2-homecandles-v1-household-routine-v1-homeqa-v2";
+import { buildCarvahallArchitecture } from "./architecture.js?v=mobile-renderer-2-integrated-20261203-fire-placement-v1-fire-contact-pilot1-fire-qa2-homecandles-v1-household-routine-v1-homeqa-v2-reachfix";
 import { addCarvahallNaturalAssets } from "./natural-assets.js?v=forest-cover-parity-v1";
 
 export async function buildCarvahallBlockout(THREE, root, notify = () => {}, renderer = null, onProgress = () => {}, worldScene = root.parent, {lowMemory,fireFixtures,firePreview=false} = {}) {

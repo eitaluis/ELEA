@@ -1,8 +1,8 @@
 // Temporary region preview navigation; not world travel or a save-state transition.
 export const PALANCAR="palancar", FOREST="du-weldenvarden-west", EAST_LINK_QA="east-link-qa";
 const registry={
- [EAST_LINK_QA]:{id:EAST_LINK_QA,label:"Palancar — Du Weldenvarden · QA",shortLabel:"Corredor leste",scene:"./regions/east/east-link-scene.mjs?v=forest-trunk-radius-v1-household-routine-v1-homeqa-v2"},
- [PALANCAR]:{id:PALANCAR,label:"Vale Palancar",shortLabel:"Vale Palancar",scene:"./regions/palancar/elea/scene.js?v=forest-cover-parity-v1-homecandles-v1-household-routine-v1-homeqa-v2"},
+ [EAST_LINK_QA]:{id:EAST_LINK_QA,label:"Palancar — Du Weldenvarden · QA",shortLabel:"Corredor leste",scene:"./regions/east/east-link-scene.mjs?v=forest-trunk-radius-v1-household-routine-v1-homeqa-v2-reachfix"},
+ [PALANCAR]:{id:PALANCAR,label:"Vale Palancar",shortLabel:"Vale Palancar",scene:"./regions/palancar/elea/scene.js?v=forest-cover-parity-v1-homecandles-v1-household-routine-v1-homeqa-v2-reachfix"},
  [FOREST]:{id:FOREST,label:"Du Weldenvarden",shortLabel:"Du Weldenvarden",scene:"./regions/east/du-weldenvarden-west/scene.js?v=forest-trunk-radius-v1"}
 };
 export function activeRegion(search=""){const q=new URLSearchParams(search);if(q.get("publicPreview")==="1"&&q.get("eastLinkQA")==="1"&&q.get("interiorPreview")!=="1"&&q.get("saphiraPreview")!=="1"&&q.get("region")!==FOREST)return registry[EAST_LINK_QA];return registry[q.get("region")===FOREST?FOREST:PALANCAR];}
