@@ -89,7 +89,7 @@
         192,
         192
       ],
-      "sceneVersion": "0.7.1-west-edge-composition-qa",
+      "sceneVersion": "0.7.2-west-edge-ground-qa",
       "visualApproval": "pending",
       "materialManifest": "assets/regions/east/du-weldenvarden/v2/manifest.json",
       "approach": {
@@ -175,9 +175,9 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Prior seam walk passed; edge contract QA passed (143 trees, clear trail, reversible atmosphere), later browser startup timed out. Dry meadow cover integrated in opt-in corridor with existing approved assets; latest browser and visual validation pending. Production travel remains disabled.",
+  "notes": "Previous grass contract passed; stones and meadow-to-forest albedo interpolation integrated for QA, browser startup cause and current tests pending. Production travel disabled.",
   "corridorQA": {
-    "status": "mounted-opt-in-solo-ground-cover-qa",
+    "status": "mounted-opt-in-solo-stone-and-soil-qa",
     "module": "src/regions/east/east-link.mjs",
     "frameContract": "src/core/region-frame.mjs",
     "from": "northern-plains east edge",
@@ -234,7 +234,28 @@
       "loadRadiusMeters": 65,
       "unloadRadiusMeters": 81,
       "deterministic": true,
-      "test": "https://github.com/eitaluis/ELEA/actions/runs/47033116347"
+      "test": "https://github.com/eitaluis/ELEA/actions/runs/47033116347",
+      "contractTest": "https://github.com/eitaluis/ELEA/actions/runs/47033116347",
+      "contractStatus": "previous-grass-contract-passed"
+    },
+    "stones": {
+      "status": "technical-preview-integrated",
+      "source": "approved existing Rock Moss Set 01 templates",
+      "scaleMeters": [
+        0.09,
+        0.23
+      ],
+      "cellMeters": 32,
+      "loadRadiusMeters": 65,
+      "unloadRadiusMeters": 81,
+      "newAssets": false
+    },
+    "soilTransition": {
+      "status": "albedo-blend-integrated",
+      "lengthMeters": 768,
+      "source": "borrowed Palancar meadow albedo and existing forest floor",
+      "normalRoughness": "forest retained",
+      "test": "https://github.com/eitaluis/ELEA/actions/runs/47034104651"
     }
   }
 }
