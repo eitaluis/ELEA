@@ -60,6 +60,28 @@ try{
  const air=await snapshot();assert.equal(air.status.sector,"forest");assert(!air.render.frameError&&!air.render.contextLost);
  assert(await page.evaluate(()=>{const a=ELEA_RUNTIME.getActors();return a.eragon===window.__eastFlightActors.eragon&&a.saphira===window.__eastFlightActors.saphira;}));
  evidence.guidedProxyFlight={landing:air.render.player,sameActors:true,mounted:false};console.log("EAST_GUIDED_BROWSER_QA "+JSON.stringify(evidence.guidedProxyFlight));
+ // Compare the exact same local grove and quality in a second entry, not
+ // two different stages of the approach. The previous context is released.
+ const connected=evidence.views.find(v=>v.key===53);
+ assert(connected.forestAssets.treeParity?.hash,"Missing real mesh signature");
+ await page.evaluate(()=>ELEA_RUNTIME.dispose?.());
+ await page.setViewportSize({width:960,height:540});
+ await page.goto("http://127.0.0.1:8765/?publicPreview=1&region=du-weldenvarden-west&render=direct&gpu=safe&hour=10.5&weather=clear&particles=0&wind=0",{waitUntil:"domcontentloaded"});
+ await page.waitForFunction(()=>!document.querySelector("#start-button").disabled,null,{timeout:180000});
+ await page.locator("#start-button").click();
+ await page.waitForFunction(()=>document.querySelector("#loading").classList.contains("is-hidden")&&window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=4,null,{timeout:90000});
+ assert(await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(23)));
+ const frame=await page.evaluate(()=>ELEA_RUNTIME.renderDiagnostics.snapshot().renderedFrames);
+ await page.waitForFunction(n=>ELEA_RUNTIME.renderDiagnostics.snapshot().renderedFrames>=n+12,frame,{timeout:90000});
+ const isolated=await page.evaluate(()=>({assets:ELEA_RUNTIME.environmentDiagnostics.snapshot(),render:ELEA_RUNTIME.renderDiagnostics.snapshot()}));
+ assert.deepEqual(isolated.assets.treeParity,connected.forestAssets.treeParity);
+ assert.equal(isolated.assets.replacementAssets.soilTransition,connected.forestAssets.soilTransition);
+ assert(!isolated.render.frameError&&!isolated.render.contextLost);
+ const local=connected.player.map((v,i)=>v-(i===0?96000:0));
+ assert(local.every((v,i)=>Math.abs(v-isolated.render.player[i])<.1));
+ await page.screenshot({path:output+"/05-isolated-grove.jpg",type:"jpeg",quality:85,timeout:45000});
+ evidence.parity={geometry:isolated.assets.treeParity,soil:isolated.assets.replacementAssets.soilTransition,connected:connected.player,isolated:isolated.render.player,connectedMeadow:connected.forestAssets.meadowOwnership,isolatedMeadow:isolated.assets.replacementAssets.meadowOwnership,lightingEqualNotAsserted:true};
+ console.log("EAST_FOREST_PARITY_QA "+JSON.stringify(evidence.parity));
  assert(!evidence.errors.some(e=>e.type==="shader"||e.type==="pageerror"),JSON.stringify(evidence.errors));
  evidence.status="browser-capture-passed";
 }catch(e){evidence.status="failed";evidence.failure=String(e);throw e;}
