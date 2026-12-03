@@ -69,7 +69,8 @@ export const CARVAHALL_NPC_POPULATION = {
       canonStatus: "profissão e estabelecimento canônicos; atendimento inferido",
       evidence: "Morn é o taverneiro de Carvahall; servir e circular pelo salão são rotinas funcionais inferidas.",
       scale: 1.03, speed: 0.53,
-      route: indoor(commercialRoute("tavern"))
+      route: indoor(commercialRoute("tavern")),
+      fireTask:{sourceId:"seven-sheaves-portable-source",targetId:"seven-sheaves-interior-torch",sourceStance:[-15.42,35.48,Math.PI],targetStance:[-16.40,34.82,0],routeIndex:0}
     },
     {
       id: "gertrude", displayName: "Gertrude", identityType: "named", profession: "Curandeira", visualKey: "elderFemale",

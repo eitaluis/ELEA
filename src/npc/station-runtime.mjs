@@ -65,3 +65,6 @@ export function tickStation(T,actor,record,dt){
  }else actor.stationDiagnostic={reason:'reaching',strokes:0,residual};
  actor.state='work-station';return true;
 }
+
+// Reuse the measured bone-contact solver for other technical work pilots.
+export {arm as armChain,solve as solveArmContact};

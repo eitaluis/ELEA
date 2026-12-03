@@ -426,3 +426,8 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 ## Inventário compartilhado — 03/12/2026
 - [x] Protocolo autoritativo de Zar’roc de teste, replica visual local/remota com RiderInventory comum; menu I e G/toque nos três acessos de Eragon.
 - [ ] Testes CI e QA de dois clientes desktop/mobile; confirmar deploy conjunto. Combate online, armas adicionais, personagens e persistência pendentes.
+
+### Night fire interaction
+- [x] Eight entrance wall torches, one interior target and candle cluster registered; normal initial burning sources; bounded room-aware lighting.
+- [x] Morn physical pickup/transport/contact/return technical pilot (actual skeleton and GLB marker data), negative contact case and regressions (47050255618).
+- [ ] Actual tavern browser QA, pose quality, mobile performance, other villagers/places, dawn extinguishing and repeatable nightly schedules; server-synchronized NPC state.
