@@ -28,6 +28,7 @@ export function tickHousehold(runtime,actor,dt,night){
  if(!night&&!["leave-inside","leave-door","resume"].includes(s.stage)){
   cancelNpcFire(actor,"daybreak");setStage(s,inside(at(actor),home.bounds)?"leave-inside":"leave-door");
  }
+ if(night&&["home","settle"].includes(s.stage)&&!inside(at(actor),home.bounds)){cancelNpcFire(actor,"left-house");setStage(s,"approach");}
  const done=goal=>walk(runtime,actor,s,goal,dt,home);
  actor.moving=false;actor.state="household-"+s.stage;
  if(s.stage==="approach"){
