@@ -121,7 +121,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
  return {...west,id:"east-link-qa",version:"0.1.0-runtime-technical-preview",root,colliders,testDestinations:destinations,pointsOfInterest:points,mapFeatures:features,regionBounds:bounds,heightAt,sectorAt,audioProfile:audio,
   // This is not the guided-flight / private dragon test. Preserve existing
   // actors, stacked supports, NPC state, time, inventory, interactions.
-  environmentTransition(){return {target:forest?.environmentProfile||null,weight:status.forestAtmosphereWeight,fogWeight:status.forestFogWeight};},get flightTestRoute(){return flightRoute;},assetStatus:{...west.assetStatus,eastLinkQA:status},update,
+  environmentTransition(){return {target:forest?.environmentProfile||null,weight:status.forestAtmosphereWeight,fogWeight:status.forestFogWeight,targetBase:(forest?.spawnPoints?.[0]?.position?.[1]??0)+forestOrigin[1]};},get flightTestRoute(){return flightRoute;},assetStatus:{...west.assetStatus,eastLinkQA:status},update,
   dispose(){if(disposed)return;disposed=true;cover?.dispose();stones?.dispose();stream.dispose();forest?.dispose();west.dispose();worldRoot.remove(root);}
  };
 }
