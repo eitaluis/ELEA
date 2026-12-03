@@ -1,19 +1,20 @@
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {DRACOLoader} from "three/addons/loaders/DRACOLoader.js";
-import {verifyLocalReviewPack,localReviewAllowed,LOCAL_PACK_BYTES} from "./local-review-format.mjs?v=local-review-v08";
-import {prepareLocalReviewRoster} from "./contract.mjs?v=local-review-v08";
+import {verifyHostedReviewPack,validateHostedRelease,LOCAL_PACK_BYTES} from "./hosted-format.mjs?v=west-hosted-v1";
+import {prepareEncounterRoster} from "./contract.mjs?v=west-hosted-v1";
 import {insideWest} from "./layout.mjs";
 import {createEncounterSimulation} from "../../../npc/encounter-behavior.mjs?v=west-behavior-v2";
 export function nearWest(position){return !!position&&insideWest([position.x,position.y,position.z],-80);}
-export async function inspectLocalReviewFile(file){
- if(!file||file.size!==LOCAL_PACK_BYTES)throw Error("Selecione ELEA-Pokemon-Local-V08.elea-pack.");
- await verifyLocalReviewPack(await file.arrayBuffer());
- return file;
-}
-export async function loadLocalReview({file,city,npcs,signal,solo,online}){
- if(!localReviewAllowed({requested:!!file,solo,online,regionReady:!!city?.prepareWestEncounterLayout&&!!npcs})||signal?.aborted||npcs.disposed)throw Error("Revisão local exige Palancar em modo solo.");
- const layout=await city.prepareWestEncounterLayout();if(!layout?.validated)throw Error("Rotas locais rejeitadas pelo terreno.");
- const parts=await verifyLocalReviewPack(await file.arrayBuffer());
+export async function loadHostedSolo({city,npcs,signal,solo}){
+ if(!solo||!city?.prepareWestEncounterLayout||!npcs||signal?.aborted||npcs.disposed)return null;
+ const root=new URL("../../../../data/west-encounters/",import.meta.url);
+ const res=await fetch(new URL("release.json",root),{cache:"no-store",signal});
+ if(res.status===404)return null;if(!res.ok)throw Error("Manifesto indisponível.");
+ const pack=validateHostedRelease(await res.json());if(!pack)return null;
+ const layout=await city.prepareWestEncounterLayout();if(!layout?.validated)throw Error("Rotas rejeitadas pelo terreno.");
+ const binary=await fetch(new URL("pack.bin",root),{signal});if(!binary.ok)throw Error("Pack hospedado indisponível.");
+ const buffer=await binary.arrayBuffer();if(buffer.byteLength!==LOCAL_PACK_BYTES)throw Error("Tamanho incorreto.");
+ const parts=await verifyHostedReviewPack(buffer);
  const loader=new GLTFLoader(),draco=new DRACOLoader();draco.setDecoderPath("https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/");loader.setDRACOLoader(draco);
  const models=new Map();let attached=false;
  try{
@@ -26,7 +27,7 @@ export async function loadLocalReview({file,city,npcs,signal,solo,online}){
    if(!skinned)throw Error("Rig não carregado: "+s.id);
   }
   if(signal?.aborted||npcs.disposed)throw Error("Revisão cancelada.");
-  const defs=prepareLocalReviewRoster({layout,verifiedSpecies:new Set(parts.map(x=>x.species.id)),localOnly:true});
+  const defs=prepareEncounterRoster({pack,layout,verifiedSpecies:new Set(parts.map(x=>x.species.id)),authorization:{publicReleaseVerified:true}});
   if(defs.length!==12)throw Error("População local incompleta.");
   const sim=createEncounterSimulation(defs);
   const stamp=Date.now();npcs.setEncounterClock(stamp,sim.advance([],stamp));

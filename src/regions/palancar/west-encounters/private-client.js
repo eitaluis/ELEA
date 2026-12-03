@@ -1,6 +1,6 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
-import {prepareEncounterRoster} from "./contract.mjs?v=west-private-v1";
+import {prepareEncounterRoster} from "./contract.mjs?v=west-hosted-v1";
 import {insideWest} from "./layout.mjs";
 export function nearWest(position){
  return !!position&&insideWest([position.x,position.y,position.z],-80);

@@ -4,6 +4,7 @@ import {serveStatic} from "./static.mjs";
 import {createPrivateSaphira,privateAssetConfig} from "./private-saphira.mjs";
 import {pathToFileURL} from "node:url";
 import {createPrivateEncounters} from "./private-encounters.mjs";
+import {createHostedEncounters} from "./hosted-encounters.mjs";
 import {createEncounterSimulation} from "../src/npc/encounter-behavior.mjs";
 import {prepareEncounterRoster} from "../src/regions/palancar/west-encounters/contract.mjs";
 const JSON_LIMIT=8192;
@@ -78,7 +79,8 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEn
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const invites=process.env.ELEA_INVITES?JSON.parse(process.env.ELEA_INVITES):[process.env.ELEA_INVITE_1,process.env.ELEA_INVITE_2,process.env.ELEA_INVITE_3];
   const privateSaphira=createPrivateSaphira({invites,config:privateAssetConfig()});
-  const privateEncounters=await createPrivateEncounters({directory:process.env.ELEA_WEST_PACK_DIR}).catch(error=>{console.warn('Optional private encounter pack unavailable:',error.message);return null;});
+  const hostedEncounters=await createHostedEncounters().catch(error=>{console.warn("Hosted encounters unavailable:",error.message);return null;});
+  const privateEncounters=hostedEncounters||await createPrivateEncounters({directory:process.env.ELEA_WEST_PACK_DIR}).catch(error=>{console.warn('Optional private encounter pack unavailable:',error.message);return null;});
   const server=createApi({invites,privateSaphira,privateEncounters,origins:[...(process.env.ELEA_ORIGINS||"").split(",").map(x=>x.trim()).filter(Boolean),...(process.env.RENDER_EXTERNAL_URL?[new URL(process.env.RENDER_EXTERNAL_URL).origin]:[])]});
   server.listen(Number(process.env.PORT)||8787,"0.0.0.0",()=>console.log("ELEA multiplayer pilot listening"));
 }

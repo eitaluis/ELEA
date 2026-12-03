@@ -168,7 +168,7 @@ function applyNetworkSnapshot(snapshot){
   }
 }
 function stopOnline(){
-  stopLocalReview();
+  stopHostedSolo();
   westPackAbort?.abort();westPackAbort=null;westPackModule=null;westPackAttempted=false;
   npcs?.removeEncounterActors();
   const session=multiplayer;multiplayer=null;void session?.close();
@@ -198,28 +198,20 @@ const collisionWorld = new CollisionWorld();
 let city = null, surfaceNavigation = null;
 let npcs = null;
 let westPackAbort=null,westPackModule=null,westPackAttempted=false;
-const localReviewRequested=new URLSearchParams(location.search).get("localEncounters")==="1"&&(publicSolo||privateSolo)&&!eastPreview&&!interiorPreview&&!saphiraLocalQA;
-let localReviewFile=null,localReviewModule=null,localReviewSession=null,localReviewAbort=null,localReviewAttempted=false;
-function pickLocalReviewFile(){
- return new Promise((resolve,reject)=>{
-  const input=document.createElement("input");input.type="file";input.accept=".elea-pack,application/octet-stream";input.style.display="none";
-  const done=(file)=>{input.remove();file?resolve(file):reject(Error("Seleção do pack cancelada."));};
-  input.addEventListener("change",()=>done(input.files?.[0]),{once:true});input.addEventListener("cancel",()=>done(null),{once:true});document.body.append(input);input.click();
- });
+let hostedSoloSession=null,hostedSoloAbort=null,hostedSoloAttempted=false;
+function stopHostedSolo(){
+ hostedSoloAbort?.abort();hostedSoloAbort=null;hostedSoloSession?.dispose();hostedSoloSession=null;hostedSoloAttempted=false;
 }
-function stopLocalReview(){
- localReviewAbort?.abort();localReviewAbort=null;localReviewSession?.dispose();localReviewSession=null;
- localReviewAttempted=false;localReviewFile=null;localReviewModule=null;
-}
-function updateLocalReview(){
- if(!localReviewFile||!localReviewModule||!started||isOnline()||!npcs)return;
- if(localReviewSession){localReviewSession.advance(eragon.root.position.toArray(),saphira?.root?.position?.toArray());return;}
- if(localReviewAttempted||!localReviewModule.nearWest(eragon.root.position))return;
- localReviewAttempted=true;const controller=new AbortController();localReviewAbort=controller;
- void localReviewModule.loadLocalReview({file:localReviewFile,city,npcs,signal:controller.signal,solo:publicSolo||privateSolo,online:isOnline()}).then(session=>{
-  if(controller.signal.aborted||disposed){session.dispose();return;}localReviewSession=session;
-  if(city.assetStatus)city.assetStatus.localEncounters={status:"local-review-active",count:session.count,flight:false};
- }).catch(e=>{if(!controller.signal.aborted){console.warn("Local encounter review:",e.message);showNotice("Pack local não carregado: "+e.message);if(city.assetStatus)city.assetStatus.localEncounters={status:"failed",error:e.message};}});
+function updateHostedSolo(){
+ if(!started||isOnline()||!npcs||!city?.prepareWestEncounterLayout||eastPreview||interiorPreview||saphiraLocalQA)return;
+ if(hostedSoloSession){hostedSoloSession.advance(eragon.root.position.toArray(),saphira?.root?.position?.toArray());return;}
+ const p=eragon.root.position;
+ if(hostedSoloAttempted||p.x< -530||p.x> -125||p.z< -350||p.z>350)return;
+ hostedSoloAttempted=true;const controller=new AbortController();hostedSoloAbort=controller;
+ void import("./regions/palancar/west-encounters/hosted-solo-client.js?v=west-hosted-v1").then(m=>m.loadHostedSolo({city,npcs,signal:controller.signal,solo:!isOnline()})).then(session=>{
+  if(!session)return;if(controller.signal.aborted||disposed){session.dispose();return;}hostedSoloSession=session;
+  if(city.assetStatus)city.assetStatus.westEncounters={status:"hosted-active",count:session.count};
+ }).catch(e=>{if(!controller.signal.aborted){console.warn("West encounter release:",e.message);if(city.assetStatus)city.assetStatus.westEncounters={status:"unavailable",error:e.message};}});
 }
 function updateWestPack(){
   if(!multiplayer?.token||!westPackModule||westPackAttempted||!westPackModule.nearWest(eragon.root.position))return;
@@ -571,13 +563,6 @@ startButton.addEventListener("click", async () => {
   // Resume the AudioContext within the user gesture on desktop or mobile.
   if(!mobileQuality)void audio.unlock().catch(error=>console.warn("Audio unavailable:",error));
   try{
-    if(localReviewRequested&&!choice.online){
-      const file=await pickLocalReviewFile();
-      if(disposed)return;
-      localReviewModule=await import("./regions/palancar/west-encounters/local-review-client.js?v=local-review-v08");
-      localReviewFile=await localReviewModule.inspectLocalReviewFile(file);
-      if(city?.assetStatus)city.assetStatus.localEncounters={status:"verified-awaiting-proximity",count:0,flight:false};
-    }
     let placement=null,nativeModule=null;
     if(!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
@@ -856,7 +841,7 @@ function animate() {
   if(localCombat&&!localCombat.ended&&!guidedFlight.active){defense?.update();localCombat.step(dt);defense?.update();}
   if(!reactiveActive()||!quickMenu.open())npcs?.update(dt, { player: eragon, saphira, camera, combat:guidedFlight.active||localCombat?.ended?null:localCombat });
   updateWestPack();
-  updateLocalReview();
+  updateHostedSolo();
   remoteActors?.update(dt);
   frameStage = 'hud';
   if(started&&input.enabled&&!quickMenu.open()&&!document.hidden)vitals.update(dt);
@@ -962,7 +947,7 @@ canvas.addEventListener('webglcontextlost', event => {
 });
 
 window.addEventListener("contextmenu", (event) => event.preventDefault());
-window.addEventListener("pagehide",()=>{stopLocalReview();audio.setPlaying(false);if(isOnline()){stopOnline();stopAnimation();started=false;input.enabled=false;input.reset();}});
+window.addEventListener("pagehide",()=>{stopHostedSolo();audio.setPlaying(false);if(isOnline()){stopOnline();stopAnimation();started=false;input.enabled=false;input.reset();}});
 
 window.addEventListener("elea:interact", (event) => {
   if(vitals.ratio("eragon")<=0||(reactiveActive()&&combat?.animationLocked(combat.actors.get("eragon"))))return;

@@ -9,19 +9,16 @@ export const LOCAL_REVIEW_SPECIES=Object.freeze([
  ["rowlet",2,.3,.8,802996,"d301f9c6ca7b6b9b6af11e5031993932779836cd256af289b72ce7720f172e03"],
  ["charmander",1,.6,.75,942712,"861924fe86af253749326bdf499767b159626c317e5f66902eea5638da1d9217"]
 ].map(([id,count,heightM,speed,bytes,sha256],i)=>Object.freeze({id,name:id[0].toUpperCase()+id.slice(1),group:i+1,count,heightM,speed,bytes,sha256,shortFlight:false,facingYaw:Math.PI,clips:Object.freeze({idle:"Idle",walk:"Walk"})})));
-export function localReviewAllowed({requested,solo,online,regionReady}={}){
- return requested===true&&solo===true&&online===false&&regionReady===true;
-}
-export function splitLocalReviewPack(buffer){
- if(!(buffer instanceof ArrayBuffer)||buffer.byteLength!==LOCAL_PACK_BYTES)throw Error("Selecione o pack local ELEA V0.8 correto.");
+export function splitHostedReviewPack(buffer){
+ if(!(buffer instanceof ArrayBuffer)||buffer.byteLength!==LOCAL_PACK_BYTES)throw Error("Tamanho do pack hospedado inválido.");
  if(new TextDecoder().decode(buffer.slice(0,8))!==LOCAL_MAGIC)throw Error("Formato de pack local inválido.");
  let offset=8;const parts=[];
  for(const s of LOCAL_REVIEW_SPECIES){parts.push({species:s,bytes:buffer.slice(offset,offset+s.bytes)});offset+=s.bytes;}
  if(offset!==buffer.byteLength)throw Error("Tamanho de pack inválido.");
  return parts;
 }
-export async function verifyLocalReviewPack(buffer){
- const parts=splitLocalReviewPack(buffer);
+export async function verifyHostedReviewPack(buffer){
+ const parts=splitHostedReviewPack(buffer);
  for(const {species:s,bytes} of parts){
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
   if(hash!==s.sha256)throw Error("Integridade do pack inválida: "+s.id);
@@ -29,9 +26,20 @@ export async function verifyLocalReviewPack(buffer){
   if(v.getUint32(0,true)!==0x46546c67||v.getUint32(4,true)!==2||v.getUint32(8,true)!==bytes.byteLength||v.getUint32(16,true)!==0x4e4f534a)throw Error("GLB inválido");
   const length=v.getUint32(12,true);if(length+20>bytes.byteLength)throw Error("GLB truncado");
   const j=JSON.parse(new TextDecoder().decode(bytes.slice(20,20+length)));
-  if(!j.skins?.length||!j.meshes?.length||(j.images||[]).some(x=>x.uri&&!x.uri.startsWith("data:"))||(j.buffers||[]).some(x=>x.uri&&!x.uri.startsWith("data:")))throw Error("Modelo local não autocontido");
+  if(!j.skins?.length||!j.meshes?.length||(j.images||[]).some(x=>x.uri&&!x.uri.startsWith("data:"))||(j.buffers||[]).some(x=>x.uri&&!x.uri.startsWith("data:")))throw Error("Modelo hospedado não autocontido");
   const names=new Set((j.animations||[]).map(a=>a.name));
   if(!names.has("Idle")||!names.has("Walk"))throw Error("Clipes de revisão ausentes");
  }
  return parts;
+}
+
+export function validateHostedRelease(release){
+ if(release?.enabled!==true||release?.status!=="READY"||release?.format!==LOCAL_MAGIC||release?.species?.length!==LOCAL_REVIEW_SPECIES.length)return null;
+ const species=[];
+ for(const s of LOCAL_REVIEW_SPECIES){
+  const m=release.species.find(x=>x.id===s.id);
+  if(!m||m.sha256!==s.sha256||m.bytes!==s.bytes||m.visualApproved!==true||m.rightsCleared!==true||typeof m.rightsEvidence!=="string"||!m.rightsEvidence.trim()||typeof m.credit!=="string"||!m.credit.trim())throw Error("Release sem comprovação: "+s.id);
+  species.push({...s,credit:m.credit,candidate:{visualApproved:true,rightsCleared:true,binaryVerified:true}});
+ }
+ return {enabled:true,status:"READY",species};
 }
