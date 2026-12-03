@@ -15,11 +15,14 @@ export function sanitizeState(state){
     throw new RoomError(400,"Estado de ator inválido.");
   return {scene:state.scene,rider:cleanActor(state.rider),dragon:cleanActor(state.dragon)};
 }
+export function validInvite(value){return typeof value==="string"&&/^[A-Za-z0-9_+/=-]{8,128}$/.test(value);}
+export function validateInvites(invites){
+  if(!Array.isArray(invites)||invites.length!==3||new Set(invites).size!==3||invites.some(x=>!validInvite(x)))
+    throw new Error("Configure três senhas diferentes, de 8 a 128 caracteres (letras, números ou caracteres Base64/Base64URL, sem espaços).");
+  return invites;
+}
 export function createRoom({invites,now=Date.now,ttl=60000,encounterSimulation=null}={}){
-  if(!Array.isArray(invites)||invites.length!==3||new Set(invites).size!==3||
-     invites.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_+/=-]{32,128}$/.test(x)))
-    throw new Error("Configure exatamente três convites aleatórios distintos (32–128 caracteres base64 ou base64url).");
-  const hashes=invites.map(digest);
+  const hashes=validateInvites(invites).map(digest);
   const sessions=new Map();
   let revision=0;const doors=new Set();
   function sweep(){
@@ -40,7 +43,7 @@ export function createRoom({invites,now=Date.now,ttl=60000,encounterSimulation=n
     join({invite,character,protocol}={}){
       sweep();
       if(protocol!==PROTOCOL)throw new RoomError(409,"Versão multiplayer incompatível.");
-      if(typeof invite!=="string"||invite.length>128)throw new RoomError(403,"Convite inválido.");
+      if(!validInvite(invite))throw new RoomError(403,"Convite inválido.");
       const h=digest(invite),index=hashes.findIndex(v=>timingSafeEqual(v,h));
       if(index<0)throw new RoomError(403,"Convite inválido.");
       if(!riderById(character))throw new RoomError(400,"Personagem inválido.");

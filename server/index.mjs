@@ -1,5 +1,5 @@
 import http from "node:http";
-import {createRoom,RoomError} from "./room.mjs";
+import {createRoom,RoomError,validateInvites} from "./room.mjs";
 import {serveStatic} from "./static.mjs";
 import {createPrivateSaphira,privateAssetConfig} from "./private-saphira.mjs";
 import {pathToFileURL} from "node:url";
@@ -29,7 +29,7 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEn
   const encounterDefs=pack?.layout?.validated?prepareEncounterRoster({pack,layout:pack.layout,authorization:{privateSession:true,authorizedByServer:true,publicReleaseVerified:pack.publicationMode==="owner-requested-unverified-v07"},verifiedSpecies:new Set(pack.species.map(s=>s.id))}):[];
   const encounterSimulation=encounterDefs.length?createEncounterSimulation(encounterDefs,{now:now||Date.now}):null;
   const room=createRoom({invites,now,ttl,encounterSimulation});
-  const allowed=new Set(origins),attempts=new Map();
+  const allowed=new Set(origins),attempts=new Map(),failures=new Map();
   const server=http.createServer(async(req,res)=>{
     const origin=req.headers.origin;
     const path=(req.url||"").split("?")[0];
@@ -42,10 +42,14 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEn
     if(req.method==="OPTIONS"){res.writeHead(204);res.end();return;}
     if(req.method==="GET"&&path==="/health"){send(res,200,{ok:true,protocol:1,privateSaphira:!!privateSaphira,revision:/^[0-9a-f]{40}$/i.test(revision||"")?revision.toLowerCase():null});return;}
     if(req.method!=="POST"||!["/api/join","/api/sync","/api/leave","/api/private-assets/saphira","/api/private-encounters/list","/api/private-encounters/model"].includes(path)){if(await serveStatic(req,res))return;send(res,404,{error:"Rota inexistente."});return;}
+    let authIP=null;
     try{
       if(path==="/api/join"||path==="/api/private-assets/saphira"){
         const time=Date.now(),ip=req.socket.remoteAddress||"unknown";
         for(const [k,v] of attempts)if(time-v.at>=60000)attempts.delete(k);
+        for(const [k,v] of failures)if(time-v.at>=300000)failures.delete(k);
+        if((failures.get(ip)?.count||0)>=5){res.setHeader("Retry-After",String(Math.max(1,Math.ceil((failures.get(ip).at+300000-time)/1000))));throw new RoomError(429,"Muitas senhas incorretas. Tente novamente em alguns minutos.");}
+        authIP=ip;
         const entry=attempts.get(ip)||{at:time,count:0};entry.count++;attempts.set(ip,entry);
         if(entry.count>20)throw new RoomError(429,"Muitas tentativas. Tente mais tarde.");
         const body=await readJson(req);
@@ -71,13 +75,17 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEn
         res.end(bytes);return;
       }
       send(res,200,path==="/api/sync"?room.sync(key,body):room.leave(key));
-    }catch(error){if(!res.headersSent&&!res.destroyed)send(res,error instanceof RoomError?error.status:500,{error:error instanceof RoomError?error.message:"Falha interna."});}
+    }catch(error){
+      if(authIP&&error instanceof RoomError&&error.status===403){const time=Date.now();const previous=failures.get(authIP);const entry=previous&&time-previous.at<300000?previous:{at:time,count:0};entry.count++;failures.set(authIP,entry);}
+      if(!res.headersSent&&!res.destroyed)send(res,error instanceof RoomError?error.status:500,{error:error instanceof RoomError?error.message:"Falha interna."});
+    }
   });
   server.requestTimeout=10000;server.headersTimeout=10000;
   return server;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const invites=process.env.ELEA_INVITES?JSON.parse(process.env.ELEA_INVITES):[process.env.ELEA_INVITE_1,process.env.ELEA_INVITE_2,process.env.ELEA_INVITE_3];
+  let configured;try{configured=process.env.ELEA_INVITES?JSON.parse(process.env.ELEA_INVITES):[process.env.ELEA_INVITE_1,process.env.ELEA_INVITE_2,process.env.ELEA_INVITE_3];}catch{throw Error("ELEA_INVITES precisa ser uma lista JSON válida de três senhas.");}
+  const invites=validateInvites(configured);
   const privateSaphira=createPrivateSaphira({invites,config:privateAssetConfig()});
   const hostedEncounters=await createHostedEncounters().catch(error=>{console.warn("Hosted encounters unavailable:",error.message);return null;});
   const privateEncounters=hostedEncounters||await createPrivateEncounters({directory:process.env.ELEA_WEST_PACK_DIR}).catch(error=>{console.warn('Optional private encounter pack unavailable:',error.message);return null;});

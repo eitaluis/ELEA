@@ -1,5 +1,5 @@
 import {createHash,timingSafeEqual} from "node:crypto";
-import {RoomError} from "./room.mjs";
+import {RoomError,validInvite,validateInvites} from "./room.mjs";
 
 // The approved candidate files are not in this repository. Pin exact private bytes.
 export const SAPHIRA_H12=Object.freeze({
@@ -15,9 +15,9 @@ export function privateAssetConfig(env=process.env){
 }
 export function createPrivateSaphira({invites,config,fetcher=fetch,manifest=SAPHIRA_H12}){
   if(!config)return null;
-  const hashes=invites.map(digest),allowed=new Set(config.slots),cache=new Map();
+  const hashes=validateInvites(invites).map(digest),allowed=new Set(config.slots),cache=new Map();
   function authorize(invite){
-    if(typeof invite!=="string"||invite.length>128)throw new RoomError(403,"Convite não autorizado.");
+    if(!validInvite(invite))throw new RoomError(403,"Convite não autorizado.");
     const h=digest(invite),index=hashes.findIndex(v=>timingSafeEqual(v,h));
     if(!allowed.has(index+1))throw new RoomError(403,"Convite não autorizado para Saphira.");
     return index;

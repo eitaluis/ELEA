@@ -117,3 +117,5 @@ NPCs de regiões habitadas devem acender fontes de fogo reais próximas das suas
 
 ## Interface global — opção A aprovada (03/12/2026)
 - Direção minimalista: painel escuro, dourado discreto, títulos clássicos, alinhamento à esquerda, grupos de ações, teclas identificadas, progresso estimado ligado a marcos reais. Créditos recolhíveis e acessíveis. Mesma identidade Pages/Render e desktop/mobile; `css/ui-a.css` é a camada compartilhada. Reutilizar componentes e IDs, preservar mecânicas, licenças e autorização. Validar foco, toque, erros e diálogos.
+
+- Acesso privado: aceitar três senhas distintas de 8–128 caracteres, sem espaços, com alfabeto Base64/Base64URL. Recomendar senhas aleatórias de 12+ caracteres, manter autorização por slot, tokens de sessão fortes e limitação compartilhada de tentativas. Nunca registrar segredos ou alterar credenciais sem autorização explícita. Solo público permanece sem senha.
