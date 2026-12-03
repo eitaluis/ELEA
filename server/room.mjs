@@ -17,7 +17,12 @@ export function sanitizeState(state){
     throw new RoomError(400,"Estado de ator inválido.");
   const dragon=cleanActor(state.dragon);
   if(state.dragon.animation!==undefined){if(!["idle","fly"].includes(state.dragon.animation))throw new RoomError(400,"Animação de dragão inválida.");dragon.animation=state.dragon.animation;}
-  return {scene:state.scene,rider:cleanActor(state.rider),dragon};
+  const rider=cleanActor(state.rider);
+  if(state.rider.mounted!==undefined){
+    if(typeof state.rider.mounted!=="boolean")throw new RoomError(400,"Estado de montaria inválido.");
+    if(state.rider.mounted){const [x,y,z]=rider.position,[dx,dy,dz]=dragon.position;if(Math.hypot(x-dx,z-dz)>12||y-dy<.1||y-dy>20)throw new RoomError(400,"Cavaleiro fora do envelope de montaria.");rider.mounted=true;}
+  }
+  return {scene:state.scene,rider,dragon};
 }
 export function validInvite(value){return typeof value==="string"&&/^[A-Za-z0-9_+/=-]{8,128}$/.test(value);}
 export function validateInvites(invites){
@@ -66,6 +71,7 @@ export function createRoom({invites,now=Date.now,ttl=60000,encounterSimulation=n
       if(!Number.isSafeInteger(seq)||seq<0||seq<=p.lastSeq)throw new RoomError(409,"Sequência inválida.");
       if(now()-p.lastUpdate<50)throw new RoomError(429,"Atualizações muito frequentes.");
       const clean=sanitizeState(state);
+      if(clean.rider.mounted&&p.character!=="eragon")throw new RoomError(400,"Montaria experimental indisponível para este cavaleiro.");
       if(clean.scene!==p.region)throw new RoomError(409,"A sessão pertence a outra região. Entre novamente.");
       const doors=doorsByRegion.get(p.region);
       if(!Array.isArray(requested)||requested.length>32||requested.some(id=>typeof id!=="string"||!/^[A-Za-z0-9_.:-]{1,120}$/.test(id)))throw new RoomError(400,"Portas inválidas.");

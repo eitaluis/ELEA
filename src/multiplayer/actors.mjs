@@ -66,7 +66,10 @@ export class RemoteActors{
         const yaw=target[key].yaw-root.rotation.y;
         root.rotation.y+=Math.atan2(Math.sin(yaw),Math.cos(yaw))*(1-Math.exp(-14*dt));
       }
-      const name=speed>.45?"run":speed>.04?"walk":"idle",next=p.actions?.get(name);
+      if(target.rider.mounted&&p.character==="eragon"&&p.dragonVisual){
+       const offset=new T.Vector3().fromArray(target.rider.position).sub(new T.Vector3().fromArray(target.dragon.position));offset.applyAxisAngle(new T.Vector3(0,1,0),p.dragon.root.rotation.y-target.dragon.yaw);p.rider.root.position.copy(p.dragon.root.position).add(offset);p.rider.root.rotation.y=p.dragon.root.rotation.y-Math.PI/2;
+      }
+      const name=target.rider.mounted&&p.character==="eragon"?"idle":speed>.45?"run":speed>.04?"walk":"idle",next=p.actions?.get(name);
       if(next&&next!==p.active){p.active?.fadeOut(.15);next.reset().fadeIn(.15).play();p.active=next;}
       p.mixer?.update(dt);if(p.dragonVisual){p.dragonVisual.setRecallState(target.dragon.animation==="fly"?"fly":"idle");p.dragonVisual.update(dt);}
     }

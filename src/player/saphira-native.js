@@ -10,6 +10,7 @@ import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=saphira-v18-wing-qa-20261203";
+import {createH12SeatPilot} from "./h12-seat-pilot.mjs?v=saphira-native-mounted-pilot-v1-20261203";
 const CLIP="Ground_Compact_H11_Test";
 
 function releaseShared(root){
@@ -60,13 +61,15 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch,asset
   // GLB faces -Z; shared companion runtime uses +X as forward.
   visual.rotation.y=-Math.PI/2;root.add(visual);
   const idleAction=mixer.clipAction(livingIdle),flightAction=(flight||poseFlight)?mixer.clipAction(flight||poseFlight):null;
-  let activeAction=idleAction,action="idle",mountPreview=null;idleAction.play();mixer.update(0);root.updateMatrixWorld(true);
+  let activeAction=idleAction,action="idle",mountPreview=null,seatPilot=null;idleAction.play();mixer.update(0);root.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(root,true);
   if(!Number.isFinite(box.min.y)){mixer.stopAllAction();root.remove(visual);throw Error("Limites de Saphira inválidos.");}
   visual.position.y-=box.min.y;
   const radius=Math.max(isV18?V18_NATIVE.radius:36,Math.hypot(Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),Math.max(Math.abs(box.min.z),Math.abs(box.max.z)))+2);
-  const instance={root,capabilities:{version,mount:false,mountAssist:!isV18,flight:!!flight,recall:!!flightAction,flightMode,flightClip:(flight||poseFlight)?.name||null,radius,recallConfig:nativeRecallConfig(flightMode==="pose"?Math.max(44,radius):radius)},
+  const instance={root,capabilities:{version,mount:false,mountPilot:!isV18&&!!flightAction,mountAssist:!isV18,flight:!!flight,recall:!!flightAction,flightMode,flightClip:(flight||poseFlight)?.name||null,radius,recallConfig:nativeRecallConfig(flightMode==="pose"?Math.max(44,radius):radius)},
    setRecallState(state){if(mountPreview?.active())return false;const requested=recallVisualMode(state,flightMode),next=requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
+   preparePilotSeat(){if(isV18||!flightAction||mountPreview?.active()||action!=="idle")return false;try{seatPilot=seatPilot||createH12SeatPilot(THREE,root,visual);return !!seatPilot?.point();}catch(e){seatPilot=null;return false;}},
+   pilotSeatPoint(target){return seatPilot?.point(target)||null;},
    inspectMountRig(){return isV18?{ok:false,reason:"V18-mount-not-calibrated"}:inspectMountRig(THREE,root,visual);},
    previewMountAssist(profile){if(isV18)return {ok:false,reason:"V18-mount-not-calibrated"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();const p=createMountAssistPreview(THREE,root,visual,profile);if(!p.report.ok){p.dispose();return p.report;}mountPreview=p;return p.report;},
    previewCalibratedMountAssist(side,deep=false){if(isV18)return {ok:false,reason:"V18-mount-not-calibrated"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();mountPreview=null;const p=createCalibratedAssistPreview(THREE,root,visual,side,deep);if(!p.report.ok)return p.report;mountPreview=p;return p.report;},
@@ -118,5 +121,5 @@ export function attachNativeSaphira(actor,factory,placement){
  actor.root.add(instance.root);actor.root.name="Saphira · "+factory.stats.version;
  actor.root.position.set(placement.ground.x,placement.ground.y,placement.ground.z);
  actor.stats=factory.stats;actor.clips=factory.clips;
- return {capabilities:instance.capabilities,inspectMountRig:()=>instance.inspectMountRig(),previewMountAssist:p=>instance.previewMountAssist(p),previewCalibratedMountAssist:(side,deep=false)=>instance.previewCalibratedMountAssist(side,deep),raiseMountAssist:()=>instance.raiseMountAssist(),cancelMountAssist:()=>instance.cancelMountAssist(),mountAssistActive:()=>instance.mountAssistActive(),setRecallState:state=>instance.setRecallState(state),snapshot:()=>instance.snapshot(),update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
+ return {capabilities:instance.capabilities,preparePilotSeat:()=>instance.preparePilotSeat(),pilotSeatPoint:target=>instance.pilotSeatPoint(target),inspectMountRig:()=>instance.inspectMountRig(),previewMountAssist:p=>instance.previewMountAssist(p),previewCalibratedMountAssist:(side,deep=false)=>instance.previewCalibratedMountAssist(side,deep),raiseMountAssist:()=>instance.raiseMountAssist(),cancelMountAssist:()=>instance.cancelMountAssist(),mountAssistActive:()=>instance.mountAssistActive(),setRecallState:state=>instance.setRecallState(state),snapshot:()=>instance.snapshot(),update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
 }

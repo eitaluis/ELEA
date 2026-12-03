@@ -20,3 +20,7 @@ for(let i=0;i<800&&pilot.snapshot().phase!=="airborne";i++)pilot.update(.05,{});
 assert.equal(pilot.snapshot().phase,"airborne");assert.ok(pilot.exit());for(let i=0;i<2000&&!pilot.grounded;i++)pilot.update(.05,{});
 assert.ok(pilot.grounded);assert.ok(pilot.exit());assert.equal(released,1);assert.equal(pilot.active,false);assert.ok(followed>20);
 console.log("Proxy mount/flight: takeoff, steering, ridge, boundary, blocked landing, recovery, safe exit.");
+
+const nativeRoot={position:{x:0,y:0,z:0},rotation:{y:0}};let permitted=false;
+const native=createMountedFlightPilot({root:nativeRoot,heightAt,airFloor:floor,clearGround:()=>true,exitPoint:()=>({x:0,y:0,z:10}),canMount:()=>permitted,proxyOnly:false});
+assert.equal(native.mount(),false);permitted=true;assert.ok(native.mount());assert.equal(native.snapshot().proxyOnly,false);assert.equal(native.flightState,"idle");native.update(.05,{jump:true});assert.equal(native.flightState,"takeoff");for(let i=0;i<600&&native.snapshot().phase!=="airborne";i++)native.update(.05,{});assert.equal(native.flightState,"fly");assert.ok(native.exit());assert.equal(native.flightState,"land");

@@ -1,4 +1,4 @@
-// Technical flight controls on the neutral proxy only. No real saddle, rig or final animation.
+// Shared technical flight controller. Actor adapter supplies seat and clearance.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const approach=(v,t,d)=>v+clamp(t-v,-d,d);
 export function proxyAirFloor({heightAt,bounds,colliders=[]},x,z,radius=5.8){
@@ -17,14 +17,14 @@ export function proxyAirFloor({heightAt,bounds,colliders=[]},x,z,radius=5.8){
  }
  return peak+20;
 }
-export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exitPoint,onMount=()=>{},onRelease=()=>{},follow=()=>{},notify=()=>{}}){
+export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exitPoint,canMount=()=>true,onMount=()=>{},onRelease=()=>{},follow=()=>{},notify=()=>{},proxyOnly=true}){
  let phase="idle",speed=0,vertical=0,targetY=0;
  const p=root.position;
  function mount(){
   if(phase!=="idle"||!clearGround(p.x,p.z)||!exitPoint())return false;
   const y=heightAt(p.x,p.z);if(!Number.isFinite(y)||Math.abs(p.y-y)>.2)return false;
-  if(!Number.isFinite(airFloor(p.x,p.z)))return false;
-  phase="grounded";speed=vertical=0;targetY=y;onMount();follow();notify("Montaria técnica · proxy. Espaço/Subir para decolar.");return true;
+  if(!Number.isFinite(airFloor(p.x,p.z))||!canMount())return false;
+  phase="grounded";speed=vertical=0;targetY=y;onMount();follow();notify(proxyOnly?"Montaria técnica · proxy. Espaço/Subir para decolar.":"Saphira · montaria experimental. Espaço/Subir para decolar.");return true;
  }
  function takeoff(){const floor=airFloor(p.x,p.z);if(!Number.isFinite(floor))return false;phase="takeoff";targetY=Math.max(p.y,floor+2);speed=vertical=0;return true;}
  function exit(){
@@ -62,5 +62,5 @@ export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exi
   if(p.y>=there-.03){p.x=nx;p.z=nz;}else speed=0;
   follow();
  }
- return {mount,exit,update,get active(){return phase!=="idle";},get grounded(){return phase==="grounded";},snapshot:()=>({phase,speed,vertical,targetY,technical:true,proxyOnly:true})};
+ return {mount,exit,update,get active(){return phase!=="idle";},get grounded(){return phase==="grounded";},get flightState(){return phase==="airborne"?"fly":phase==="landing"?"land":phase==="takeoff"?"takeoff":"idle";},refreshRider(){if(phase!=="idle")follow();},snapshot:()=>({phase,speed,vertical,targetY,technical:true,proxyOnly})};
 }

@@ -73,3 +73,14 @@ test("five wrong passwords trigger shared join and asset cooldown",async t=>{con
 test("dragon animation state is optional, validated and visible to other clients",()=>{const room=createRoom({invites});const a=join(room,0,"eragon");const b=join(room,1,"arya");const flying={...state,dragon:{...state.dragon,animation:"fly"}};room.sync(a.token,{seq:0,state:flying});assert.equal(room.sync(b.token,{seq:0,state}).players.find(p=>p.id===a.id).state.dragon.animation,"fly");assert.throws(()=>sanitizeState({...state,dragon:{...state.dragon,animation:"unknown"}}),{status:400});assert.deepEqual(sanitizeState(state),state);});
 
 test("regional sessions isolate peers, doors and Palancar encounters",()=>{const calls=[];const room=createRoom({invites,now:()=>100,encounterSimulation:{advance(players){calls.push(players.map(p=>p.character));return [];}}});const a=join(room,0,"eragon");const forest="du-weldenvarden-west";const b=room.join({invite:invites[1],character:"arya",protocol:1,region:forest});const c=room.join({invite:invites[2],character:"murtagh",protocol:1,region:forest});const f={...state,scene:forest};assert.equal(b.players.length,1);assert.equal(c.players.length,2);assert.throws(()=>room.sync(b.token,{seq:0,state}),{status:409});const bs=room.sync(b.token,{seq:0,state:f,doors:["forest-door"]});assert.deepEqual(bs.players.map(p=>p.character),["arya","murtagh"]);assert.deepEqual(bs.doors,["forest-door"]);assert.equal(bs.encounters,undefined);const as=room.sync(a.token,{seq:0,state,doors:["palancar-door"]});assert.deepEqual(as.players.map(p=>p.character),["eragon"]);assert.deepEqual(as.doors,["palancar-door"]);assert.deepEqual(calls.at(-1),["eragon"]);assert.throws(()=>sanitizeState({...state,scene:"east-link-qa"}),{status:400});room.leave(b.token);assert.throws(()=>room.join({invite:invites[1],character:"arya",protocol:1,region:"east-link-qa"}),{status:400});assert.equal(room.join({invite:invites[1],character:"arya",protocol:1,region:"palancar"}).players.length,2);});
+
+test("experimental mounted flag is optional, bounded and Eragon-only",()=>{
+ const mounted={...state,rider:{position:[4,13,6],yaw:0,mounted:true},dragon:{position:[4,5,6],yaw:0,animation:"fly"}};
+ assert.equal(sanitizeState(mounted).rider.mounted,true);
+ assert.throws(()=>sanitizeState({...mounted,rider:{...mounted.rider,mounted:"true"}}),{status:400});
+ assert.throws(()=>sanitizeState({...mounted,rider:{...mounted.rider,position:[100,13,6]}}),{status:400});
+ assert.throws(()=>sanitizeState({...mounted,rider:{...mounted.rider,position:[4,50,6]}}),{status:400});
+ let time=0;const room=createRoom({invites,now:()=>time}),a=join(room,0,"eragon"),b=join(room,1,"arya");
+ room.sync(a.token,{seq:0,state:mounted});assert.equal(room.sync(b.token,{seq:0,state}).players.find(p=>p.id===a.id).state.rider.mounted,true);
+ time=100;assert.throws(()=>room.sync(b.token,{seq:1,state:mounted}),{status:400});
+});

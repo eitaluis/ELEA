@@ -415,3 +415,6 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 ## Piloto montado com proxy — 03/12/2026
 - [x] Montar, decolar, controlar voo, subir/descer, pousar e desmontar via E/teclado/toque no solo público com proxy. Lógica isolada, sem rig ou assento final. Ver [SAPHIRA-MOUNTED-FLIGHT-PILOT.md](SAPHIRA-MOUNTED-FLIGHT-PILOT.md).
 - [ ] QA navegador desktop/mobile, calibração de assento H12/V18 e animação de subida/descida, colisão aérea completa, sincronização online; verificar publicação conjunta.
+
+- [x] Piloto H12 montado: âncora por triângulo real, controles e câmera compartilhados, flag mounted para Eragon online, testes isolados. Sem troca do GLB.
+- [ ] QA GLB pinado em browser solo e dois clientes, desktop/mobile, contato cavaleiro/sela, subida/descida, batimento e colisão completa.
