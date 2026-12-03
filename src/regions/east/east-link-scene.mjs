@@ -5,7 +5,7 @@ import {createEastLink,createEastLinkStream} from "./east-link.mjs?v=east-cover-
 import {createNearbyGroundCover} from "../../core/nearby-ground-cover.mjs?v=east-cover-qa-v1";
 import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity} from "./plains-cover.mjs?v=east-horizon-qa-v1";
 import {PLAINS_LENGTH,PLAINS_STEP} from "./northern-plains.mjs?v=plains-exit-qa-v1";
-import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=palancar-arrival-v1-20261203";
+import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=palancar-arrival-v1-20261203-fire-placement-v1";
 import {extendedHeightAt as forestHeight,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=east-stone-qa-v1";
 const FOREST_ORIGIN=[96000,0,0],FOREST_BOUNDS=[-960,-192,192,192];
 const inside=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];
