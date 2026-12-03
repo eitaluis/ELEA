@@ -80,7 +80,7 @@ export function forestColliders(trees){return trees.flatMap(t=>{
  {minX:t.x-r*.72,maxX:t.x+r*.72,minZ:t.z-r*.82,maxZ:t.z+r*.82},
  {minX:t.x-r*.45,maxX:t.x+r*.45,minZ:t.z-r,maxZ:t.z+r}];
  });}
-export function testSpawns(){return spawnXs.map((x,i)=>({key:21+i,id:"dwv-qa-"+i,label:["Du Weldenvarden · entrada (prévia)","Du Weldenvarden · trilha (prévia)","Du Weldenvarden · bosque antigo (prévia)"][i],position:[x,heightAt(x,trail(x)),trail(x)],yaw:-Math.PI/2,regionLabel:"Du Weldenvarden",shortLabel:["Entrada","Trilha","Bosque antigo"][i]}));}
+export function testSpawns(){return spawnXs.map((x,i)=>({key:21+i,id:"dwv-qa-"+i,label:["Du Weldenvarden · entrada (prévia)","Du Weldenvarden · trilha (prévia)","Du Weldenvarden · bosque antigo (prévia)"][i],position:[x,heightAt(x,trail(x)),trail(x)],yaw:i===2?Math.PI/2:-Math.PI/2,...(i===2?{lookAt:[65,heightAt(65,trail(65))+32,trail(65)]}:{}),regionLabel:"Du Weldenvarden",shortLabel:["Entrada","Trilha","Bosque antigo"][i]}));}
 // The root bark follows the rendered triangulation, including the raised ridges.
 // Clip at the region edge and subdivide longitudinally to avoid floating bridges.
 function buildRootSurfaces(T,root,variants,trees,detailBatches){
