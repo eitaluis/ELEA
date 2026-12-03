@@ -14,7 +14,7 @@ import {forestSpots} from "./forest-layout.js?v=palancar-topology-cache-v1-20261
 import {loadApprovedLandscape} from "./approved-landscape-assets.js?v=palancar-topology-cache-v1-20261202";
 import {riverX,riverHalfWidth,roadX,heightAt as regionalHeight,slopeAt} from "./topography-ristvak-v1.js";
 import {createRuralField} from "./rural-layout.js?v=mobile-frame-v9-20261203";
-import { applyDryMeadowPalette, applyDryGrassLevels } from "./autumn.js";
+import {applyDryMeadowPalette,applyDryGrassLevels,makeInstancedLodField,meadowGrassURLs,createMeadowField} from "../../../../core/landscape-cover-assets.mjs?v=forest-cover-parity-v1";
 const MODEL_BASE = "https://tevy.dev/models";
 const MATERIAL_BASE = "https://tevy.dev/materials";
 
@@ -28,11 +28,6 @@ const ASSETS = {
     MODEL_BASE + "/grass-clump/v1/lod0.glb",
     MODEL_BASE + "/grass-clump/v1/lod1.glb",
     MODEL_BASE + "/grass-clump/v1/lod2.glb"
-  ],
-  meadowGrass: [
-    MODEL_BASE + "/meadow-grass-patch/v1/lod0.glb",
-    MODEL_BASE + "/meadow-grass-patch/v1/lod1.glb",
-    MODEL_BASE + "/meadow-grass-patch/v1/lod2.glb"
   ],
   young: [0,1,2].map(l=>PREPARED_BASE+"tevy/models/young-spruce/v1/lod"+l+".glb"),
   granite: PREPARED_BASE + "tevy/materials/granite-rock/v1/",
@@ -184,82 +179,6 @@ function makeGroundSpots(heightAt, count = 92, seed = 46821) {
   return spots;
 }
 
-function makeInstancedLodField(THREE, root, gltfLevels, spots, distances = [24, 64], maxDistance = Infinity, treeShadows = false, receiveShadows = treeShadows, lodCuts = null) {
-  const batches = [];
-  const allMeshes = [];
-  for (const gltf of gltfLevels) {
-    gltf.scene.updateMatrixWorld(true);
-    const parts = [];
-    gltf.scene.traverse((node) => {
-      if (!node.isMesh) return;
-      const mesh = new THREE.InstancedMesh(node.geometry, node.material, spots.length);
-      mesh.name = "Carvahall meadow grass · instanced LOD";
-      mesh.userData.eleaFoliage=true;
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.count = 0;
-      mesh.castShadow = treeShadows && batches.length===0;
-      mesh.receiveShadow = receiveShadows;
-      mesh.frustumCulled = true;
-      root.add(mesh);
-      allMeshes.push(mesh);
-      parts.push({ mesh, sourceMatrix: node.matrixWorld.clone() });
-    });
-    batches.push(parts);
-  }
-
-  const dummy = new THREE.Object3D();
-  const instanceMatrix=new THREE.Matrix4();
-  const cameraPosition = new THREE.Vector3();
-  const previousGroups=gltfLevels.map(()=>null);
-  let elapsed = 1;
-  const previousPosition=new THREE.Vector3(Infinity,Infinity,Infinity);
-  const update = (camera, dt = 0) => {
-    elapsed += Math.max(0, Number(dt) || 0);
-    if (!camera || elapsed < 0.22) return;
-    elapsed = 0;
-    camera.getWorldPosition(cameraPosition);
-    root.worldToLocal(cameraPosition);
-    if(previousPosition.distanceToSquared(cameraPosition)<.25)return;
-    previousPosition.copy(cameraPosition);
-
-    const groups = gltfLevels.map(() => []);
-    for (const spot of spots) {
-      const dx = spot.x - cameraPosition.x;
-      const dy = spot.y - cameraPosition.y;
-      const dz = spot.z - cameraPosition.z;
-      const distance = Math.hypot(dx, dy, dz);
-      if(distance>maxDistance)continue;
-      let level;
-      if(lodCuts){level=lodCuts.findIndex(cut=>distance<cut);if(level<0)level=gltfLevels.length-1;}
-      else if (gltfLevels.length === 3) level = distance < distances[0] ? 0 : distance < distances[1] ? 1 : 2;
-      else level = gltfLevels.length===1?0:distance < distances[1] ? 0 : 1;
-      groups[level].push(spot);
-    }
-
-    batches.forEach((parts, level) => {
-      const list=groups[level],prev=previousGroups[level];
-      if(prev&&prev.length===list.length&&prev.every((p,i)=>p===list[i]))return;
-      previousGroups[level]=list;
-      for (const part of parts) {
-        const mesh = part.mesh;
-        mesh.count = list.length;
-        for (let i = 0; i < list.length; i += 1) {
-          const spot = list[i];
-          dummy.position.set(spot.x, spot.y, spot.z);
-          dummy.rotation.set(0, spot.yaw, 0);
-          dummy.scale.set(spot.scale,spot.scale*(spot.scaleY??1),spot.scale);
-          dummy.updateMatrix();
-          instanceMatrix.copy(dummy.matrix).multiply(part.sourceMatrix);
-          mesh.setMatrixAt(i, instanceMatrix);
-        }
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.computeBoundingSphere();
-      }
-    });
-  };
-  return { update, meshes: allMeshes };
-}
-
 // Spatial batches let Three frustum-cull whole forest cells rather than a single
 // 6k-tree bounding sphere. Keep exactly the same placements and distances.
 function makeForestCells(T,root,levels,spots,distances,maxDistance=620,cellSize=160,shadows=true,lodCuts=null,mobile=false,budget=null){
@@ -389,8 +308,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
 
     onProgress("FORMANDO CAMPOS DE CAPIM", 0.56);
     try {
-      const grassLevelIndices = isMobile ? [2] : [0, 1, 2];
-      const grassLevels = await loadModelLevels(loader, grassLevelIndices.map((level) => ASSETS.meadowGrass[level]),isMobile);
+      const grassLevels = await loadModelLevels(loader, meadowGrassURLs(isMobile),isMobile);
       applyDryGrassLevels(grassLevels);
       modelRoots.push(...grassLevels.map((entry) => entry.scene));
       sharedMeadowLevels=grassLevels;
@@ -450,7 +368,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
   return {
     status,
     meadowMaterial,
-    createSharedMeadowField(target,spots){if(!sharedMeadowLevels)return null;const field=makeInstancedLodField(THREE,target,sharedMeadowLevels,spots,[9,28],90,false,true);return {update:field.update,dispose(){for(const mesh of field.meshes){target.remove(mesh);mesh.dispose?.();}}};},
+    createSharedMeadowField(target,spots){if(!sharedMeadowLevels)return null;return createMeadowField(THREE,target,sharedMeadowLevels,spots);},
     forestMaterial,
     roadMaterial,
     graniteMaterial,
