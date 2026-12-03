@@ -47,6 +47,14 @@ try{
  await capture(47,"02-forest-arrival");
  await capture(55,"03-transition");
  await capture(53,"04-ancient-grove");
+ assert((await snapshot()).keys.includes(9),"Guided proxy flight not registered");
+ await page.evaluate(()=>{window.__eastFlightActors=ELEA_RUNTIME.getActors();});
+ assert(await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(9)));
+ await page.waitForFunction(()=>ELEA_RUNTIME.flightDiagnostics.snapshot().active,null,{timeout:45000});
+ await page.waitForFunction(()=>!ELEA_RUNTIME.flightDiagnostics.snapshot().active,null,{timeout:180000});
+ const air=await snapshot();assert.equal(air.status.sector,"forest");assert(!air.render.frameError&&!air.render.contextLost);
+ assert(await page.evaluate(()=>{const a=ELEA_RUNTIME.getActors();return a.eragon===window.__eastFlightActors.eragon&&a.saphira===window.__eastFlightActors.saphira;}));
+ evidence.guidedProxyFlight={landing:air.render.player,sameActors:true,mounted:false};console.log("EAST_GUIDED_BROWSER_QA "+JSON.stringify(evidence.guidedProxyFlight));
  assert(!evidence.errors.some(e=>e.type==="shader"||e.type==="pageerror"),JSON.stringify(evidence.errors));
  evidence.status="browser-capture-passed";
 }catch(e){evidence.status="failed";evidence.failure=String(e);throw e;}
