@@ -175,9 +175,9 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Previous grass revision boots and traverses seam in Chromium twice; current stone placement/disposal contract passed. Visual capture and shader regression added, current browser/visual QA pending. Production travel remains disabled.",
+  "notes": "Previous stone/soil browser and captures passed and reviewed; images not visually approved. New gradual cover fade and public guided proxy QA route integrated, latest tests pending. Production travel and final mount disabled.",
   "corridorQA": {
-    "status": "mounted-opt-in-solo-visual-evidence-qa",
+    "status": "mounted-opt-in-solo-cover-fade-and-guided-proxy-qa",
     "module": "src/regions/east/east-link.mjs",
     "frameContract": "src/core/region-frame.mjs",
     "from": "northern-plains east edge",
@@ -238,7 +238,8 @@
       "contractTest": "https://github.com/eitaluis/ELEA/actions/runs/47033116347",
       "contractStatus": "previous-grass-contract-passed",
       "browserStatus": "passed-on-prior-revision",
-      "browserTest": "https://github.com/eitaluis/ELEA/actions/runs/47033116347"
+      "browserTest": "https://github.com/eitaluis/ELEA/actions/runs/47033116347",
+      "fadeMeters": 480
     },
     "stones": {
       "status": "technical-preview-integrated",
@@ -262,7 +263,7 @@
       "test": "https://github.com/eitaluis/ELEA/actions/runs/47034104651"
     },
     "visualEvidence": {
-      "status": "capture-workflow-integrated-not-inspected",
+      "status": "previous-revision-inspected-not-approved",
       "script": "tests/qa-east-link-browser.mjs",
       "destinations": [
         46,
@@ -270,7 +271,17 @@
         55,
         53
       ],
-      "artifact": "east-link-visual-review"
+      "artifact": "east-link-visual-review",
+      "artifactId": 15684224986,
+      "run": 47035105233
+    },
+    "guidedFlight": {
+      "status": "integrated-tests-pending",
+      "proxy": true,
+      "mounted": false,
+      "route": "east-link-guided-flight",
+      "key": 9,
+      "clearanceMeters": 110
     }
   }
 }
