@@ -1,7 +1,66 @@
 {
-  "enabled": false,
-  "status": "BLOCKED_RIGHTS",
+  "enabled": true,
+  "status": "AWAITING_BINARY",
   "format": "ELEAPKM1",
-  "species": [],
-  "reason": "Public redistribution and source rights not established; no model binaries published."
+  "publicationMode": "owner-requested-unverified-v07",
+  "publicationRequestedByOwner": true,
+  "rightsStatus": "UNVERIFIED",
+  "note": "Owner explicitly requested automatic publication in GitHub Pages and Render for personal use on 2026-12-02 after being informed Pages files are publicly accessible. This is not licensor permission. No binary committed in this revision. Experimental motion; Rowlet ground only.",
+  "packSha256": "57cfc8344f1b6d402cf6bfc80adec09ed286a4a872a83be3e692956c3e7a00e2",
+  "species": [
+    {
+      "id": "pikachu",
+      "bytes": 884976,
+      "sha256": "1a9ec775ec41f4f8972f1a22d83e88c064e04825f4011d8a617b43edfbfe1b36",
+      "visualApproved": true,
+      "rightsCleared": false,
+      "rightsStatus": "UNVERIFIED",
+      "credit": "User-supplied Pikachu FBX; source paths reference Pokémon XY / RandomTBush; authorship and redistribution unverified."
+    },
+    {
+      "id": "eevee",
+      "bytes": 3068856,
+      "sha256": "a9732982dc75f95ed121466dfa6553b0aabd956f22ee2ce91df9c465ca79876e",
+      "visualApproved": true,
+      "rightsCleared": false,
+      "rightsStatus": "UNVERIFIED",
+      "credit": "User-supplied eevee-pokemon.zip; original author and license unverified; texture variant 1."
+    },
+    {
+      "id": "bulbasaur",
+      "bytes": 3126016,
+      "sha256": "fbc72593641a899cb727a52e3c586c1a80accbfd09f4e996db8cf7cbcc3f2be4",
+      "visualApproved": true,
+      "rightsCleared": false,
+      "rightsStatus": "UNVERIFIED",
+      "credit": "stam3D, Bulbasaur by Stam, source mesh CC BY declared; character and redistribution rights unverified. https://sketchfab.com/3d-models/bulbasaur-by-stam-5d1e77d5bd6d499db39b0133ef902849"
+    },
+    {
+      "id": "bellsprout",
+      "bytes": 521064,
+      "sha256": "028308440bba3ccc2f18858082b313f83b2fc263dca8fe12eea50c0ab6a589b9",
+      "visualApproved": true,
+      "rightsCleared": false,
+      "rightsStatus": "UNVERIFIED",
+      "credit": "Wersaus33 candidate, Bellsprout rigged Pokémon; exact archive association and rights unverified. https://sketchfab.com/3d-models/bellsprout-rigged-pokemon-68338b3a64ef4ed49ee4335af63d23e7"
+    },
+    {
+      "id": "rowlet",
+      "bytes": 802996,
+      "sha256": "d301f9c6ca7b6b9b6af11e5031993932779836cd256af289b72ce7720f172e03",
+      "visualApproved": true,
+      "rightsCleared": false,
+      "rightsStatus": "UNVERIFIED",
+      "credit": "JoaquínM, Rowlett fanmade, CC BY 4.0 embedded metadata, original page unavailable; character rights unverified. https://sketchfab.com/3d-models/rowlett-fanmade-88a67f04f99046ca9d3335c43cb0a311"
+    },
+    {
+      "id": "charmander",
+      "bytes": 942712,
+      "sha256": "861924fe86af253749326bdf499767b159626c317e5f66902eea5638da1d9217",
+      "visualApproved": true,
+      "rightsCleared": false,
+      "rightsStatus": "UNVERIFIED",
+      "credit": "User-supplied pokemon-charmander.zip; probable Katerina Novakova source, exact attribution and redistribution rights unverified."
+    }
+  ]
 }

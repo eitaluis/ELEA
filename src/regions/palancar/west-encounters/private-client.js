@@ -1,6 +1,6 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
-import {prepareEncounterRoster} from "./contract.mjs?v=west-hosted-v1";
+import {prepareEncounterRoster} from "./contract.mjs?v=west-release-v2";
 import {insideWest} from "./layout.mjs";
 export function nearWest(position){
  return !!position&&insideWest([position.x,position.y,position.z],-80);
@@ -33,7 +33,7 @@ export async function loadPrivateWest({session,city,npcs,signal}){
    }catch(e){if(!signal?.aborted)console.warn("Private encounter asset failed",s.id,e.message);}
   }
   if(signal?.aborted||session.closed||npcs.disposed){for(const m of models.values())npcs._disposeModel(m);return 0;}
-  const defs=prepareEncounterRoster({pack,layout,authorization:{privateSession:true,authorizedByServer:true},verifiedSpecies});
+  const defs=prepareEncounterRoster({pack,layout,authorization:{privateSession:true,authorizedByServer:true,publicReleaseVerified:pack.publicationMode==="owner-requested-unverified-v07"},verifiedSpecies});
   const used=new Set(defs.map(d=>d.visualKey));for(const [key,m] of models)if(!used.has(key)){npcs._disposeModel(m);models.delete(key);}
   const count=npcs.addEncounterActors(defs,models);
   if(!count){npcs.removeEncounterActors();return 0;}

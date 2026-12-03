@@ -1,10 +1,12 @@
 // Shared non-visual contract for opt-in encounter packs.
 // The caller must supply real server authorization; client flags alone are not access control.
 import {insideWest,segmentInside} from "./layout.mjs";
+import {OWNER_REQUESTED_RELEASE} from "./hosted-format.mjs?v=west-release-v2";
 
 export function prepareEncounterRoster({pack,layout,authorization,verifiedSpecies}={}){
  if(!(authorization?.privateSession&&authorization.authorizedByServer===true||authorization?.publicReleaseVerified===true)||pack?.enabled!==true||pack?.status!=="READY"||layout?.validated!==true||!Array.isArray(pack.species)||!(verifiedSpecies instanceof Set))return [];
- return buildRoster(pack.species.map((s,i)=>({...s,group:s.group||i+1})).filter(s=>s.candidate?.visualApproved&&s.candidate.rightsCleared&&s.candidate.binaryVerified),layout,verifiedSpecies);
+ const requested=authorization.publicReleaseVerified===true&&pack.publicationMode===OWNER_REQUESTED_RELEASE;
+ return buildRoster(pack.species.map((s,i)=>({...s,group:s.group||i+1})).filter(s=>s.candidate?.visualApproved&&s.candidate.binaryVerified&&(s.candidate.rightsCleared===true||requested&&s.candidate.ownerRequestedPublication===true)),layout,verifiedSpecies);
 }
 function buildRoster(species,layout,verifiedSpecies){
  const out=[],seen=new Set();

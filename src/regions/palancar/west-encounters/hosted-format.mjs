@@ -33,13 +33,20 @@ export async function verifyHostedReviewPack(buffer){
  return parts;
 }
 
+// The owner explicitly requested publication of this exact supplied pack.
+// Publication intent is not a verified copyright license.
+export const OWNER_REQUESTED_RELEASE="owner-requested-unverified-v07";
 export function validateHostedRelease(release){
- if(release?.enabled!==true||release?.status!=="READY"||release?.format!==LOCAL_MAGIC||release?.species?.length!==LOCAL_REVIEW_SPECIES.length)return null;
+ if(release?.enabled!==true||release?.format!==LOCAL_MAGIC||release?.species?.length!==LOCAL_REVIEW_SPECIES.length)return null;
+ const requested=release.status==="AWAITING_BINARY"&&release.publicationMode===OWNER_REQUESTED_RELEASE&&release.publicationRequestedByOwner===true;
+ if(!requested&&release.status!=="READY")return null;
  const species=[];
  for(const s of LOCAL_REVIEW_SPECIES){
   const m=release.species.find(x=>x.id===s.id);
-  if(!m||m.sha256!==s.sha256||m.bytes!==s.bytes||m.visualApproved!==true||m.rightsCleared!==true||typeof m.rightsEvidence!=="string"||!m.rightsEvidence.trim()||typeof m.credit!=="string"||!m.credit.trim())throw Error("Release sem comprovação: "+s.id);
-  species.push({...s,credit:m.credit,candidate:{visualApproved:true,rightsCleared:true,binaryVerified:true}});
+  if(!m||m.sha256!==s.sha256||m.bytes!==s.bytes||m.visualApproved!==true||typeof m.credit!=="string"||!m.credit.trim())throw Error("Release inválido: "+s.id);
+  const cleared=m.rightsCleared===true&&typeof m.rightsEvidence==="string"&&!!m.rightsEvidence.trim();
+  if(!cleared&&!(requested&&m.rightsStatus==="UNVERIFIED"))throw Error("Release sem comprovação: "+s.id);
+  species.push({...s,credit:m.credit,candidate:{visualApproved:true,rightsCleared:cleared,binaryVerified:true,...(requested?{ownerRequestedPublication:true}:{} )}});
  }
- return {enabled:true,status:"READY",species};
+ return {enabled:true,status:"READY",species,...(requested?{publicationMode:OWNER_REQUESTED_RELEASE,rightsStatus:"UNVERIFIED"}:{})};
 }

@@ -212,7 +212,7 @@ function updateHostedSolo(){
  const p=eragon.root.position;
  if(hostedSoloAttempted||p.x< -530||p.x> -125||p.z< -350||p.z>350)return;
  hostedSoloAttempted=true;const controller=new AbortController();hostedSoloAbort=controller;
- void import("./regions/palancar/west-encounters/hosted-solo-client.js?v=west-hosted-v1").then(m=>m.loadHostedSolo({city,npcs,signal:controller.signal,solo:!isOnline()})).then(session=>{
+ void import("./regions/palancar/west-encounters/hosted-solo-client.js?v=west-release-v2").then(m=>m.loadHostedSolo({city,npcs,signal:controller.signal,solo:!isOnline()})).then(session=>{
   if(!session)return;if(controller.signal.aborted||disposed){session.dispose();return;}hostedSoloSession=session;
   if(city.assetStatus)city.assetStatus.westEncounters={status:"hosted-active",count:session.count};
  }).catch(e=>{if(!controller.signal.aborted){console.warn("West encounter release:",e.message);if(city.assetStatus)city.assetStatus.westEncounters={status:"unavailable",error:e.message};}});
@@ -589,7 +589,7 @@ startButton.addEventListener("click", async () => {
       multiplayer=new PrivateSession({onSnapshot:applyNetworkSnapshot,onStatus:networkStatus,onLost:networkLost});
       await multiplayer.join(choice.invite,choice.character);
       if(disposed){stopOnline();return;}
-      const session=multiplayer;void import('./regions/palancar/west-encounters/private-client.js?v=west-behavior-v2').then(m=>{if(multiplayer===session&&!disposed)westPackModule=m;}).catch(e=>console.warn('Optional encounter module:',e.message));
+      const session=multiplayer;void import('./regions/palancar/west-encounters/private-client.js?v=west-release-v2').then(m=>{if(multiplayer===session&&!disposed)westPackModule=m;}).catch(e=>console.warn('Optional encounter module:',e.message));
       lobby.clearInvite();
     }
     selectedRider=choice.character;

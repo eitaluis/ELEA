@@ -1,7 +1,7 @@
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {DRACOLoader} from "three/addons/loaders/DRACOLoader.js";
-import {verifyHostedReviewPack,validateHostedRelease,LOCAL_PACK_BYTES} from "./hosted-format.mjs?v=west-hosted-v1";
-import {prepareEncounterRoster} from "./contract.mjs?v=west-hosted-v1";
+import {verifyHostedReviewPack,validateHostedRelease,LOCAL_PACK_BYTES} from "./hosted-format.mjs?v=west-release-v2";
+import {prepareEncounterRoster} from "./contract.mjs?v=west-release-v2";
 import {insideWest} from "./layout.mjs";
 import {createEncounterSimulation} from "../../../npc/encounter-behavior.mjs?v=west-behavior-v2";
 export function nearWest(position){return !!position&&insideWest([position.x,position.y,position.z],-80);}
@@ -12,7 +12,7 @@ export async function loadHostedSolo({city,npcs,signal,solo}){
  if(res.status===404)return null;if(!res.ok)throw Error("Manifesto indisponível.");
  const pack=validateHostedRelease(await res.json());if(!pack)return null;
  const layout=await city.prepareWestEncounterLayout();if(!layout?.validated)throw Error("Rotas rejeitadas pelo terreno.");
- const binary=await fetch(new URL("pack.bin",root),{signal});if(!binary.ok)throw Error("Pack hospedado indisponível.");
+ const binary=await fetch(new URL("pack.bin",root),{signal});if(binary.status===404)return null;if(!binary.ok)throw Error("Pack hospedado indisponível.");
  const buffer=await binary.arrayBuffer();if(buffer.byteLength!==LOCAL_PACK_BYTES)throw Error("Tamanho incorreto.");
  const parts=await verifyHostedReviewPack(buffer);
  const loader=new GLTFLoader(),draco=new DRACOLoader();draco.setDecoderPath("https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/");loader.setDRACOLoader(draco);
