@@ -1,5 +1,5 @@
 // Diagnostic surface survey. Keep actual skin intersections; do not bridge missing geometry.
-export function surveyH12Saddle(T,root,visual){
+export function surveyH12Saddle(T,root,visual,{rider=null}={}){
  root.updateWorldMatrix(true,true);
  const body=/^(Spine[123]|Neck[1-7]|Pelvis1|Head1|Jaw1)$/;
  const tris=[],hit=new T.Vector3(),bary=new T.Vector3();
@@ -47,6 +47,30 @@ export function surveyH12Saddle(T,root,visual){
  }
  // A narrow central panel can be measured separately from the outer straps.
  const central=rows.flatMap(row=>row.slice(3,10)),centralValid=central.filter(Boolean);
+ // Candidate straddle fit: use the upper flanks, not the full barrel width. All points are actual ray hits.
+ const seatCandidates=[];
+ if(rider){
+  const validRider=["hipWidth","legLeft","legRight","armLeft","armRight","shoulderHeight","height"].every(k=>Number.isFinite(rider[k])&&rider[k]>0);
+  if(!validRider)throw Error("Missing measured rider dimensions");
+  for(let i=2;i<=10;i++){
+   const row=rows[i],top=row[6];if(!top)continue;
+   for(const elevation of [.13,.20,.27]){
+    const hips=top.p.clone().addScaledVector(up,elevation);
+    const leftHip=hips.clone().addScaledVector(right,-rider.hipWidth/2),rightHip=hips.clone().addScaledVector(right,rider.hipWidth/2);
+    for(let j=1;j<=5;j++){
+     const left=row[6-j],r=row[6+j];if(!left||!r||left.layers!==1||r.layers!==1)continue;
+     const leftAnkle=left.p.clone().addScaledVector(left.normal,.09),rightAnkle=r.p.clone().addScaledVector(r.normal,.09);
+     const lengths=[leftHip.distanceTo(leftAnkle),rightHip.distanceTo(rightAnkle)],vertical=[hips.clone().sub(leftAnkle).dot(up),hips.clone().sub(rightAnkle).dot(up)];
+     const ratios=[lengths[0]/rider.legLeft,lengths[1]/rider.legRight];
+     // No straight-leg stretch; require both feet below hips and opposite sides.
+     if(ratios.some(x=>x<.40||x>.90)||vertical.some(x=>x<.12)||leftAnkle.clone().sub(hips).dot(right)>=-.12||rightAnkle.clone().sub(hips).dot(right)<=.12)continue;
+     const width=leftAnkle.distanceTo(rightAnkle),score=Math.abs(ratios[0]-.72)+Math.abs(ratios[1]-.72)+Math.abs(i-6)*.04;
+     seatCandidates.push({station:i,offsetIndex:j,hipHeight:hips.y,footSpan:width,legRatios:ratios,vertical,score});
+    }
+   }
+  }
+  seatCandidates.sort((a,b)=>a.score-b.score);
+ }
  const finiteRange=(xs)=>{const v=xs.filter(Number.isFinite);return v.length?[Math.min(...v),Math.max(...v)]:null;};
- return {surfaceSamples:total,validSurfaceSamples:valid.length,complete:valid.length===total,centralPanel:{valid:centralValid.length,total:central.length,complete:centralValid.length===central.length,multiLayer:centralValid.filter(h=>h.layers>1).length},...counts,ambiguousSamples:valid.filter(h=>h.layers>1).length,missingByRow:rows.map(r=>r.filter(v=>!v).length),saddleStation:{topHeight:mid.topY,bodyWidth:mid.width,upperArc:mid.topArc},range:{width:finiteRange(sections.map(s=>s.width)),top:finiteRange(sections.map(s=>s.topY))},approach:{top:path("top"),left:path("left"),right:path("right")},releaseAllowed:false};
+ return {surfaceSamples:total,validSurfaceSamples:valid.length,complete:valid.length===total,centralPanel:{valid:centralValid.length,total:central.length,complete:centralValid.length===central.length,multiLayer:centralValid.filter(h=>h.layers>1).length},...counts,ambiguousSamples:valid.filter(h=>h.layers>1).length,missingByRow:rows.map(r=>r.filter(v=>!v).length),saddleStation:{topHeight:mid.topY,bodyWidth:mid.width,upperArc:mid.topArc},range:{width:finiteRange(sections.map(s=>s.width)),top:finiteRange(sections.map(s=>s.topY))},approach:{top:path("top"),left:path("left"),right:path("right")},riderReach:rider?{candidateCount:seatCandidates.length,best:seatCandidates[0]||null,groundHandReachEstimate:rider.shoulderHeight+Math.min(rider.armLeft,rider.armRight),measuredRider:rider,ikVerified:false,collisionVerified:false}:null,releaseAllowed:false};
 }
