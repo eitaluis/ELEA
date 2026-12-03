@@ -16,10 +16,10 @@ import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day
 import {createAmbientParticles} from "./core/ambient-particles.js?v=rain-wet-terrain-v13a-20261202";
 import {createFireFixtures} from "./core/fire-fixtures.mjs?v=forge-audio-v1-20261202";
 import {createRainWeather} from "./core/rain-weather.mjs?v=weather-puddle-preview-v15-20261203";
-import {createWorldWeather} from "./core/world-weather.mjs?v=rain-wet-terrain-v13-20261202";
+import {createWorldWeather} from "./core/world-weather.mjs?v=storm-preview-v16-20261203";
 import {createWorldTime} from "./core/world-time.mjs?v=day-night-fast-fire-v10-20261202";
-import {createDayNight} from "./core/day-night.mjs?v=mist-rain-response-v14-20261202";
-import {createLivingLight} from "./core/living-light.js?v=mist-rain-response-v14-20261202";
+import {createDayNight} from "./core/day-night.mjs?v=storm-preview-v16-20261203";
+import {createLivingLight} from "./core/living-light.js?v=storm-preview-v16-20261203";
 import {createEnvironmentSky} from "./core/environment.js?v=mobile-safe-boot-v4-20261202";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=mist-rain-response-v14-20261202";
 import * as THREE from "three";
@@ -32,7 +32,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-entry-guard-v2-20261202";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-panel-v1-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=therinsford-stable-v3-20261203";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=storm-preview-v16-20261203";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -154,8 +154,8 @@ const isOnline=()=>!!multiplayer;
 const actorState=root=>({position:root.position.toArray(),yaw:Math.atan2(Math.sin(root.rotation.y),Math.cos(root.rotation.y))});
 // GitHub Pages remains a solo client; the HTTPS Node host exposes the private room.
 const publicSolo=publicSoloPreview(location.href);
-const worldWeather=createWorldWeather(location.search,{safe:graphics.safe,solo:publicSolo});
-const rainWeather=createRainWeather(THREE,scene,camera,{mobile:mobileQuality,enabled:["rain","dynamic"].includes(worldWeather.snapshot().mode)});
+const worldWeather=createWorldWeather(location.search,{safe:graphics.safe,solo:publicSolo,reducedMotion:window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches??false});
+const rainWeather=createRainWeather(THREE,scene,camera,{mobile:mobileQuality,enabled:["rain","dynamic","storm"].includes(worldWeather.snapshot().mode)});
 const publicSaphira=false; // legacy diagnostic field: public solo never requests a private model
 const firePreview=publicSolo&&!publicSaphira&&new URLSearchParams(location.search).get("firePreview")==="1";
 const nativeGameRequired=privateGameExpected(location.href);
@@ -877,7 +877,7 @@ function animate() {
   const indoors=!!activeInterior&&!guidedFlight.active;
   cinematicLook.update(indoors);
   const timeState=worldTime.update(started?elapsedReal:0,isOnline());
-  const weatherState=worldWeather.update(timeState.hour);
+  const weatherState=worldWeather.update(timeState.hour,started?elapsedReal:0);
   audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active,daylight:timeState.daylight,fireSources:fireFixtures.audioSources(),weather:weatherState});
   if(city?.environmentTransition){const blend=city.environmentTransition();const baseline=regionalEnvironment.sample(blend.target,blend.weight,dt);if(!dayNight.setRegionalBaseline(baseline))regionalEnvironment.apply(baseline);}
   const timeDirection=dayNight.update(timeState,indoors,weatherState);

@@ -9,8 +9,8 @@ const output="qa-cinematic/"+region;await fs.mkdir(output,{recursive:true});
 const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage","--no-sandbox"]});
 const report={region,commit:process.env.GITHUB_SHA,profiles:[]};
 try{
- for(const mode of ["classic","cinematic","safe","night","mist","rain"]){
-  const context=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1});
+ for(const mode of ["classic","cinematic","safe","night","mist","rain","storm"]){
+  const context=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1,reducedMotion:mode==="storm"?"reduce":"no-preference"});
   const profile={mode,errors:[],shaderErrors:[],privateRequests:[]};report.profiles.push(profile);
   try{
    await context.route("https://unpkg.com/three@0.160.0/**",async route=>{
@@ -23,10 +23,10 @@ try{
    page.on("pageerror",e=>profile.errors.push(e.message));
    page.on("console",m=>{if(/Shader Error|VALIDATE_STATUS|shader.*compile|shader.*link/i.test(m.text()))profile.shaderErrors.push(m.text().slice(0,3000));});
    page.on("request",r=>{if(/onrender\.com|\/health(?:\?|$)|\/api\/rooms|\/api\/session/i.test(r.url()))profile.privateRequests.push(r.url());});
-   const url=new URL("http://127.0.0.1:8765/");url.searchParams.set("publicPreview","1");url.searchParams.set("region",region);url.searchParams.set("hour",mode==="night"?"22":"10.5");url.searchParams.set("render",["safe","night","mist","rain"].includes(mode)?"cinematic":mode);
+   const url=new URL("http://127.0.0.1:8765/");url.searchParams.set("publicPreview","1");url.searchParams.set("region",region);url.searchParams.set("hour",mode==="night"?"22":"10.5");url.searchParams.set("render",["safe","night","mist","rain","storm"].includes(mode)?"cinematic":mode);
    // Compare the approved standard moving layer, not the unverified volumetric/reflection previews.
-   if(["cinematic","night","mist","rain"].includes(mode))url.searchParams.set("clouds","1");
-   if(["mist","rain"].includes(mode))url.searchParams.set("weather",mode);
+   if(["cinematic","night","mist","rain","storm"].includes(mode))url.searchParams.set("clouds","1");
+   if(["mist","rain","storm"].includes(mode))url.searchParams.set("weather",mode);
    if(region==="palancar"&&mode==="night")url.searchParams.set("firePreview","1");
    if(mode==="safe"){url.searchParams.set("gpu","safe");url.searchParams.set("clouds","volume");url.searchParams.set("reflections","1");}
    await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:45000});
@@ -37,7 +37,7 @@ try{
    profile.state=await page.evaluate(()=>({render:ELEA_RUNTIME.renderDiagnostics.snapshot(),network:ELEA_RUNTIME.multiplayer.snapshot()}));
    const g=profile.state.render;assert(g.publicSolo&&!profile.state.network.online&&!profile.state.network.available);assert(!g.contextLost&&!g.frameError);
    if(mode==="safe"){assert(g.graphicsStartup.safe&&!g.postRendered&&g.status==="direct-render-gpu-safe");assert.equal(g.livingLight.clouds,"classic-disabled");assert.equal(g.ambientParticles.enabled,false);assert.equal(g.waterReflection.requested,false);assert.equal(g.livingLight.windMaterials,0);}else{assert(g.postRendered);assert.equal(g.heightFog,mode!=="classic");assert.equal(g.cinematicLook.active,mode!=="classic");assert.equal(g.livingLight.windMaterials>0,mode!=="classic");}
-   assert.equal(g.worldTime.hour,mode==="night"?22:10.5);assert(g.dayNight.enabled);assert.equal(g.weather.mode,["mist","rain"].includes(mode)?mode:"clear");if(mode==="rain"){assert(g.rainWeather.visible&&g.rainWeather.wetMaterials>0&&g.weather.rain>.8);assert(!g.ambientParticles.visible);assert.equal(g.rainWeather.puddleMode,"sampled-shallow-terrain-ibl");assert(g.rainWeather.puddleSites>=0&&g.rainWeather.puddleSites<=g.rainWeather.puddleLimit);assert.equal(g.rainWeather.splashVisible,g.rainWeather.puddleSites>0);assert(g.livingLight.wetFoliageMaterials>0&&g.livingLight.leafWetness>.8);if(region==="palancar")assert(g.rainWeather.rippleMaterials>0);}else{assert(!g.rainWeather.enabled);}if(mode==="mist"){assert.equal(g.weather.mist,.85);assert.equal(g.weather.overcast,.35);assert(g.dayNight.fogNear<6&&g.dayNight.fogFar<65);assert.equal(g.weatherMist,.85);}
+   assert.equal(g.worldTime.hour,mode==="night"?22:10.5);assert(g.dayNight.enabled);assert.equal(g.weather.mode,["mist","rain","storm"].includes(mode)?mode:"clear");if(["rain","storm"].includes(mode)){if(mode==="storm"){assert.equal(g.weather.storm,1);assert.equal(g.weather.flash,0);assert.equal(g.dayNight.stormFlash,0);}assert(g.rainWeather.visible&&g.rainWeather.wetMaterials>0&&g.weather.rain>.8);assert(!g.ambientParticles.visible);assert.equal(g.rainWeather.puddleMode,"sampled-shallow-terrain-ibl");assert(g.rainWeather.puddleSites>=0&&g.rainWeather.puddleSites<=g.rainWeather.puddleLimit);assert.equal(g.rainWeather.splashVisible,g.rainWeather.puddleSites>0);assert(g.livingLight.wetFoliageMaterials>0&&g.livingLight.leafWetness>.8);if(region==="palancar")assert(g.rainWeather.rippleMaterials>0);}else{assert(!g.rainWeather.enabled);}if(mode==="mist"){assert.equal(g.weather.mist,.85);assert.equal(g.weather.overcast,.35);assert(g.dayNight.fogNear<6&&g.dayNight.fogFar<65);assert.equal(g.weatherMist,.85);}
    if(mode==="night"){assert(g.worldTime.night>.9);assert(await page.evaluate(()=>document.body.classList.contains("elea-night")));}
    await page.screenshot({path:output+"/"+mode+".png",timeout:120000});
    if(mode==="cinematic"){

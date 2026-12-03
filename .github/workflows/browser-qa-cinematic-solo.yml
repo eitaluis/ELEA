@@ -31,7 +31,7 @@ permissions:
 jobs:
   comparison:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 42
     strategy:
       fail-fast: false
       matrix:
@@ -44,7 +44,7 @@ jobs:
         with:
           node-version: "22"
       - name: Test startup and solo routing
-        run: node --test tests/webgl-solo.test.mjs tests/regional-map.test.mjs tests/foliage-wind.test.mjs tests/world-time.test.mjs tests/fire-lighting.test.mjs tests/fire-fixtures.test.mjs tests/world-weather.test.mjs tests/rain-weather.test.mjs
+        run: node --test tests/webgl-solo.test.mjs tests/regional-map.test.mjs tests/foliage-wind.test.mjs tests/world-time.test.mjs tests/fire-lighting.test.mjs tests/fire-fixtures.test.mjs tests/world-weather.test.mjs tests/rain-weather.test.mjs tests/weather-audio.test.mjs
       - name: Install QA browser
         run: |
           npm install --no-save --no-package-lock playwright@1.51.1 three@0.160.0 pngjs@7.0.0

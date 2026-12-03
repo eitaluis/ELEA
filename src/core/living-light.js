@@ -12,10 +12,10 @@ export function foliageCandidate(node,material,region){
 export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,search="",manageHemisphere=true}={}){
  const params=new URLSearchParams(search),classic=params.get("render")==="classic",volumeRequested=params.get("clouds")==="volume",cloudOverride=params.get("clouds")==="1"||volumeRequested,volume=volumeRequested&&!mobile;
  const windTime={value:0},windStrength={value:0},leafWet={value:0};
- const wetAllowed=!classic&&["rain","dynamic"].includes(params.get("weather"));let windBase=0,coverageBase=.52;
+ const wetAllowed=!classic&&["rain","dynamic","storm"].includes(params.get("weather"));let windBase=0,coverageBase=.52;
  const windAllowed=!classic&&params.get("wind")!=="0";
  const original=new Map(),windDepths=new Map(),windNodes=new Map();let mesh=null,baseIntensity=hemisphere.intensity,inside=false,elapsed=0,cloudStatus="not-configured",enabled=false;
- const lightPosition=new T.Vector3(),lightTarget=new T.Vector3(),cameraPosition=new T.Vector3();
+ const lightPosition=new T.Vector3(),lightTarget=new T.Vector3(),cameraPosition=new T.Vector3(),cloudNight=new T.Color(0x283750),cloudShade=new T.Color(0x111928),stormColor=new T.Color(0xc3d6f7);
  function applyFoliage(root,region){
   if(classic)return;
   const blocked=new Set();root?.traverse(node=>{for(const m of Array.isArray(node.material)?node.material:[node.material])if(foliageCandidate(node,m,region)&&!canWindNode(node,m)&&!windNodes.has(node))blocked.add(m);});
@@ -148,7 +148,7 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
   mesh.material.uniforms.uEye.value.copy(cameraPosition);
   mesh.material.uniforms.uTime.value=elapsed;
   mesh.material.uniforms.uCoverage.value=Math.max(.18,coverageBase-.30*(weather?.overcast??0));
-  if(timeState){const u=mesh.material.uniforms;u.uLight.value.setHex(0xffecd6).lerp(new T.Color(0x283750),timeState.night);u.uShade.value.setHex(0x8495a7).lerp(new T.Color(0x111928),timeState.night);}
+  if(timeState){const u=mesh.material.uniforms;u.uLight.value.setHex(0xffecd6).lerp(cloudNight,timeState.night).lerp(stormColor,(weather?.flash??0)*.9);u.uShade.value.setHex(0x8495a7).lerp(cloudShade,timeState.night).lerp(stormColor,(weather?.flash??0)*.7);}
  }
  function dispose(){
   if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh=null;}
