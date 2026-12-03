@@ -99,8 +99,27 @@ try{
  assert.equal(source.templates.length,3);
  assert.equal(source.baseParts.length,0);
  for(const t of source.templates){assert(t.fit.scale>0&&Number.isFinite(t.fit.scale));assert(t.fit.adaptedExtent<=8.500001);assert(t.fit.adaptedBodyExtent<=2.800001);for(const p of [...t.near,...t.far])assert(p.geometry.attributes.position.array.every(Number.isFinite));}
- const bounds=source.templates.map(t=>({source:t.source,fit:t.fit,near:t.near.map(p=>({min:p.geometry.boundingBox.min.toArray(),max:p.geometry.boundingBox.max.toArray(),vertices:p.geometry.attributes.position.count})),far:t.far.length}));
+ // The actual mapped trunk vertices, not just the intended layout radius.
+ const {trunkRadiusAt}=await import("../src/regions/east/du-weldenvarden-west/source-trees.js");
+ const representative=forestColliders([{x:0,z:0,radius:2.5}]);
+ for(let i=0;i<3600;i++){const a=i*Math.PI/1800,x=2.8*Math.cos(a),z=2.8*Math.sin(a);assert(representative.some(b=>x>=b.minX&&x<=b.maxX&&z>=b.minZ&&z<=b.maxZ));}
+ for(const t of source.templates){
+  assert(Math.abs(t.proportions.radiusRatio-1)<1e-9);
+  assert(t.fit.groundExtent<=2.800001);
+  for(const part of [...t.near,...t.far]){
+   const pos=part.geometry.attributes.position;
+   for(let j=0;j<pos.count;j++){
+    const x=pos.getX(j),z=pos.getZ(j),y=pos.getY(j),r=Math.hypot(x,z);
+    assert(r<=8.500002);
+    if(y<=8.68-1e-6)assert(r<=2.800002);
+   }
+  }
+ }
+ assert.equal(trunkRadiusAt(2.5,.1),2.5);
+ assert(trunkRadiusAt(5,.1)>2.5&&trunkRadiusAt(5,.1)<2.8);
+ const bounds=source.templates.map(t=>({source:t.source,fit:t.fit,proportions:t.proportions,near:t.near.map(p=>({min:p.geometry.boundingBox.min.toArray(),max:p.geometry.boundingBox.max.toArray(),vertices:p.geometry.attributes.position.count})),far:t.far.length}));
  console.log("ACTUAL_SOURCE_TRUNKS "+JSON.stringify(bounds));
+ console.log("TRUNK_RADIUS_RESTORED_QA "+JSON.stringify({variants:source.templates.map(t=>({source:t.source,...t.proportions,groundExtent:t.fit.groundExtent})),collisionEnvelopeVerified:true}));
 }finally{globalThis.fetch=originalFetch;for(const o of ownedSource)o.dispose?.();}
 
 import {createApproachData,buildWestApproach,APPROACH_BOUNDS} from "../src/regions/east/west-approach.mjs";
