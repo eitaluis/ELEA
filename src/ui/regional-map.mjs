@@ -32,6 +32,7 @@ export function filterMapCatalog(groups,query){
  const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim(),words=norm(query).split(/\s+/).filter(Boolean);
  return groups.map(g=>({...g,items:g.items.filter(e=>words.every(t=>norm([g.label,e.label,e.id,e.category].join(" ")).includes(t)))})).filter(g=>g.items.length);
 }
+export function filterAtlasRegions(regions,query){return (regions||[]).map(r=>({...r,groups:filterMapCatalog(r.groups.map(g=>({...g,label:r.label+" · "+g.label})),query)})).filter(r=>r.groups.length);}
 export function createRegionalMap({read,available=()=>[],travel=()=>false,regionOptions=()=>[],openRegion=()=>false}){
  let view=null,background=null,cacheKey="",poseKey="",mode="region",timer=0,ctx=null,canvas=null,status=null,list=null,markers=[],legendKey="",selected=null,query="",selectionEl=null,groups=[],safe=new Set(),focusPoint=null,opened=new Set(),controls=null;
  function renderBase(data,bounds,projection){
@@ -57,13 +58,15 @@ export function createRegionalMap({read,available=()=>[],travel=()=>false,region
  function modeButtons(){for(const b of controls?.querySelectorAll("[data-map-mode]")||[])b.setAttribute("aria-pressed",String(b.dataset.mapMode===mode));}
  function choose(entry){selected=entry.id;focusPoint=entry.position;mode="focus";modeButtons();draw(true);for(const b of list.querySelectorAll("[data-map-id]"))b.setAttribute("aria-pressed",String(b.dataset.mapId===selected));}
  function directory(data){
-  const visible=filterMapCatalog(groups,query),next=JSON.stringify([data.id,visible.map(g=>[g.id,g.items.map(e=>[e.id,e.label,e.key,safe.has(e.key)])])]);
-  if(next===legendKey)return;legendKey=next;list.replaceChildren(el("p","map-index-count",visible.reduce((n,g)=>n+g.items.length,0)+" pontos registrados"));
+  const visible=filterMapCatalog(groups,query),remote=filterAtlasRegions(data.atlas,query),options=regionOptions(),next=JSON.stringify([data.id,visible.map(g=>[g.id,g.items.map(e=>[e.id,e.label,e.key,safe.has(e.key)])]),remote,options.map(r=>[r.id,r.disabled])]);
+  if(next===legendKey)return;legendKey=next;list.replaceChildren(el("p","map-index-count",visible.reduce((n,g)=>n+g.items.length,0)+" pontos na região atual"));list.append(el("h3","map-index-count",data.label+" · mapa ativo"));
   for(const g of visible){const group=el("details","region-group");group.open=!!query||opened.has(g.id)||(!opened.size&&g===visible[0]);group.ontoggle=()=>{if(!query){if(group.open)opened.add(g.id);else opened.delete(g.id);}};
    group.append(el("summary","",g.label+" · "+g.items.length));const items=el("div","map-index-items"),ids=new Set(g.items.map(e=>e.id));
    function append(e,depth=0){const b=button("",()=>choose(e));b.className="map-index-item";b.dataset.mapId=e.id;b.style.paddingInlineStart=(10+14*depth)+"px";b.setAttribute("aria-pressed",String(e.id===selected));b.append(el("strong","",destinationLabel(e)),el("small","",e.key!==undefined&&safe.has(e.key)?"Atalho "+e.key:e.category==="interior"?"Interior · localizar":e.category==="nível técnico"?"Nível técnico · localizar":e.key!==undefined?"Atalho indisponível":"Localizar no mapa"));items.append(b);for(const child of g.items.filter(v=>v.parentId===e.id))append(child,depth+1);}
    for(const e of g.items)if(!e.parentId||!ids.has(e.parentId))append(e);group.append(items);list.append(group);
-  }if(!visible.length)list.append(el("p","","Nenhum local corresponde à busca."));
+  }if(!visible.length)list.append(el("p","","Nenhum resultado na região atual."));
+  for(const r of remote){const section=el("details","region-group");section.open=!!query;section.append(el("summary","",r.label+" · consultar região"));const body=el("div","map-index-items"),option=options.find(o=>o.id===r.id);body.append(el("p","map-note","Índice de nomes · região não carregada. Coordenadas e acesso dependem da cena."));if(option)body.append(button(option.disabled?"Entrada indisponível neste modo":"Abrir região (prévia)",()=>openRegion(r.id),option.disabled));for(const g of r.groups){const sub=el("details","region-group");sub.open=!!query;sub.append(el("summary","",g.label+" · "+g.items.length));const items=el("div","map-index-items");for(const e of g.items)items.append(el("p","map-note",e.label));sub.append(items);body.append(sub);}section.append(body);list.append(section);}
+  if(!visible.length&&!remote.length)list.append(el("p","","Nenhum local corresponde à busca."));
  }
  function draw(force=false){
   const data=read();if(!canvas||!ctx||!data||!valid(data.position)||!Array.isArray(data.bounds)||data.bounds.length!==4)return;
@@ -88,7 +91,7 @@ export function createRegionalMap({read,available=()=>[],travel=()=>false,region
   for(const [name,value] of [["Região inteira","region"],["Minha área","local"]]){const b=button(name,()=>setMode(value));b.dataset.mapMode=value;controls.append(b);}modeButtons();for(const r of regionOptions())controls.append(button(r.label+" ↗",()=>openRegion(r.id),r.disabled));parent.append(controls);
   const layout=el("div","map-directory-layout"),visual=el("div","map-visual"),index=el("section","map-directory");index.setAttribute("aria-label","Locais e sublocais");
   canvas=el("canvas","regional-map-canvas");canvas.width=800;canvas.height=520;canvas.setAttribute("aria-label","Mapa do terreno construído; selecione também pela lista");ctx=canvas.getContext("2d");status=el("p","regional-map-position");selectionEl=el("div","map-selection");
-  const search=el("input","map-search");search.type="search";search.placeholder="Buscar local ou sublocal";search.setAttribute("aria-label","Buscar local ou sublocal");search.oninput=()=>{query=search.value;legendKey="";draw(true);};list=el("div","map-directory-list");
+  const search=el("input","map-search");search.type="search";search.placeholder="Buscar em todas as regiões";search.setAttribute("aria-label","Buscar em todas as regiões");search.oninput=()=>{query=search.value;legendKey="";draw(true);};list=el("div","map-directory-list");
   canvas.addEventListener("click",e=>{const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;const x=(e.clientX-b.left)*canvas.width/b.width,y=(e.clientY-b.top)*canvas.height/b.height,hits=markers.filter(m=>Math.hypot(m.x-x,m.y-y)<=14);if(hits.length!==1)return;const hit=hits[0];if(hit.entries.length===1)choose(hit.entries[0]);else{focusPoint=hit.entries[0].position;selected=null;mode="focus";modeButtons();draw(true);}});
   visual.append(canvas,status,selectionEl,el("p","map-note","Pontos próximos são agrupados. Selecione pelo índice para aproximar. Atalhos são testes, não viagens narrativas."));index.append(search,list);layout.append(visual,index);parent.append(layout);if(!ctx){status.textContent="Mapa 2D indisponível neste navegador.";return;}draw(true);timer=window.setInterval(()=>draw(),350);
  }
