@@ -48,6 +48,10 @@ try{
  await capture(46,"01-plains");
  await capture(47,"02-forest-arrival");
  assert.equal(evidence.views.at(-1).fogWeight,0);
+ await capture(54,"03a-west-approach");
+ await page.waitForFunction(()=>{const c=ELEA_RUNTIME.environmentDiagnostics.snapshot().eastLinkQA.forestAssets.approachCover;return c?.grass.instances>0&&c?.stones.instances>0;},null,{timeout:90000});
+ evidence.connectedApproach=(await snapshot()).status.forestAssets.approachCover;
+ await page.screenshot({path:output+"/03a-west-approach.jpg",type:"jpeg",quality:85,timeout:45000});
  await capture(55,"03-transition");
  await capture(53,"04-ancient-grove");
  assert.equal(evidence.views.at(-1).fogWeight,1);
@@ -70,6 +74,13 @@ try{
  await page.waitForFunction(()=>!document.querySelector("#start-button").disabled,null,{timeout:180000});
  await page.locator("#start-button").click();
  await page.waitForFunction(()=>document.querySelector("#loading").classList.contains("is-hidden")&&window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=4,null,{timeout:90000});
+ assert(await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(41)));
+ await page.waitForFunction(()=>{const c=ELEA_RUNTIME.environmentDiagnostics.snapshot().approachCover;return c?.grass.instances>0&&c?.stones.instances>0;},null,{timeout:90000});
+ evidence.isolatedApproach=await page.evaluate(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot().approachCover);
+ assert.deepEqual(evidence.isolatedApproach.signature,evidence.connectedApproach.signature);
+ assert.equal(evidence.isolatedApproach.rockSource,evidence.connectedApproach.rockSource);
+ await page.screenshot({path:output+"/06-isolated-west-approach.jpg",type:"jpeg",quality:85,timeout:45000});
+ console.log("EAST_APPROACH_BROWSER_PARITY "+JSON.stringify({signature:evidence.isolatedApproach.signature,connected:evidence.connectedApproach,isolated:evidence.isolatedApproach}));
  assert(await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(23)));
  const frame=await page.evaluate(()=>ELEA_RUNTIME.renderDiagnostics.snapshot().renderedFrames);
  await page.waitForFunction(n=>ELEA_RUNTIME.renderDiagnostics.snapshot().renderedFrames>=n+12,frame,{timeout:90000});
