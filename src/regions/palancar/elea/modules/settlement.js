@@ -1,5 +1,5 @@
 import {buildBridgeStructure} from "./therinsford-bridge.js";
-import {buildTherinsford} from "./therinsford-blockout.js?v=therinsford-craft-v1-20261202";
+import {buildTherinsford} from "./therinsford-blockout.js?v=therinsford-daylight-v2-20261203";
 import {fetchSpineRelief} from "./spine-relief.js";
 import {southDestinations} from "./south-palancar.js";
 import {upperDestinations,upperFlightRoute} from "./upper-spine.js?v=palancar-topology-cache-v1-20261202";
