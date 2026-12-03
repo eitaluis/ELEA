@@ -11,7 +11,7 @@ const valid=p=>Array.isArray(p)&&p.length>=3&&p.every(Number.isFinite);
 export const destinationLabel=d=>String(d.label||"Local").replace(/\(blockout\)/gi,"(em construção)");
 export function mapHit(markers,x,y,radius=12){
  const hits=markers.filter(m=>Math.hypot(m.x-x,m.y-y)<=radius);
- return hits.length===1?hits[0].key:null; // overlapping points must be chosen from the list
+ return hits.length===1&&hits[0].available!==false?hits[0].key:null; // overlapping points must be chosen from the list
 }
 export function createRegionalMap({read,available=()=>[],travel=()=>false}){
  let view=null,background=null,cacheKey="",poseKey="",mode="region",timer=0,ctx=null,canvas=null,status=null,list=null,markers=[],legendKey="";
@@ -44,7 +44,7 @@ export function createRegionalMap({read,available=()=>[],travel=()=>false}){
   const entries=(data.destinations||[]).filter(d=>valid(d.position)&&d.id!=="guided-flight");
   const inView=d=>d.position[0]>=view.bounds[0]&&d.position[0]<=view.bounds[2]&&d.position[2]>=view.bounds[1]&&d.position[2]<=view.bounds[3];
   const safe=new Set(available().map(d=>d.key));markers=[];
-  for(const d of entries.filter(inView)){const [x,y]=pr.point(d.position[0],d.position[2]);ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle=safe.has(d.key)?"#142024":"#404040";ctx.fill();ctx.strokeStyle=safe.has(d.key)?"#dfc893":"#999999";ctx.lineWidth=1;ctx.stroke();ctx.fillStyle="#f6e7bd";ctx.font="9px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(d.key),x,y);if(safe.has(d.key))markers.push({key:d.key,x,y});}
+  for(const d of entries.filter(inView)){const [x,y]=pr.point(d.position[0],d.position[2]);ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle=safe.has(d.key)?"#142024":"#404040";ctx.fill();ctx.strokeStyle=safe.has(d.key)?"#dfc893":"#999999";ctx.lineWidth=1;ctx.stroke();ctx.fillStyle="#f6e7bd";ctx.font="9px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(d.key),x,y);markers.push({key:d.key,x,y,available:safe.has(d.key)});}
   const [x,y]=pr.point(data.position[0],data.position[2]);ctx.save();ctx.translate(x,y);ctx.rotate(-(data.yaw||0));ctx.beginPath();ctx.moveTo(0,11);ctx.lineTo(-7,-6);ctx.lineTo(0,-3);ctx.lineTo(7,-6);ctx.closePath();ctx.fillStyle="#fff4ce";ctx.strokeStyle="#121b1e";ctx.lineWidth=2;ctx.stroke();ctx.fill();ctx.restore();
   ctx.fillStyle="#fff4ce";ctx.font="bold 12px system-ui";ctx.textAlign="left";ctx.textBaseline="bottom";ctx.fillText("VOCÊ",Math.min(canvas.width-54,x+10),Math.max(18,y-9));
   status.textContent="Você está em "+data.label+" · X "+Math.round(data.position[0])+" m · Z "+Math.round(data.position[2])+" m · altitude "+Math.round(data.position[1])+" m";
