@@ -30,3 +30,6 @@ test("runtime imports regional environment factory before using it",()=>{const s
 
 import {createStreamingBudget,frameCheckpoint} from "../src/core/mobile-frame-budget.mjs";
 test("mobile vegetation shares one allocation slot across all fields",()=>{const b=createStreamingBudget(.35);b.begin(0);assert(b.take());assert(!b.take());b.begin(.2);assert(!b.take());b.begin(.16);assert(b.take());assert(!b.take());assert(frameCheckpoint(4));assert(frameCheckpoint(120));assert(!frameCheckpoint(121));});
+
+import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "../src/core/mobile-render-profile.mjs";
+test("mobile render policy reacts to sustained over-budget work and respects lower limits",()=>{const p=createMobileRenderPolicy();for(let i=0;i<11;i++)p.sample({triangles:3000000,calls:1200,cpuMs:100});assert.equal(p.snapshot().far,900);p.sample({triangles:3000000,calls:1200,cpuMs:100});assert.equal(p.snapshot().far,720);for(let i=0;i<200;i++)p.sample({triangles:3000000,calls:1200,cpuMs:100});assert.equal(p.snapshot().far,350);assert.equal(p.snapshot().ratio,.4);assert.equal(p.snapshot().targetTriangles,300000);for(let i=0;i<100;i++)p.sample({triangles:100,calls:1,cpuMs:1});assert.equal(p.snapshot().far,350);});

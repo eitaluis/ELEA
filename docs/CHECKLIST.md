@@ -378,3 +378,9 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 ### Eragon — figurino de Herança
 - [x] Asset aprovado pelo usuário, upload e validação de estrutura/rig/animação (47016025517), integração do GLB exclusivo de Eragon.
 - [ ] QA visual de ombros, braços, movimento, combate e montaria; desktop/mobile; confirmação de publicação conjunta. Rosto e equipamentos finais pendentes.
+
+## Mobile Renderer 2.0 — P0
+- [x] Fase 01: política global adaptativa de orçamento e métricas por frame.
+- [ ] Medir custo por categoria e validar perfil no Safari físico; metas 300k triângulos/150 draws/30 FPS não atingidas comprovadamente.
+- [ ] Fase 02: LOD espacial de terreno e vegetação, agrupamento técnico e descarte.
+- [ ] Fases 03–07: interiores, arquitetura, personagens, iluminação/água, streaming integral e crossplay; gate visual para variantes de assets.
