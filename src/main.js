@@ -1,4 +1,4 @@
-import {createRegionalEnvironment} from "./core/regional-environment.mjs?v=regional-env-fix-20261202";
+import {createRegionalEnvironment} from "./core/regional-environment.mjs?v=east-horizon-qa-v1";
 import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible-solo-v6-20261202";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
@@ -32,7 +32,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=cross-mo
 import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=palancar-map-travel-v2-20261203";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=palancar-arrival-v1-20261203";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=east-horizon-qa-v1";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -895,7 +895,7 @@ function animate() {
   const dragonAudioSource=dragonAudioMotion?.flight&&dragonAudioMotion.animation==="fly"&&recall?.state==="fly"&&!guidedFlight.active&&!nativeSaphiraInstance?.mountAssistActive()&&saphira?.root
     ?{native:true,airborne:true,actorId:"saphira",position:saphira.root.position}:null;
   audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active,daylight:timeState.daylight,fireSources:fireFixtures.audioSources(),weather:weatherState,dragon:dragonAudioSource});
-  if(city?.environmentTransition){const blend=city.environmentTransition();const baseline=regionalEnvironment.sample(blend.target,blend.weight,dt);if(!dayNight.setRegionalBaseline(baseline))regionalEnvironment.apply(baseline);}
+  if(city?.environmentTransition){const blend=city.environmentTransition();const baseline=regionalEnvironment.sample(blend.target,blend.weight,dt,blend.fogWeight);if(!dayNight.setRegionalBaseline(baseline))regionalEnvironment.apply(baseline);}
   const timeDirection=dayNight.update(timeState,indoors,weatherState);
   trackingShadows.update(eragon.root.position,timeDirection);
   renderPipeline.setTimeState(timeDirection?timeState:null,weatherState);
