@@ -89,7 +89,7 @@
         192,
         192
       ],
-      "sceneVersion": "0.7.3-forest-parity-qa",
+      "sceneVersion": "0.7.4-forest-cover-parity-qa",
       "visualApproval": "pending",
       "materialManifest": "assets/regions/east/du-weldenvarden/v2/manifest.json",
       "approach": {
@@ -175,7 +175,7 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Both entry paths use same forest source pin and actual tree signature. Isolated preview requests same approved meadow albedo as connected; fallback reported, environmental parity not yet complete. Public solo menu exposes explicit connected QA. No production travel promotion.",
+  "notes": "Forest owns the approach grass and stone composition in either entry; shared source/LOD factories, atlas seed and local positions; connected corridor excludes forest-owned cover. Previous contract passed, latest browser and regression pending; no production promotion.",
   "corridorQA": {
     "status": "mounted-opt-in-solo-horizon-and-patch-qa",
     "module": "src/regions/east/east-link.mjs",
@@ -295,17 +295,22 @@
       "capture": "fixed 10:30 clear sky, safe graphics, 960x540"
     },
     "parity": {
-      "status": "shared-ground-source-and-geometry-signature-integrated",
-      "testRun": 47049948317,
+      "status": "shared-ground-and-approach-cover-integrated",
+      "testRun": 47051749584,
       "isolatedKey": 23,
       "connectedKey": 53,
       "remaining": [
-        "shared approach grass and stone composition",
+        "actual approach and tree mesh browser comparison",
         "HDR and cinematic profile parity",
         "actual trunk radius correction",
         "private solo and multiplayer connected travel",
         "visual and device QA"
-      ]
+      ],
+      "previousContract": "passed-47049948317",
+      "approachKeys": {
+        "isolated": 41,
+        "connected": 54
+      }
     }
   }
 }
