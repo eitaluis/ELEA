@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'src/regions/east/east-link-scene.mjs'
+      - 'src/regions/east/du-weldenvarden-west/region-definition.mjs'
+      - 'src/regions/east/du-weldenvarden-west/scene.js'
+      - 'src/core/landscape-meadow.mjs'
       - 'tests/east-link-runtime.mjs'
       - 'tests/east-edge-environment.mjs'
       - 'tests/east-cover.mjs'
@@ -33,7 +36,7 @@ jobs:
           node --experimental-default-type=module tests/east-cover.mjs
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 25
     needs: contract
     steps:
       - uses: actions/checkout@v4
