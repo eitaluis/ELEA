@@ -1,11 +1,12 @@
 import {inventoryActions} from "../core/rider-inventory-catalog.mjs?v=inventory-panel-v1-20261202";
-import {createRegionalMap} from "./regional-map.mjs?v=cinematic-wind-v8-20261202";
+import {createRegionalMap,destinationLabel} from "./regional-map.mjs?v=palancar-map-travel-v1-20261203";
 import {shortcutLabel} from "../core/test-travel.js?v=palancar-south-0965e35";
 // Visible shortcuts for the existing validated regional QA travel and rider inventory.
 export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regionOptions=()=>[],openRegion=()=>false,mapData=()=>null}){
   const bar=document.getElementById("quick-menu"),list=document.getElementById("quick-destinations"),dialog=document.getElementById("quick-dialog"),title=document.getElementById("quick-title"),content=document.getElementById("quick-content");
   let active=null,disposed=false,notice="",trigger=null,inventoryFilter="all";
-  const map=createRegionalMap({read:mapData});
+  const jump=key=>{close();return travel(key);};
+  const map=createRegionalMap({read:mapData,available:destinations,travel:jump});
   function button(label,fn,disabled=false){const b=document.createElement("button");b.type="button";b.textContent=label;b.disabled=disabled;b.addEventListener("click",fn);return b;}
   function line(text){const p=document.createElement("p");p.textContent=text;return p;}
   function draw(){
@@ -72,7 +73,7 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regio
         const group=document.createElement("details");group.className="region-group";group.open=true;
         const heading=document.createElement("summary");heading.textContent=region;group.append(heading);
         const items=document.createElement("div");items.className="region-items";
-        for(const d of entries)items.append(button(shortcutLabel(d.key)+" · "+d.label,()=>{close();travel(d.key);}));
+        for(const d of entries)items.append(button(shortcutLabel(d.key)+" · "+destinationLabel(d),()=>jump(d.key)));
         group.append(items);content.append(group);
       }
       if(!regions.size)content.append(line("Nenhum destino seguro disponível."));
