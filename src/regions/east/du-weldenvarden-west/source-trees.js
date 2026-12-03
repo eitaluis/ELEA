@@ -35,8 +35,7 @@ export function normalization(T,parts){
  if(r<.025||crown<r)throw Error("Invalid source trunk radius");
  return {cx,cz,y:box.min.y,h,r,crown};
 }
-// Keep the original trunk topology. A single horizontal scale is used from
-// foot to tip: no height-dependent compression of the upper trunk.
+// Keep original triangle topology and preserve the bark mapping.
 // UV seam is split per triangle to avoid a long stretched stripe.
 export function trunkUV(T,geometry){
  const g=geometry.index?geometry.toNonIndexed():geometry.clone(),a=g.attributes.position,uv=new Float32Array(a.count*2);
@@ -47,35 +46,43 @@ export function trunkUV(T,geometry){
  }
  g.setAttribute("uv",new T.BufferAttribute(uv,2));return g;
 }
-// A broad source root flare or a leaning upper trunk is not a load error.
-// Normalize once across the entire tree, using the lower solid body for
-// collision and the full silhouette only as a conservative extent cap.
+// Restore the approved body radius without uniformly shrinking the entire
+// trunk to accommodate exceptional root flare/lean. Continuous monotone
+// radial mapping, identical in both LODs; original topology stays intact.
+export const TRUNK_REFERENCE_RADIUS=2.5;
+export const TRUNK_GROUND_CAP=2.8;
+export function trunkRadiusAt(rawRadius,y){
+ const cap=TRUNK_GROUND_CAP+(8.5-TRUNK_GROUND_CAP)*smooth(.20,.55,y);
+ if(rawRadius<=TRUNK_REFERENCE_RADIUS)return rawRadius;
+ const headroom=cap-TRUNK_REFERENCE_RADIUS;
+ return TRUNK_REFERENCE_RADIUS+headroom*(-Math.expm1(-(rawRadius-TRUNK_REFERENCE_RADIUS)/headroom));
+}
 export function trunkFit(parts,n){
- let full=0,body=0;
+ let full=0,body=0,adaptedExtent=0,adaptedBodyExtent=0,groundExtent=0;
+ const scale=TRUNK_REFERENCE_RADIUS/n.r;
+ if(!Number.isFinite(scale)||scale<=0)throw Error("Invalid source trunk scale");
  for(const p of parts.filter(isTrunk)){
   const a=p.geometry.attributes.position;
   for(let i=0;i<a.count;i++){
-   const r=Math.hypot(a.getX(i)-n.cx,a.getZ(i)-n.cz),y=(a.getY(i)-n.y)/n.h;
-   full=Math.max(full,r);
-   if(y>=.018&&y<=.09)body=Math.max(body,r);
+   const r=Math.hypot(a.getX(i)-n.cx,a.getZ(i)-n.cz),y=(a.getY(i)-n.y)/n.h,adapted=trunkRadiusAt(r*scale,y);
+   full=Math.max(full,r);adaptedExtent=Math.max(adaptedExtent,adapted);
+   if(y>=.018&&y<=.09){body=Math.max(body,r);adaptedBodyExtent=Math.max(adaptedBodyExtent,adapted);}
+   if(y<=.20)groundExtent=Math.max(groundExtent,adapted);
   }
  }
  if(!Number.isFinite(full)||full<=0||!Number.isFinite(body))throw Error("Invalid source trunk dimensions");
- const scale=Math.min(2.5/n.r,8.5/full,body>0?2.80/body:Infinity);
- if(!Number.isFinite(scale)||scale<=0)throw Error("Invalid source trunk scale");
- return {scale,originalRadius:n.r,sourceExtent:full,sourceBodyExtent:body,adaptedExtent:full*scale,adaptedBodyExtent:body*scale};
+ return {mode:"reference-radius-local-flare-cap",scale,originalRadius:n.r,sourceExtent:full,sourceBodyExtent:body,adaptedExtent,adaptedBodyExtent,groundExtent};
 }
-// Measure the lower trunk against the original approved 2.5 m template radius.
 export function measureTrunkProportions(fit){
- const reference=2.5,actual=fit.originalRadius*fit.scale;
+ const reference=TRUNK_REFERENCE_RADIUS,actual=trunkRadiusAt(fit.originalRadius*fit.scale,.1);
  return {referenceRadius:reference,actualRadius:actual,radiusRatio:actual/reference,uncappedScale:reference/fit.originalRadius,bodyExtentAtReference:fit.sourceBodyExtent*reference/fit.originalRadius,fullExtentAtReference:fit.sourceExtent*reference/fit.originalRadius};
 }
 function adapt(T,parts,n,fit,owned){
  return parts.filter(isTrunk).map(p=>{
   const a=p.geometry.attributes.position;
   for(let i=0;i<a.count;i++){
-   const y=(a.getY(i)-n.y)/n.h;
-   a.setXYZ(i,(a.getX(i)-n.cx)*fit.scale,y*45-.32,(a.getZ(i)-n.cz)*fit.scale);
+   const y=(a.getY(i)-n.y)/n.h,x=(a.getX(i)-n.cx)*fit.scale,z=(a.getZ(i)-n.cz)*fit.scale,r=Math.hypot(x,z),k=r>0?trunkRadiusAt(r,y)/r:1;
+   a.setXYZ(i,x*k,y*45-.32,z*k);
   }
   a.needsUpdate=true;p.geometry.computeVertexNormals();
   const g=trunkUV(T,p.geometry);g.computeBoundingBox();g.computeBoundingSphere();owned.add(g);
