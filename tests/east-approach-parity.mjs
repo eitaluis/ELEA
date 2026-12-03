@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import * as T from "three";
+import {heightAt,extendedHeightAt,trail,forestLayout,forestColliders} from "../src/regions/east/du-weldenvarden-west/scene.js";
+import {createApproachData,approachTreeLayout} from "../src/regions/east/west-approach.mjs";
+import {createApproachCoverSamplers,approachCoverSignature,createApproachCover} from "../src/regions/east/du-weldenvarden-west/approach-cover.mjs";
+import {meadowGrassURLs,createMeadowField,normalizeRockTemplates,createRockField} from "../src/core/landscape-cover-assets.mjs";
+const data=createApproachData(heightAt,trail),colliders=forestColliders([...forestLayout(),...approachTreeLayout(data)]);
+const sampler=()=>createApproachCoverSamplers({heightAt:extendedHeightAt,roadPoints:data.roadPoints,colliders});
+const a=sampler(),b=sampler(),signature=approachCoverSignature(a);
+assert.deepEqual(signature,approachCoverSignature(b));assert(signature.grass>0&&signature.stones>0);
+for(let ix=-30;ix<-15;ix++)for(let iz=-6;iz<6;iz++)for(const kind of ["grass","stones"]){const list=a[kind](ix,iz,32);assert.deepEqual(list,b[kind](ix,iz,32));for(const p of list){assert(p.x>=-960&&p.x< -480);assert(Math.abs(p.z-data.roadZ(p.x))>=4.9);assert(!colliders.some(c=>p.x>c.minX-.5&&p.x<c.maxX+.5&&p.z>c.minZ-.5&&p.z<c.maxZ+.5));}}
+assert.equal(a.grass(-31,0,32).length,0);assert.equal(a.stones(-15,0,32).length,0);
+assert.deepEqual(meadowGrassURLs(true),[meadowGrassURLs(false)[2]]);
+const root=new T.Group(),source=new T.Group(),material=new T.MeshStandardMaterial(),geometry=new T.BoxGeometry(.4,.8,.4);
+source.add(new T.Mesh(geometry,material));const owned=new Set(),rocks=normalizeRockTemplates(T,source,owned);
+const camera=new T.PerspectiveCamera();camera.position.set(-900,2,data.roadZ(-900));
+const stream=createApproachCover({samplers:a,lowMemory:true,grassFactory:spots=>createMeadowField(T,root,[{scene:source}],spots),stoneFactory:spots=>createRockField(T,root,rocks,spots)});
+for(let i=0;i<45;i++)stream.update(camera.position.x,camera.position.z,camera,.23);
+const resident=stream.snapshot();assert(resident.grass.instances>0&&resident.stones.instances>0);assert(root.children.length>0);
+stream.update(0,0,camera,.23);assert.equal(root.children.length,0);
+stream.dispose();assert.equal(root.children.length,0);owned.forEach(g=>g.dispose());geometry.dispose();material.dispose();
+console.log("EAST_APPROACH_PARITY_QA "+JSON.stringify({signature,resident,localOwnership:true,noDuplicateMeshes:true}));
