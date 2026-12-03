@@ -1,5 +1,5 @@
 import {offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
-import {bootJournal,interruptedEntry} from "./core/boot-journal.mjs?v=mobile-renderer-2-integrated-20261203";
+import {bootJournal,interruptedEntry} from "./core/boot-journal.mjs?v=mobile-resident-v11-20261203";
 import {activeRegion} from "./core/region-preview.mjs?v=mobile-renderer-2-integrated-20261203";
 // Lightweight entrypoint: let the HTML/CSS paint before loading the 3D runtime.
 const loadingTitle = document.getElementById("loading-title");
@@ -23,9 +23,9 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=mobile-renderer-2-integrated-20261203");
+      await import("./main.js?v=mobile-resident-v11-20261203");
     } catch (error) {
-      bootJournal.mark("import-error",error?.code||null);
+      bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
       const webglFailure=error?.code==="ELEA_WEBGL_UNAVAILABLE";
       if (loadingMessage) loadingMessage.textContent = webglFailure?"O navegador não conseguiu disponibilizar um contexto WebGL. Feche outras abas de jogos 3D, reinicie o navegador e verifique a aceleração gráfica.": "O motor 3D não pôde ser carregado. Verifique a conexão e tente novamente.";

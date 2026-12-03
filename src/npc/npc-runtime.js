@@ -696,6 +696,13 @@ export class NpcRuntime {
     else releaseStation(actor,'route');
   }
 
+  // Visibility only: no animation, task cancellation or simulation during pre-entry.
+  prepareEntryVisibility(playerRoot){
+    if(!playerRoot)return 0;
+    const p=this.root.worldToLocal(playerRoot.getWorldPosition(new this.T.Vector3()));let count=0;
+    for(const a of this.actors){a.group.visible=!!a.visual&&!a.life.consumed&&!a.encounter&&a.group.position.distanceTo(p)<=this.visibleDistance;if(a.group.visible)count++;}
+    return count;
+  }
   update(dt, context = {}) {
     if (this.disposed) return;
     dt = Math.min(Math.max(Number(dt) || 0, 0), 0.05);

@@ -3,12 +3,12 @@ import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfa
 import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible-solo-v6-20261202";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=public-solo-no-invite-v3-20261202";
-import {bootJournal} from "./core/boot-journal.mjs?v=mobile-renderer-2-integrated-20261203";
+import {bootJournal} from "./core/boot-journal.mjs?v=mobile-resident-v11-20261203";
 import {uniqueGeometryBytes} from "./core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "./core/mobile-render-profile.mjs?v=mobile-renderer-2-integrated-20261203";
 import {frameCheckpoint} from "./core/mobile-frame-budget.mjs?v=mobile-frame-v9";
 import {mobileEntryPhase,deferredEntryReady} from "./core/mobile-entry.mjs?v=mobile-entry-v5";
-import {createMobileGpuWarmup} from "./core/mobile-gpu-warmup.mjs?v=mobile-gpu-v6";
+import {createMobileGpuWarmup} from "./core/mobile-gpu-warmup.mjs?v=mobile-resident-v11-20261203";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day-night-v9-20261202";
@@ -42,7 +42,7 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=mobile-renderer-2-integrated-20261203";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=stacked-surfaces-v1-20261202";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-renderer-2-integrated-20261203";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=mobile-resident-v11-20261203";
 
 const currentRegion=activeRegion(location.search);
 const eastPreview=currentRegion.id===FOREST;
@@ -727,10 +727,12 @@ function animate() {
       if(!mobileWarmup){
         bootJournal.mark("entry-gpu-plan");
         updateCamera(.016,true);
+        const visibleNpcs=npcs?.prepareEntryVisibility(eragon.root)||0;
+        bootJournal.mark("entry-gpu-visibility",{visibleNpcs});
         mobileWarmup=createMobileGpuWarmup(THREE,scene,camera);
       }
       frameStage="entry-gpu-batch";
-      bootJournal.mark(frameStage,mobileWarmup.snapshot());
+      bootJournal.mark(frameStage,{...mobileWarmup.snapshot(),gpu:{textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries}});
       if(mobileWarmup.step(()=>renderPipeline.render(0))){
         animationFrameId=requestAnimationFrame(animate);return;
       }
@@ -893,7 +895,7 @@ function animate() {
   if(mobileQuality){
     entryFrames++;
     if(entryFrames===4){
-      bootJournal.mark("first-playable-frame",{revision:"mobile-renderer-2-integrated",frame:entryFrames,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
+      bootJournal.mark("first-playable-frame",{revision:"mobile-resident-v11",frame:entryFrames,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
       loading.classList.add("is-hidden");quickMenu.show();syncOrientation();
       if(!new URLSearchParams(location.search).has("noaudio"))window.addEventListener("pointerdown",unlockMobileAudio,{once:true,capture:true});
     }

@@ -36,3 +36,6 @@ test("mobile render policy reacts to sustained over-budget work and respects low
 
 import {terrainResidencyPlan} from "../src/core/mobile-render-resources.mjs";
 test("terrain residency allocates closest cells and evicts distant buffers",()=>{const cells=[{min:0,max:100,mesh:null},{min:200,max:300,mesh:null},{min:2000,max:2100,mesh:{}}];const q=terrainResidencyPlan(cells,60,{range:1100,evict:1450,budget:1});assert.deepEqual(q.add,[cells[0]]);assert.deepEqual(q.drop,[cells[2]]);});
+
+import {selectWarmupPrefix,textureBytes} from "../src/core/mobile-gpu-warmup.mjs";
+test("mobile optional prewarm has a cumulative estimated byte and object cap",()=>{const a=[{bytes:8},{bytes:4},{bytes:2},{bytes:99}];assert.deepEqual(selectWarmupPrefix(a,{maxObjects:2,maxBytes:10}),{selected:[a[0],a[2]],bytes:10});assert.equal(textureBytes({image:{width:512,height:512},generateMipmaps:false}),1048576);assert.equal(textureBytes({isCompressedTexture:true,mipmaps:[{data:new Uint8Array(16)},{data:new Uint8Array(4)}]}),20);});

@@ -3,7 +3,7 @@ const KEY="elea.bootJournal.v1";
 export function createBootJournal({storage,now=()=>Date.now(),region="unknown"}={}){
  let history=[];
  try{const value=JSON.parse(storage?.getItem(KEY)||"[]");if(Array.isArray(value))history=value.slice(-3);}catch{}
- const current={region,revision:"mobile-renderer-2-integrated",startedAt:now(),stage:"boot",updatedAt:now(),detail:null,closed:false};
+ const current={region,revision:"mobile-resident-v11",startedAt:now(),stage:"boot",updatedAt:now(),detail:null,closed:false};
  const previous=history.slice();
  function mark(stage,detail=null){Object.assign(current,{stage,detail,updatedAt:now()});try{storage?.setItem(KEY,JSON.stringify([...history,current]));}catch{}}
  function close(){current.closed=true;mark(current.stage,current.detail);}
