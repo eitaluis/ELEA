@@ -1,3 +1,4 @@
+import {selectResidentCells} from "../../../../core/spatial-residency.mjs?v=mobile-residency-v8";
 import {createRegionalForest} from "./regional-forest.js?v=mobile-entry-v5-20261202";
 import {regionalForestBiome} from "./forest-biome.js";
 import {REGION_BOUNDS,slopeAt as regionalSlopeAt} from "./topography-ristvak-v1.js";
@@ -246,9 +247,24 @@ function makeInstancedLodField(THREE, root, gltfLevels, spots, distances = [24, 
 
 // Spatial batches let Three frustum-cull whole forest cells rather than a single
 // 6k-tree bounding sphere. Keep exactly the same placements and distances.
-function makeForestCells(T,root,levels,spots,distances,maxDistance=620,cellSize=160,shadows=true,lodCuts=null){
+function makeForestCells(T,root,levels,spots,distances,maxDistance=620,cellSize=160,shadows=true,lodCuts=null,mobile=false){
  const buckets=new Map();
  for(const p of spots){const k=Math.floor(p.x/cellSize)+":"+Math.floor(p.z/cellSize);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(p);}
+ if(mobile){
+  const descriptors=new Map([...buckets].map(([key,list])=>{const [x,z]=key.split(":").map(Number);return [key,{list,minX:x*cellSize,maxX:(x+1)*cellSize,minZ:z*cellSize,maxZ:(z+1)*cellSize}];}));
+  const resident=new Map(),position=new T.Vector3();
+  let elapsed=1;
+  const drop=key=>{const cell=resident.get(key);if(!cell)return;for(const mesh of cell.meshes){root.remove(mesh);mesh.dispose?.();}resident.delete(key);};
+  return {meshes:[],cellCount:descriptors.size,update(camera,dt=0){
+   if(!camera)return;elapsed+=dt;if(elapsed<.15)return;elapsed=0;
+   camera.getWorldPosition(position);root.worldToLocal(position);
+   // Grass uses the existing distance; tree horizon cells are progressively materialized.
+   const plan=selectResidentCells(descriptors,position,maxDistance,new Set(resident.keys()),{budget:4,hysteresis:cellSize});
+   for(const key of plan.drop)drop(key);
+   for(const key of plan.add)resident.set(key,makeInstancedLodField(T,root,levels,descriptors.get(key).list,distances,maxDistance,shadows,true,lodCuts));
+   for(const cell of resident.values())cell.update(camera,.22);
+  },dispose(){for(const key of [...resident.keys()])drop(key);},snapshot(){return {totalCells:descriptors.size,residentCells:resident.size};}};
+ }
  const cells=[...buckets.values()].map(list=>makeInstancedLodField(T,root,levels,list,distances,maxDistance,shadows,true,lodCuts));
  return {meshes:cells.flatMap(c=>c.meshes),update(camera,dt){for(const c of cells)c.update(camera,dt);},cellCount:cells.length};
 }
@@ -266,7 +282,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
   let roadMaterial = null;
   let meadowField = null;
   let forestField = null, youngField = null, approvedLandscape = null, graniteMaterial = null, frostMaterial = null;
-  let ruralTrees=null,ruralGrass=null;
+  let ruralTrees=null,ruralGrass=null,clumpField=null;
   const status = {
     meadowGround: false, forestFloor: false, roadPbr: false, sky: false,
     spruce: false, grass: false, meadowGrass: false, ridge: false
@@ -339,10 +355,10 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
         }catch(e){console.warn("Forest far LOD unavailable",e);return {levels,cuts:null,range:620,derived:false,reason:String(e.message||e)};}
       }
       const adultLOD=forestLevels(treeLevels);
-      forestField=makeForestCells(THREE,root,adultLOD.levels,adults,isMobile?[0,38]:[15,43],adultLOD.range,128,true,adultLOD.cuts);
+      forestField=makeForestCells(THREE,root,adultLOD.levels,adults,isMobile?[0,38]:[15,43],adultLOD.range,128,true,adultLOD.cuts,isMobile);
       fieldInstances.push(...forestField.meshes);
       let youngLOD=null;
-      if(youngLevels){youngLOD=forestLevels(youngLevels);youngField=makeForestCells(THREE,root,youngLOD.levels,spots.filter(p=>p.young),isMobile?[0,38]:[15,43],youngLOD.range,128,true,youngLOD.cuts);fieldInstances.push(...youngField.meshes);}
+      if(youngLevels){youngLOD=forestLevels(youngLevels);youngField=makeForestCells(THREE,root,youngLOD.levels,spots.filter(p=>p.young),isMobile?[0,38]:[15,43],youngLOD.range,128,true,youngLOD.cuts,isMobile);fieldInstances.push(...youngField.meshes);}
       status.forestInstances=spots.length;status.forestCells=forestField.cellCount+(youngField?.cellCount??0);status.forestLayout="zoned forest / continuous outer canopy";
       status.forestStatistics=forestStatistics(spots);
       status.forestFarLOD={adult:adultLOD.derived,young:youngLOD?.derived??null,adultRange:adultLOD.range,youngRange:youngLOD?.range??null,adultCoverage:adultLOD.coverage??null,youngCoverage:youngLOD?.coverage??null,adultFallback:adultLOD.reason??null,youngFallback:youngLOD?.reason??null};
@@ -361,7 +377,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
       modelRoots.push(...grassLevels.map((entry) => entry.scene));
       const meadow=meadowSpots(heightAt);
       // Same population on both devices; expensive LOD0 limited to close range.
-      meadowField=makeForestCells(THREE,root,grassLevels,meadow,isMobile?[0,24]:[9,28],90,32,false);
+      meadowField=makeForestCells(THREE,root,grassLevels,meadow,isMobile?[0,24]:[9,28],90,32,false,null,isMobile);
       status.meadowInstances=meadow.length;status.meadowCells=meadowField.cellCount;
       status.meadowLayout="patchy late autumn cover, same placements on both device profiles";
       fieldInstances.push(...meadowField.meshes);
@@ -374,12 +390,15 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
     onProgress("DETALHANDO CAPIM E VEGETAÇÃO BAIXA", 0.68);
     try {
       const grassLevelIndices = isMobile ? [1, 2] : [0, 1, 2];
+      onProgress("CAPIM BAIXO: CARREGANDO MODELOS", .69);
       const grassLevels = await loadModelLevels(loader, grassLevelIndices.map((level) => ASSETS.grass[level]));
+      onProgress("CAPIM BAIXO: PREPARANDO INSTÂNCIAS", .70);
       applyDryGrassLevels(grassLevels);
       modelRoots.push(...grassLevels.map((entry) => entry.scene));
       const spots = makeGroundSpots(heightAt, 92);
       const distances = isMobile ? [0, 42] : [0, 22, 58];
-      for (let i = 0; i < spots.length; i += 1) {
+      if(isMobile){clumpField=makeForestCells(THREE,root,grassLevels,spots,distances,155,32,false,null,true);}
+      else for (let i = 0; i < spots.length; i += 1) {
         const spot = spots[i];
         const lod = makeLod(THREE, grassLevels, distances, spot.x, spot.y, spot.z, spot.scale, spot.yaw);
         lod.name = "Wild Grass Clump · field " + i;
@@ -392,7 +411,9 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
       console.warn("Carvahall: Wild Grass Clump não carregou.", error);
     }
 
+    onProgress("CARREGANDO ELEMENTOS DE PAISAGEM", .76);
     approvedLandscape=await (approvedPromise||loadApproved());status.approvedLandscape=approvedLandscape.status;
+    onProgress("CARREGANDO MATERIAIS DE ROCHA E GEADA", .86);
     const [graniteResult,frostResult]=await (surfacePromise||loadSurfaces());
     if(graniteResult.status==="fulfilled"){graniteMaterial=graniteResult.value;disposables.push(graniteMaterial);status.graniteRock="loaded-pbr";}else status.graniteRock="not-loaded: "+String(graniteResult.reason);
     if(frostResult.status==="fulfilled"){frostMaterial=frostResult.value;disposables.push(frostMaterial);status.frostGrass="loaded-pbr";}else status.frostGrass="not-loaded: "+String(frostResult.reason);
@@ -420,11 +441,14 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
         meadowField?.update(camera, dt);
         forestField?.update(camera, dt);
         youngField?.update(camera, dt);
+        clumpField?.update(camera,dt);
         ruralTrees?.update(camera,dt);ruralGrass?.update(camera,dt);
+        status.mobileCells={meadow:meadowField?.snapshot?.(),forest:forestField?.snapshot?.(),young:youngField?.snapshot?.(),clumps:clumpField?.snapshot?.()};
         status.ruralVegetation={trees:ruralTrees?.snapshot(),grass:ruralGrass?.snapshot()};
       }
     },
     dispose() {
+      meadowField?.dispose?.();forestField?.dispose?.();youngField?.dispose?.();clumpField?.dispose?.();
       ruralTrees?.dispose();ruralGrass?.dispose();approvedLandscape?.dispose();
       for(const mesh of fieldInstances)mesh.dispose?.();
       for(const lod of derivedLods)lod.dispose();

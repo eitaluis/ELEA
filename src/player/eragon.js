@@ -45,9 +45,10 @@ export class EragonActor {
     this.loadPromise = (async () => {
       if (typeof onProgress === "function") onProgress("CARREGANDO MODELO 3D DE ERAGON", 0.15);
       const loader = new GLTFLoader();
-      const gltf = await loader.loadAsync(ERAGON_MODEL_URL);
+      let gltf;
+      try{gltf=await loader.loadAsync(ERAGON_MODEL_URL);}catch(error){throw Error("Eragon GLB: "+String(error?.message||error),{cause:error});}
       const model = gltf.scene;
-      if(this.lowMemory)this.textureBudget=limitModelTextures(model,1024);
+      if(this.lowMemory)this.textureBudget=limitModelTextures(model,512);
       model.name = "Eragon_Carvahall_period";
       model.updateMatrixWorld(true);
 
