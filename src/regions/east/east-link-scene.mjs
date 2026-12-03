@@ -1,0 +1,99 @@
+// Explicit solo technical preview. Neither the provisional atlas placement nor
+// the open corridor is production art. Reuse the actual regional scene factories.
+import {createEastLink,createEastLinkStream} from "./east-link.mjs?v=east-link-runtime-qa-v1";
+import {PLAINS_LENGTH,PLAINS_STEP} from "./northern-plains.mjs?v=plains-exit-qa-v1";
+import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=rain-wet-terrain-v13-20261202";
+import {extendedHeightAt as forestHeight,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=rain-wet-terrain-v13-20261202";
+const FOREST_ORIGIN=[96000,0,0],FOREST_BOUNDS=[-960,-192,192,192];
+const inside=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];
+const midpoint=a=>(a[0]+a[1])/2;
+export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler,forestOrigin=FOREST_ORIGIN,notify=()=>{},registerFoliage=()=>{}}){
+ const wb=west.regionBounds,start=wb[3]-PLAINS_LENGTH;
+ const plains={bounds:[wb[0],start,wb[2],wb[3]],zs:Array.from({length:PLAINS_LENGTH/PLAINS_STEP+1},(_,i)=>start+i*PLAINS_STEP),heightAt:west.heightAt};
+ const link=createEastLink({plains,forest:{bounds:FOREST_BOUNDS,heightAt:forestSampler},forestOrigin});
+ const fb=link.east.worldBounds(FOREST_BOUNDS);
+ const corridorRoot=new T.Group();corridorRoot.name="Technical eastern corridor";root.add(corridorRoot);
+ const road=west.root.getObjectByName("Graded rural road and TEMPORARY bridge deck");
+ if(!road?.material)throw Error("Missing existing Palancar road material");
+ const stream=createEastLinkStream(T,corridorRoot,road.material,link);
+ const colliders=[...west.colliders],destinations=[...west.testDestinations],features=[...west.mapFeatures],points=[...(west.pointsOfInterest||[])];
+ const status={mode:"solo-technical-preview",productionEnabled:false,forest:"unloaded",revision:0,sector:"palancar",resident:[],total:link.cells,forestError:null,environment:"Palancar global profile retained for QA",companion:"shared existing solo companion; no mounted flight validation"};
+ let forest=null,disposed=false;
+ const bounds=[wb[0],Math.min(wb[1],fb[1]),fb[2],Math.max(wb[3],fb[3])];
+ function sectorAt(x,z){
+  if(inside(wb,x,z))return "palancar";
+  if(Number.isFinite(link.heightAt(x,z)))return "corridor";
+  if(inside(fb,x,z))return "forest";return "unavailable";
+ }
+ function heightAt(x,z){
+  const sector=sectorAt(x,z);
+  if(sector==="palancar")return west.heightAt(x,z);
+  if(sector==="corridor")return link.heightAt(x,z);
+  if(sector==="forest"&&forest){const p=link.east.toLocal([x,0,z]),y=forest.heightAt(p[0],p[2]);return Number.isFinite(y)?y+forestOrigin[1]:NaN;}
+  return NaN;
+ }
+ const addQA=(key,id,label,x,z)=>{const y=heightAt(x,z);if(!Number.isFinite(y))throw Error("Unsafe corridor QA position");destinations.push({key,id,label:label+" (blockout)",shortLabel:label,regionLabel:"Corredor leste · QA",position:[x,y,z],yaw:-Math.PI/2,technical:true});};
+ addQA(45,"east-seam-west","Borda leste das planícies",link.x0-10,midpoint(link.crossSection(link.x0)));
+ const middle=(link.x0+link.x1)/2;
+ addQA(46,"east-link-mid","Centro do corredor",middle,midpoint(link.crossSection(middle)));
+ addQA(47,"east-seam-forest","Chegada à floresta",link.x1-12,midpoint(link.crossSection(link.x1-12)));
+ // Do not publish an invented canonical road. The global map reads the real heightfield and QA points.
+ const keys=new Set(destinations.map(d=>d.key));if(keys.size!==destinations.length)throw Error("Duplicate corridor QA key");
+ async function loadForest(){
+  if(disposed||status.forest!=="unloaded")return;
+  status.forest="loading";
+  try{
+   const candidate=await forestFactory();
+   if(disposed){candidate.dispose();return;}
+   try{
+    const nextColliders=candidate.colliders.map(c=>link.east.worldCollider(c));
+    const nextDestinations=candidate.testDestinations.map(d=>link.east.worldDestination(d));
+    if(nextDestinations.some(d=>keys.has(d.key)))throw Error("Duplicate forest destination");
+    candidate.root.position.fromArray(forestOrigin);candidate.root.updateMatrixWorld(true);
+    registerFoliage(candidate.root);
+    colliders.push(...nextColliders);destinations.push(...nextDestinations);
+    for(const d of nextDestinations)keys.add(d.key);
+    features.push(...candidate.mapFeatures.map(f=>link.east.worldFeature(f)));
+    points.push(...nextDestinations.map(d=>({id:d.id,name:d.label,position:d.position})));
+    forest=candidate;status.forest="ready";status.revision++;notify("Prévia da floresta carregada · passagem técnica disponível.");
+   }catch(e){candidate.dispose();throw e;}
+  }catch(e){status.forest="failed";status.forestError=String(e);notify("Falha na prévia da floresta. A passagem permanece bloqueada.");console.error(e);}
+ }
+ function update(dt,context){
+  if(disposed)return;
+  const p=context?.player?.root?.position;if(!p)return;
+  stream.update(p.x,p.z);
+  const snapshot=stream.snapshot();status.resident=snapshot.resident;status.sector=sectorAt(p.x,p.z);
+  // Request only in the vicinity of the forest; retain it for this QA session
+  // so its registered render materials remain valid. Palancar NPC state remains intact.
+  if(p.x>=link.x1-4500)void loadForest();
+  west.root.visible=p.x<link.x0+7200;
+  west.update(dt,context);
+  if(forest){
+   forest.root.visible=p.x>link.x1-7200;
+   const v=link.east.toLocal([p.x,p.y,p.z]);
+   forest.update(dt,{...context,player:{root:{position:{x:v[0],y:v[1],z:v[2]}}}});
+  }
+ }
+ const audio={...west.audioProfile,
+  surfaceAt(x,z,room){const s=sectorAt(x,z);if(s==="palancar")return west.audioProfile?.surfaceAt?.(x,z,room)||"dirt";return "dirt";},
+  acousticAt(x,z){const s=sectorAt(x,z);if(s==="palancar")return west.audioProfile?.acousticAt?.(x,z)||{canopy:0,exposure:1,zone:"open"};
+   if(s==="forest"&&forest){const p=link.east.toLocal([x,0,z]);return forest.audioProfile.acousticAt(p[0],p[2]);}return {canopy:0,exposure:1,zone:"open"};},
+  waterAt(x,z,y){return sectorAt(x,z)==="palancar"?west.audioProfile?.waterAt?.(x,z,y)||null:null;}
+ };
+ return {...west,id:"east-link-qa",version:"0.1.0-runtime-technical-preview",root,colliders,testDestinations:destinations,pointsOfInterest:points,mapFeatures:features,regionBounds:bounds,heightAt,sectorAt,audioProfile:audio,
+  // This is not the guided-flight / private dragon test. Preserve existing
+  // actors, stacked supports, NPC state, time, inventory, interactions.
+  flightTestRoute:null,assetStatus:{...west.assetStatus,eastLinkQA:status},update,
+  dispose(){if(disposed)return;disposed=true;stream.dispose();forest?.dispose();west.dispose();worldRoot.remove(root);}
+ };
+}
+export async function createEleaScene(context){
+ const T=context.THREE,root=new T.Group();root.name="ELEA · technical east connection";context.worldRoot.add(root);
+ let west=null;
+ try{
+  west=await createWest({...context,worldRoot:root});
+  return mountEastLink({T,worldRoot:context.worldRoot,root,west,forestSampler:forestHeight,
+   forestFactory:()=>createForest({...context,worldRoot:root,onProgress:()=>{}}),notify:context.notify,registerFoliage:context.registerFoliage});
+ }catch(e){west?.dispose();context.worldRoot.remove(root);throw e;}
+}
