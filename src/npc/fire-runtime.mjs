@@ -1,3 +1,4 @@
+import {householdWalk} from "./household-navigation.mjs?v=household-nav-v1";
 import {FireLightingAction} from "./fire-lighting.mjs";
 import {armChain,solveArmContact} from "./station-runtime.mjs?v=bellows-pilot1-fire-contact-pilot1";
 
@@ -12,7 +13,7 @@ export function createNpcFireSession(runtime,actor,task,source,target){
  const gripWorld=()=>obj.localToWorld(grip.clone());
  const flame=()=>source.marker.getWorldPosition(new T.Vector3());
  const homeGrip=gripWorld(),offset=flame().sub(homeGrip),targetFlame=new T.Vector3(...target.anchor);
- let saved=[],held=false,elapsed=0,eventSent=false,blockedTime=0,maxGripError=0,flameError=null,reason=null;
+ let saved=[],held=false,elapsed=0,eventSent=false,blockedTime=0,maxGripError=0,flameError=null,reason=null,navigation={};
  function restorePose(){for(const [bone,q] of saved)bone.quaternion.copy(q);saved=[];}
  function basePose(moving,dt){restorePose();actor.moving=moving;runtime._setAnimation(actor,moving?"Walk":"Idle");actor.mixer?.update(dt);actor.group.updateWorldMatrix(true,true);}
  function pose(aim,blend=1){saved=chain.bones.map(b=>[b,b.quaternion.clone()]);return solveArmContact(T,chain,hand().lerp(aim,blend));}
@@ -23,7 +24,7 @@ export function createNpcFireSession(runtime,actor,task,source,target){
   maxGripError=Math.max(maxGripError,gripWorld().distanceTo(hand()));
  }
  function homeObject(){obj.position.copy(home);obj.quaternion.copy(homeRotation);obj.updateWorldMatrix(true,true);held=false;}
- function carryPose(){pose(actor.group.localToWorld(new T.Vector3(.20,1.12,-.28)));follow();}
+ function carryPose(){if(task.tiltRadians){obj.quaternion.copy(homeRotation);obj.updateWorldMatrix(true,true);}pose(actor.group.localToWorld(new T.Vector3(.20,1.12,-.28)));follow();}
  function valid(){return obj.parent===parent&&target.object.parent&&source.isLit()&&!actor.life?.dead;}
  const adapter={
   ready:()=>valid()&&!target.isLit(),
@@ -32,7 +33,12 @@ export function createNpcFireSession(runtime,actor,task,source,target){
    const stance=id===source.id?task.sourceStance:task.targetStance;
    const p=actor.group.position,dx=stance[0]-p.x,dz=stance[1]-p.z,dist=Math.hypot(dx,dz);
    let moving=false;
-   if(dist>.035){
+   if(task.navigate){
+    const result=householdWalk(runtime,actor,[stance[0],stance[1]],dt,navigation);
+    if(result==="blocked")return "blocked";
+    if(result==="arrived")runtime._face(actor,-Math.sin(stance[2]),-Math.cos(stance[2]),dt);
+    moving=actor.moving;
+   }else if(dist>.035){
     const step=Math.min(dist,actor.speed*dt),before=dist;
     moving=runtime._move(actor,dx/dist*step,dz/dist*step,dt);
     runtime._face(actor,dx,dz,dt);
@@ -51,8 +57,19 @@ export function createNpcFireSession(runtime,actor,task,source,target){
   play(){elapsed=0;eventSent=false;blockedTime=0;return true;},
   contact(state,dt){
    elapsed+=dt;basePose(false,dt);
-   const aim=state==="ignite"?targetFlame.clone().sub(offset):homeGrip.clone();
    const blend=Math.min(1,elapsed/.45);
+   let contactOffset=offset;
+   if(state==="ignite"&&held&&task.tiltRadians){
+    // A technical contact overlay, not a new authored animation. Tilt the
+    // real portable marker toward the target and recompute its world offset.
+    const yaw=task.targetStance[2],angle=task.tiltRadians;
+    const direction=new T.Vector3(-Math.sin(yaw)*Math.sin(angle),Math.cos(angle),-Math.cos(yaw)*Math.sin(angle));
+    const worldRotation=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),direction);
+    const localRotation=parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(worldRotation);
+    obj.quaternion.copy(homeRotation).slerp(localRotation,blend);obj.updateWorldMatrix(true,true);
+    contactOffset=flame().sub(gripWorld());
+   }
+   const aim=state==="ignite"?targetFlame.clone().sub(contactOffset):homeGrip.clone();
    const residual=pose(aim,blend);
    if(held)follow();
    if(!eventSent&&elapsed>=.60){
