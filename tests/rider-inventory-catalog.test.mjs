@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {RIDER_CATALOG,riderCatalogue} from '../src/core/rider-inventory-catalog.mjs';
+assert.equal(new Set(RIDER_CATALOG.map(x=>x.id)).size,RIDER_CATALOG.length);
+assert.equal(riderCatalogue().filter(x=>x.owned||x.equipped).length,0);
+const active=riderCatalogue({owned:true,equipped:true});
+assert.deepEqual(active.filter(x=>x.equipped).map(x=>x.id),['zarroc']);
+assert.equal(active.find(x=>x.id==='brisingr').owned,false);
+assert.equal(riderCatalogue({owned:false,equipped:true}).some(x=>x.equipped),false);
+active[0].status='changed';assert.equal(RIDER_CATALOG[0].status,'source-pending');
+console.log('Rider catalogue: distinct IDs, pending items locked, legacy test state preserved.');

@@ -1,4 +1,5 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { riderCatalogue } from "./rider-inventory-catalog.mjs?v=inheritance-catalog-v1";
 const asset=name=>new URL("../../assets/weapons/"+name+".glb?v=zarroc-hud-20261201a",import.meta.url).href;
 export class RiderInventory {
   constructor({THREE,eragon}){Object.assign(this,{THREE,eragon});this.owned=false;this.equipped=false;this.busy=false;this.disposed=false;this.sword=null;this.scabbard=null;this.mount=null;}
@@ -39,7 +40,7 @@ export class RiderInventory {
     this.equipped=!!enabled;return true;
   }
   clearTest(force=false){if(!force&&this.equipped&&!this.setEquipped(false))return false;this.sword?.removeFromParent();this.scabbard?.removeFromParent();this.mount?.removeFromParent();this.mount=null;this.owned=false;this.equipped=false;return true;}
-  snapshot(){return {owned:this.owned,equipped:this.equipped,busy:this.busy,mode:"test-only",items:this.owned?[{id:"zarroc",name:"Zar’roc",equipped:this.equipped}]:[]};}
+  snapshot(){return {owned:this.owned,equipped:this.equipped,busy:this.busy,mode:"test-only",catalog:riderCatalogue(this),items:this.owned?[{id:"zarroc",name:"Zar’roc",equipped:this.equipped}]:[]};}
   releaseMeshes(){const geo=new Set(),mat=new Set();for(const root of [this.sword,this.scabbard])root?.traverse(n=>{if(n.isMesh){geo.add(n.geometry);for(const m of Array.isArray(n.material)?n.material:[n.material])mat.add(m);}});for(const g of geo)g?.dispose();for(const m of mat)m?.dispose();this.sword=null;this.scabbard=null;}
   dispose(){this.disposed=true;this.clearTest(true);this.releaseMeshes();}
 }
