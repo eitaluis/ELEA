@@ -7,9 +7,9 @@ export class CompanionRecall {
   configure(config){if(this.inProgress())return false;Object.assign(this,config);this.reset();return true;}
   ground(x,z){const y=this.heightAt(x,z);return Number.isFinite(y)?y:0;}
   dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
-  clear(x,z,occupancy=true){
-    if(!Number.isFinite(this.heightAt(x,z))||!this.groundSafe(x,z,this.radius))return false;
-    const r=this.radius,b=this.bounds;
+  clear(x,z,occupancy=true,radius=this.radius){
+    if(!Number.isFinite(radius)||radius<=0||!Number.isFinite(this.heightAt(x,z))||!this.groundSafe(x,z,radius))return false;
+    const r=radius,b=this.bounds;
     if(b&&(x-r<b[0]||z-r<b[1]||x+r>b[2]||z+r>b[3]))return false;
     for(const c of this.colliders){
       if(!c||c.active===false)continue;

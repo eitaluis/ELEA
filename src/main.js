@@ -26,7 +26,7 @@ import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
-import {CompanionRecall} from "./core/companion-recall.js?v=saphira-recall-inertia-v1-20261202";
+import {CompanionRecall} from "./core/companion-recall.js?v=saphira-pilot-qa-v2-20261203";
 import {createReactiveWorld} from "./core/reactive-world.js?v=west-behavior-v2-20261202";
 import {PrivateSession} from "./multiplayer/client.mjs?v=regional-multiplayer-v1-20261203";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=cross-mode-parity-v1-20261203";
@@ -249,9 +249,9 @@ function registerNativeMountAssist(){
  if(!nativeSaphiraInstance?.capabilities.mountAssist||isOnline())return;
  const radius=nativeSaphiraInstance.capabilities.radius;
  const active=()=>companionActive()&&!isOnline()&&!quickMenu.open()&&!recall?.inProgress()&&!defense?.targetId&&!activeInterior&&!eragon.interactionLocked&&!interactions.poseState&&eragon.grounded&&!combat?.ended&&vitals.ratio("eragon")>0&&vitals.ratio("saphira")>0;
- const safelyOutside=()=>{const p=eragon.root.position,d=saphira.root.position;return Math.hypot(p.x-d.x,p.z-d.z)>=radius+1;};
+ const safelyOutside=()=>{const p=eragon.root.position,d=saphira.root.position,distance=Math.hypot(p.x-d.x,p.z-d.z);return distance>=radius+1&&distance<=radius+22;};
  const assistState=()=>nativeSaphiraInstance?.snapshot().mountAssist?.state;
- const groundOK=()=>{const p=saphira.root.position;return recall?.clear(p.x,p.z,false)===true;};
+ const groundOK=()=>{const p=saphira.root.position;return recall?.clear(p.x,p.z,false,radius)===true;};
  const available=()=>active()&&safelyOutside()&&groundOK();
  const anchor=()=>saphira.root.position;
  interactions.replaceSource("saphira-mount-assist",[
@@ -274,7 +274,9 @@ function installProxyFlightPilot(){
  const root=saphira.root,radius=5.8;
  const occupied=(x,z,r)=> (npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius);
  const clearGround=(x,z)=>recall?.clear(x,z,false)===true&&!occupied(x,z,radius);
- const approachPoint=side=>{const p=root.position,yaw=root.rotation.y,x=p.x+Math.sin(yaw)*side*7,z=p.z+Math.cos(yaw)*side*7;return safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.5);};
+ const rawApproach=side=>{const p=root.position,yaw=root.rotation.y;return {x:p.x+Math.sin(yaw)*side*7,z:p.z+Math.cos(yaw)*side*7};};
+ const nearApproach=side=>{const p=eragon.root.position,a=rawApproach(side);return Math.hypot(p.x-a.x,p.z-a.z)<=2.8;};
+ const approachPoint=side=>{const {x,z}=rawApproach(side);return safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.5);};
  const exitPoint=()=>[approachPoint(1),approachPoint(-1)].find(p=>p&&!occupied(p.x,p.z,.8)&&Math.abs(p.y-city.heightAt(root.position.x,root.position.z))<2)||null;
  const allowed=()=>companionActive()&&!isOnline()&&!nativeSaphiraInstance&&!privateSaphiraAvailable&&!quickMenu.open()&&!recall?.inProgress()&&!defense?.targetId&&!activeInterior&&!eragon.interactionLocked&&!interactions.poseState&&eragon.grounded&&vitals.ratio("eragon")>0&&vitals.ratio("saphira")>0;
  proxyFlightPilot=createMountedFlightPilot({
@@ -283,7 +285,7 @@ function installProxyFlightPilot(){
   follow:()=>{eragon.root.position.set(root.position.x,root.position.y+2.2,root.position.z);eragon.root.rotation.y=root.rotation.y-Math.PI/2;},
   onRelease:p=>{eragon.root.position.set(p.x,p.y,p.z);eragon.interactionLocked=false;eragon.grounded=true;eragon.verticalVelocity=0;eragon.velocity.set(0,0,0);proxyFlightButtons(false);input.reset();updateCamera(.016,true);},notify:showNotice
  });
- const targets=[-1,1].map(side=>({id:"proxy-mount-"+side,action:"mount",label:"Montaria técnica",shortLabel:"MONTAR",prompt:"Montar · teste com proxy · E",getPosition:()=>approachPoint(side),maxDistance:2.8,priority:1,isAvailable:()=>allowed()&&clearGround(root.position.x,root.position.z)&&!!approachPoint(side)&&!!exitPoint(),perform:()=>allowed()&&proxyFlightPilot.mount()}));
+ const targets=[-1,1].map(side=>({id:"proxy-mount-"+side,action:"mount",label:"Montaria técnica",shortLabel:"MONTAR",prompt:"Montar · teste com proxy · E",getPosition:()=>approachPoint(side),maxDistance:2.8,priority:1,isAvailable:()=>allowed()&&nearApproach(side)&&clearGround(root.position.x,root.position.z)&&!!approachPoint(side)&&!!exitPoint(),perform:()=>allowed()&&proxyFlightPilot.mount()}));
  targets.push({id:"proxy-land",action:"dismount",label:"Pousar",shortLabel:"POUSAR",prompt:"Pousar · E",getPosition:()=>eragon.root.position,maxDistance:1,priority:100,isAvailable:()=>proxyFlightPilot.active&&!proxyFlightPilot.grounded,perform:()=>proxyFlightPilot.exit()});
  targets.push({id:"proxy-dismount",action:"dismount",label:"Desmontar",shortLabel:"SAIR",prompt:"Desmontar · E",getPosition:()=>eragon.root.position,maxDistance:1,priority:100,isAvailable:()=>proxyFlightPilot.active&&proxyFlightPilot.grounded,perform:()=>proxyFlightPilot.exit()});
  interactions.replaceSource("proxy-mounted-flight",targets);

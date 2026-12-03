@@ -30,3 +30,6 @@ assert.equal(recallVisualMode("land","pose"),"idle");
 assert.equal(recallVisualMode("hold","pose"),"idle");
 assert.equal(recallVisualMode("takeoff","animated"),"fly");
 console.log("Pose-only pilot checks passed.");
+
+const compact=new CompanionRecall({root,playerRoot,heightAt:()=>0,radius:44,groundSafe:(x,z,r)=>r<=36});
+assert.equal(compact.clear(0,0,false),false);assert.equal(compact.clear(0,0,false,36),true);assert.equal(compact.radius,44);
