@@ -65,6 +65,11 @@ export function trunkFit(parts,n){
  if(!Number.isFinite(scale)||scale<=0)throw Error("Invalid source trunk scale");
  return {scale,originalRadius:n.r,sourceExtent:full,sourceBodyExtent:body,adaptedExtent:full*scale,adaptedBodyExtent:body*scale};
 }
+// Measure the lower trunk against the original approved 2.5 m template radius.
+export function measureTrunkProportions(fit){
+ const reference=2.5,actual=fit.originalRadius*fit.scale;
+ return {referenceRadius:reference,actualRadius:actual,radiusRatio:actual/reference,uncappedScale:reference/fit.originalRadius,bodyExtentAtReference:fit.sourceBodyExtent*reference/fit.originalRadius,fullExtentAtReference:fit.sourceExtent*reference/fit.originalRadius};
+}
 function adapt(T,parts,n,fit,owned){
  return parts.filter(isTrunk).map(p=>{
   const a=p.geometry.attributes.position;
@@ -102,7 +107,7 @@ export async function loadSourceTrees(T,owned){
  const loader=new GLTFLoader();
  const [near,far,stump]=await Promise.all(["fir_tree_01_near.glb","fir_tree_01_far.glb","tree_stump_01_near.glb"].map(f=>loader.loadAsync(url(f))));
  const nearNodes=treeNodes(near.scene),farNodes=treeNodes(far.scene),templates=[];
- for(let i=0;i<3;i++){const a=collect(T,nearNodes[i],owned),b=collect(T,farNodes[i],owned),n=normalization(T,a),fit=trunkFit([...a,...b],n);templates.push({near:adapt(T,a,n,fit,owned),far:adapt(T,b,n,fit,owned),source:nearNodes[i].name,fit});}
+ for(let i=0;i<3;i++){const a=collect(T,nearNodes[i],owned),b=collect(T,farNodes[i],owned),n=normalization(T,a),fit=trunkFit([...a,...b],n);templates.push({near:adapt(T,a,n,fit,owned),far:adapt(T,b,n,fit,owned),source:nearNodes[i].name,fit,proportions:measureTrunkProportions(fit)});}
  if(templates.some(t=>!t.near.length||!t.far.length))throw Error("Missing original trunk geometry");
  // Island collar remains imported but disabled: prior visual QA found floating flaps.
  return {templates,baseParts:[],stump:stump.scene,manifest};
