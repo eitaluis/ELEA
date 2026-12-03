@@ -49,4 +49,4 @@ for(const [name,opts] of [["desktop",{viewport:{width:1280,height:720}}],["mobil
  }catch(e){p.failure=String(e.message||e);try{await stop();await page.screenshot({path:"qa-doors/"+name+"-failure.png",timeout:15000});}catch{}}
  finally{console.log("DOOR_QA "+JSON.stringify(p));await fs.writeFile("qa-doors/report.json",JSON.stringify(report,null,2));await ctx.close();}
 }
-await browser.close();report.passed=report.profiles.length===2&&report.profiles.every(p=>!p.failure&&Object.values(p.checks).every(Boolean)&&Object.keys(p.checks).length===7);await fs.writeFile("qa-doors/report.json",JSON.stringify(report,null,2));if(!report.passed)process.exitCode=1;
+await browser.close();report.passed=report.profiles.length===2&&report.profiles.every(p=>!p.failure&&Object.values(p.checks).every(Boolean)&&["initialClosed","closedCollider","openedOnce","noRepeatPrompt","walkInside","walkOutside","remainsOpen","noErrors"].every(k=>p.checks[k]===true));await fs.writeFile("qa-doors/report.json",JSON.stringify(report,null,2));if(!report.passed)process.exitCode=1;
