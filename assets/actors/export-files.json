@@ -5,13 +5,13 @@
   "models": [
     {
       "file": "eragon.glb",
-      "bytes": 17898780,
-      "sourceArchive": "Ara source actor + Red_Ilya approved male outfit, fitted v3 (run 46579189800)",
-      "gitBlobSha": "1e497936a8c0ffab709fa4edcc01b57a896aa8a0",
-      "sha256": "853716b8faf17f7f3b18962e1cb3468a562dce3d7fc41f13d14624d350c3186a",
-      "triangles": 45477,
+      "bytes": 12722036,
+      "sourceArchive": "Existing Eragon rig/body + user-approved Red_Ilya Medieval Clothing Free",
+      "gitBlobSha": "f9631bd99d1b7468efd449b037806cabc5d406ed",
+      "sha256": "6d10d43d1d6897247b000788e608eedb248aec59e56d5df285efdb249f8b0e5a",
+      "triangles": 56332,
       "bones": 69,
-      "materials": 16,
+      "materials": 13,
       "clips": [
         "Idle",
         "Walk",

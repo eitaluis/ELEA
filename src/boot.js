@@ -23,7 +23,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=mobile-recovery-v7-20261202");
+      await import("./main.js?v=mobile-recovery-v7-20261202-inheritance-wardrobe-v1");
     } catch (error) {
       bootJournal.mark("import-error",error?.code||null);
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";

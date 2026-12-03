@@ -21,3 +21,6 @@ Testar: node tests/rider-inventory-catalog.test.mjs. Próximos gates: fonte orig
 
 ### Interface V1
 O catálogo acima foi preservado e conectado ao modal global de inventário. Itens iniciais de Discovery foram adicionados como entradas pendentes, não como concessão. A interface de seleção já está implementada; Zar’roc permanece o único equipamento de teste. Ver [INVENTARIO.md](INVENTARIO.md).
+
+### Novo figurino — candidato técnico
+FBX original do usuário, 24.996 triângulos de roupa, 56.332 total; GLB 12,7 MB. Rig 22218e7c e dados Idle/Walk/Run preservados. Rosto e anatomia ainda não alterados. Inspeção de pose estática local; movimento, montaria, combate e mobile pendentes. NPCs preservados.

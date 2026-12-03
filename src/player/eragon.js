@@ -6,7 +6,7 @@ import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js
 import {COMBAT_CLIP_URLS,WORK_CLIP_URLS} from "../core/combat-animation-catalog.js?v=reactive-clips-20261201";
 import { injuryProfile, InjuryPose } from "../core/injury-feedback.js?v=injury-recovery-20261201";
 
-const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb?v=wardrobe-male-v3-20261201", import.meta.url).href;
+const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb?v=inheritance-wardrobe-v1", import.meta.url).href;
 
 export class EragonActor {
   constructor(THREE, scene, {lowMemory=false}={}) {
@@ -101,7 +101,7 @@ export class EragonActor {
       if (typeof onProgress === "function") onProgress("MODELO 3D DE ERAGON PRONTO", 1);
       return {
         height: this.height,
-        triangleCount: 45477,
+        triangleCount: 56332,
         status: "integrated-candidate-model",
         finalAsset: false,
         visualApproval: false,
