@@ -1,3 +1,4 @@
+import {testInventoryTransition} from "../src/core/rider-inventory-catalog.mjs";
 import {randomBytes, createHash, timingSafeEqual} from "node:crypto";
 import {RIDERS,riderById,PROTOCOL} from "../src/multiplayer/characters.mjs";
 
@@ -45,7 +46,7 @@ export function createRoom({invites,now=Date.now,ttl=60000,encounterSimulation=n
   }
   function snapshot(region="palancar"){
     sweep();
-    const worldTime=now(),players=[...sessions.values()].filter(p=>p.region===region).map(p=>({id:p.id,character:p.character,state:p.state}));
+    const worldTime=now(),players=[...sessions.values()].filter(p=>p.region===region).map(p=>({id:p.id,character:p.character,state:p.state,...(p.character==="eragon"?{inventory:{...p.inventory}}:{})}));
     return {protocol:PROTOCOL,revision,worldTime,doors:[...(doorsByRegion.get(region)||[])],players,...(region==="palancar"&&encounterSimulation?{encounters:encounterSimulation.advance(players,worldTime)}:{})};
   }
   return {
@@ -62,7 +63,7 @@ export function createRoom({invites,now=Date.now,ttl=60000,encounterSimulation=n
       if(sessions.size>=RIDERS.length||[...sessions.values()].some(p=>p.character===character))
         throw new RoomError(409,"Personagem indisponível.");
       const key=token(),id=token();
-      sessions.set(key,{id,inviteIndex:index,character,region,state:null,lastSeen:now(),lastSeq:-1,lastUpdate:-Infinity});
+      sessions.set(key,{id,inviteIndex:index,character,region,state:null,inventory:{owned:false,equipped:false,revision:0},lastInventory:-Infinity,lastSeen:now(),lastSeq:-1,lastUpdate:-Infinity});
       revision++;
       return {token:key,id,character,...snapshot(region)};
     },
@@ -78,6 +79,18 @@ export function createRoom({invites,now=Date.now,ttl=60000,encounterSimulation=n
       for(const id of requested)if(doors.size<512)doors.add(id);
       p.state=clean;p.lastSeq=seq;p.lastSeen=now();p.lastUpdate=now();revision++;
       return snapshot(p.region);
+    },
+    inventory(key,{item,action}={}){
+      const p=authenticate(key);
+      if(p.character!=="eragon")throw new RoomError(403,"Equipamento de teste exclusivo de Eragon.");
+      if(!p.state||p.state.rider.mounted)throw new RoomError(409,"Conclua a ação atual antes de equipar.");
+      if(item!=="zarroc")throw new RoomError(400,"Item indisponível.");
+      if(now()-p.lastInventory<150)throw new RoomError(429,"Ações de inventário muito frequentes.");
+      const next=testInventoryTransition(p.inventory,action);
+      if(!next)throw new RoomError(400,"Ação de inventário inválida.");
+      p.lastInventory=now();p.lastSeen=now();
+      if(next.owned!==p.inventory.owned||next.equipped!==p.inventory.equipped){p.inventory={...next,revision:p.inventory.revision+1};revision++;}
+      return {inventory:{...p.inventory}};
     },
     leave(key){authenticate(key);sessions.delete(key);revision++;return {ok:true};},
     authorize(key){authenticate(key);return true;},

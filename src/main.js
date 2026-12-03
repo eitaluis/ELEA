@@ -28,11 +28,11 @@ import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
 import {CompanionRecall} from "./core/companion-recall.js?v=saphira-pilot-qa-v2-20261203";
 import {createReactiveWorld} from "./core/reactive-world.js?v=west-behavior-v2-20261202";
-import {PrivateSession} from "./multiplayer/client.mjs?v=regional-multiplayer-v1-20261203";
-import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-mounted-pilot-v1-20261203";
+import {PrivateSession} from "./multiplayer/client.mjs?v=inventory-shared-v1-20261203";
+import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=inventory-shared-v1-20261203";
 import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
-import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
-import { bindQuickMenu } from "./ui/quick-menu.js?v=palancar-map-travel-v2-20261203";
+import { RiderInventory } from "./core/rider-inventory.js?v=inventory-shared-v1-20261203";
+import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-shared-v1-20261203";
 import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=forest-parity-qa-v1";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
@@ -171,6 +171,8 @@ function applyNetworkSnapshot(snapshot){
   npcs?.setEncounterClock(snapshot.worldTime,snapshot.encounters);
   worldTime.sync(snapshot.worldTime);
   remoteActors?.apply(snapshot.players,multiplayer?.id);
+  const own=snapshot.players?.find(p=>p.id===multiplayer?.id)?.inventory;
+  if(inventory.networkAction&&own)void inventory.applyReplica(own).catch(error=>console.warn("Inventory replica:",error.message));
   for(const id of snapshot.doors||[]){
     if(openDoors.has(id))continue;
     const target=(city?.interactables||[]).find(t=>String(t.id)===id&&t.action==="door.open");
@@ -183,7 +185,7 @@ function stopOnline(){
   stopHostedSolo();
   westPackAbort?.abort();westPackAbort=null;westPackModule=null;westPackAttempted=false;
   npcs?.removeEncounterActors();
-  const session=multiplayer;multiplayer=null;void session?.close();
+  const session=multiplayer;multiplayer=null;if(session)inventory.bindNetwork(null);void session?.close();
   remoteActors?.dispose();remoteActors=null;
   const el=document.getElementById("multiplayer-status");if(el)el.hidden=true;
 }
@@ -334,7 +336,8 @@ const jumpSelect=document.getElementById('test-destination');
 const jumpPanel=document.getElementById('test-travel');
 const inventory=new RiderInventory({THREE,eragon,canManage:()=>{
  const a=combat?.actors.get("eragon");
- return reactiveActive()&&!!a&&!combat.ended&&vitals.ratio("eragon")>0&&eragon.grounded&&!eragon.interactionLocked&&!interactions.poseState&&!a.pending&&!a.motion&&!a.guarding&&!a.pickupAction&&a.mode!=="stagger"&&!combat.animationLocked(a);
+ const ready=companionActive()&&vitals.ratio("eragon")>0&&eragon.grounded&&!eragon.interactionLocked&&!interactions.poseState;
+ return ready&&(isOnline()?!!inventory.networkAction:!!a&&!combat.ended&&!a.pending&&!a.motion&&!a.guarding&&!a.pickupAction&&a.mode!=="stagger"&&!combat.animationLocked(a));
 }});
 const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled&&!mountedFlightPilot?.active,destinations:listTestDestinations,travel:requestTestJump,regionOptions:listRegionPreviews,openRegion:requestRegionPreview,mapData:()=>city?{id:currentRegion.id+(eastLinkQA?":"+eastLinkRevision:""),label:currentRegion.label,bounds:city.regionBounds,heightAt:city.heightAt,features:city.mapFeatures||[],destinations:city.testDestinations||[],position:city.root.worldToLocal(eragon.root.getWorldPosition(new THREE.Vector3())).toArray(),yaw:eragon.root.rotation.y}:null});
 function listRegionPreviews(){if(interiorPreview||saphiraLocalQA||eastLinkQA)return [];const target=otherRegion(currentRegion.id);return [{...target,disabled:isOnline()},...(publicSolo?[{...connectedRegionPreview(),disabled:isOnline()}]:[])];}
@@ -661,7 +664,9 @@ startButton.addEventListener("click", async () => {
       if(!choice.invite)throw Error("Informe seu convite individual.");
       remoteActors=new RemoteActors(THREE,scene,eragon,saphira,nativeSaphiraFactory);
       multiplayer=new PrivateSession({onSnapshot:applyNetworkSnapshot,onStatus:networkStatus,onLost:networkLost});
-      await multiplayer.join(choice.invite,choice.character,currentRegion.id);
+      const joined=await multiplayer.join(choice.invite,choice.character,currentRegion.id);
+      const ownInventory=joined.players?.find(p=>p.id===joined.id)?.inventory;
+      if(choice.character==="eragon"&&ownInventory){const session=multiplayer;inventory.bindNetwork(action=>session.inventoryAction(action));void inventory.applyReplica(ownInventory);}
       if(disposed){stopOnline();return;}
       const session=multiplayer;if(!eastPreview)void import('./regions/palancar/west-encounters/private-client.js?v=west-release-v2').then(m=>{if(multiplayer===session&&!disposed)westPackModule=m;}).catch(e=>console.warn('Optional encounter module:',e.message));
       lobby.clearInvite();
@@ -874,7 +879,7 @@ function animate() {
     const attackButton=document.getElementById("attack-tap");if(attackButton)attackButton.hidden=!reactiveActive()||!!combat?.ended;
     const ca=localCombat?.actors.get("eragon");
     const available=!!localCombat&&!localCombat.ended;
-    for(const [id,show] of [["guard-hold",available],["dodge-tap",available],["recall-tap",companionActive()&&!!recall&&companionReady()],["stow-tap",available&&(inventory.owned||!!ca?.equipment)]]){
+    for(const [id,show] of [["guard-hold",available],["dodge-tap",available],["recall-tap",companionActive()&&!!recall&&companionReady()],["stow-tap",(available||isOnline()&&inventory.canManage())&&(inventory.owned||!!ca?.equipment)]]){
       const b=document.getElementById(id);if(b)b.hidden=!show;
     }
     const stow=document.getElementById("stow-tap");if(stow)stow.textContent=ca?.equipment&&!ca.equipment.carriedBy?"DEVOLVER":inventory.equipped?"GUARDAR":"SACAR";
@@ -884,6 +889,7 @@ function animate() {
       if(controls.dodge)dodgeEragon(controls.axisX,controls.axisY);
       if(controls.stow){if(ca.equipment&&!ca.equipment.carriedBy)localCombat.drop("eragon");else if(inventory.owned)inventory.setEquipped(!inventory.equipped);}
     }
+    if(isOnline()&&controls.stow&&inventory.owned&&inventory.canManage())void Promise.resolve(inventory.setEquipped(!inventory.equipped)).catch(error=>showNotice(error.message));
     if(controls.recall)recallSaphira();
     eragon.combatActor=localCombat?.ended&&ca?.mode!=="dead"?null:ca||null;eragon.combatTime=localCombat?.time||0;
     if(ca&&!localCombat.ended&&(ca.pending||ca.motion||localCombat.animationLocked(ca))){controls.axisX=0;controls.axisY=0;controls.sprint=false;controls.jump=false;eragon.velocity.set(0,0,0);}

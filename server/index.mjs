@@ -41,7 +41,7 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEn
     res.setHeader("Access-Control-Allow-Methods","GET, POST, OPTIONS");
     if(req.method==="OPTIONS"){res.writeHead(204);res.end();return;}
     if(req.method==="GET"&&path==="/health"){send(res,200,{ok:true,protocol:1,privateSaphira:!!privateSaphira,saphiraVersion:privateSaphira?.version||null,multiplayerRegions:MULTIPLAYER_REGIONS,revision:/^[0-9a-f]{40}$/i.test(revision||"")?revision.toLowerCase():null});return;}
-    if(req.method!=="POST"||!["/api/join","/api/sync","/api/leave","/api/private-assets/saphira","/api/private-encounters/list","/api/private-encounters/model"].includes(path)){if(await serveStatic(req,res))return;send(res,404,{error:"Rota inexistente."});return;}
+    if(req.method!=="POST"||!["/api/join","/api/sync","/api/leave","/api/inventory","/api/private-assets/saphira","/api/private-encounters/list","/api/private-encounters/model"].includes(path)){if(await serveStatic(req,res))return;send(res,404,{error:"Rota inexistente."});return;}
     let authIP=null;
     try{
       if(path==="/api/join"||path==="/api/private-assets/saphira"){
@@ -74,7 +74,7 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEn
         res.writeHead(200,{"Content-Type":"model/gltf-binary","Content-Length":bytes.length,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"});
         res.end(bytes);return;
       }
-      send(res,200,path==="/api/sync"?room.sync(key,body):room.leave(key));
+      send(res,200,path==="/api/sync"?room.sync(key,body):path==="/api/inventory"?room.inventory(key,body):room.leave(key));
     }catch(error){
       if(authIP&&error instanceof RoomError&&error.status===403){const time=Date.now();const previous=failures.get(authIP);const entry=previous&&time-previous.at<300000?previous:{at:time,count:0};entry.count++;failures.set(authIP,entry);}
       if(!res.headersSent&&!res.destroyed)send(res,error instanceof RoomError?error.status:500,{error:error instanceof RoomError?error.message:"Falha interna."});

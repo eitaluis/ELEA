@@ -1,3 +1,4 @@
+import {RiderInventory} from "../core/rider-inventory.js?v=inventory-shared-v1-20261203";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {riderById} from "./characters.mjs";
 function marker(T,dragon=false){
@@ -41,10 +42,11 @@ export class RemoteActors{
       actions=new Map(this.template.clips.map(clip=>[clip.name.toLowerCase(),mixer.clipAction(clip)]));
     }
     this.scene.add(rider.root,dragon.root);
-    const peer={rider,dragon,dragonVisual,mixer,actions,labelTexture,labelMaterial,active:null,target:null,character:p.character};
+    const inventory=mixer?new RiderInventory({THREE:T,eragon:{root:rider.root,loaded:true},canManage:()=>false}):null;
+    const peer={rider,dragon,dragonVisual,mixer,actions,labelTexture,labelMaterial,inventory,active:null,target:null,character:p.character};
     this.peers.set(p.id,peer);return peer;
   }
-  remove(id){const p=this.peers.get(id);if(!p)return;p.mixer?.stopAllAction();p.dragonVisual?.dispose();p.labelTexture.dispose();p.labelMaterial.dispose();p.rider.dispose();p.dragon.dispose();this.peers.delete(id);}
+  remove(id){const p=this.peers.get(id);if(!p)return;p.mixer?.stopAllAction();p.inventory?.dispose();p.dragonVisual?.dispose();p.labelTexture.dispose();p.labelMaterial.dispose();p.rider.dispose();p.dragon.dispose();this.peers.delete(id);}
   apply(players,self){
     const present=new Set();
     for(const p of players||[]){
@@ -52,6 +54,7 @@ export class RemoteActors{
       present.add(p.id);const peer=this.peers.get(p.id)||this.create(p);
       if(!peer.target){peer.rider.root.position.fromArray(p.state.rider.position);peer.dragon.root.position.fromArray(p.state.dragon.position);}
       peer.target=p.state;
+      if(p.inventory&&peer.inventory)void peer.inventory.applyReplica(p.inventory).catch(error=>console.warn("Remote inventory:",error.message));
     }
     for(const id of this.peers.keys())if(!present.has(id))this.remove(id);
   }

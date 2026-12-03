@@ -422,3 +422,7 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 ## Release unificado v2 — 03/12/2026
 - [x] Sincronizar pins do preload/runtime e cenas do corredor; gate de contratos e comparação de bytes em ambos os servidores.
 - [ ] Confirmar execução da nova verificação, QA físico e resolver lacunas funcionais de paridade (H12 pública, montaria nativa, inventário/combate/NPCs online). Não confundir SHA comum com paridade funcional.
+
+## Inventário compartilhado — 03/12/2026
+- [x] Protocolo autoritativo de Zar’roc de teste, replica visual local/remota com RiderInventory comum; menu I e G/toque nos três acessos de Eragon.
+- [ ] Testes CI e QA de dois clientes desktop/mobile; confirmar deploy conjunto. Combate online, armas adicionais, personagens e persistência pendentes.

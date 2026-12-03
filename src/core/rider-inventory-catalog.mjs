@@ -21,3 +21,9 @@ export function inventoryActions(item,{busy=false,manageable=false}={}){
   if(item?.id!=='zarroc'||item.status!=='test-only'||busy||!manageable)return {grant:false,equip:false,remove:false};
   return {grant:!item.owned,equip:!!item.owned,remove:!!item.owned};
 }
+
+// Shared test-only item contract. A server may authorize only these transitions.
+export function testInventoryTransition(current,action){
+ const owned=current?.owned===true,equipped=owned&&current?.equipped===true;
+ switch(action){case "grant":return {owned:true,equipped};case "equip":return owned?{owned:true,equipped:true}:null;case "stow":return owned?{owned:true,equipped:false}:null;case "remove":return {owned:false,equipped:false};default:return null;}
+}

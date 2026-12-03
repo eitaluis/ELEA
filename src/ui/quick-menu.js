@@ -1,4 +1,4 @@
-import {inventoryActions} from "../core/rider-inventory-catalog.mjs?v=inventory-panel-v1-20261202";
+import {inventoryActions} from "../core/rider-inventory-catalog.mjs?v=inventory-shared-v1-20261203";
 import {createRegionalMap,destinationLabel} from "./regional-map.mjs?v=palancar-map-travel-v2-20261203";
 import {shortcutLabel} from "../core/test-travel.js?v=palancar-south-0965e35";
 // Visible shortcuts for the existing validated regional QA travel and rider inventory.
@@ -50,12 +50,12 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regio
             try{if(!await p)notice="Não foi possível adicionar o item nesta sessão ou durante a ação.";}catch(e){notice=e.message;}
             if(!disposed&&dialog.open&&active==="inventory")draw();
           },!actions.grant));
-          else detail.append(button(item.equipped?"Guardar espada":"Equipar espada",()=>{notice=inventory.equipSelected()?"":"Conclua a ação atual para trocar o equipamento.";draw();},!actions.equip),button("Remover item de teste",()=>{notice=inventory.clearTest()?"":"Conclua a ação atual.";draw();},!actions.remove));
-          if(!s.manageable)detail.append(line("Conclua a ação ou entre em uma sessão solo de Eragon para usar o equipamento de teste."));
+          else {const run=async action=>{notice="";const pending=action();draw();try{if(!await pending)notice="Conclua a ação atual."; }catch(e){notice=e.message;}if(!disposed&&dialog.open&&active==="inventory")draw();};detail.append(button(item.equipped?"Guardar espada":"Equipar espada",()=>run(()=>inventory.equipSelected()),!actions.equip),button("Remover item de teste",()=>run(()=>inventory.clearTest()),!actions.remove));}
+          if(!s.manageable)detail.append(line("Conclua a ação ou entre em uma sessão de Eragon para usar o equipamento de teste."));
         }else detail.append(line("Ainda não adquirido. Modelo e ações pendentes."));
       }
       grid.append(items,detail);
-      const foot=make("div","inventory-footer");foot.append(line("Em mãos: "+(s.items.find(x=>x.equipped)?.name||"Sem arma do inventário")),line("Piloto solo · G: sacar/guardar Zar’roc. Itens não persistem após recarregar."));
+      const foot=make("div","inventory-footer");foot.append(line("Em mãos: "+(s.items.find(x=>x.equipped)?.name||"Sem arma do inventário")),line("G: sacar/guardar Zar’roc. Item de teste, sem persistência após sair."));
       content.append(tabs,grid,foot);
       if(notice){const msg=line(notice);msg.setAttribute("role","status");content.append(msg);}
     }else if(active==="places"){

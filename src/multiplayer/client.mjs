@@ -14,6 +14,7 @@ export class PrivateSession {
     if(this.closed){await this.request("/api/leave",{},result.token,true).catch(()=>{});throw Error("Sessão encerrada.");}
     this.token=result.token;this.id=result.id;this.lastOk=Date.now();this.onSnapshot(result);return result;
   }
+  async inventoryAction(action){if(this.closed||!this.token)throw Error("Sessão indisponível.");const result=await this.request("/api/inventory",{item:"zarroc",action});return result.inventory;}
   openDoor(id){if(typeof id==="string")this.doors.add(id);}
   start(readState){
     if(!this.token||this.timer!==null)return;
