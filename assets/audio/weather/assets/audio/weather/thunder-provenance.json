@@ -1,0 +1,44 @@
+[
+  {
+    "path": "assets/audio/weather/thunder-distant.ogg",
+    "source": "https://freesound.org/s/581124/",
+    "author": "Fission9",
+    "license": "CC0-1.0",
+    "sourceSha256": "c3b5e6ca78691ebc2a26ffb0a04c911816a34624ada8aab7e87561a369fadb9a",
+    "sourceIntervalSeconds": [
+      0,
+      8.2466875
+    ],
+    "processing": "32 kHz stereo; high-pass 28 Hz, low-pass 3400 Hz; 35 ms attack / 350 ms end fade; peak target 0.45; Vorbis q3",
+    "durationSeconds": 8.246688,
+    "channels": 2,
+    "sampleRate": 32000,
+    "bytes": 63150,
+    "sha256": "2e96433f38fc1e8f06ae150a4dc972c8a0ce1a1d52bf04e3f9659b3d400716cd",
+    "gitBlobSha1": "48eda534822b066f6f28a91831d26e91b0c0fecf",
+    "rmsDbFS": -31.52,
+    "peak": 0.439,
+    "status": "decoded and measured; listening QA pending"
+  },
+  {
+    "path": "assets/audio/weather/thunder-rolling.ogg",
+    "source": "https://freesound.org/s/581125/",
+    "author": "Fission9",
+    "license": "CC0-1.0",
+    "sourceSha256": "ca2f747f5313bfdd8b2f2a4aeb4e844f656b3b12a8efe6038c7b9e7453ba9429",
+    "sourceIntervalSeconds": [
+      2.8,
+      20.362572916666668
+    ],
+    "processing": "32 kHz stereo; high-pass 28 Hz, low-pass 3400 Hz; 35 ms attack / 350 ms end fade; peak target 0.78; Vorbis q3",
+    "durationSeconds": 17.562562,
+    "channels": 2,
+    "sampleRate": 32000,
+    "bytes": 158554,
+    "sha256": "1622154e4ef1fb60c8f6d2a026d9bdc835ef7c82cb6244a307b44e2670797ed7",
+    "gitBlobSha1": "656ed4f4e4ba96bee6ce5a70461b4c14a0ed63f4",
+    "rmsDbFS": -28.89,
+    "peak": 0.7837,
+    "status": "decoded and measured; listening QA pending"
+  }
+]
