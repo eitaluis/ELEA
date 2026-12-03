@@ -10,8 +10,10 @@ const finite = (n,limit) => typeof n==="number"&&Number.isFinite(n)&&Math.abs(n)
 const vector = v => Array.isArray(v)&&v.length===3&&v.every(n=>finite(n,20000));
 const actor = v => v&&vector(v.position)&&finite(v.yaw,Math.PI*2);
 const cleanActor = v => ({position:[...v.position],yaw:v.yaw});
+export const MULTIPLAYER_REGIONS=Object.freeze(["palancar","du-weldenvarden-west"]);
+const validRegion=region=>MULTIPLAYER_REGIONS.includes(region);
 export function sanitizeState(state){
-  if(!state||state.scene!=="palancar"||!actor(state.rider)||!actor(state.dragon))
+  if(!state||!validRegion(state.scene)||!actor(state.rider)||!actor(state.dragon))
     throw new RoomError(400,"Estado de ator inválido.");
   const dragon=cleanActor(state.dragon);
   if(state.dragon.animation!==undefined){if(!["idle","fly"].includes(state.dragon.animation))throw new RoomError(400,"Animação de dragão inválida.");dragon.animation=state.dragon.animation;}
@@ -26,7 +28,7 @@ export function validateInvites(invites){
 export function createRoom({invites,now=Date.now,ttl=60000,encounterSimulation=null}={}){
   const hashes=validateInvites(invites).map(digest);
   const sessions=new Map();
-  let revision=0;const doors=new Set();
+  let revision=0;const doorsByRegion=new Map(MULTIPLAYER_REGIONS.map(region=>[region,new Set()]));
   function sweep(){
     for(const [key,p] of sessions)if(now()-p.lastSeen>=ttl){sessions.delete(key);revision++;}
   }
@@ -36,15 +38,16 @@ export function createRoom({invites,now=Date.now,ttl=60000,encounterSimulation=n
     if(!p)throw new RoomError(401,"Sessão inválida ou expirada.");
     return p;
   }
-  function snapshot(){
+  function snapshot(region="palancar"){
     sweep();
-    const worldTime=now(),players=[...sessions.values()].map(p=>({id:p.id,character:p.character,state:p.state}));
-    return {protocol:PROTOCOL,revision,worldTime,doors:[...doors],players,...(encounterSimulation?{encounters:encounterSimulation.advance(players,worldTime)}:{})};
+    const worldTime=now(),players=[...sessions.values()].filter(p=>p.region===region).map(p=>({id:p.id,character:p.character,state:p.state}));
+    return {protocol:PROTOCOL,revision,worldTime,doors:[...(doorsByRegion.get(region)||[])],players,...(region==="palancar"&&encounterSimulation?{encounters:encounterSimulation.advance(players,worldTime)}:{})};
   }
   return {
-    join({invite,character,protocol}={}){
+    join({invite,character,protocol,region="palancar"}={}){
       sweep();
       if(protocol!==PROTOCOL)throw new RoomError(409,"Versão multiplayer incompatível.");
+      if(!validRegion(region))throw new RoomError(400,"Região indisponível para multiplayer.");
       if(!validInvite(invite))throw new RoomError(403,"Convite inválido.");
       const h=digest(invite),index=hashes.findIndex(v=>timingSafeEqual(v,h));
       if(index<0)throw new RoomError(403,"Convite inválido.");
@@ -54,19 +57,21 @@ export function createRoom({invites,now=Date.now,ttl=60000,encounterSimulation=n
       if(sessions.size>=RIDERS.length||[...sessions.values()].some(p=>p.character===character))
         throw new RoomError(409,"Personagem indisponível.");
       const key=token(),id=token();
-      sessions.set(key,{id,inviteIndex:index,character,state:null,lastSeen:now(),lastSeq:-1,lastUpdate:-Infinity});
+      sessions.set(key,{id,inviteIndex:index,character,region,state:null,lastSeen:now(),lastSeq:-1,lastUpdate:-Infinity});
       revision++;
-      return {token:key,id,character,...snapshot()};
+      return {token:key,id,character,...snapshot(region)};
     },
     sync(key,{seq,state,doors:requested=[]}={}){
       const p=authenticate(key);
       if(!Number.isSafeInteger(seq)||seq<0||seq<=p.lastSeq)throw new RoomError(409,"Sequência inválida.");
       if(now()-p.lastUpdate<50)throw new RoomError(429,"Atualizações muito frequentes.");
       const clean=sanitizeState(state);
+      if(clean.scene!==p.region)throw new RoomError(409,"A sessão pertence a outra região. Entre novamente.");
+      const doors=doorsByRegion.get(p.region);
       if(!Array.isArray(requested)||requested.length>32||requested.some(id=>typeof id!=="string"||!/^[A-Za-z0-9_.:-]{1,120}$/.test(id)))throw new RoomError(400,"Portas inválidas.");
       for(const id of requested)if(doors.size<512)doors.add(id);
       p.state=clean;p.lastSeq=seq;p.lastSeen=now();p.lastUpdate=now();revision++;
-      return snapshot();
+      return snapshot(p.region);
     },
     leave(key){authenticate(key);sessions.delete(key);revision++;return {ok:true};},
     authorize(key){authenticate(key);return true;},

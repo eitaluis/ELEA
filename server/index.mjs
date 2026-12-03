@@ -1,5 +1,5 @@
 import http from "node:http";
-import {createRoom,RoomError,validateInvites} from "./room.mjs";
+import {createRoom,RoomError,validateInvites,MULTIPLAYER_REGIONS} from "./room.mjs";
 import {serveStatic} from "./static.mjs";
 import {createPrivateSaphira,privateAssetConfig} from "./private-saphira.mjs";
 import {pathToFileURL} from "node:url";
@@ -40,7 +40,7 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEn
     res.setHeader("Access-Control-Allow-Headers","Content-Type, Authorization");
     res.setHeader("Access-Control-Allow-Methods","GET, POST, OPTIONS");
     if(req.method==="OPTIONS"){res.writeHead(204);res.end();return;}
-    if(req.method==="GET"&&path==="/health"){send(res,200,{ok:true,protocol:1,privateSaphira:!!privateSaphira,saphiraVersion:privateSaphira?.version||null,revision:/^[0-9a-f]{40}$/i.test(revision||"")?revision.toLowerCase():null});return;}
+    if(req.method==="GET"&&path==="/health"){send(res,200,{ok:true,protocol:1,privateSaphira:!!privateSaphira,saphiraVersion:privateSaphira?.version||null,multiplayerRegions:MULTIPLAYER_REGIONS,revision:/^[0-9a-f]{40}$/i.test(revision||"")?revision.toLowerCase():null});return;}
     if(req.method!=="POST"||!["/api/join","/api/sync","/api/leave","/api/private-assets/saphira","/api/private-encounters/list","/api/private-encounters/model"].includes(path)){if(await serveStatic(req,res))return;send(res,404,{error:"Rota inexistente."});return;}
     let authIP=null;
     try{
