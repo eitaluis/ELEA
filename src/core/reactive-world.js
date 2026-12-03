@@ -4,10 +4,10 @@ export function createReactiveWorld({vitals,city,npcs,eragon,saphira,inventory,n
   const combat=new CombatSystem({vitals,colliders:city.colliders||[],notify});
   combat.bounds=city.regionBounds;combat.reachCheck=reachCheck;
   combat.register("eragon",{name:"Eragon",kind:"player",root:eragon.root,radius:.34,heightAt:city.heightAt,
-    canAttack:()=>active()&&eragon.loaded&&eragon.grounded&&!eragon.interactionLocked,
+    canAttack:()=>active()&&!inventory.torchEquipped&&!inventory.torchBusy&&eragon.loaded&&eragon.grounded&&!eragon.interactionLocked,
     canMove:()=>active()&&eragon.grounded&&!eragon.interactionLocked,
     hasClip:key=>eragon.combatAnimation?.clips.has(key)===true,
-    onMotion:()=>eragon.velocity.set(0,0,0),onDeath:()=>eragon.velocity.set(0,0,0)});
+    onMotion:()=>eragon.velocity.set(0,0,0),onDeath:()=>{inventory.stowTorch();eragon.velocity.set(0,0,0);}});
   // The existing dragon controller owns feeding, flight and bite; no duplicate attack path.
   if(saphira?.root)combat.register("saphira",{name:"Saphira",kind:"dragon",root:saphira.root,radius:2,forwardYawOffset:Math.PI/2,canAttack:()=>false,canMove:()=>false});
   for(const actor of npcs?.actors||[]){

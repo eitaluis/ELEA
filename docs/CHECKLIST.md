@@ -434,3 +434,8 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 
 - [x] Corrigido acesso da montaria experimental solo: raio de interação compatível com spawn, mensagens de bloqueio, oito saídas e preferência por clareira compatível. Regressão de alcance e bloqueio.
 - [ ] QA de interação em browser privado autorizado e publicação conjunta.
+
+### Inventário — 03/12/2026
+- [x] Fontes aprovadas Mesh2Motion arquivadas com licença e hashes (sem ativação runtime).
+- [ ] Retarget, calibração de grip/corda, nock/aljava e disparo reais.
+- [ ] Tocha portátil Tevy: piloto de inventário compartilhado, verificar contato da mão, luz, interior/exterior, guardar, remover, desktop/mobile e dois clientes online; sem aprovação visual ainda.

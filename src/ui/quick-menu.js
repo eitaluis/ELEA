@@ -1,4 +1,4 @@
-import {inventoryActions} from "../core/rider-inventory-catalog.mjs?v=inventory-shared-v1-20261203";
+import {inventoryActions} from "../core/rider-inventory-catalog.mjs?v=inventory-shared-v1-20261203-torch-v1";
 import {createRegionalMap,destinationLabel} from "./regional-map.mjs?v=map-directory-v1-20261203-map-atlas-v2-20261203-map-atlas-frames-v3-20261203-map-solo-qa-v4-20261203";
 import {shortcutLabel} from "../core/test-travel.js?v=palancar-south-0965e35";
 // Visible shortcuts for the existing validated regional QA travel and rider inventory.
@@ -19,9 +19,9 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regio
     else if(active==="inventory"){
       const s=inventory.snapshot();
       const isWeapon=x=>["sword","bow","knife"].includes(x.slot);
-      const types={sword:"Espada de Cavaleiro",bow:"Arma de longo alcance",knife:"Ferramenta e arma",quiver:"Munição e equipamento",ring:"Anel",amulet:"Amuleto",clothing:"Vestimenta",armor:"Proteção",pack:"Transporte"};
-      const descriptions={zarroc:"Lâmina vermelha e bainha cor de vinho. Entrega por Brom ainda não implementada.",brisingr:"Espada prevista para o Eragon do final de Herança.", "elven-bow":"Arco previsto para o Cavaleiro em sua fase final.", "yew-bow":"Arco de caça de teixo, de Discovery.", "hunting-knife":"Faca de caça com cabo de osso.", "wooden-pack":"Mochila de estrutura de madeira, de Discovery.",quiver:"Aljava e flechas físicas; quantidade ainda não implementada."};
-      const label=x=>x.owned?(x.equipped?"Em mãos":"Na bainha"):x.status==="test-only"?"Disponível para teste":x.status==="canon-review"?"Cânone em revisão":"Em preparação";
+      const types={sword:"Espada de Cavaleiro",bow:"Arma de longo alcance",knife:"Ferramenta e arma",quiver:"Munição e equipamento",ring:"Anel",amulet:"Amuleto",clothing:"Vestimenta",armor:"Proteção",pack:"Transporte",light:"Iluminação"};
+      const descriptions={torch:"Tocha portátil acesa para iluminar a exploração. Guarde antes de lutar ou montar.",zarroc:"Lâmina vermelha e bainha cor de vinho. Entrega por Brom ainda não implementada.",brisingr:"Espada prevista para o Eragon do final de Herança.", "elven-bow":"Arco previsto para o Cavaleiro em sua fase final.", "yew-bow":"Arco de caça de teixo, de Discovery.", "hunting-knife":"Faca de caça com cabo de osso.", "wooden-pack":"Mochila de estrutura de madeira, de Discovery.",quiver:"Aljava e flechas físicas; quantidade ainda não implementada."};
+      const label=x=>x.owned?(x.equipped?"Em mãos":x.id==="torch"?"Guardada":"Na bainha"):x.status==="test-only"?"Disponível para teste":x.status==="canon-review"?"Cânone em revisão":"Em preparação";
       const make=(tag,cls,txt)=>{const el=document.createElement(tag);el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
       const visible=s.catalog.filter(x=>inventoryFilter==="all"||(inventoryFilter==="arms"?isWeapon(x):!isWeapon(x))).sort((a,b)=>Number(b.id==="zarroc")-Number(a.id==="zarroc"));
       const item=visible.find(x=>x.id===s.selectedId)||visible[0];
@@ -44,18 +44,18 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regio
         const emblem=make("div","inventory-emblem",isWeapon(item)?"⚔":"◇");emblem.setAttribute("aria-hidden","true");
         detail.append(emblem,make("h3","",item.name),make("span","inventory-type",types[item.slot]||"Equipamento"),line(descriptions[item.id]||"Equipamento previsto; modelo e ações ainda não integrados."),make("span","inventory-state",label(item)));
         const actions=inventoryActions(item,s);
-        if(item.id==="zarroc"){
+        if(item.id==="zarroc"||item.id==="torch"){
           if(!item.owned)detail.append(button(s.busy?"Carregando…":"Adicionar para teste",async()=>{
-            notice="";const p=inventory.grantTest();draw();
+            notice="";const p=inventory.grantSelected();draw();
             try{if(!await p)notice="Não foi possível adicionar o item nesta sessão ou durante a ação.";}catch(e){notice=e.message;}
             if(!disposed&&dialog.open&&active==="inventory")draw();
           },!actions.grant));
-          else {const run=async action=>{notice="";const pending=action();draw();try{if(!await pending)notice="Conclua a ação atual."; }catch(e){notice=e.message;}if(!disposed&&dialog.open&&active==="inventory")draw();};detail.append(button(item.equipped?"Guardar espada":"Equipar espada",()=>run(()=>inventory.equipSelected()),!actions.equip),button("Remover item de teste",()=>run(()=>inventory.clearTest()),!actions.remove));}
+          else {const run=async action=>{notice="";const pending=action();draw();try{if(!await pending)notice="Conclua a ação atual."; }catch(e){notice=e.message;}if(!disposed&&dialog.open&&active==="inventory")draw();};detail.append(button(item.id==="torch"?(item.equipped?"Guardar tocha":"Equipar tocha"):(item.equipped?"Guardar espada":"Equipar espada"),()=>run(()=>inventory.equipSelected()),!actions.equip),button("Remover item de teste",()=>run(()=>inventory.removeSelected()),!actions.remove));}
           if(!s.manageable)detail.append(line("Conclua a ação ou entre em uma sessão de Eragon para usar o equipamento de teste."));
         }else detail.append(line("Ainda não adquirido. Modelo e ações pendentes."));
       }
       grid.append(items,detail);
-      const foot=make("div","inventory-footer");foot.append(line("Em mãos: "+(s.items.find(x=>x.equipped)?.name||"Sem arma do inventário")),line("G: sacar/guardar Zar’roc. Item de teste, sem persistência após sair."));
+      const foot=make("div","inventory-footer");foot.append(line("Em mãos: "+(s.items.find(x=>x.equipped)?.name||"Sem equipamento em mãos")),line("G: sacar/guardar Zar’roc ou guardar a tocha acesa. Itens de teste, sem persistência após sair."));
       content.append(tabs,grid,foot);
       if(notice){const msg=line(notice);msg.setAttribute("role","status");content.append(msg);}
     }else if(active==="places"){
