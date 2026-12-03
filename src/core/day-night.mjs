@@ -1,0 +1,76 @@
+// Global day/night review. Uses Three.js r160 Sky (MIT) for normal profile;
+// safe profile uses a single lightweight gradient shader. No extra render target.
+// Stars/moon disc are original provisional production interpretation, not canonical astronomy.
+export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=false,enabled=true}={}){
+ let sky=null,base=null,materials=new Map(),lastScan=-Infinity,root=null,state=null,clockEl=null,hudKey="",savedBackground=null;
+ const dayColor=new T.Color(),nightSun=new T.Color(0x9db9eb),twilightSun=new T.Color(0xffad68),nightSky=new T.Color(0x7188b1),nightGround=new T.Color(0x393b48),nightFog=new T.Color(0x111b2a),twilightFog=new T.Color(0x9b7c85),clear=new T.Color(0x101b2f),eye=new T.Vector3(),direction=new T.Vector3(),moon=new T.Vector3();
+ const nightGLSL=`
+ uniform float uEleaNight,uEleaDay,uEleaTwilight;uniform vec3 uEleaMoon;
+ float eleaHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ vec3 eleaNightSky(vec3 ray){
+  float horizon=pow(1.-max(ray.y,0.),3.);
+  vec3 c=mix(vec3(.005,.010,.027),vec3(.018,.028,.052),horizon);
+  vec2 coord=vec2(atan(ray.z,ray.x)/6.283185+.5,asin(clamp(ray.y,-1.,1.))/3.141593+.5)*vec2(900.,450.);
+  vec2 cell=floor(coord);float h=eleaHash(cell);
+  vec2 q=fract(coord)-vec2(.35+.3*h,.35+.3*eleaHash(cell+17.));
+  float star=(1.-smoothstep(.035,.14,length(q)))*step(.992,h)*smoothstep(.015,.18,ray.y);
+  c+=star*vec3(.75,.87,1.0)*(.35+.65*h);
+  float md=dot(ray,uEleaMoon);
+  float disc=smoothstep(.99972,.99984,md)*smoothstep(-.025,.02,ray.y);
+  c+=vec3(.55,.70,1.0)*pow(max(0.,md),420.)*.055+disc*vec3(1.25,1.22,1.12);
+  return c;
+ }`;
+ function uniforms(){return {uEleaNight:{value:0},uEleaDay:{value:1},uEleaTwilight:{value:0},uEleaMoon:{value:new T.Vector3(0,1,0)}};}
+ function makeSimple(){
+  return new T.Mesh(new T.BoxGeometry(1,1,1),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{...uniforms(),uEleaSun:{value:new T.Vector3(0,1,0)}},vertexShader:`varying vec3 vWorldPosition;void main(){vWorldPosition=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}`,fragmentShader:`varying vec3 vWorldPosition;uniform vec3 uEleaSun;${nightGLSL}
+ void main(){vec3 ray=normalize(vWorldPosition-cameraPosition);float h=clamp(ray.y,0.,1.);
+ vec3 day=mix(vec3(.42,.61,.76),vec3(.09,.32,.64),pow(h,.45));
+ float solar=max(0.,dot(ray,uEleaSun));day+=vec3(1.,.62,.24)*pow(solar,18.)*uEleaTwilight*.55;day+=vec3(3.,2.8,2.1)*smoothstep(.99988,.99995,solar);
+ gl_FragColor=vec4(mix(day,eleaNightSky(ray),1.-uEleaDay),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`}));
+ }
+ async function configure(regionRoot,profile={}){
+  if(!enabled)return false;root=regionRoot;clockEl=document.getElementById("world-clock");savedBackground=scene.background;
+  base={sun:sun.color.clone(),sunIntensity:sun.intensity,sky:hemisphere.color.clone(),ground:hemisphere.groundColor.clone(),hemi:hemisphere.intensity,exposure:renderer.toneMappingExposure,fog:scene.fog?.color.clone(),near:scene.fog?.near,far:scene.fog?.far,backgroundIntensity:scene.backgroundIntensity};
+  try{
+   if(safe)sky=makeSimple();else{
+    const {Sky}=await import("three/addons/objects/Sky.js");sky=new Sky();const u=sky.material.uniforms;
+    Object.assign(u,uniforms());u.turbidity.value=4.3;u.rayleigh.value=1.65;u.mieCoefficient.value=.004;u.mieDirectionalG.value=.76;
+    const original="gl_FragColor = vec4( retColor, 1.0 );";
+    if(!sky.material.fragmentShader.includes(original))throw Error("Sky r160 shader contract changed");
+    sky.material.fragmentShader=nightGLSL+sky.material.fragmentShader.replace(original,"gl_FragColor = vec4(mix(retColor,eleaNightSky(direction),1.-uEleaDay),1.);");
+   }
+  }catch(e){console.warn("ELEA sky fallback",e);sky?.geometry.dispose();sky?.material.dispose();sky=makeSimple();}
+  sky.name="ELEA shared dynamic sky · V9 review";sky.scale.setScalar(10000);sky.frustumCulled=false;sky.renderOrder=-1000;scene.add(sky);scene.background=clear.clone();scene.userData.eleaDynamicSky=true;
+  // Hide only the previous procedural sky, not scenery; environment retains its PMREM probe.
+  scene.traverse(n=>{if(n!==sky&&n.isSky)n.visible=false;});
+  scanMaterials();return true;
+ }
+ function scanMaterials(){const seen=new Set();scene.traverse(n=>{for(const m of Array.isArray(n.material)?n.material:[n.material])if(m?.isMeshStandardMaterial&&Number.isFinite(m.envMapIntensity)){seen.add(m);if(!materials.has(m))materials.set(m,m.envMapIntensity);}});for(const m of materials.keys())if(!seen.has(m))materials.delete(m);}
+ function update(s,inside=false){
+  if(!base||!sky||!s)return;state=s;
+  const d=s.daylight,n=s.night,tw=s.twilight,u=sky.material.uniforms;
+  direction.fromArray(s.sun).normalize();moon.fromArray(s.moon).normalize();
+  camera.getWorldPosition(eye);sky.position.copy(eye);u.uEleaDay.value=d;u.uEleaNight.value=n;u.uEleaTwilight.value=tw;u.uEleaMoon.value.copy(moon);
+  if(u.sunPosition)u.sunPosition.value.copy(direction).multiplyScalar(450000);if(u.uEleaSun)u.uEleaSun.value.copy(direction);
+  const moonWeight=n*.17,sunWeight=s.sunlight;
+  sun.color.copy(base.sun).lerp(twilightSun,tw*.7).lerp(nightSun,n);
+  sun.intensity=base.sunIntensity*(sunWeight+moonWeight);
+  hemisphere.color.copy(base.sky).lerp(nightSky,1-d);hemisphere.groundColor.copy(base.ground).lerp(nightGround,1-d);
+  hemisphere.intensity=base.hemi*(.16+.84*d);
+  renderer.toneMappingExposure=base.exposure*(1+.12*n);
+  if(scene.fog&&base.fog){scene.fog.color.copy(base.fog).lerp(twilightFog,tw*.35).lerp(nightFog,1-d);scene.fog.near=base.near*(1-.16*tw);scene.fog.far=base.far*(.76+.24*d);}
+  const now=performance.now();if(now-lastScan>4000){scanMaterials();lastScan=now;}
+  for(const [material,intensity] of materials)material.envMapIntensity=intensity*(.045+.955*d);
+  const hours=Math.floor(s.hour),minutes=Math.floor((s.hour-hours)*60),label=s.hour<5||s.hour>=20?"Noite":s.hour<7?"Amanhecer":s.hour<17?"Dia":s.hour<19?"Entardecer":"Crepúsculo";
+  const key=hours+":"+minutes+label;if(key!==hudKey){hudKey=key;if(clockEl){clockEl.hidden=false;clockEl.textContent=String(hours).padStart(2,"0")+":"+String(minutes).padStart(2,"0")+" · "+label;}}
+  document.body.style.setProperty("--elea-night",String(1-d));
+  document.body.classList.toggle("elea-night",d<.35);
+  // The tracking shadow system uses this direction; retain one directional light and shadow map.
+  return d>.15?direction:moon;
+ }
+ function dispose(){if(sky){scene.remove(sky);sky.geometry.dispose();sky.material.dispose();sky=null;}if(base){for(const [m,v] of materials)m.envMapIntensity=v;scene.background=savedBackground;scene.traverse(n=>{if(n.isSky)n.visible=true;});delete scene.userData.eleaDynamicSky;}materials.clear();if(clockEl)clockEl.hidden=true;document.body.classList.remove("elea-night");document.body.style.removeProperty("--elea-night");base=null;}
+ return {configure,update,dispose,snapshot:()=>({enabled:!!sky,sky:safe?"gradient-safe":"three-r160-sky",state,environmentMaterials:materials.size,reflectionMode:"existing-probe-intensity-only"})};
+}

@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./css/app.css?v=regional-map-ao-v7-20261202">
+  <link rel="stylesheet" href="./css/app.css?v=day-night-v9-20261202">
   <script type="importmap">
     {
       "imports": {
@@ -31,7 +31,7 @@
     <canvas id="world" aria-label="Mundo 3D de ELEA"></canvas>
     <div id="injury-edge" aria-hidden="true"></div>
 
-    <header class="topbar" aria-label="Região atual"><div class="region-heading"><span class="region-kicker">ALAGAËSIA</span><h1 id="active-location">Vale Palancar</h1><span class="region-rule"></span></div></header>
+    <header class="topbar" aria-label="Região atual"><div class="region-heading"><span class="region-kicker">ALAGAËSIA</span><h1 id="active-location">Vale Palancar</h1><span class="region-rule"></span><span id="world-clock" class="world-clock" hidden></span></div></header>
 
     <section id="vitals-hud" class="vitals-hud" aria-label="Vida e magia dos personagens">
       <div class="vital-row">
@@ -103,6 +103,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/boot.js?v=saphira-envelope-qa-v1-20261202"></script>
+  <script type="module" src="./src/boot.js?v=day-night-v9-20261202"></script>
 </body>
 </html>

@@ -14,7 +14,7 @@ export function createLocalWaterReflection(T,renderer,scene,camera,{mobile=false
  function update(dt,isInside){
   if(!providers.length||mobile||!requested||failed)return;
   if(isInside){disable("interior-pmrem");return;}
-  if(!scene.background?.isTexture){disable("procedural-sky-pmrem");return;}
+  if(!scene.background?.isTexture&&!scene.userData.eleaDynamicSky){disable("procedural-sky-pmrem");return;}
   camera.updateMatrixWorld();camera.getWorldPosition(eye);local.copy(eye);root.worldToLocal(local);
   let site=null,next=null,best=Infinity;
   for(const p of providers){const v=p.sample(local.x,local.y,local.z);if(!v||![v.x,v.y,v.z].every(Number.isFinite))continue;const d=(v.x-local.x)**2+(v.y-local.y)**2+(v.z-local.z)**2;if(d<best){best=d;site=v;next=p;}}

@@ -23,7 +23,7 @@ try{
    page.on("pageerror",e=>profile.errors.push(e.message));
    page.on("console",m=>{if(/Shader Error|VALIDATE_STATUS|shader.*compile|shader.*link/i.test(m.text()))profile.shaderErrors.push(m.text().slice(0,3000));});
    page.on("request",r=>{if(/onrender\.com|\/health(?:\?|$)|\/api\/rooms|\/api\/session/i.test(r.url()))profile.privateRequests.push(r.url());});
-   const url=new URL("http://127.0.0.1:8765/");url.searchParams.set("publicPreview","1");url.searchParams.set("region",region);url.searchParams.set("render",mode==="safe"?"cinematic":mode);
+   const url=new URL("http://127.0.0.1:8765/");url.searchParams.set("publicPreview","1");url.searchParams.set("region",region);url.searchParams.set("hour","10.5");url.searchParams.set("render",mode==="safe"?"cinematic":mode);
    // Compare the approved standard moving layer, not the unverified volumetric/reflection previews.
    if(mode==="cinematic")url.searchParams.set("clouds","1");
    if(mode==="safe"){url.searchParams.set("gpu","safe");url.searchParams.set("clouds","volume");url.searchParams.set("reflections","1");}

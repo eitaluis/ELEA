@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import {daylightAt,createWorldTime,wrapHour} from "../src/core/world-time.mjs";
+test("continuous cycle, 60 real minutes per game day",()=>{const t=createWorldTime();t.update(3600);assert(Math.abs(t.snapshot().hour-10.5)<1e-8);assert.equal(wrapHour(-1),23);assert(daylightAt(12).daylight>.99);assert(daylightAt(0).night>.99);assert(Math.abs(daylightAt(23.999).night-daylightAt(0).night)<.001);assert(daylightAt(18).twilight>.9);});
+test("fixed solo time and server precedence",()=>{const t=createWorldTime("?hour=22");t.update(60);assert.equal(t.snapshot().hour,22);t.sync(3600000+1800000);assert.equal(t.snapshot().hour,12);assert.equal(t.snapshot().source,"server-worldTime");});
+test("persist across regions",()=>{let v;const storage={getItem:()=>v,setItem:(_,x)=>{v=x;}};const t=createWorldTime("",storage);t.update(150);t.persist();assert.equal(createWorldTime("",storage).snapshot().hour,11.5);});

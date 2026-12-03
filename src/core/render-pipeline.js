@@ -184,7 +184,7 @@ export function createRenderPipeline(T,renderer,scene,camera,{mobile=false,sun=n
    }else{renderer.setRenderTarget(null);renderer.render(scene,camera);}
   }finally{renderMs=performance.now()-now;drawCalls=renderer.info.render.calls;triangles=renderer.info.render.triangles;renderer.info.autoReset=previous;}
  }
- return {initialize,configure,render,resize,setCloudState(c){if(material)material.uniforms.uCloud.value.set(c?.height??0,c?.time??0,c?.coverage??.52,classic?0:(c?.strength??0));},setInterior(value){inside=!!value;},snapshot:()=>({status,reason,scale,postRendered:rendered,bloom:!!target&&!mobile&&!classic,contactAO:!!target&&!classic,aoModel:target&&!classic?"two-ring-depth-contact-v7":"disabled",heightFog:!!target&&!classic,atmosphereModel:target&&!classic?"integrated-height-density-directional-scatter":"disabled",solarShafts:!!target&&!classic,shaftVisible,cloudShadows:!!material&&material.uniforms.uCloud.value.w>0&&!inside,interior:inside,postAA:false,avgFrameMs:averageMs||null,cpuRenderSubmitMs:renderMs,drawCalls,triangles}),dispose(){disposed=true;free();cssGrade(false);}};
+ return {initialize,configure,render,resize,setTimeState(s){if(!material||!s)return;const u=material.uniforms;u.uFogColor.value.copy(scene.fog?.color??new T.Color(0x9aafc3));u.uShaftColor.value.copy(sun?.color??new T.Color(0xffe4ba));u.uShaftStrength.value=classic?0:Math.max(0,Math.min(.25,profile.godRays?.strength??.14))*s.sunlight;u.uSplitTone.value=classic?0:Math.max(.32,profile.splitTone??.32)*(.5+.5*s.daylight);},setCloudState(c){if(material)material.uniforms.uCloud.value.set(c?.height??0,c?.time??0,c?.coverage??.52,classic?0:(c?.strength??0));},setInterior(value){inside=!!value;},snapshot:()=>({status,reason,scale,postRendered:rendered,bloom:!!target&&!mobile&&!classic,contactAO:!!target&&!classic,aoModel:target&&!classic?"two-ring-depth-contact-v7":"disabled",heightFog:!!target&&!classic,atmosphereModel:target&&!classic?"integrated-height-density-directional-scatter":"disabled",solarShafts:!!target&&!classic,shaftVisible,cloudShadows:!!material&&material.uniforms.uCloud.value.w>0&&!inside,interior:inside,postAA:false,avgFrameMs:averageMs||null,cpuRenderSubmitMs:renderMs,drawCalls,triangles}),dispose(){disposed=true;free();cssGrade(false);}};
 }
 // Keep the existing light's direction, but focus a small shadow volume around the active player.
 export function createTrackingShadows(T,scene,sun,mobile=false){
@@ -196,8 +196,10 @@ export function createTrackingShadows(T,scene,sun,mobile=false){
   sun.shadow.mapSize.set(mobile?512:2048,mobile?512:2048);c.left=-extent;c.right=extent;c.top=extent;c.bottom=-extent;c.near=1;c.far=310;c.updateProjectionMatrix();
   sun.shadow.bias=-.00012;sun.shadow.normalBias=.018;sun.shadow.radius=2;last.set(Infinity,Infinity,Infinity);
  }
- function update(position){
-  if(!position||last.distanceToSquared(position)<.64)return;
+ function update(position,newDirection=null){
+  const changed=!!newDirection&&direction.clone().normalize().distanceToSquared(newDirection)>.000001;
+  if(newDirection)direction.copy(newDirection).normalize().multiplyScalar(155);
+  if(!position||(!changed&&last.distanceToSquared(position)<.64))return;
   last.copy(position);focus.copy(position);sun.target.position.copy(focus);sun.position.copy(focus).add(direction);sun.target.updateMatrixWorld();sun.updateMatrixWorld();
  }
  return {configure,update,dispose(){scene.remove(sun.target);}};

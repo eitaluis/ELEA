@@ -128,7 +128,7 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
   else{cloudLayer(profile);cloudStatus=volume?"volumetric-slab-preview":"procedural-moving-layer";}
   update(0,false);
  }
- function update(dt,isInside){
+ function update(dt,isInside,timeState=null){
   if(!enabled)return;
   inside=!!isInside;
   // Reuse the existing hemisphere rather than adding lights or changing PBR exposure.
@@ -141,6 +141,7 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
   mesh.material.uniforms.uSun.value.copy(lightPosition).sub(lightTarget).normalize();
   mesh.material.uniforms.uEye.value.copy(cameraPosition);
   mesh.material.uniforms.uTime.value=elapsed;
+  if(timeState){const u=mesh.material.uniforms;u.uLight.value.setHex(0xffecd6).lerp(new T.Color(0x283750),timeState.night);u.uShade.value.setHex(0x8495a7).lerp(new T.Color(0x111928),timeState.night);}
  }
  function dispose(){
   if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh=null;}

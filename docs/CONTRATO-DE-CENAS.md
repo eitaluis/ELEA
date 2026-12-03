@@ -196,3 +196,6 @@ Folhagem PBR alpha-cutout identificada semanticamente recebe pequena deformaçã
 
 ## Superfícies empilhadas (opt-in)
 Além do terreno legado, walkableSurfaces aceita type `stacked`, bounds X/Z, triangles (três pontos XYZ mundiais por triângulo) e ceilingThickness opcional. O runtime global seleciona apoio pelo Y atual e resolve queda/salto. Colisores podem declarar minY/maxY; chamadas legadas sem altura conservam comportamento X/Z. Não altera heightAt de terreno. O piloto deve passar QA antes de liberar acesso narrativo.
+
+## Day/night and fire actions (V9)
+Shared clock (3600 real seconds / 24 in-game hours), solo session storage preserves hour across regional previews, server worldTime supplies online synchronization; `hour=0..23.999` fixed solo QA, `cycle=0` legacy static sky. Sky, directional light, hemisphere, fog, cloud shading, HDR probe intensity, exposure and HUD follow common time. Region may later declare fire fixtures and NPC action adapters; no automatically lit props by clock. FireLightingAction is technical contract pending visual clips, grip/ignition contact and regional registrations; no new behavior attached yet.
