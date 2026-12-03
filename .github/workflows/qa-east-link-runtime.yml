@@ -1,0 +1,39 @@
+name: Validate mounted eastern corridor
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/regions/east/east-link-scene.mjs'
+      - 'tests/east-link-runtime.mjs'
+      - 'tests/qa-east-link-browser.mjs'
+      - '.github/workflows/qa-east-link-runtime.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock three@0.160.0
+      - run: |
+          node --experimental-default-type=module --check src/main.js
+          node --experimental-default-type=module tests/east-link-runtime.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    needs: contract
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock three@0.160.0 playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/elea-east-link-http.log 2>&1 &
+          node tests/qa-east-link-browser.mjs
