@@ -33,7 +33,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=inventor
 import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=inventory-shared-v1-20261203";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-shared-v1-20261203";
-import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=forest-parity-qa-v1-fire-contact-pilot1";
+import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=forest-parity-qa-v1-fire-contact-pilot1-fire-qa2";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -1143,7 +1143,22 @@ window.ELEA_RUNTIME = {
     raiseMountAssist:()=>nativeSaphiraInstance?.raiseMountAssist()||false,
     cancelMountAssist:()=>nativeSaphiraInstance?.cancelMountAssist(),
     surveySummit:()=>{if(isOnline()||!nativeSaphiraFactory||!nativeSaphiraInstance||guidedFlight.active||recall?.inProgress())return {state:'requires-idle-authorized-solo-H12',releaseAllowed:false};try{const envelope=nativeSaphiraFactory.measureEnvelope();return {state:'sampled-private-bounds',envelope,terrain:city?.surveySummitLanding?.(envelope.safetyRadius)||null,releaseAllowed:false};}catch(e){return {state:'measurement-failed',error:String(e.message||e),releaseAllowed:false};}},snapshot:()=>({configured:privateSaphiraAvailable,version:nativeSaphiraFactory?.stats?.version||null,loaded:!!nativeSaphiraFactory,local:!!nativeSaphiraInstance,motion:nativeSaphiraInstance?.snapshot()||null,remote:[...(remoteActors?.peers.values()||[])].filter(p=>!!p.dragonVisual).length})},
-  npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
+  npcDiagnostics: { snapshot: () => npcs?.snapshot() || null,
+    ...(firePreview?{advanceFireQA(seconds=10){
+      if(!started||isOnline()||!worldTime.snapshot().fixed||worldTime.snapshot().night<.5||activeInterior?.id!=="seven-sheaves"||!npcs||!Number.isFinite(seconds)||seconds<=0||seconds>15)return {ok:false,reason:"requires fixed-night solo Seven Sheaves review"};
+      const target="seven-sheaves-interior-torch",source="seven-sheaves-portable-source";
+      const objects=city.getNpcActionObjects?.()||[];
+      if(!objects.some(o=>o.id===source)||!objects.some(o=>o.id===target))return {ok:false,reason:"objects not loaded"};
+      const rows=[];const actor=npcs.actors.find(a=>a.definition.id==="morn");
+      if(!actor?.visual)return {ok:false,reason:"Morn not loaded"};
+      for(let i=0;i<Math.ceil(seconds*30);i++){
+        npcs.update(1/30,{player:eragon,saphira,camera,combat:localCombat?.ended?null:localCombat,night:true});
+        if(i%30===0||actor.fireDiagnostic?.phase==="done")rows.push({step:i,position:actor.group.position.toArray(),routeIndex:actor.routeIndex,fire:actor.fireDiagnostic?{...actor.fireDiagnostic}:null});
+        if(actor.fireDiagnostic?.phase==="done")break;
+      }
+      fireFixtures.update(1/30,camera.position.toArray(),activeInterior.id);
+      return {ok:true,rows,actor:npcs.snapshot().actors.find(a=>a.id==="morn"),fixtures:fireFixtures.snapshot()};
+    }}:{}) },
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:{...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),weather:worldWeather.snapshot(),rainWeather:rainWeather.snapshot(),dayNight:dayNight.snapshot(),fireFixtures:fireFixtures.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot()} } : null },

@@ -817,7 +817,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
       const items=[...(interiorProps?.getNpcActionObjects()||[]),forgeActions.station];
       const source=firePlacements.get(portableId),target=firePlacements.get("seven-sheaves-interior-torch");
       if(source)items.push(source);
-      if(target)items.push({id:target.id,kind:"fire-target",object:target.root,anchor:target.anchor,isLit:()=>fireFixtures.isLit(target.id),ignite:()=>fireFixtures.setLit(target.id,true)});
+      if(target)items.push({id:target.id,kind:"fire-target",object:target.root,anchor:target.anchor,isLit:()=>fireFixtures.isLit(target.id),ignite:()=>{const ok=fireFixtures.setLit(target.id,true);if(ok){const status=firePilot.torches.find(t=>t.id===target.id);if(status)status.lit=true;}return ok;}});
       return items;
     },
     interiorZones: structures.map(b => ({id:b.id,kind:b.kind,bounds:[b.x-b.width/2,b.z-b.depth/2,b.x+b.width/2,b.z+b.depth/2],floorY:groundAt(b.x,b.z),ceilingY:groundAt(b.x,b.z)+2.65,wallInset:.28,cameraBlockers:colliders.filter(c=>(c.id.startsWith(b.id+'-')||b.id==='sloan-butchery'&&c.id.startsWith('sloan-backroom-'))&&c.id.includes('partition')),profile:b.kind==='home'?b.id:b.kind,previewLights:INTERIOR_PREVIEW?previewLightSources(b.kind,b.x,b.z,b.width,b.depth,groundAt(b.x,b.z),b.previewPlan?.hearth):[],previewPlan:b.previewPlan||null,detailStatus:b.kind==='home'?'approved-props-varied-final-layout-pending':'approved-props-and-existing-layout-visual-QA-pending'})),

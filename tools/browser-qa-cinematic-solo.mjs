@@ -61,7 +61,21 @@ try{
     assert.equal(profile.firePilot.pilot.state,"registered",JSON.stringify(profile.firePilot));assert(profile.firePilot.fixtures.registered>=1);assert(profile.firePilot.fixtures.fixtures.find(f=>f.id==="seven-sheaves-bar-candles")?.lit);await page.waitForFunction(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot()?.firePilot?.torches?.some(t=>t.state==="registered"),null,{timeout:90000});const torchState=await page.evaluate(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot().firePilot.torches);assert(torchState.some(t=>t.state==="registered"&&t.lit));profile.firePilot.torches=torchState;assert.equal(profile.firePilot.pilot.lod,mode==="safe"?2:0);
     if(mode==="night"){
      assert(await page.evaluate(()=>ELEA_RUNTIME.interiorDiagnostics.probe("seven-sheaves")));
-     await page.waitForFunction(()=>ELEA_RUNTIME.interiorDiagnostics.snapshot().room==="seven-sheaves"&&ELEA_RUNTIME.renderDiagnostics.snapshot().fireFixtures.activeLights===1,null,{timeout:45000});
+     await page.waitForFunction(()=>ELEA_RUNTIME.interiorDiagnostics.snapshot().room==="seven-sheaves"&&ELEA_RUNTIME.renderDiagnostics.snapshot().fireFixtures.activeLights>=1,null,{timeout:45000});
+     await page.waitForFunction(()=>{const f=ELEA_RUNTIME.environmentDiagnostics.snapshot()?.firePilot;return f?.portable?.state==="registered"&&f?.torches?.some(t=>t.id==="seven-sheaves-interior-torch"&&t.state==="registered");},null,{timeout:90000});
+     profile.firePilot.action=[];
+     for(let i=0;i<10;i++){
+      const sample=await page.evaluate(()=>ELEA_RUNTIME.npcDiagnostics.advanceFireQA(12));
+      profile.firePilot.action.push(sample);
+      await fs.writeFile(output+"/report.json",JSON.stringify(report,null,2));
+      assert(sample.ok,JSON.stringify(sample));
+      if(sample.actor?.fire?.phase==="done")break;
+     }
+     const final=profile.firePilot.action.at(-1);
+     assert.equal(final.actor?.fire?.phase,"done",JSON.stringify(final));
+     assert(final.fixtures.fixtures.find(f=>f.id==="seven-sheaves-interior-torch")?.lit);
+     assert(final.actor.fire.flameError<=.065);
+     assert.equal(final.actor.fire.held,false);
      await page.screenshot({path:output+"/seven-sheaves-fire-preview.png",timeout:120000});
      profile.firePilot.interiorLight=true;
     }
