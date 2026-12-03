@@ -47,19 +47,34 @@ export function trunkUV(T,geometry){
  }
  g.setAttribute("uv",new T.BufferAttribute(uv,2));return g;
 }
-function adapt(T,parts,n,owned){
+// A broad source root flare or a leaning upper trunk is not a load error.
+// Normalize once across the entire tree, using the lower solid body for
+// collision and the full silhouette only as a conservative extent cap.
+export function trunkFit(parts,n){
+ let full=0,body=0;
+ for(const p of parts.filter(isTrunk)){
+  const a=p.geometry.attributes.position;
+  for(let i=0;i<a.count;i++){
+   const r=Math.hypot(a.getX(i)-n.cx,a.getZ(i)-n.cz),y=(a.getY(i)-n.y)/n.h;
+   full=Math.max(full,r);
+   if(y>=.018&&y<=.09)body=Math.max(body,r);
+  }
+ }
+ if(!Number.isFinite(full)||full<=0||!Number.isFinite(body))throw Error("Invalid source trunk dimensions");
+ const scale=Math.min(2.5/n.r,8.5/full,body>0?2.80/body:Infinity);
+ if(!Number.isFinite(scale)||scale<=0)throw Error("Invalid source trunk scale");
+ return {scale,originalRadius:n.r,sourceExtent:full,sourceBodyExtent:body,adaptedExtent:full*scale,adaptedBodyExtent:body*scale};
+}
+function adapt(T,parts,n,fit,owned){
  return parts.filter(isTrunk).map(p=>{
   const a=p.geometry.attributes.position;
-  const scale=2.5/n.r;
   for(let i=0;i<a.count;i++){
    const y=(a.getY(i)-n.y)/n.h;
-   a.setXYZ(i,(a.getX(i)-n.cx)*scale,y*45-.32,(a.getZ(i)-n.cz)*scale);
+   a.setXYZ(i,(a.getX(i)-n.cx)*fit.scale,y*45-.32,(a.getZ(i)-n.cz)*fit.scale);
   }
   a.needsUpdate=true;p.geometry.computeVertexNormals();
   const g=trunkUV(T,p.geometry);g.computeBoundingBox();g.computeBoundingSphere();owned.add(g);
   if(!g.attributes.position.array.every(Number.isFinite))throw Error("Nonfinite adapted trunk");
-  const box=g.boundingBox;
-  if(Math.max(Math.abs(box.min.x),Math.abs(box.max.x),Math.abs(box.min.z),Math.abs(box.max.z))>9)throw Error("Source trunk is too wide for current forest collision envelope");
   return {...p,geometry:g,usesTreeBark:true};
  });
 }
@@ -87,7 +102,7 @@ export async function loadSourceTrees(T,owned){
  const loader=new GLTFLoader();
  const [near,far,stump]=await Promise.all(["fir_tree_01_near.glb","fir_tree_01_far.glb","tree_stump_01_near.glb"].map(f=>loader.loadAsync(url(f))));
  const nearNodes=treeNodes(near.scene),farNodes=treeNodes(far.scene),templates=[];
- for(let i=0;i<3;i++){const a=collect(T,nearNodes[i],owned),b=collect(T,farNodes[i],owned),n=normalization(T,a);templates.push({near:adapt(T,a,n,owned),far:adapt(T,b,n,owned),source:nearNodes[i].name});}
+ for(let i=0;i<3;i++){const a=collect(T,nearNodes[i],owned),b=collect(T,farNodes[i],owned),n=normalization(T,a),fit=trunkFit([...a,...b],n);templates.push({near:adapt(T,a,n,fit,owned),far:adapt(T,b,n,fit,owned),source:nearNodes[i].name,fit});}
  if(templates.some(t=>!t.near.length||!t.far.length))throw Error("Missing original trunk geometry");
  // Island collar remains imported but disabled: prior visual QA found floating flaps.
  return {templates,baseParts:[],stump:stump.scene,manifest};
