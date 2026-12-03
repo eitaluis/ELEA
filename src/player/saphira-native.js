@@ -1,4 +1,4 @@
-import {createCalibratedAssistPreview} from "./h12-mount-ik.js?v=h12-deep-assist-qa-v1-20261203";
+import {createCalibratedAssistPreview} from "./h12-mount-ik.js?v=h12-deep-preview-v2-20261203";
 import {inspectMountRig,createMountAssistPreview} from "./saphira-mount-assist.js?v=mount-assist-fit-v2-20261202";
 import {summarizePoseBounds} from "./saphira-envelope.js?v=saphira-envelope-qa-v1-20261202";
 import {buildLivingIdle} from "./saphira-idle.mjs?v=saphira-living-idle-20261202";
@@ -63,7 +63,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch,asset
    setRecallState(state){if(mountPreview?.active())return false;const requested=recallAnimation(state),next=requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
    inspectMountRig(){return inspectMountRig(THREE,root,visual);},
    previewMountAssist(profile){if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();const p=createMountAssistPreview(THREE,root,visual,profile);if(!p.report.ok){p.dispose();return p.report;}mountPreview=p;return p.report;},
-   previewCalibratedMountAssist(side){if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();mountPreview=null;const p=createCalibratedAssistPreview(THREE,root,visual,side);if(!p.report.ok)return p.report;mountPreview=p;return p.report;},
+   previewCalibratedMountAssist(side,deep=false){if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();mountPreview=null;const p=createCalibratedAssistPreview(THREE,root,visual,side,deep);if(!p.report.ok)return p.report;mountPreview=p;return p.report;},
    raiseMountAssist(){return mountPreview?.raise()||false;},
    cancelMountAssist(){mountPreview?.dispose();mountPreview=null;},
    mountAssistActive(){return mountPreview?.active()||false;},
@@ -112,5 +112,5 @@ export function attachNativeSaphira(actor,factory,placement){
  actor.root.add(instance.root);actor.root.name="Saphira · H12";
  actor.root.position.set(placement.ground.x,placement.ground.y,placement.ground.z);
  actor.stats=factory.stats;actor.clips=factory.clips;
- return {capabilities:instance.capabilities,inspectMountRig:()=>instance.inspectMountRig(),previewMountAssist:p=>instance.previewMountAssist(p),previewCalibratedMountAssist:side=>instance.previewCalibratedMountAssist(side),raiseMountAssist:()=>instance.raiseMountAssist(),cancelMountAssist:()=>instance.cancelMountAssist(),mountAssistActive:()=>instance.mountAssistActive(),setRecallState:state=>instance.setRecallState(state),snapshot:()=>instance.snapshot(),update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
+ return {capabilities:instance.capabilities,inspectMountRig:()=>instance.inspectMountRig(),previewMountAssist:p=>instance.previewMountAssist(p),previewCalibratedMountAssist:(side,deep=false)=>instance.previewCalibratedMountAssist(side,deep),raiseMountAssist:()=>instance.raiseMountAssist(),cancelMountAssist:()=>instance.cancelMountAssist(),mountAssistActive:()=>instance.mountAssistActive(),setRecallState:state=>instance.setRecallState(state),snapshot:()=>instance.snapshot(),update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
 }

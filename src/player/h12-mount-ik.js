@@ -100,13 +100,14 @@ export function solveH12MountAssist(T,root,visual,{side="left",drop=1,lean=7,pit
  }finally{restore();}
 }
 
-export function createCalibratedAssistPreview(T,root,visual,side="left"){
- const fit=solveH12MountAssist(T,root,visual,{side,drop:1,lean:7,pitch:2});
+export function createCalibratedAssistPreview(T,root,visual,side="left",deep=false){
+ const fit=solveH12MountAssist(T,root,visual,deep?{side,drop:1.3,lean:7,pitch:12,deep:true,neckBias:5}:{side,drop:1,lean:7,pitch:2});
+ const duration=deep?2.8:1.4;
  if(!fit.report.ok){fit.restore();return {report:fit.report};}
  let time=0,state="lowering",disposed=false;
  return {report:fit.report,active:()=>!disposed&&state!=="done",
   raise(){if(disposed||state!=="held")return false;time=0;state="raising";return true;},
-  update(dt){if(disposed||state==="done")return;time=Math.min(1.4,time+Math.max(0,Math.min(.1,Number(dt)||0)));const p=time/1.4,e=p*p*(3-2*p);fit.apply(state==="raising"?1-e:state==="held"?1:e);if(time>=1.4){if(state==="lowering")state="held";else if(state==="raising"){fit.restore();state="done";}}},
-  snapshot:()=>({state,side,report:fit.report,qaOnly:true,releaseAllowed:false}),dispose(){if(disposed)return;disposed=true;fit.restore();}
+  update(dt){if(disposed||state==="done")return;time=Math.min(duration,time+Math.max(0,Math.min(.1,Number(dt)||0)));const p=time/duration,e=p*p*(3-2*p);fit.apply(state==="raising"?1-e:state==="held"?1:e);if(time>=duration){if(state==="lowering")state="held";else if(state==="raising"){fit.restore();state="done";}}},
+  snapshot:()=>({state,side,deep,duration,report:fit.report,qaOnly:true,releaseAllowed:false}),dispose(){if(disposed)return;disposed=true;fit.restore();}
  };
 }

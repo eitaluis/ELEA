@@ -94,3 +94,6 @@
 - [x] Candidato de assistência profunda com sete juntas de pescoço, cabeça e auditoria de toda a malha em 49 amostras; teste privado disparado.
 - [ ] Selecionar pose que aproxime peito/cabeça do solo sem atravessar terreno; confirmar QA real, inspeção visual e encaixe da sela; manter montaria bloqueada.
 - [ ] Carvahall: mobile passou 8/8 no QA da porta; desktop abriu uma vez e removeu prompt, mas entrada excedeu timeout. Diagnosticar antes de alterar física.
+
+- [x] Reverência profunda H12 passou 4/4 no teste privado de toda malha: peito 41 cm, cabeça 38,5 cm, descida dorsal 2,37 m; modo QA privado integrado, 2,8 s.
+- [ ] Inspecionar visualmente a reverência, medir assento e caminho real, testar interpenetração e terreno. Montaria normal ainda bloqueada.
