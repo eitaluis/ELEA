@@ -58,3 +58,22 @@ export function buildWestApproach(T,root,ground,data,forestColor){
  }
  return surfaces;
 }
+
+// Reuse the approved forest tree templates, with progressively closer stands.
+// Technical composition preview; no new model/material or canonical species claim.
+export function approachTreeLayout(data){
+ const trees=[];let seed=198427;
+ const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(let x=-925;x<=-218;x+=27)for(let z=-165;z<=165;z+=27){
+  const xx=x+(rand()-.5)*15,zz=z+(rand()-.5)*15;
+  const depth=smooth((xx+940)/748),chance=.06+.76*depth;
+  if(rand()>chance)continue;
+  const radius=1.05+depth*1.65+rand()*.45,h=20+depth*34+rand()*8;
+  if(xx>-208||Math.abs(zz-data.roadZ(xx))<13+radius*2)continue;
+  if(data.destinations.some(d=>Math.hypot(xx-d.position[0],zz-d.position[2])<20+radius))continue;
+  if(trees.some(t=>Math.hypot(xx-t.x,zz-t.z)<(radius+t.radius)*2.2))continue;
+  const y=data.heightAt(xx,zz);if(!Number.isFinite(y))continue;
+  trees.push({x:xx,y,z:zz,radius,h,yaw:rand()*Math.PI*2,variant:Math.floor(rand()*4)});
+ }
+ return trees;
+}
