@@ -18,3 +18,5 @@ for(const item of initial.filter(x=>x.id!=='zarroc'))assert.deepEqual(inventoryA
 assert.deepEqual(inventoryActions(zarroc,blocked),{grant:false,equip:false,remove:false});
 assert.deepEqual(inventoryActions(zarroc,busy),{grant:false,equip:false,remove:false});
 console.log('Inventory selection and action gate checks passed.');
+
+const torch=initial.find(x=>x.id==='torch');assert.ok(torch);assert.deepEqual(inventoryActions(torch,{manageable:true,torchAvailable:true,torchCanEquip:true}),{grant:true,equip:false,remove:false});const held=riderCatalogue({torchOwned:true,torchEquipped:true}).find(x=>x.id==='torch');assert.equal(held.equipped,true);assert.equal(inventoryActions(active.find(x=>x.id==='zarroc'),{manageable:true,torchEquipped:true}).equip,true);

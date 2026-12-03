@@ -1,4 +1,4 @@
-import {RiderInventory} from "../core/rider-inventory.js?v=inventory-shared-v1-20261203";
+import {RiderInventory} from "../core/rider-inventory.js?v=inventory-shared-v1-20261203-torch-v1";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {riderById} from "./characters.mjs";
 function marker(T,dragon=false){
@@ -20,7 +20,7 @@ export function selectLocalActor(T,actor,dragon,character){
   return identity;
 }
 export class RemoteActors{
-  constructor(T,scene,template,dragonTemplate,saphiraFactory=null){Object.assign(this,{T,scene,template,dragonTemplate,saphiraFactory});this.peers=new Map();}
+  constructor(T,scene,template,dragonTemplate,saphiraFactory=null,fireFixtures=null,getRoomId=()=>null){Object.assign(this,{T,scene,template,dragonTemplate,saphiraFactory,fireFixtures,getRoomId});this.peers=new Map();}
   create(p){
     const T=this.T,rider=marker(T),dragon=marker(T,true),identity=riderById(p.character);
     rider.root.name=identity.name+" · remoto";dragon.root.name=identity.dragon+" · proxy remoto";
@@ -42,7 +42,7 @@ export class RemoteActors{
       actions=new Map(this.template.clips.map(clip=>[clip.name.toLowerCase(),mixer.clipAction(clip)]));
     }
     this.scene.add(rider.root,dragon.root);
-    const inventory=mixer?new RiderInventory({THREE:T,eragon:{root:rider.root,loaded:true},canManage:()=>false}):null;
+    const inventory=mixer?new RiderInventory({THREE:T,eragon:{root:rider.root,loaded:true},canManage:()=>false,fireFixtures:this.fireFixtures,torchId:'peer-torch-'+p.id,getRoomId:this.getRoomId}):null;
     const peer={rider,dragon,dragonVisual,mixer,actions,labelTexture,labelMaterial,inventory,active:null,target:null,character:p.character};
     this.peers.set(p.id,peer);return peer;
   }
