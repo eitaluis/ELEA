@@ -85,5 +85,5 @@ export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=fals
   return useSun?direction:moon;
  }
  function dispose(){disposed=true;moonTexture?.dispose();moonTexture=null;if(sky){scene.remove(sky);sky.geometry.dispose();sky.material.dispose();sky=null;}if(base){for(const [m,v] of materials)m.envMapIntensity=v;scene.background=savedBackground;scene.traverse(n=>{if(n.isSky)n.visible=true;});delete scene.userData.eleaDynamicSky;}materials.clear();if(clockEl)clockEl.hidden=true;document.body.classList.remove("elea-night");document.body.style.removeProperty("--elea-night");base=null;}
- return {configure,update,dispose,snapshot:()=>({enabled:!!sky,sky:safe?"gradient-safe":"three-r160-sky",state,environmentMaterials:materials.size,fogNear:scene.fog?.near??null,fogFar:scene.fog?.far??null,moonTexture:!!moonTexture,reflectionMode:"existing-probe-intensity-only"})};
+ return {configure,update,dispose,setRegionalBaseline(p){if(!base||!p)return false;Object.assign(base,p);return true;},snapshot:()=>({enabled:!!sky,sky:safe?"gradient-safe":"three-r160-sky",state,environmentMaterials:materials.size,fogNear:scene.fog?.near??null,fogFar:scene.fog?.far??null,moonTexture:!!moonTexture,reflectionMode:"existing-probe-intensity-only"})};
 }
