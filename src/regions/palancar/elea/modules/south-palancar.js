@@ -23,13 +23,13 @@ export function bridgeDeck(x,z,terrain,road){
 }
 export function inTherinsfordReserve(x,z,river){return z>=26745&&z<=27160&&x<river-12&&x>river-180;}
 export function southDestinations(roadX,riverX,heightAt){return [
- {key:10,id:"therinsford-approach",label:"Therinsford · acesso à ponte (blockout)",x:roadX(SOUTH.approachZ),z:SOUTH.approachZ,yaw:Math.PI},
- {key:11,id:"therinsford-site",label:"Therinsford · acesso à vila (blockout)",x:roadX(SOUTH.villageZ),z:SOUTH.villageZ,yaw:Math.PI},
+ {key:10,id:"therinsford-approach",label:"Therinsford · ponte sobre o Anora (em construção)",x:roadX(SOUTH.bridgeStart-6),z:SOUTH.bridgeStart-6,yaw:Math.PI},
+ {key:11,id:"therinsford-site",label:"Therinsford · entre as casas (em construção)",x:roadX(26856)-60,z:26856,yaw:-Math.PI/2},
  {key:12,id:"utgard-base",label:"Utgard · base leste (blockout)",x:roadX(SOUTH.utgardZ),z:SOUTH.utgardZ,yaw:Math.PI},
- {key:13,id:"palancar-south-pass",label:"Passagem sul · Anora (blockout)",x:roadX(SOUTH.passZ),z:SOUTH.passZ,yaw:Math.PI},
- {key:14,id:"palancar-exit",label:"Saída sul · limite de exploração",x:roadX(SOUTH.exitZ),z:SOUTH.exitZ,yaw:Math.PI},
+ {key:13,id:"palancar-south-pass",label:"Passagem sul · trecho de estrada (em construção)",x:roadX(SOUTH.passZ),z:SOUTH.passZ,yaw:Math.PI},
+ {key:14,id:"palancar-exit",label:"Saída sul · trecho de estrada próximo às planícies",x:roadX(SOUTH.exitZ),z:SOUTH.exitZ,yaw:Math.PI},
  {key:15,id:"garrow-woodland",label:"Bosques de Garrow · margem do Anora",x:roadX(16420),z:16420,yaw:Math.PI/2},
  {key:16,id:"therinsford-woodland",label:"Bosques ao sul de Therinsford (teste)",x:roadX(27840),z:27840,yaw:Math.PI},
  {key:17,id:"southern-woodland",label:"Bosques da passagem sul (teste)",x:roadX(34380),z:34380,yaw:Math.PI},
- {key:18,id:"therinsford-square",label:"Therinsford · núcleo viário (blockout)",x:roadX(26915)-60,z:26915,yaw:Math.PI}
+ {key:18,id:"therinsford-square",label:"Therinsford · centro da vila (em construção)",x:roadX(26915)-60,z:26915,yaw:Math.PI/2}
  ].map(d=>({...d,position:[d.x,heightAt(d.x,d.z),d.z],technical:true}));}
