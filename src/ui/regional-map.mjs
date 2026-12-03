@@ -13,8 +13,27 @@ export function mapHit(markers,x,y,radius=12){
  const hits=markers.filter(m=>Math.hypot(m.x-x,m.y-y)<=radius);
  return hits.length===1&&hits[0].available!==false?hits[0].key:null; // overlapping points must be chosen from the list
 }
-export function createRegionalMap({read,available=()=>[],travel=()=>false}){
- let view=null,background=null,cacheKey="",poseKey="",mode="region",timer=0,ctx=null,canvas=null,status=null,list=null,markers=[],legendKey="";
+export function buildMapCatalog(data){
+ const entries=new Map(),valid=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite),pretty=id=>String(id).replace(/[-_]/g," ").replace(/^./,c=>c.toUpperCase());
+ const add=(id,label,position,extra={})=>{if(!id||!valid(position))return;const old=entries.get(id);entries.set(id,{...old,id,label:label||old?.label||pretty(id),position:old?.position||position,...extra});};
+ for(const p of data.points||[])add(p.id,p.name||p.label,p.position,{category:p.category||"ponto de interesse",status:p.status||""});
+ for(const d of data.destinations||[])if(d.id!=="guided-flight")add(d.id,d.label,d.position,{key:d.key,category:entries.get(d.id)?.category||"destino",status:d.technical?"technical":entries.get(d.id)?.status||""});
+ for(const z of data.zones||[]){if(!z.id||!Array.isArray(z.bounds)||z.bounds.length!==4||!z.bounds.every(Number.isFinite)||!Number.isFinite(z.floorY))continue;
+  const parent=entries.get(z.id)||entries.get(z.id==="garrow-house"?"garrow-farm-house":z.id+"-entrance"),[a,b,c,d]=z.bounds;
+  const name=data.zoneLabels?.[z.id]||z.label||parent?.label||pretty(z.id);
+  add("interior:"+z.id,name+" · interior",[(a+c)/2,z.floorY,(b+d)/2],{category:"interior",status:z.detailStatus||"",parentId:parent?.id||null,sourceId:z.id});
+  for(const level of z.previewLevels||[])if(valid(level.position))add("level:"+z.id+":"+level.id,level.label||level.name||pretty(level.id),level.position,{category:"nível técnico",status:"technical-preview",parentId:"interior:"+z.id,sourceId:z.id});
+ }
+ const groups=(data.groups||[]).map(g=>({...g,items:[]})),other={id:"other",label:"Outros pontos registrados",items:[]};
+ for(const e of entries.values()){const id=e.sourceId||e.id;(groups.find(g=>g.prefixes.some(p=>id===p||id.startsWith(p+"-")))||other).items.push(e);}
+ return [...groups,other].filter(g=>g.items.length).map(g=>({...g,items:g.items.sort((a,b)=>a.label.localeCompare(b.label,"pt-BR"))}));
+}
+export function filterMapCatalog(groups,query){
+ const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim(),words=norm(query).split(/\s+/).filter(Boolean);
+ return groups.map(g=>({...g,items:g.items.filter(e=>words.every(t=>norm([g.label,e.label,e.id,e.category].join(" ")).includes(t)))})).filter(g=>g.items.length);
+}
+export function createRegionalMap({read,available=()=>[],travel=()=>false,regionOptions=()=>[],openRegion=()=>false}){
+ let view=null,background=null,cacheKey="",poseKey="",mode="region",timer=0,ctx=null,canvas=null,status=null,list=null,markers=[],legendKey="",selected=null,query="",selectionEl=null,groups=[],safe=new Set(),focusPoint=null,opened=new Set(),controls=null;
  function renderBase(data,bounds,projection){
   const w=canvas.width,h=canvas.height,base=document.createElement("canvas");base.width=w;base.height=h;const c=base.getContext("2d");if(!c)return null;
   c.fillStyle="#101a1b";c.fillRect(0,0,w,h);
@@ -33,32 +52,46 @@ export function createRegionalMap({read,available=()=>[],travel=()=>false}){
   c.fillRect(14,h-19,len,2);c.fillText(bar>=1000?(bar/1000)+" km":bar+" m",14,h-24);
   return base;
  }
+ function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+ function button(label,fn,disabled=false){const b=el("button","",label);b.type="button";b.disabled=disabled;b.onclick=fn;return b;}
+ function modeButtons(){for(const b of controls?.querySelectorAll("[data-map-mode]")||[])b.setAttribute("aria-pressed",String(b.dataset.mapMode===mode));}
+ function choose(entry){selected=entry.id;focusPoint=entry.position;mode="focus";modeButtons();draw(true);for(const b of list.querySelectorAll("[data-map-id]"))b.setAttribute("aria-pressed",String(b.dataset.mapId===selected));}
+ function directory(data){
+  const visible=filterMapCatalog(groups,query),next=JSON.stringify([data.id,visible.map(g=>[g.id,g.items.map(e=>[e.id,e.label,e.key,safe.has(e.key)])])]);
+  if(next===legendKey)return;legendKey=next;list.replaceChildren(el("p","map-index-count",visible.reduce((n,g)=>n+g.items.length,0)+" pontos registrados"));
+  for(const g of visible){const group=el("details","region-group");group.open=!!query||opened.has(g.id)||(!opened.size&&g===visible[0]);group.ontoggle=()=>{if(!query){if(group.open)opened.add(g.id);else opened.delete(g.id);}};
+   group.append(el("summary","",g.label+" · "+g.items.length));const items=el("div","map-index-items"),ids=new Set(g.items.map(e=>e.id));
+   function append(e,depth=0){const b=button("",()=>choose(e));b.className="map-index-item";b.dataset.mapId=e.id;b.style.paddingInlineStart=(10+14*depth)+"px";b.setAttribute("aria-pressed",String(e.id===selected));b.append(el("strong","",destinationLabel(e)),el("small","",e.key!==undefined&&safe.has(e.key)?"Atalho "+e.key:e.category==="interior"?"Interior · localizar":e.category==="nível técnico"?"Nível técnico · localizar":e.key!==undefined?"Atalho indisponível":"Localizar no mapa"));items.append(b);for(const child of g.items.filter(v=>v.parentId===e.id))append(child,depth+1);}
+   for(const e of g.items)if(!e.parentId||!ids.has(e.parentId))append(e);group.append(items);list.append(group);
+  }if(!visible.length)list.append(el("p","","Nenhum local corresponde à busca."));
+ }
  function draw(force=false){
   const data=read();if(!canvas||!ctx||!data||!valid(data.position)||!Array.isArray(data.bounds)||data.bounds.length!==4)return;
   const pose=data.id+"|"+mode+"|"+data.position.map(v=>v.toFixed(2)).join("|")+"|"+(data.yaw||0).toFixed(3);if(!force&&pose===poseKey)return;poseKey=pose;
-  const bounds=mode==="local"?localMapBounds(data.bounds,data.position,Math.min(350,Math.max(data.bounds[2]-data.bounds[0],data.bounds[3]-data.bounds[1])/3)):data.bounds;
-  const projection=mapProjection(bounds,canvas.width,canvas.height);
-  const key=data.id+"|"+bounds.map(v=>Math.round(v/20)).join("|")+"|"+mode;
-  if(force||key!==cacheKey||!background){background=renderBase(data,bounds,projection);cacheKey=key;view={bounds:[...bounds],projection};}
-  if(!background||!view)return;const pr=view.projection;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(background,0,0);
-  const entries=(data.destinations||[]).filter(d=>valid(d.position)&&d.id!=="guided-flight");
-  const inView=d=>d.position[0]>=view.bounds[0]&&d.position[0]<=view.bounds[2]&&d.position[2]>=view.bounds[1]&&d.position[2]<=view.bounds[3];
-  const safe=new Set(available().map(d=>d.key));markers=[];
-  for(const d of entries.filter(inView)){const [x,y]=pr.point(d.position[0],d.position[2]);ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle=safe.has(d.key)?"#142024":"#404040";ctx.fill();ctx.strokeStyle=safe.has(d.key)?"#dfc893":"#999999";ctx.lineWidth=1;ctx.stroke();ctx.fillStyle="#f6e7bd";ctx.font="9px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(d.key),x,y);markers.push({key:d.key,x,y,available:safe.has(d.key)});}
-  const [x,y]=pr.point(data.position[0],data.position[2]);ctx.save();ctx.translate(x,y);ctx.rotate(-(data.yaw||0));ctx.beginPath();ctx.moveTo(0,11);ctx.lineTo(-7,-6);ctx.lineTo(0,-3);ctx.lineTo(7,-6);ctx.closePath();ctx.fillStyle="#fff4ce";ctx.strokeStyle="#121b1e";ctx.lineWidth=2;ctx.stroke();ctx.fill();ctx.restore();
-  ctx.fillStyle="#fff4ce";ctx.font="bold 12px system-ui";ctx.textAlign="left";ctx.textBaseline="bottom";ctx.fillText("VOCÊ",Math.min(canvas.width-54,x+10),Math.max(18,y-9));
-  status.textContent="Você está em "+data.label+" · X "+Math.round(data.position[0])+" m · Z "+Math.round(data.position[2])+" m · altitude "+Math.round(data.position[1])+" m";
-  const nextLegend=entries.map(d=>d.key+":"+destinationLabel(d)+":"+safe.has(d.key)).join("|");
-  if(force||nextLegend!==legendKey){legendKey=nextLegend;list.replaceChildren();for(const d of entries){
-   const item=document.createElement("button");item.type="button";item.disabled=!safe.has(d.key);
-   item.textContent=d.key+" · "+destinationLabel(d)+(item.disabled?" · acesso indisponível":"");
-   item.onclick=()=>travel(d.key);list.append(item);
-  }}
-
+  groups=buildMapCatalog(data);const entries=groups.flatMap(g=>g.items);safe=new Set(available().map(d=>d.key));const selectedEntry=entries.find(e=>e.id===selected);
+  const bounds=mode==="region"?data.bounds:localMapBounds(data.bounds,mode==="focus"&&focusPoint?focusPoint:data.position,mode==="focus"?100:350);
+  const projection=mapProjection(bounds,canvas.width,canvas.height),key=data.id+"|"+bounds.map(v=>v.toFixed(1)).join("|")+"|"+mode;
+  if(key!==cacheKey||!background){background=renderBase(data,bounds,projection);cacheKey=key;view={bounds:[...bounds],projection};}if(!background||!view)return;
+  const pr=view.projection;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(background,0,0);
+  const inView=p=>p[0]>=view.bounds[0]&&p[0]<=view.bounds[2]&&p[2]>=view.bounds[1]&&p[2]<=view.bounds[3];
+  markers=[];const cells=new Map();for(const d of entries.filter(e=>inView(e.position))){const [x,y]=pr.point(d.position[0],d.position[2]),cell=Math.round(x/18)+":"+Math.round(y/18);if(!cells.has(cell))cells.set(cell,[]);cells.get(cell).push({d,x,y});}
+  for(const cluster of cells.values()){const target=cluster.find(a=>a.d.id===selected)||cluster[0],{d,x,y}=target,chosen=d.id===selected,n=cluster.length;
+   ctx.beginPath();ctx.arc(x,y,chosen?9:7,0,Math.PI*2);ctx.fillStyle=chosen?"#ceb383":"#142024";ctx.fill();ctx.strokeStyle=chosen?"#fff4ce":"#dfc893";ctx.lineWidth=chosen?2:1;ctx.stroke();ctx.fillStyle=chosen?"#142024":"#f6e7bd";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(n>1?String(n):d.key!==undefined&&safe.has(d.key)?String(d.key):"·",x,y);markers.push({x,y,entries:cluster.map(a=>a.d)});
+   if(chosen){ctx.fillStyle="#fff4ce";ctx.font="bold 12px system-ui";ctx.textAlign=x>canvas.width*.65?"right":"left";ctx.textBaseline="bottom";ctx.fillText(destinationLabel(d),x+(x>canvas.width*.65?-12:12),Math.max(18,y-9),Math.min(260,canvas.width*.4));}
+  }
+  if(inView(data.position)){const [x,y]=pr.point(data.position[0],data.position[2]);ctx.save();ctx.translate(x,y);ctx.rotate(-(data.yaw||0));ctx.beginPath();ctx.moveTo(0,11);ctx.lineTo(-7,-6);ctx.lineTo(0,-3);ctx.lineTo(7,-6);ctx.closePath();ctx.fillStyle="#fff4ce";ctx.strokeStyle="#121b1e";ctx.lineWidth=2;ctx.stroke();ctx.fill();ctx.restore();ctx.fillStyle="#fff4ce";ctx.font="bold 11px system-ui";ctx.textAlign="left";ctx.textBaseline="bottom";ctx.fillText("VOCÊ",Math.min(canvas.width-45,x+10),Math.max(18,y-9));}
+  status.textContent=data.label+" · Você: altitude "+Math.round(data.position[1])+" m";
+  directory(data);
+  if(force&&selectionEl){selectionEl.replaceChildren();if(selectedEntry){selectionEl.append(el("strong","",destinationLabel(selectedEntry)),el("small","",selectedEntry.category+(selectedEntry.status?" · estado: "+selectedEntry.status.replace(/-/g," "):"")));if(selectedEntry.key!==undefined)selectionEl.append(button("Ir ao ponto de teste · "+selectedEntry.key,()=>travel(selectedEntry.key),!safe.has(selectedEntry.key)));else selectionEl.append(el("small","","Apenas localização · alcance pelo mundo."));}else selectionEl.append(el("small","","Selecione um local para aproximar o mapa."));}
  }
- function mount(parent){close();mode="region";const controls=document.createElement("div");controls.className="regional-map-controls";const create=(label,value)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.setAttribute("aria-pressed",String(mode===value));button.onclick=()=>{mode=value;for(const child of controls.children)child.setAttribute("aria-pressed",String(child===button));draw(true);};controls.append(button);};create("Região inteira","region");create("Minha área","local");parent.append(controls);
-  canvas=document.createElement("canvas");canvas.width=800;canvas.height=520;canvas.className="regional-map-canvas";canvas.setAttribute("aria-label","Mapa topográfico local com posição do jogador");ctx=canvas.getContext("2d");status=document.createElement("p");status.className="regional-map-position";list=document.createElement("div");list.className="regional-map-legend";const note=document.createElement("p");note.textContent="Mapa técnico do terreno construído · eixo −Z para cima · números são pontos de exploração, não viagens narrativas. Selecione um destino na lista ou toque em um marcador isolado. Marcadores indisponíveis não permitem salto.";canvas.addEventListener("click",e=>{const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;const key=mapHit(markers,(e.clientX-b.left)*canvas.width/b.width,(e.clientY-b.top)*canvas.height/b.height);if(key!==null)travel(key);});parent.append(canvas,status,note,list);if(!ctx){status.textContent="Mapa 2D indisponível neste navegador.";return;}draw(true);timer=window.setInterval(()=>draw(),350);
+ function mount(parent){close();mode="region";controls=el("div","regional-map-controls");const setMode=v=>{mode=v;selected=null;focusPoint=null;modeButtons();draw(true);for(const b of list.querySelectorAll("[data-map-id]"))b.setAttribute("aria-pressed","false");};
+  for(const [name,value] of [["Região inteira","region"],["Minha área","local"]]){const b=button(name,()=>setMode(value));b.dataset.mapMode=value;controls.append(b);}modeButtons();for(const r of regionOptions())controls.append(button(r.label+" ↗",()=>openRegion(r.id),r.disabled));parent.append(controls);
+  const layout=el("div","map-directory-layout"),visual=el("div","map-visual"),index=el("section","map-directory");index.setAttribute("aria-label","Locais e sublocais");
+  canvas=el("canvas","regional-map-canvas");canvas.width=800;canvas.height=520;canvas.setAttribute("aria-label","Mapa do terreno construído; selecione também pela lista");ctx=canvas.getContext("2d");status=el("p","regional-map-position");selectionEl=el("div","map-selection");
+  const search=el("input","map-search");search.type="search";search.placeholder="Buscar local ou sublocal";search.setAttribute("aria-label","Buscar local ou sublocal");search.oninput=()=>{query=search.value;legendKey="";draw(true);};list=el("div","map-directory-list");
+  canvas.addEventListener("click",e=>{const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;const x=(e.clientX-b.left)*canvas.width/b.width,y=(e.clientY-b.top)*canvas.height/b.height,hits=markers.filter(m=>Math.hypot(m.x-x,m.y-y)<=14);if(hits.length!==1)return;const hit=hits[0];if(hit.entries.length===1)choose(hit.entries[0]);else{focusPoint=hit.entries[0].position;selected=null;mode="focus";modeButtons();draw(true);}});
+  visual.append(canvas,status,selectionEl,el("p","map-note","Pontos próximos são agrupados. Selecione pelo índice para aproximar. Atalhos são testes, não viagens narrativas."));index.append(search,list);layout.append(visual,index);parent.append(layout);if(!ctx){status.textContent="Mapa 2D indisponível neste navegador.";return;}draw(true);timer=window.setInterval(()=>draw(),350);
  }
- function close(){if(timer)window.clearInterval(timer);timer=0;canvas=ctx=status=list=null;background=null;view=null;cacheKey=poseKey=legendKey="";markers=[];}
+ function close(){if(timer)window.clearInterval(timer);timer=0;canvas=ctx=status=list=null;background=null;view=null;cacheKey=poseKey=legendKey="";markers=[];selected=null;query="";selectionEl=controls=null;groups=[];safe.clear();focusPoint=null;opened.clear();}
  return {mount,close,snapshot:()=>({open:!!canvas,mode,bounds:view?.bounds||null})};
 }
