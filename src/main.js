@@ -33,7 +33,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=palancar-map-travel-v2-20261203";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=release-parity-v2-20261203-2173858";
+import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=forest-parity-qa-v1";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -337,9 +337,9 @@ const inventory=new RiderInventory({THREE,eragon,canManage:()=>{
  return reactiveActive()&&!!a&&!combat.ended&&vitals.ratio("eragon")>0&&eragon.grounded&&!eragon.interactionLocked&&!interactions.poseState&&!a.pending&&!a.motion&&!a.guarding&&!a.pickupAction&&a.mode!=="stagger"&&!combat.animationLocked(a);
 }});
 const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled&&!mountedFlightPilot?.active,destinations:listTestDestinations,travel:requestTestJump,regionOptions:listRegionPreviews,openRegion:requestRegionPreview,mapData:()=>city?{id:currentRegion.id+(eastLinkQA?":"+eastLinkRevision:""),label:currentRegion.label,bounds:city.regionBounds,heightAt:city.heightAt,features:city.mapFeatures||[],destinations:city.testDestinations||[],position:city.root.worldToLocal(eragon.root.getWorldPosition(new THREE.Vector3())).toArray(),yaw:eragon.root.rotation.y}:null});
-function listRegionPreviews(){if(interiorPreview||saphiraLocalQA||eastLinkQA)return [];const target=otherRegion(currentRegion.id);return [{...target,disabled:isOnline()}];}
+function listRegionPreviews(){if(interiorPreview||saphiraLocalQA||eastLinkQA)return [];const target=otherRegion(currentRegion.id);return [{...target,disabled:isOnline()},...(publicSolo?[{...connectedRegionPreview(),disabled:isOnline()}]:[])];}
 function requestRegionPreview(id){
- if(eastLinkQA||id!==otherRegion(currentRegion.id).id)return false;
+ if(eastLinkQA||(id!==otherRegion(currentRegion.id).id&&!(publicSolo&&id===EAST_LINK_QA)))return false;
  const a=combat?.actors.get("eragon");
  const allowed=regionPreviewAllowed({online:isOnline(),interior:interiorPreview,saphira:saphiraLocalQA,ready:started&&animationRunning&&input.enabled&&vitals.ratio("eragon")>0,busy:joining||disposed||guidedFlight.active||!!nativeSaphiraInstance?.mountAssistActive()||!!recall?.inProgress()||eragon.interactionLocked||!!interactions.poseState||!!(a&&combat?.animationLocked(a))});
  if(!allowed){showNotice("Conclua a ação ou inicie uma sessão solo de teste antes de trocar de região.");return false;}
