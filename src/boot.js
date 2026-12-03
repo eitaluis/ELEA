@@ -32,7 +32,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=west-solo-retry-v1-20261203-fire-contact-pilot1");
+      await import("./main.js?v=west-solo-retry-v1-20261203-fire-contact-pilot1-map-directory-v1-20261203");
     } catch (error) {
       bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";

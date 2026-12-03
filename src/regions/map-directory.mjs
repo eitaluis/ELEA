@@ -1,0 +1,5 @@
+// Presentation metadata only: no fabricated coordinates, spawns or unlocked routes.
+const group=([id,label,prefixes])=>({id,label,prefixes});
+const palancar=[["carvahall","Carvahall",["carvahall","horst","seven-sheaves","sloan","fisk"]],["igualda","Igualda e Espinha",["igualda","upper"]],["fields","Campos e rio Anora",["fields","anora"]],["garrow","Fazenda de Garrow e bosques",["garrow"]],["therinsford","Therinsford",["therinsford"]],["utgard","Utgard e Ristvak’baen",["utgard","ristvak"]],["south","Passagem sul e planícies",["south","palancar-south","palancar-exit","southern","plains","northern-plains"]]].map(group);
+const forest=[["forest","Floresta ocidental",["dwv"]],["approach","Acesso ocidental",["west","approach"]]].map(group);
+export function mapDirectoryMetadata(region){return region==="palancar"?{groups:palancar,zoneLabels:{"garrow-house":"Casa de Garrow","garrow-porch":"Varanda fechada de Garrow","garrow-barn":"Celeiro de Garrow"}}:region==="du-weldenvarden-west"?{groups:forest}:{};}
