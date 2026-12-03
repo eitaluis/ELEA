@@ -15,11 +15,11 @@ import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createMountedFlightPilot,proxyAirFloor} from "./core/mounted-flight-pilot.js?v=proxy-mounted-flight-pilot-v1-20261203";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day-night-v9-20261202";
 import {createAmbientParticles} from "./core/ambient-particles.js?v=rain-wet-terrain-v13a-20261202";
-import {createFireFixtures} from "./core/fire-fixtures.mjs?v=forge-audio-v1-20261202";
+import {createFireFixtures} from "./core/fire-fixtures.mjs?v=forge-audio-v1-20261202-fire-placement-v1";
 import {createRainWeather} from "./core/rain-weather.mjs?v=weather-puddle-preview-v15-20261203";
 import {createWorldWeather} from "./core/world-weather.mjs?v=storm-preview-v16-20261203";
 import {createWorldTime} from "./core/world-time.mjs?v=day-night-fast-fire-v10-20261202";
-import {createDayNight} from "./core/day-night.mjs?v=storm-preview-v16-20261203";
+import {createDayNight} from "./core/day-night.mjs?v=storm-preview-v16-20261203-fire-placement-v1";
 import {createLivingLight} from "./core/living-light.js?v=storm-preview-v16-20261203";
 import {createEnvironmentSky} from "./core/environment.js?v=mobile-safe-boot-v4-20261202";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=mist-rain-response-v14-20261202";
@@ -33,7 +33,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=cross-mo
 import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=palancar-map-travel-v2-20261203";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=east-horizon-qa-v1";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=east-horizon-qa-v1-fire-placement-v1";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -935,7 +935,7 @@ function animate() {
   frameStage = 'npcs';
   if(mobileQuality&&frameCheckpoint(entryFrames))bootJournal.mark('entry-npc-update',{frame:entryFrames});
   if(localCombat&&!localCombat.ended&&!guidedFlight.active&&!proxyFlightPilot?.active){defense?.update();localCombat.step(dt);defense?.update();}
-  if(!reactiveActive()||!quickMenu.open())npcs?.update(dt, { player: eragon, saphira, camera, combat:guidedFlight.active||localCombat?.ended?null:localCombat });
+  if(!reactiveActive()||!quickMenu.open())npcs?.update(dt, { player: eragon, saphira, camera, combat:guidedFlight.active||localCombat?.ended?null:localCombat,night:worldTime.snapshot().night>.5 });
   updateWestPack();
   updateHostedSolo();
   remoteActors?.update(dt);
@@ -966,7 +966,7 @@ function animate() {
   renderPipeline.setCloudState(livingLight.cloudState());
   localWaterReflection.update(dt,!!activeInterior&&!guidedFlight.active);
   renderPipeline.setInterior(!!activeInterior&&!guidedFlight.active);
-  fireFixtures.update(dt,camera.position.toArray());
+  fireFixtures.update(dt,camera.position.toArray(),indoors?activeInterior.id:null);
   if(mobileQuality&&frameCheckpoint(entryFrames))bootJournal.mark("entry-render-submit",{frame:entryFrames,previousTriangles:renderer.info.render.triangles,previousCalls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
   if(mobileRenderPolicy)applyEntryView(camera,scene,entryFrames,mobileRenderPolicy.snapshot().far);
   renderPipeline.render(dt);

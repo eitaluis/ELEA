@@ -58,7 +58,7 @@ try{
    if(region==="palancar"&&["classic","safe","night"].includes(mode)){
     await page.waitForFunction(()=>["registered","failed","unavailable"].includes(ELEA_RUNTIME.environmentDiagnostics.snapshot()?.firePilot?.state),null,{timeout:90000});
     profile.firePilot=await page.evaluate(()=>({pilot:ELEA_RUNTIME.environmentDiagnostics.snapshot().firePilot,fixtures:ELEA_RUNTIME.renderDiagnostics.snapshot().fireFixtures}));
-    assert.equal(profile.firePilot.pilot.state,"registered",JSON.stringify(profile.firePilot));assert.equal(profile.firePilot.fixtures.registered,1);assert.equal(profile.firePilot.fixtures.lit,mode==="night"?1:0);assert.equal(profile.firePilot.pilot.lod,mode==="safe"?2:0);
+    assert.equal(profile.firePilot.pilot.state,"registered",JSON.stringify(profile.firePilot));assert(profile.firePilot.fixtures.registered>=1);assert(profile.firePilot.fixtures.fixtures.find(f=>f.id==="seven-sheaves-bar-candles")?.lit);await page.waitForFunction(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot()?.firePilot?.torches?.some(t=>t.state==="registered"),null,{timeout:90000});const torchState=await page.evaluate(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot().firePilot.torches);assert(torchState.some(t=>t.state==="registered"&&t.lit));profile.firePilot.torches=torchState;assert.equal(profile.firePilot.pilot.lod,mode==="safe"?2:0);
     if(mode==="night"){
      assert(await page.evaluate(()=>ELEA_RUNTIME.interiorDiagnostics.probe("seven-sheaves")));
      await page.waitForFunction(()=>ELEA_RUNTIME.interiorDiagnostics.snapshot().room==="seven-sheaves"&&ELEA_RUNTIME.renderDiagnostics.snapshot().fireFixtures.activeLights===1,null,{timeout:45000});

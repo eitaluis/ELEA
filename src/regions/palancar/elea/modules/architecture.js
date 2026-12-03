@@ -673,20 +673,40 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
 
   const forgeActions = addBlacksmithInterior(forge.x, forge.z);
   addTavernInterior(tavern.x, tavern.z);
-  // Production interpretation: one approved candle cluster on the existing fixed bar.
-  // The regular world starts unlit; only explicit solo QA may show the lit model.
+  // Approved Tevy fixtures mounted at actual log walls, away from windows/doorways.
+  // An already-burning source is an initial world condition, NOT a clock ignition.
+  // Other torches remain unlit until a real NPC action is available.
   const firePilot={state:fireFixtures&&renderer?"waiting-near-tavern":"not-requested",id:"seven-sheaves-bar-candles",owner:"morn",preview:!!firePreview};
-  let firePlacement=null,fireDisposed=false;
+  const firePlacements=new Map();let fireDisposed=false;
   const candleX=tavern.x-3.25,candleZ=tavern.z-2.6;
+  const initialSources=new Set(["horst-forge","seven-sheaves","sloan-butchery","carvahall-home-west","carvahall-home-south"]);
+  const wallFixtures=structures.map(b=>{
+    const x=b.x+1.45,z=b.frontZ+.195;
+    return {id:b.id+"-entrance-torch",state:"waiting",kind:"torch",position:[x,groundAt(x,z)+1.65,z],yaw:0,lit:initialSources.has(b.id)};
+  });
+  // Interior fixture on the back wall of the Seven Sheaves; reserved for the future ignition task.
+  const ix=tavern.x-3.25,iz=tavern.z-tavern.depth/2+.195;
+  wallFixtures.push({id:"seven-sheaves-interior-torch",state:"waiting",kind:"torch",position:[ix,groundAt(ix,iz)+1.15,iz],yaw:0,lit:false,roomId:tavern.id});
+  firePilot.torches=wallFixtures.map(({id,state,lit,roomId})=>({id,state,lit,roomId:roomId??null}));
   function loadFirePilot(player){
-   if(!fireFixtures||!renderer||fireDisposed||firePilot.state!=="waiting-near-tavern"||Math.hypot(player.x-tavern.x,player.z-tavern.z)>45)return;
-   firePilot.state="loading";
-   // Bar top center 1.34 m + .06 m half thickness. Keep source dimensions.
-   void fireFixtures.placeOnSurface({id:firePilot.id,kind:"candle",parent:root,position:[candleX,groundAt(candleX,candleZ)+1.40,candleZ],maxFootprint:.48,lit:firePreview}).then(model=>{
-    if(!model){firePilot.state="unavailable";return;}
-    if(fireDisposed){fireFixtures.unregister(model.id);root.remove(model.root);return;}
-    firePlacement=model;Object.assign(firePilot,{state:"registered",lod:model.lod,anchor:model.anchor,size:model.size});
-   }).catch(e=>{if(!fireDisposed){firePilot.state="failed";firePilot.reason=String(e.message||e);}});
+   if(!fireFixtures||!renderer||fireDisposed)return;
+   if(firePilot.state==="waiting-near-tavern"&&Math.hypot(player.x-tavern.x,player.z-tavern.z)<=55){
+    firePilot.state="loading";
+    void fireFixtures.placeOnSurface({id:firePilot.id,kind:"candle",parent:root,position:[candleX,groundAt(candleX,candleZ)+1.40,candleZ],maxFootprint:.48,lit:true,roomId:tavern.id}).then(model=>{
+     if(!model){firePilot.state="unavailable";return;}
+     if(fireDisposed){fireFixtures.unregister(model.id);root.remove(model.root);return;}
+     firePlacements.set(model.id,model);Object.assign(firePilot,{state:"registered",lod:model.lod,anchor:model.anchor,size:model.size});
+    }).catch(e=>{if(!fireDisposed){firePilot.state="failed";firePilot.reason=String(e.message||e);}});
+   }
+   for(let i=0;i<wallFixtures.length;i++){
+    const f=wallFixtures[i],status=firePilot.torches[i];if(status.state!=="waiting"||Math.hypot(player.x-f.position[0],player.z-f.position[2])>115)continue;
+    status.state="loading";
+    void fireFixtures.placeOnWall({...f,parent:root}).then(model=>{
+     if(!model){status.state="unavailable";return;}
+     if(fireDisposed){fireFixtures.unregister(model.id);root.remove(model.root);return;}
+     firePlacements.set(model.id,model);Object.assign(status,{state:"registered",lod:model.lod,anchor:model.anchor,size:model.size});
+    }).catch(e=>{if(!fireDisposed){status.state="failed";status.reason=String(e.message||e);}});
+   }
   }
   addButcherInterior(butcher.x, butcher.z);
   TAVERN_STORAGE.forEach((p,i)=>addApprovedProp("seven-sheaves-approved-barrel-"+i,tavern.x,tavern.z,p));
@@ -766,7 +786,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
       // No cutaway roof mode during normal gameplay. ELEA constrains the indoor camera.
     },
     dispose() {
-      fireDisposed=true;if(firePlacement){fireFixtures?.unregister(firePlacement.id);root.remove(firePlacement.root);firePlacement=null;}
+      fireDisposed=true;for(const model of firePlacements.values()){fireFixtures?.unregister(model.id);root.remove(model.root);}firePlacements.clear();
       interiorProps?.dispose();staticBatch?.dispose();
       for (const geo of geometries) geo.dispose();
       for (const mat of materialsOwned) mat.dispose();

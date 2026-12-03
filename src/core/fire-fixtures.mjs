@@ -1,11 +1,11 @@
 // Approved Tevy wall torch and candle cluster only. Explicit fixture registration;
 // no clock-triggered ignition. Shared bounded point-light pool; no shadow allocations.
 export const FIRE_ASSETS=Object.freeze({
- torch:{file:"wall-torch-bracket",flames:["flame"],range:7,power:10},
- candle:{file:"candle-cluster",flames:["flames","glow"],range:4,power:4}
+ torch:{file:"wall-torch-bracket",flames:["flame"],range:10,power:24},
+ candle:{file:"candle-cluster",flames:["flames","glow"],range:5,power:7}
 });
-export function selectFireLights(records,position,limit=4){
- return records.filter(r=>r.lit&&r.visible!==false&&r.position?.length===3&&r.position.every(Number.isFinite))
+export function selectFireLights(records,position,limit=4,roomId=undefined){
+ return records.filter(r=>r.lit&&r.visible!==false&&(roomId===undefined||(r.roomId??null)===roomId)&&r.position?.length===3&&r.position.every(Number.isFinite))
  .map(r=>({r,d:r.position.reduce((s,v,i)=>s+(v-position[i])**2,0)}))
  .filter(({r,d})=>d<=(r.range+12)**2).sort((a,b)=>a.d-b.d||String(a.r.id).localeCompare(String(b.r.id))).slice(0,limit).map(x=>x.r);
 }
@@ -36,7 +36,7 @@ export function createFireFixtures(T,scene,{mobile=false,safe=false,renderer=nul
   flameNodes.forEach(n=>n.visible=false);return {root,flameNodes,lod};
  }
  // Floor/surface anchored models are fitted from their real geometry, not guessed origin.
- async function placeOnSurface({id,kind,parent,position,maxFootprint=.48,lit=false}){
+ async function placeOnSurface({id,kind,parent,position,maxFootprint=.48,lit=false,roomId=null}){
   if(disposed||!parent||records.has(id)||!Array.isArray(position)||position.length!==3||!position.every(Number.isFinite))return null;
   const model=await loadApproved(kind);if(disposed)return null;
   const {root,flameNodes,lod}=model;root.updateMatrixWorld(true);
@@ -47,17 +47,32 @@ export function createFireFixtures(T,scene,{mobile=false,safe=false,renderer=nul
   const flameBounds=new T.Box3();for(const node of flameNodes)if(node.name!=="glow")flameBounds.expandByObject(node);
   if(flameBounds.isEmpty()){parent.remove(root);throw Error("Missing flame contact bounds");}
   const anchor=flameBounds.getCenter(new T.Vector3()).toArray();
-  if(!register({id,kind,root,flameNodes,position:anchor,lit})){parent.remove(root);return null;}
+  if(!register({id,kind,root,flameNodes,position:anchor,lit,roomId})){parent.remove(root);return null;}
+  return {id,root,lod,anchor,size:size.toArray()};
+ }
+ // Tevy bracket's measured back plane is local Z=0, flame projects +Z.
+ async function placeOnWall({id,parent,position,yaw=0,lit=false,roomId=null}){
+  if(disposed||!parent||records.has(id)||!Array.isArray(position)||position.length!==3||!position.every(Number.isFinite)||!Number.isFinite(yaw))return null;
+  const {root,flameNodes,lod}=await loadApproved("torch");if(disposed)return null;
+  root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3());
+  if(box.isEmpty()||size.x>.5||size.y>.9||size.z>.6||size.y<.15)throw Error("Approved wall torch outside measured mounting envelope");
+  const flameBounds=new T.Box3();for(const n of flameNodes)flameBounds.expandByObject(n);
+  if(flameBounds.isEmpty()||flameBounds.getCenter(new T.Vector3()).z<=box.min.z+.02)throw Error("Wall torch orientation invalid");
+  const backing=new T.Vector3((box.min.x+box.max.x)*.5,0,box.min.z).applyAxisAngle(new T.Vector3(0,1,0),yaw);
+  root.rotation.y=yaw;root.position.fromArray(position).sub(backing);root.name=id;parent.add(root);root.updateWorldMatrix(true,true);
+  flameBounds.makeEmpty();for(const n of flameNodes)flameBounds.expandByObject(n);
+  const anchor=flameBounds.getCenter(new T.Vector3()).toArray();
+  if(!register({id,kind:"torch",root,flameNodes,position:anchor,lit,roomId})){parent.remove(root);return null;}
   return {id,root,lod,anchor,size:size.toArray()};
  }
  function setLit(id,lit){const r=records.get(id);if(!r)return false;r.lit=!!lit;r.flameNodes.forEach(n=>n.visible=r.lit);return true;}
  function unregister(id){const r=records.get(id);if(!r)return false;records.delete(id);for(const n of r.flameNodes)n.visible=false;return true;}
- function update(dt,position){if(disposed||!position)return;elapsed=(elapsed+Math.max(0,Math.min(.2,dt||0)))%100000;
-  const candidates=selectFireLights([...records.values()].map(r=>({...r,visible:r.root.visible!==false})),position,maxLights);
+ function update(dt,position,roomId=undefined){if(disposed||!position)return;elapsed=(elapsed+Math.max(0,Math.min(.2,dt||0)))%100000;
+  const candidates=selectFireLights([...records.values()].map(r=>({...r,visible:r.root.visible!==false})),position,maxLights,roomId);
   if(candidates.length&&!lights.length){for(let i=0;i<maxLights;i++){const l=new T.PointLight(0xffab56,0,7,2);l.castShadow=false;l.name="ELEA local fire light";scene.add(l);lights.push(l);}}
   lights.forEach((l,i)=>{const r=candidates[i];if(!r){l.intensity=0;return;}const phase=r.position[0]*.13+r.position[2]*.31;l.position.fromArray(r.position);l.distance=r.range;l.intensity=r.power*(.93+.07*Math.sin(elapsed*8.1+phase)+.035*Math.sin(elapsed*13.7-phase));});
  }
  function dispose(){disposed=true;ktx2?.dispose();for(const l of lights)scene.remove(l);lights.length=0;for(const r of records.values())r.flameNodes.forEach(n=>n.visible=false);records.clear();const geometries=new Set(),materials=new Set(),textures=new Set();for(const p of models.values())p.then(root=>{root.traverse(n=>{if(!n.isMesh)return;if(n.geometry&&!geometries.has(n.geometry)){geometries.add(n.geometry);n.geometry.dispose();}for(const m of Array.isArray(n.material)?n.material:[n.material])if(m&&!materials.has(m)){materials.add(m);for(const value of Object.values(m))if(value?.isTexture&&!textures.has(value)){textures.add(value);value.dispose();}m.dispose();}});}).catch(()=>{});models.clear();}
  function audioSources(){return [...records.values()].filter(r=>r.audioProfile==="wood-fire"&&r.lit&&r.root.visible!==false).map(r=>({id:r.id,lit:true,visible:true,audioProfile:r.audioProfile,roomId:r.roomId,position:r.position}));}
- return {register,loadApproved,placeOnSurface,setLit,unregister,update,dispose,audioSources,snapshot:()=>({registered:records.size,fixtures:[...records.values()].map(r=>({id:r.id,kind:r.kind,lit:r.lit,position:r.position})),lit:[...records.values()].filter(r=>r.lit).length,lightPool:lights.length,activeLights:lights.filter(l=>l.intensity>0).length})};
+ return {register,loadApproved,placeOnSurface,placeOnWall,setLit,unregister,update,dispose,audioSources,snapshot:()=>({registered:records.size,fixtures:[...records.values()].map(r=>({id:r.id,kind:r.kind,lit:r.lit,position:r.position,roomId:r.roomId})),lit:[...records.values()].filter(r=>r.lit).length,lightPool:lights.length,activeLights:lights.filter(l=>l.intensity>0).length})};
 }

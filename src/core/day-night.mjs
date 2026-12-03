@@ -72,11 +72,11 @@ export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=fals
   sun.color.copy(base.sun).lerp(twilightSun,tw*.7).lerp(nightSun,n);
   sun.intensity=base.sunIntensity*(sunWeight+moonWeight)*(1-.65*overcast);
   hemisphere.color.copy(base.sky).lerp(nightSky,1-d);hemisphere.groundColor.copy(base.ground).lerp(nightGround,1-d);
-  hemisphere.intensity=base.hemi*((.16+.84*d)*(1-.17*overcast)+flash*.70);
+  hemisphere.intensity=base.hemi*((.22+.78*d)*(1-.17*overcast)+flash*.70);
   renderer.toneMappingExposure=base.exposure*(1+.12*n);
   if(scene.fog&&base.fog){scene.fog.color.copy(base.fog).lerp(twilightFog,tw*.35).lerp(nightFog,1-d);const range=mistVisibility(base.near*(1-.16*tw),base.far*(.76+.24*d),inside?0:mist);scene.fog.near=range.near;scene.fog.far=range.far;}
   const now=performance.now();if(now-lastScan>4000){scanMaterials();lastScan=now;lastProbeFactor=-1;}
-  const probeFactor=.045+.955*d;
+  const probeFactor=.065+.935*d;
   if(Math.abs(probeFactor-lastProbeFactor)>.003){for(const [material,intensity] of materials)material.envMapIntensity=intensity*probeFactor;lastProbeFactor=probeFactor;}
   const hours=Math.floor(s.hour),minutes=Math.floor((s.hour-hours)*60),label=s.hour<5||s.hour>=20?"Noite":s.hour<7?"Amanhecer":s.hour<17?"Dia":s.hour<19?"Entardecer":"Crepúsculo";
   const key=hours+":"+minutes+label;if(key!==hudKey){hudKey=key;if(clockEl){clockEl.hidden=false;clockEl.textContent=String(hours).padStart(2,"0")+":"+String(minutes).padStart(2,"0")+" · "+label;}}
