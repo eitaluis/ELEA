@@ -36,7 +36,7 @@ import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LIN
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
-import { WorldAudio } from "./core/world-audio.js?v=forge-audio-v1-20261202";
+import { WorldAudio } from "./core/world-audio.js?v=weather-audio-v2-20261203";
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
@@ -870,7 +870,6 @@ function animate() {
   vitalsHud.update(vitals.snapshot(),dt,started&&selectedRider==="eragon");
   frameStage = 'camera/shadows';
   updateCamera(dt);
-  audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active,daylight:worldTime.snapshot().daylight,fireSources:fireFixtures.audioSources()});
   interiorLighting.update(guidedFlight.active?null:activeInterior);
   if (![...camera.position.toArray(), ...eragon.root.position.toArray()].every(Number.isFinite)) throw new Error('Posição inválida de câmera ou jogador');
   frameStage = 'render';
@@ -879,6 +878,7 @@ function animate() {
   cinematicLook.update(indoors);
   const timeState=worldTime.update(started?elapsedReal:0,isOnline());
   const weatherState=worldWeather.update(timeState.hour);
+  audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active,daylight:timeState.daylight,fireSources:fireFixtures.audioSources(),weather:weatherState});
   if(city?.environmentTransition){const blend=city.environmentTransition();const baseline=regionalEnvironment.sample(blend.target,blend.weight,dt);if(!dayNight.setRegionalBaseline(baseline))regionalEnvironment.apply(baseline);}
   const timeDirection=dayNight.update(timeState,indoors,weatherState);
   trackingShadows.update(eragon.root.position,timeDirection);
