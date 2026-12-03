@@ -88,3 +88,7 @@ Usuário aprovou Tree Trunk Photogrammetry, Pine Tree Trunk, Massive Tree Trunk,
 ## Correção de carga e deformação — v0.6.1
 
 Capturas reais da execução 46996408217 confirmaram as três malhas Fir Tree carregadas, mas mostraram deformação grave de silhueta, copas rarefeitas e abas de madeira no chão. A captura do usuário parece anterior; cache/publicação não confirmados. A v0.6.1 usa os troncos originais com escala horizontal constante e UV com costura corrigida, mantém a copa aprovada anterior enquanto a malha de folhagem original é reavaliada, e desativa o recorte Island Tree que gerou artefatos. Não usar fallback silencioso do tronco procedural: falha de carga deve bloquear a prévia e aparecer no log. Sem novos assets, sem alterar o terreno ou Palancar. QA de render e publicação pendentes.
+
+## Correção de inicialização — v0.6.2
+
+O erro `Source trunk is too wide for current forest collision envelope` foi reproduzido no teste real dos GLBs (46997322411) e no Chromium (46997236583). O limite anterior rejeitava toda a cena quando qualquer extremidade da malha excedia 9 unidades normalizadas. A correção calcula uma escala horizontal comum para os dois LODs de cada árvore usando os raios medidos do corpo inferior e da silhueta completa; não há retorno ao tronco procedural. A redução de largura pode afetar monumentalidade e requer inspeção. Diagnóstico expõe as medidas. Conexões com Palancar ainda são somente planejadas: coordenadas globais nulas e nenhum portal; não anunciar travessia física. Sem alteração de Palancar.
