@@ -90,3 +90,7 @@
 - [x] H12 real desktop/mobile auditada em runner privado; paridade de rig exata. Solver candidato de assistência passou 4/4 no GLB real, 49 amostras por transição, quatro contatos de pele; ligado ao modo privado de QA.
 - [ ] Inspecionar pose visual e toda a malha, encaixar sela/apoios reais e sincronizar Eragon. H14 não inspecionada; acesso ao cume permanece bloqueado.
 - [ ] QA real de entrada/saída pela porta de Carvahall com teclado e toque (workflow browser-qa-doors), sem confundir teste de carga com teste de travessia.
+
+- [x] Candidato de assistência profunda com sete juntas de pescoço, cabeça e auditoria de toda a malha em 49 amostras; teste privado disparado.
+- [ ] Selecionar pose que aproxime peito/cabeça do solo sem atravessar terreno; confirmar QA real, inspeção visual e encaixe da sela; manter montaria bloqueada.
+- [ ] Carvahall: mobile passou 8/8 no QA da porta; desktop abriu uma vez e removeu prompt, mas entrada excedeu timeout. Diagnosticar antes de alterar física.
