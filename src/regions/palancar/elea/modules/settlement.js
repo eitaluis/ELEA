@@ -8,8 +8,8 @@ import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,heightAt as
 import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palancar.js";
 import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=palancar-topology-cache-v1-20261202";
 import { createCarvahallMaterials } from "./materials.js";
-import { buildCarvahallLandscape } from "./landscape.js?v=mist-rain-response-v14-20261202";
-import { buildCarvahallArchitecture } from "./architecture.js?v=fire-fixture-pilot-v11-20261202";
+import { buildCarvahallLandscape } from "./landscape.js?v=mobile-renderer-2-residency-20261203";
+import { buildCarvahallArchitecture } from "./architecture.js?v=mobile-renderer-2-residency-20261203";
 import { addCarvahallNaturalAssets } from "./natural-assets.js?v=mobile-v10-20261203";
 
 export async function buildCarvahallBlockout(THREE, root, notify = () => {}, renderer = null, onProgress = () => {}, worldScene = root.parent, {lowMemory,fireFixtures,firePreview=false} = {}) {
@@ -39,7 +39,7 @@ export async function buildCarvahallBlockout(THREE, root, notify = () => {}, ren
   if (naturalAssets.status?.grass || naturalAssets.status?.meadowGrass) landscape.disableFallbackGrass();
   if (naturalAssets.status?.ridge) landscape.disableFallbackMountains();
 
-  const architecture = buildCarvahallArchitecture(THREE, root, materials, notify, landscape.heightAt,renderer,{fireFixtures,firePreview});
+  const architecture = buildCarvahallArchitecture(THREE, root, materials, notify, landscape.heightAt,renderer,{fireFixtures,firePreview,mobile});
   const garrow=createGarrowFarm(THREE,root,landscape.heightAt,renderer,notify);
   const therinsford=buildTherinsford(THREE,root,materials,landscape.heightAt,roadX,notify,renderer);
   const bridge=buildBridgeStructure(THREE,root,materials,roadX,landscape.heightAt,terrainHeightAt);
@@ -58,7 +58,7 @@ export async function buildCarvahallBlockout(THREE, root, notify = () => {}, ren
       { id: "palancar-valley-rolling-ground", type: "terrain", bounds: [REGION_BOUNDS[0],REGION_BOUNDS[1],REGION_BOUNDS[2],landscape.plains.end], heightAt: therinsford.heightAt }
     ],
     heightAt: therinsford.heightAt,
-    assetStatus: {spineRelief:{status:spine.status,sourceCommit:spine.sourceCommit,reason:spine.reason??null},preparedPackage:{sha:PREPARED_SHA,terrain:prepared.status,foam:foamStatus},...naturalAssets.status,polyHaven:poly.status,polyHavenFiles:poly.metrics,topography:landscape.stats,garrow:garrow.status,therinsford:therinsford.status,therinsfordBridge:bridge.status,villageFurniture:architecture.furnitureStatus,firePilot:architecture.firePilot,get ruralVegetation(){return naturalAssets.status.ruralVegetation;},get regionalForest(){return naturalAssets.status.ruralVegetation?.trees;}},
+    assetStatus: {spineRelief:{status:spine.status,sourceCommit:spine.sourceCommit,reason:spine.reason??null},preparedPackage:{sha:PREPARED_SHA,terrain:prepared.status,foam:foamStatus},...naturalAssets.status,polyHaven:poly.status,polyHavenFiles:poly.metrics,topography:landscape.stats,garrow:garrow.status,therinsford:therinsford.status,therinsfordBridge:bridge.status,villageFurniture:architecture.furnitureStatus,staticArchitecture:architecture.staticBatch,firePilot:architecture.firePilot,get ruralVegetation(){return naturalAssets.status.ruralVegetation;},get regionalForest(){return naturalAssets.status.ruralVegetation?.trees;}},
     skyFile: poly.skyFile,
     update(dt, context = {}) {
       landscape.update(dt, context);

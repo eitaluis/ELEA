@@ -4,6 +4,7 @@ import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=public-solo-no-invite-v3-20261202";
 import {bootJournal} from "./core/boot-journal.mjs?v=mobile-renderer-2-phase1-20261203";
+import {uniqueGeometryBytes} from "./core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "./core/mobile-render-profile.mjs?v=mobile-renderer-2-phase1";
 import {frameCheckpoint} from "./core/mobile-frame-budget.mjs?v=mobile-frame-v9";
 import {mobileEntryPhase,deferredEntryReady} from "./core/mobile-entry.mjs?v=mobile-entry-v5";
@@ -30,7 +31,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-entry-guard-v2-20261202";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-panel-v1-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=mobile-v10-20261203";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=mobile-renderer-2-residency-20261203";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -265,7 +266,7 @@ let noticeTimer = 0;
 let saphira = null;
 let started = false;
 let frameStage = 'prepare', renderedFrames = 0, frameError = null;
-let lastMobileFrameAt=0;
+let lastMobileFrameAt=0,mobileResourceSnapshot=null;
 let entryFrames=0,entryElapsed=0,deferredEntryStarted=false,deferredNpcStarted=false,mobileWarmup=null,mobileWarmupDone=false;
 let animationRunning = false;
 let animationFrameId = null;
@@ -907,6 +908,7 @@ function animate() {
       bootJournal.mark("entry-deferred-npcs");
       npcs?.startDeferredVisuals();
     }
+    if(entryFrames===60||entryFrames%120===0)mobileResourceSnapshot=uniqueGeometryBytes(scene);
     if(entryFrames===60)bootJournal.mark("entry-stable-frames",{frames:renderedFrames,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures});
   }else if(renderedFrames===1)bootJournal.mark("first-playable-frame");
   frameStage = 'presented';
@@ -1026,7 +1028,7 @@ window.ELEA_RUNTIME = {
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:{...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),weather:worldWeather.snapshot(),rainWeather:rainWeather.snapshot(),dayNight:dayNight.snapshot(),fireFixtures:fireFixtures.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot()} } : null },
-  renderDiagnostics: {snapshot:()=>({bootJournal:bootJournal.snapshot(),graphicsStartup:{mode:graphics.mode,safe:graphics.safe,attempts:graphics.attempts},publicSolo,privateSolo,publicSaphira,...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),weather:worldWeather.snapshot(),rainWeather:rainWeather.snapshot(),dayNight:dayNight.snapshot(),fireFixtures:fireFixtures.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot(),mobile:mobileQuality,mobileRenderPolicy:mobileRenderPolicy?.snapshot()||null,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,entryFrames,entryElapsed,deferredEntryStarted,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
+  renderDiagnostics: {snapshot:()=>({bootJournal:bootJournal.snapshot(),graphicsStartup:{mode:graphics.mode,safe:graphics.safe,attempts:graphics.attempts},publicSolo,privateSolo,publicSaphira,...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),weather:worldWeather.snapshot(),rainWeather:rainWeather.snapshot(),dayNight:dayNight.snapshot(),fireFixtures:fireFixtures.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot(),mobile:mobileQuality,mobileRenderPolicy:mobileRenderPolicy?.snapshot()||null,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{resources:mobileResourceSnapshot,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,entryFrames,entryElapsed,deferredEntryStarted,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),

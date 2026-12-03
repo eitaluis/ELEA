@@ -1,11 +1,12 @@
+import {makeStaticBoxBatches} from "../../../../core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {INTERIOR_PREVIEW,homePreview,splitWall,previewLightSources} from "./interior-preview.js";
 import {TAVERN_STORAGE,FORGE_TOOLS,homeStorage,footprint} from "./approved-interior-layout.js";
 import {COMMERCIAL} from "./commercial-navigation.js";
 import {createInteriorProps} from "./garrow-props.js";
-export function buildCarvahallArchitecture(THREE, root, materials, notify, heightAt = () => 0, renderer = null, {fireFixtures,firePreview=false} = {}) {
+export function buildCarvahallArchitecture(THREE, root, materials, notify, heightAt = () => 0, renderer = null, {fireFixtures,firePreview=false,mobile=false} = {}) {
   const groundAt = (x, z) => Number(heightAt(x, z)) || 0;
   const groundPoint = (x, z) => new THREE.Vector3(x, groundAt(x, z), z);
-  const geometries = [];
+  const geometries = [],staticBoxes=[];
   const materialsOwned = [];
   const colliders = [];
   const interactables = [];
@@ -44,6 +45,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     parent.add(mesh);
+    if(mobile&&parent===root&&/-(floorboard-\d+|floor-underlay|door-jamb-left|door-jamb-right|door-lintel)$/.test(name))staticBoxes.push(mesh);
     return mesh;
   };
 
@@ -738,6 +740,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
   logs.castShadow = true; logs.receiveShadow = true;
   root.add(logs);
 
+  const staticBatch=mobile?makeStaticBoxBatches(THREE,root,staticBoxes):null;
   const interiorProps=renderer?createInteriorProps(THREE,root,approvedFurniture,renderer):null;
   const decorUpdate = {
     update(dt, context = {}) {
@@ -764,7 +767,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
     },
     dispose() {
       fireDisposed=true;if(firePlacement){fireFixtures?.unregister(firePlacement.id);root.remove(firePlacement.root);firePlacement=null;}
-      interiorProps?.dispose();
+      interiorProps?.dispose();staticBatch?.dispose();
       for (const geo of geometries) geo.dispose();
       for (const mat of materialsOwned) mat.dispose();
       root.remove(logs);
@@ -777,7 +780,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
     combatItems,
     pointsOfInterest,
     structures,
-    furnitureStatus:interiorProps?.status||{},
+    furnitureStatus:interiorProps?.status||{},staticBatch:staticBatch?.snapshot()||null,
     firePilot,
     getNpcActionObjects:()=>[...(interiorProps?.getNpcActionObjects()||[]),forgeActions.station],
     interiorZones: structures.map(b => ({id:b.id,kind:b.kind,bounds:[b.x-b.width/2,b.z-b.depth/2,b.x+b.width/2,b.z+b.depth/2],floorY:groundAt(b.x,b.z),ceilingY:groundAt(b.x,b.z)+2.65,wallInset:.28,cameraBlockers:colliders.filter(c=>(c.id.startsWith(b.id+'-')||b.id==='sloan-butchery'&&c.id.startsWith('sloan-backroom-'))&&c.id.includes('partition')),profile:b.kind==='home'?b.id:b.kind,previewLights:INTERIOR_PREVIEW?previewLightSources(b.kind,b.x,b.z,b.width,b.depth,groundAt(b.x,b.z),b.previewPlan?.hearth):[],previewPlan:b.previewPlan||null,detailStatus:b.kind==='home'?'approved-props-varied-final-layout-pending':'approved-props-and-existing-layout-visual-QA-pending'})),

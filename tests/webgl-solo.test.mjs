@@ -33,3 +33,6 @@ test("mobile vegetation shares one allocation slot across all fields",()=>{const
 
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "../src/core/mobile-render-profile.mjs";
 test("mobile render policy reacts to sustained over-budget work and respects lower limits",()=>{const p=createMobileRenderPolicy();for(let i=0;i<11;i++)p.sample({triangles:3000000,calls:1200,cpuMs:100});assert.equal(p.snapshot().far,900);p.sample({triangles:3000000,calls:1200,cpuMs:100});assert.equal(p.snapshot().far,720);for(let i=0;i<200;i++)p.sample({triangles:3000000,calls:1200,cpuMs:100});assert.equal(p.snapshot().far,350);assert.equal(p.snapshot().ratio,.4);assert.equal(p.snapshot().targetTriangles,300000);for(let i=0;i<100;i++)p.sample({triangles:100,calls:1,cpuMs:1});assert.equal(p.snapshot().far,350);});
+
+import {terrainResidencyPlan} from "../src/core/mobile-render-resources.mjs";
+test("terrain residency allocates closest cells and evicts distant buffers",()=>{const cells=[{min:0,max:100,mesh:null},{min:200,max:300,mesh:null},{min:2000,max:2100,mesh:{}}];const q=terrainResidencyPlan(cells,60,{range:1100,evict:1450,budget:1});assert.deepEqual(q.add,[cells[0]]);assert.deepEqual(q.drop,[cells[2]]);});
