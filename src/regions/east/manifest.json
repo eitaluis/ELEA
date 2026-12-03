@@ -89,11 +89,11 @@
         192,
         192
       ],
-      "sceneVersion": "0.7.0-west-approach-blockout",
+      "sceneVersion": "0.7.1-west-edge-composition-qa",
       "visualApproval": "pending",
       "materialManifest": "assets/regions/east/du-weldenvarden/v2/manifest.json",
       "approach": {
-        "status": "technical-blockout",
+        "status": "technical-composition-preview",
         "boundsMeters": [
           -960,
           -192,
@@ -107,7 +107,8 @@
           41,
           42
         ],
-        "globalPlacement": null
+        "globalPlacement": null,
+        "vegetation": "progressive instances of approved tree templates; no new assets"
       }
     },
     {
@@ -174,9 +175,9 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Explicit public solo corridor QA mounts Palancar and streamed corridor, lazily requests the translated forest, and reuses existing actor state. Contract tests passed; browser traversal and publication pending. Global production origins and interregional travel remain disabled.",
+  "notes": "Previous mounted corridor Chromium walking seam passed. Progressive approved tree instances and shared light/fog blending integrated for technical edge QA; no new final art. Production placement and travel remain disabled.",
   "corridorQA": {
-    "status": "mounted-opt-in-solo-contract-tested-browser-pending",
+    "status": "mounted-opt-in-solo-walk-validated-previous-revision",
     "module": "src/regions/east/east-link.mjs",
     "frameContract": "src/core/region-frame.mjs",
     "from": "northern-plains east edge",
@@ -199,13 +200,13 @@
     "cellTargetMeters": 2048,
     "productionEnabled": false,
     "remaining": [
-      "browser walk test",
       "mobile physical device and performance QA",
-      "regional environment blending",
       "unload retained regional meshes while preserving NPC state",
       "crossing from fork to eastern boundary and canonical river turn",
       "validate surveyed scale",
-      "mounted flight and multiplayer validation"
+      "mounted flight and multiplayer validation",
+      "current edge revision browser and visual QA",
+      "regional HDR/particles/postprocessing transition"
     ],
     "sceneEntry": "src/regions/east/east-link-scene.mjs",
     "previewQuery": "?publicPreview=1&eastLinkQA=1",
@@ -220,6 +221,8 @@
       54,
       55
     ],
-    "forestLoadDistanceMeters": 4500
+    "forestLoadDistanceMeters": 4500,
+    "browserTest": "https://github.com/eitaluis/ELEA/actions/runs/47014148198",
+    "edgeTest": "https://github.com/eitaluis/ELEA/actions/runs/47015654280"
   }
 }
