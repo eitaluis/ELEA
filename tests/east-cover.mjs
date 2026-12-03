@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createNearbyGroundCover} from "../src/core/nearby-ground-cover.mjs";
-import {createPlainsCoverSampler,createPlainsStoneSampler} from "../src/regions/east/plains-cover.mjs";
+import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity} from "../src/regions/east/plains-cover.mjs";
 const sample=createPlainsCoverSampler({heightAt:(x,z)=>.1*Math.sin(x/30),contains:(x,z)=>Math.abs(x)<400&&Math.abs(z)<400,exclude:(x,z)=>Math.abs(z)<5});
 const spots=sample(0,0,32);
 assert(spots.length>0);assert.deepEqual(spots,sample(0,0,32));assert(spots.every(p=>p.z>=5&&Number.isFinite(p.y)));
@@ -25,3 +25,7 @@ for(let i=0;i<40;i++)stoneStream.update(20,20,{},.23);
 const rocks=stoneStream.snapshot();assert(rocks.instances>0&&rocks.residentCells<=36);
 stoneStream.dispose();assert.equal(rockCreated,rockDisposed);
 console.log("EAST_STONE_QA "+JSON.stringify({samples:total,rocks,rockCreated,rockDisposed,routeClear:true}));
+
+assert.equal(approachCoverDensity(-20),1);assert.equal(approachCoverDensity(0),1);assert.equal(approachCoverDensity(240),.5);assert.equal(approachCoverDensity(480),0);assert.equal(approachCoverDensity(700),0);
+const fade=createPlainsCoverSampler({heightAt:()=>0,contains:()=>true,density:()=>0});assert.equal(fade(0,0,32).length,0);
+console.log("EAST_COVER_FADE_QA "+JSON.stringify({length:480,continuous:true}));
