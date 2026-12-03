@@ -83,3 +83,6 @@
 
 - [x] Brown Leather aprovado publicado localmente (2,05 MB). Gerador de sela por perfil medido e sequência de desmontagem com novo abaixamento.
 - [ ] Medir perfil de encaixe real e construir sela sobre o rig; preparar fonte Quaternius e retarget; QA visual do par.
+
+- [x] Retarget candidato ClimbUp_1m em Eragon real (20 juntas, 21 quadros; workflow 47012632371). Sem integração até teste visual/IK.
+- [x] QA automatizado Utgard desktop/mobile: materiais locais, destinos 22–24, visada e descarte; inspeção visual humana pendente.
