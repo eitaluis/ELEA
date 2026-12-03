@@ -5,7 +5,7 @@ import {createNearbyGroundCover} from "../../core/nearby-ground-cover.mjs?v=east
 import {createPlainsCoverSampler,createPlainsStoneSampler} from "./plains-cover.mjs?v=east-stone-qa-v1";
 import {PLAINS_LENGTH,PLAINS_STEP} from "./northern-plains.mjs?v=plains-exit-qa-v1";
 import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=east-stone-qa-v1";
-import {extendedHeightAt as forestHeight,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=mobile-renderer-2-integrated-20261203";
+import {extendedHeightAt as forestHeight,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=east-stone-qa-v1";
 const FOREST_ORIGIN=[96000,0,0],FOREST_BOUNDS=[-960,-192,192,192];
 const inside=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];
 const midpoint=a=>(a[0]+a[1])/2;
@@ -115,6 +115,6 @@ export async function createEleaScene(context){
  try{
   west=await createWest({...context,worldRoot:root});
   return mountEastLink({T,worldRoot:context.worldRoot,root,west,forestSampler:forestHeight,
-   forestFactory:()=>createForest({...context,worldRoot:root,onProgress:()=>{}}),lowMemory:context.lowMemory,notify:context.notify,registerFoliage:context.registerFoliage});
+   forestFactory:()=>createForest({...context,worldRoot:root,onProgress:()=>{},sharedGround:{material:west.sharedLandscapeAssets?.meadowMaterial,origin:FOREST_ORIGIN}}),lowMemory:context.lowMemory,notify:context.notify,registerFoliage:context.registerFoliage});
  }catch(e){west?.dispose();context.worldRoot.remove(root);throw e;}
 }
