@@ -4,7 +4,8 @@ import {createApproachData,approachTreeLayout} from "../src/regions/east/west-ap
 import {heightAt,trail,forestColliders} from "../src/regions/east/du-weldenvarden-west/scene.js";
 import {CollisionWorld} from "../src/core/collision.js";
 import {safeTestPoint} from "../src/core/test-travel.js";
-import {createRegionalEnvironment} from "../src/core/regional-environment.mjs";
+import {createCinematicLook,cinematicRegionProfile} from "../src/core/cinematic-look.mjs";
+import {blendRegionalCinema,createRegionalEnvironment} from "../src/core/regional-environment.mjs";
 const data=createApproachData(heightAt,trail),trees=approachTreeLayout(data);
 assert.deepEqual(trees,approachTreeLayout(data));assert(trees.length>30);
 const count=Array.from({length:4},(_,i)=>trees.filter(t=>t.x>=-960+i*192&&t.x< -960+(i+1)*192).length);
@@ -30,3 +31,21 @@ assert(Math.abs(scene.fog.far-2655)<.001);assert(Math.abs(blend.snapshot().fogWe
 for(let i=0;i<100;i++)blend.apply(blend.sample(null,0,.1));
 assert.equal(scene.fog.far,5000);assert.equal(sun.intensity,2);
 console.log("EAST_HORIZON_QA "+JSON.stringify({independentFog:true,reversible:true,halfFogFar:2655}));
+
+// Isolated boot and streamed transition converge to the same lighting endpoint.
+const profile={...target,cinematic:{ao:.42,bloom:.025,heightFog:{density:.0007,falloff:.035,color:0x65735c},particles:{density:.85,color:0xd4c9a7}}};
+const read=()=>[sun.color.getHex(),sun.intensity,hemi.color.getHex(),hemi.groundColor.getHex(),hemi.intensity,renderer.toneMappingExposure,scene.fog.color.getHex(),scene.fog.near,scene.fog.far];
+for(const mode of ["?render=direct","?render=cinematic","?render=classic"]){
+ sun.color.setHex(profile.sun.color);sun.intensity=profile.sun.intensity;
+ hemi.color.setHex(profile.hemisphere.sky);hemi.groundColor.setHex(profile.hemisphere.ground);hemi.intensity=profile.hemisphere.intensity;
+ scene.fog=new T.Fog(profile.fog.color,profile.fog.near,profile.fog.far);renderer.toneMappingExposure=profile.exposure;
+ const isolated=createCinematicLook(T,scene,renderer,sun,hemi,{search:mode});isolated.configure(profile.cinematic);
+ const expected=read();isolated.dispose();sun.intensity=2;hemi.intensity=1.5;renderer.toneMappingExposure=1.1;
+ const connected=createRegionalEnvironment(T,scene,renderer,sun,hemi);connected.capture();
+ const p=cinematicRegionProfile(T,profile,mode);
+ for(let i=0;i<100;i++)connected.apply(connected.sample(p,1,.1));
+ assert(read().every((v,i)=>Math.abs(v-expected[i])<1e-8));
+}
+const cinema=blendRegionalCinema(T,{ao:.36,bloom:.07},profile.cinematic,1,10,4);
+assert(Math.abs(cinema.ao-.42)<1e-8);assert(Math.abs(cinema.bloom-.025)<1e-8);assert(Math.abs(cinema.heightFog.density-.0007)<1e-8);assert.equal(cinema.heightFog.base,4);assert(Math.abs(cinema.particles.density-.85)<1e-8);
+console.log("EAST_LIGHT_PARITY_QA "+JSON.stringify({modes:3,isolatedConnectedLightMatch:true,postprocessingEndpoint:true}));
