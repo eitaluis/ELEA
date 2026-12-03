@@ -365,3 +365,7 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [x] Expor diagnóstico de fixação física Zar’roc, bainha e mão.
 - [ ] Confirmar em WebGL os clipes efetivamente instalados, postura e contato da espada; desktop/mobile.
 - [ ] Obter e validar binários dos clipes sword_enter/exit; integrar transições de saque e guarda com contato verificado.
+
+## P0 — estabilidade mobile
+- [x] Recuperação local antes do runtime após entrada interrompida e QA específico WebKit (emulação).
+- [ ] Resultado WebKit, diagnóstico da sessão no celular e confirmação da causa; correção direcionada e duas entradas reais no Safari físico. Não considerar estabilidade entregue até validação.

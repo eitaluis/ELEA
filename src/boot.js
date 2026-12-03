@@ -1,5 +1,5 @@
 import {offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
-import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
+import {bootJournal,interruptedEntry} from "./core/boot-journal.mjs?v=mobile-recovery-v7";
 import {activeRegion} from "./core/region-preview.mjs?v=rain-wet-terrain-v13-20261202";
 // Lightweight entrypoint: let the HTML/CSS paint before loading the 3D runtime.
 const loadingTitle = document.getElementById("loading-title");
@@ -15,6 +15,7 @@ if (loadingStatus) loadingStatus.textContent = "INICIANDO MOTOR 3D";
 if (loadingProgress) loadingProgress.style.width = "4%";
 if (startButton) startButton.disabled = true;
 
+function beginBoot(){
 // Regional preload starts after the import map has been registered.
 const regionPreload=document.createElement("link");regionPreload.rel="modulepreload";regionPreload.crossOrigin="anonymous";regionPreload.href=activeRegion(location.search).scene.replace(/^\.\//,"./src/");document.head.append(regionPreload);
 // Two animation frames give the browser an opportunity to paint the loading UI first.
@@ -22,7 +23,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=forge-audio-v1-20261202");
+      await import("./main.js?v=mobile-recovery-v7-20261202");
     } catch (error) {
       bootJournal.mark("import-error",error?.code||null);
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
@@ -39,3 +40,13 @@ requestAnimationFrame(() => {
     }
   });
 });
+
+}
+const mobile=(navigator.maxTouchPoints>0&&(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||matchMedia("(pointer: coarse)").matches));
+const interrupted=mobile?interruptedEntry(bootJournal.snapshot().previous):null;
+if(interrupted){
+ bootJournal.mark("recovery-paused",{stage:interrupted.stage,detail:interrupted.detail});
+ loadingTitle.textContent="Entrada interrompida";loadingMessage.textContent="O navegador interrompeu a sessão anterior. A inicialização 3D foi pausada para evitar outra recarga automática.";loadingStatus.textContent="ÚLTIMA ETAPA: "+interrupted.stage;loadingProgress.style.width="100%";
+ const link=document.createElement("a");link.href=new URL("./diagnostic.html",location.href).href;link.textContent="Abrir diagnóstico da falha";link.style.cssText="display:block;margin:12px 0;color:inherit;text-decoration:underline";startButton.before(link);
+ startButton.disabled=false;startButton.textContent="TENTAR NOVAMENTE";startButton.addEventListener("click",()=>{startButton.disabled=true;link.remove();loadingTitle.textContent="Preparando ELEA";loadingMessage.textContent="Inicializando o motor 3D.";loadingStatus.textContent="INICIANDO MOTOR 3D";loadingProgress.style.width="4%";startButton.textContent="ENTRAR NO MUNDO";beginBoot();},{once:true});
+}else beginBoot();

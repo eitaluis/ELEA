@@ -1,0 +1,37 @@
+name: Browser QA - Mobile WebKit entry
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/browser-qa-mobile-webkit.yml"
+      - "tools/browser-qa-mobile-webkit.mjs"
+      - "src/boot.js"
+      - "src/core/mobile-*.mjs"
+      - "src/core/boot-journal.mjs"
+permissions:
+  contents: read
+jobs:
+  webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install WebKit QA browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps webkit
+      - name: Reproduce repeated mobile entry
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/elea-webkit.log 2>&1 &
+          node tools/browser-qa-mobile-webkit.mjs
+      - name: Save diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: elea-mobile-webkit
+          path: qa-output/mobile-webkit.json
+          if-no-files-found: warn
