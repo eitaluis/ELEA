@@ -23,6 +23,7 @@ try{
    await page.locator("#move-pad").tap({timeout:30000});
    await page.waitForFunction(()=>window.ELEA_RUNTIME?.renderDiagnostics.snapshot().entryFrames>=60,null,{timeout:90000});
    result.render=await page.evaluate(()=>ELEA_RUNTIME.renderDiagnostics.snapshot());
+   result.budget={triangles:result.render.triangles,calls:result.render.drawCalls,policy:result.render.mobileRenderPolicy,resources:result.render.memory?.resources};
    result.ok=!result.crashed&&result.navigations===1&&!result.render.frameError&&!result.render.contextLost&&result.render.mobile&&result.render.publicSolo&&result.errors.length===0;
   }catch(e){result.failure=String(e.message||e);result.ok=false;}
   finally{

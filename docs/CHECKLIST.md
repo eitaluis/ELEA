@@ -384,3 +384,7 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [ ] Medir custo por categoria e validar perfil no Safari físico; metas 300k triângulos/150 draws/30 FPS não atingidas comprovadamente.
 - [ ] Fase 02: LOD espacial de terreno e vegetação, agrupamento técnico e descarte.
 - [ ] Fases 03–07: interiores, arquitetura, personagens, iluminação/água, streaming integral e crossplay; gate visual para variantes de assets.
+
+## Mobile Renderer 2.0 — revisão integrada
+- [x] Política adaptativa, residência de terreno, lote de caixas estáticas, orçamento de props/atores, variante técnica de água, LOD leste, instrumentação.
+- [ ] Validação de costuras/teleporte e interiores, redução de geometria de personagens com aprovação visual, residência integral leste/arquitetura e materiais, medição de 300k/150/30 FPS, QA Safari físico e crossplay.

@@ -1,6 +1,6 @@
 // Shared technical quality policy; never changes collision, actor state or population.
 // Budgets are initial engineering targets, not guaranteed hardware limits.
-export const MOBILE_RENDER_PROFILE=Object.freeze({id:"mobile-renderer-2-phase1",targetTriangles:300000,targetCalls:150,maxFps:24,pixelRatio:.5,minPixelRatio:.4,far:900,minFar:350,fogFar:850,frameWindow:12});
+export const MOBILE_RENDER_PROFILE=Object.freeze({id:"mobile-renderer-2-integrated",targetTriangles:300000,targetCalls:150,maxFps:24,pixelRatio:.5,minPixelRatio:.4,far:900,minFar:350,fogFar:850,frameWindow:12});
 export function createMobileRenderPolicy(profile=MOBILE_RENDER_PROFILE){
  let far=profile.far,ratio=profile.pixelRatio,samples=0,over=0,under=0,last=null,changes=0;
  return {sample(metrics){
