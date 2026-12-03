@@ -1,0 +1,59 @@
+{
+  "status": "approved-source-only-no-runtime",
+  "source": "https://github.com/Mesh2Motion/mesh2motion-app",
+  "sourceCommit": "342da14956893dab0d2a4687588c2ce09f423e01",
+  "license": "CC0-1.0",
+  "files": [
+    {
+      "file": "bow_A_withString.glb",
+      "gitBlob": "aeb5bb2acc8feba44f320f42fc48abe2323333e4",
+      "bytes": 69296,
+      "sourcePath": "static/assets/props/bow_A_withString.glb"
+    },
+    {
+      "file": "bow_B_withString.glb",
+      "gitBlob": "b735074f613be4f7fc78c3179e52f759dfb89ef8",
+      "bytes": 210928,
+      "sourcePath": "static/assets/props/bow_B_withString.glb"
+    },
+    {
+      "file": "arrow_A.glb",
+      "gitBlob": "3fdec60c1152a1760bb00617278be57b61c92ce2",
+      "bytes": 22388,
+      "sourcePath": "static/assets/props/arrow_A.glb"
+    },
+    {
+      "file": "arrow_B.glb",
+      "gitBlob": "9e879ef68a0c63e68be2edb46ce3c9e30da7d47f",
+      "bytes": 45972,
+      "sourcePath": "static/assets/props/arrow_B.glb"
+    },
+    {
+      "file": "bow-pull.glb",
+      "gitBlob": "f84538fe647c2bdbfc5f30eebd045843e421a19f",
+      "bytes": 59412,
+      "sourcePath": "static/assets/human/animations/bow-pull.glb"
+    },
+    {
+      "file": "bow-pull-hold.glb",
+      "gitBlob": "75ddcc8a707994d179db836e6ed9b3ceb8bdecab",
+      "bytes": 56348,
+      "sourcePath": "static/assets/human/animations/bow-pull-hold.glb"
+    },
+    {
+      "file": "bow-release.glb",
+      "gitBlob": "f8843d3522f422419cbe5d8b96c24cd2d3c1422e",
+      "bytes": 58272,
+      "sourcePath": "static/assets/human/animations/bow-release.glb"
+    }
+  ],
+  "sourceRig": {
+    "joints": 66,
+    "compression": "EXT_meshopt_compression"
+  },
+  "targetRig": {
+    "joints": 69,
+    "signature": "22218e7c"
+  },
+  "runtimeLoading": false
+}
