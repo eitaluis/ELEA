@@ -1,0 +1,71 @@
+name: Release parity
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: elea-release-parity-main
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - name: Optionally request Render deployment
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        shell: bash
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK" ]; then
+            curl --fail --silent --max-time 30 --output /dev/null --request POST "$RENDER_DEPLOY_HOOK"
+            echo "Render deploy hook requested."
+          else
+            echo "Using native Render auto-deploy; no hook configured."
+          fi
+      - name: Verify same production revision on both hosts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+          target = os.environ["RELEASE_SHA"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          headers = {"Authorization":"Bearer "+os.environ["GH_TOKEN"], "Accept":"application/vnd.github+json", "User-Agent":"elea-release-parity"}
+          def get(url, headers=None):
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=20) as r:
+                  return json.load(r)
+          for attempt in range(32):
+              try:
+                  head = get(f"https://api.github.com/repos/{repo}/branches/main",headers)["commit"]["sha"]
+                  if head != target:
+                      print("Superseded by newer main; newer workflow must verify the release.")
+                      raise SystemExit(0)
+                  runs = get(f"https://api.github.com/repos/{repo}/actions/runs?head_sha={target}&per_page=100",headers)["workflow_runs"]
+                  pages = [r for r in runs if r["name"] == "pages build and deployment" and r["head_sha"] == target]
+                  pages.sort(key=lambda r:r["id"],reverse=True)
+                  p = pages[0] if pages else {}
+                  pages_ok = p.get("conclusion") == "success"
+              except (OSError, ValueError, KeyError) as e:
+                  pages_ok = False
+                  p = {}
+                  print("Pages check temporarily unavailable:",type(e).__name__)
+              try:
+                  render = get("https://elea-private-pilot-uom8.onrender.com/health?release="+target)
+                  render_ok = render.get("ok") is True and render.get("revision") == target
+              except (OSError, ValueError) as e:
+                  render = {}
+                  render_ok = False
+                  print("Render check temporarily unavailable:",type(e).__name__)
+              print("Target",target,"Pages",p.get("conclusion") or p.get("status") or "not yet", "Render",render.get("revision") or "unknown",flush=True)
+              if pages_ok and render_ok:
+                  print("Both hosts verified on",target)
+                  raise SystemExit(0)
+              time.sleep(20)
+          raise SystemExit("Release parity failed: check Pages deployment and Render auto-deploy/hook. Never report both published without SHA agreement.")
+          PY

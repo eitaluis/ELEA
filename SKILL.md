@@ -155,3 +155,9 @@ Every city, village, fortress, settlement, camp or other location that the sourc
 - Models, costumes, tools and animation clips are visible/gameplay-facing assets and must pass the full preview, provenance, licensing and explicit-approval gate above.
 - Desktop and mobile must have the same population and gameplay logic; only technical quality settings and interface/input may differ.
 - See `docs/SISTEMA-GLOBAL-DE-NPCS.md` for the runtime/local-data contract and rollout checklist.
+
+## Publicação conjunta obrigatória — decisão do usuário (02/12/2026)
+- TODA atualização de produção, inclusive assets, correções e alterações de conversas paralelas, usa a mesma `main` de ELEA e deve ser publicada em GitHub Pages e Render. Não manter versões divergentes por região, modo ou dispositivo.
+- A entrega só é considerada publicada quando o SHA de Pages e o SHA ativo do Render correspondem ao mesmo commit de produção. O workflow `Release parity` verifica ambos; o `/health` do Render informa a revisão, nunca credenciais. Se houver divergência, tratar como pendência P0, não como entrega concluída.
+- Preservar acesso Pages solo, Render solo/online, Saphira compartilhada com autorização, paridade desktop/mobile e cache/imports. QA explícito e assets restritos continuam sujeitos às regras existentes. Testar as modalidades relevantes, distinguir publicação de aprovação visual.
+- Usar auto-deploy da main; se o serviço não acompanhar a main, corrigir o vínculo ou configurar o deploy hook secreto oficial do Render (`RENDER_DEPLOY_HOOK`) no GitHub Actions, sem gravar o URL no código. Ver `docs/PUBLICACAO-CONJUNTA.md`.

@@ -95,3 +95,9 @@ Um único runtime e cena fixada para solo/online, desktop/mobile. O host Node of
 
 ### Publicação e paridade contínuas
 A main é a fonte única para as quatro modalidades. Toda atualização local integrada deve atualizar pin/preload/cache e toda nova ação deve ter equivalente touch no mesmo ciclo. Pages e Render publicam main; a branch experimental não é fonte de produção. Ver AGENTS.md. Paridade de conteúdo não implica sincronização de estado online.
+
+## Publicação conjunta obrigatória — decisão do usuário (02/12/2026)
+- TODA atualização de produção, inclusive assets, correções e alterações de conversas paralelas, usa a mesma `main` de ELEA e deve ser publicada em GitHub Pages e Render. Não manter versões divergentes por região, modo ou dispositivo.
+- A entrega só é considerada publicada quando o SHA de Pages e o SHA ativo do Render correspondem ao mesmo commit de produção. O workflow `Release parity` verifica ambos; o `/health` do Render informa a revisão, nunca credenciais. Se houver divergência, tratar como pendência P0, não como entrega concluída.
+- Preservar acesso Pages solo, Render solo/online, Saphira compartilhada com autorização, paridade desktop/mobile e cache/imports. QA explícito e assets restritos continuam sujeitos às regras existentes. Testar as modalidades relevantes, distinguir publicação de aprovação visual.
+- Usar auto-deploy da main; se o serviço não acompanhar a main, corrigir o vínculo ou configurar o deploy hook secreto oficial do Render (`RENDER_DEPLOY_HOOK`) no GitHub Actions, sem gravar o URL no código. Ver `docs/PUBLICACAO-CONJUNTA.md`.

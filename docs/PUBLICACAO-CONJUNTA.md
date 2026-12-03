@@ -1,0 +1,16 @@
+# Publicação conjunta obrigatória
+
+A main é a única fonte de produção. Toda atualização deve atingir GitHub Pages (solo) e Render (solo e multiplayer), desktop/mobile. Não confundir integração na main com deploy.
+
+## Automação
+- Pages permanece no mecanismo existente de publicação da main.
+- Render permanece ligado à main com auto-deploy. O histórico observado mostra que o auto-deploy declarado nem sempre acompanha os commits. 
+- `Release parity` roda a cada push da main, cancela verificações ultrapassadas, e compara o sucesso do run de Pages no SHA exato com `/health.revision` do Render (variável nativa RENDER_GIT_COMMIT). Falha em caso de divergência. Não altera assets ou sessões.
+- Se o auto-deploy nativo não funcionar, reparar o vínculo no Render ou usar seu deploy hook oficial: configurar o URL como secret de Actions RENDER_DEPLOY_HOOK e desativar o auto-deploy nativo apenas após validar o hook para evitar dois deploys. O workflow aceita o secret opcional, nunca imprime o URL. Não usar um token público nem colocar o hook no Git. O secret não foi provisionado nesta alteração; não declarar sincronização garantida até validar.
+- Verificação é de publicação, não uma garantia de que o jogo roda; manter testes de browser, QA mobile e autorização H12.
+
+## Entrega
+Registrar SHA da main, SHA publicado em Pages, SHA ativo no Render, resultado dos testes e limitações. Se um host estiver atrasado, tratar como pendência P0 e reparar/publicar antes de declarar entrega concluída. Nenhum fork de produção.
+
+## Evidência de 02/12/2026
+Floresta: 7cfdfd8 corrigiu ajuste dos troncos; 43e24c2 sincronizou teste de regressão. Validate Du Weldenvarden 47002867279 passou; Browser QA cinematic 47002760188 passou na revisão da correção. QA físico e visual final pendentes. Render estava ativo em e977a44, atrás de Pages e da main, mesmo com autoDeploy=yes. Não atribuir a causa da ausência de auto-deploy sem verificar integração.

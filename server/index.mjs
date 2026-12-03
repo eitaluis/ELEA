@@ -19,7 +19,7 @@ async function readJson(req){
   try{const data=JSON.parse(Buffer.concat(parts).toString("utf8"));if(!data||typeof data!=="object"||Array.isArray(data))throw Error();return data;}
   catch{throw new RoomError(400,"JSON inválido.");}
 }
-export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEncounters=null}={}){
+export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEncounters=null,revision=process.env.RENDER_GIT_COMMIT}={}){
   if(!Array.isArray(origins)||!origins.length||origins.some(o=>{try{return new URL(o).origin!==o||!/^https?:\/\//.test(o);}catch{return true;}}))
     throw Error("Configure ELEA_ORIGINS com origens exatas, sem barras finais.");
   const room=createRoom({invites,now,ttl});
@@ -34,7 +34,7 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEn
     res.setHeader("Access-Control-Allow-Headers","Content-Type, Authorization");
     res.setHeader("Access-Control-Allow-Methods","GET, POST, OPTIONS");
     if(req.method==="OPTIONS"){res.writeHead(204);res.end();return;}
-    if(req.method==="GET"&&path==="/health"){send(res,200,{ok:true,protocol:1,privateSaphira:!!privateSaphira});return;}
+    if(req.method==="GET"&&path==="/health"){send(res,200,{ok:true,protocol:1,privateSaphira:!!privateSaphira,revision:/^[0-9a-f]{40}$/i.test(revision||"")?revision.toLowerCase():null});return;}
     if(req.method!=="POST"||!["/api/join","/api/sync","/api/leave","/api/private-assets/saphira","/api/private-encounters/list","/api/private-encounters/model"].includes(path)){if(await serveStatic(req,res))return;send(res,404,{error:"Rota inexistente."});return;}
     try{
       if(path==="/api/join"||path==="/api/private-assets/saphira"){

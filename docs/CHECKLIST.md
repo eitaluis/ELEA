@@ -343,3 +343,9 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 ## Ristvak’baen — navegação vertical
 - [x] Resolver compartilhado de superfícies empilhadas e colisão por altura opt-in; escada e pisos registrados no modo interiorPreview; testes matemáticos de subida, descida e queda.
 - [ ] QA de movimento e câmera em navegador desktop/mobile, inspeção PBR; habilitar acesso real somente com pouso H12 validado. Sem atalho público ao cume.
+
+
+## Publicação conjunta — 02/12/2026
+- [x] Regra permanente e verificador automático de SHA Pages/Render; /health informa revisão.
+- [ ] Confirmar workflow de paridade em verde e publicação real nos dois serviços; regularizar auto-deploy Render ou configurar hook secreto se necessário.
+- [x] Du Weldenvarden: correção de envelope dos troncos e regressão de geometria integradas em 7cfdfd8/43e24c2; CI de floresta 47002867279 aprovado e QA cinematográfico 47002760188 aprovado na revisão de correção. Não implica aprovação visual ou QA físico mobile.
