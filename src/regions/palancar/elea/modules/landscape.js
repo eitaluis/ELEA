@@ -15,7 +15,7 @@ export function buildCarvahallLandscape(T,root,materials,foamTexture=null,render
  const compositeHeight=(x,z)=>z>plains.start?plains.heightAt(x,z):walkHeightAt(x,z);
  function add(name,g,m){const mesh=new T.Mesh(g,m);mesh.name=name;mesh.receiveShadow=true;root.add(mesh);geos.push(g);meshes.push(mesh);return mesh;}
  const coreXs=gridXAt(0),mountainExposure=createMountainExposure(analyticHeight,CARVAHALL_AUTUMN.sun.position);
- const groundMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.94});owned.push(groundMat);
+ const groundMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.94});groundMat.userData.eleaWetGround=true;owned.push(groundMat);
  const utgardMaterials=createUtgardMaterialStream(T,renderer);
  function makeTerrain(zs,name,xs=GRID_X,patch=false,extension=false,trimStart=0,trimEnd=0){
  const count=zs.length*xs.length,p=new Float32Array(count*3),uv=new Float32Array(count*2),colors=new Float32Array(count*3),weights=new Float32Array(count*4),exposure=new Uint8Array(count),idx=new (count>65535?Uint32Array:Uint16Array)((zs.length-1)*(xs.length-1)*6);let v=0,k=0;

@@ -26,8 +26,8 @@ export function createAmbientParticles(T,scene,camera,renderer,{mobile=false,sea
     }`});
   mesh=new T.Points(geo,mat);mesh.name="ELEA shared atmospheric motes";mesh.frustumCulled=false;mesh.userData.eleaReflectionExclude=true;scene.add(mesh);
  }
- function update(dt,isInside){
-  inside=!!isInside;if(!mesh)return;mesh.visible=!inside;if(inside)return;
+ function update(dt,isInside,weather=null){
+  inside=!!isInside;if(!mesh)return;mesh.visible=!inside&&(weather?.rain??0)<.15;if(!mesh.visible)return;
   clock=(clock+Math.max(0,Math.min(.1,dt||0)))%100000;
   mesh.material.uniforms.uTime.value=clock;mesh.material.uniforms.uPixelRatio.value=renderer.getPixelRatio();
   camera.getWorldPosition(eye);local.copy(eye);region.root?.worldToLocal(local);

@@ -242,7 +242,7 @@ export async function createEleaScene({THREE:T,worldRoot,onProgress=()=>{}}){
   const scans=await Promise.all([new GLTFLoader().loadAsync(assetURL(single?"single_root.glb":"pine_roots.glb",single)),new GLTFLoader().loadAsync(assetURL("rock_moss_set_01.glb")),moss?new GLTFLoader().loadAsync(assetURL("moss_01.glb",true)):Promise.resolve(null)]);
   status[single?"active":"fallback"].push(single?"single_root":"pine_roots");if(moss)status.active.push("moss_01");
   for(const m of new Set(variants)){m.color.setHex(0xc0a78c);m.normalScale.set(1.25,1.25);m.side=T.DoubleSide;}
-  ground.vertexColors=true;ground.color.setHex(0xc7bcaa);ground.needsUpdate=true;
+  ground.userData.eleaWetGround=true;ground.vertexColors=true;ground.color.setHex(0xc7bcaa);ground.needsUpdate=true;
   const terrain=new T.Mesh(terrainGeometry(T),ground);terrain.receiveShadow=true;root.add(terrain);
   const approachSurfaces=buildWestApproach(T,root,ground,approachData,forestGroundColor);
   const trees=forestLayout(),colliders=forestColliders(trees),treeBatches=[],detailBatches=[];
