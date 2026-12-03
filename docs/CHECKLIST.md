@@ -431,3 +431,6 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [x] Eight entrance wall torches, one interior target and candle cluster registered; normal initial burning sources; bounded room-aware lighting.
 - [x] Morn physical pickup/transport/contact/return technical pilot (actual skeleton and GLB marker data), negative contact case and regressions (47050255618).
 - [ ] Actual tavern browser QA, pose quality, mobile performance, other villagers/places, dawn extinguishing and repeatable nightly schedules; server-synchronized NPC state.
+
+- [x] Corrigido acesso da montaria experimental solo: raio de interação compatível com spawn, mensagens de bloqueio, oito saídas e preferência por clareira compatível. Regressão de alcance e bloqueio.
+- [ ] QA de interação em browser privado autorizado e publicação conjunta.

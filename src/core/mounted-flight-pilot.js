@@ -1,6 +1,17 @@
 // Shared technical flight controller. Actor adapter supplies seat and clearance.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const approach=(v,t,d)=>v+clamp(t-v,-d,d);
+// Spawn places the rider outside the dragon's conservative radius (radius + 5).
+// A pilot mount is explicitly instant: don't require an unreachable exact lateral point.
+export function mountReach(radius,native){
+ if(!Number.isFinite(radius)||radius<=0)return 0;
+ return native?radius+10:radius+4;
+}
+export function withinMountReach(player,dragon,radius,native){
+ if(!player||!dragon||![player.x,player.y,player.z,dragon.x,dragon.y,dragon.z].every(Number.isFinite))return false;
+ const range=mountReach(radius,native);
+ return range>0&&Math.hypot(player.x-dragon.x,player.y-dragon.y,player.z-dragon.z)<=range;
+}
 export function proxyAirFloor({heightAt,bounds,colliders=[]},x,z,radius=5.8){
  if(!Number.isFinite(x)||!Number.isFinite(z)||!bounds||bounds.length!==4||x-radius<bounds[0]||x+radius>bounds[2]||z-radius<bounds[1]||z+radius>bounds[3])return null;
  let peak=heightAt(x,z);
@@ -21,9 +32,12 @@ export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exi
  let phase="idle",speed=0,vertical=0,targetY=0;
  const p=root.position;
  function mount(){
-  if(phase!=="idle"||!clearGround(p.x,p.z)||!exitPoint())return false;
-  const y=heightAt(p.x,p.z);if(!Number.isFinite(y)||Math.abs(p.y-y)>.2)return false;
-  if(!Number.isFinite(airFloor(p.x,p.z))||!canMount())return false;
+  if(phase!=="idle")return false;
+  if(!clearGround(p.x,p.z)){notify("Montaria bloqueada: Saphira precisa de uma clareira livre. Afaste-se de obstáculos e chame com Q.");return false;}
+  if(!exitPoint()){notify("Montaria bloqueada: sem ponto seguro para desmontar.");return false;}
+  const y=heightAt(p.x,p.z);if(!Number.isFinite(y)||Math.abs(p.y-y)>.2){notify("Montaria bloqueada: Saphira precisa estar em solo.");return false;}
+  if(!Number.isFinite(airFloor(p.x,p.z))){notify("Montaria bloqueada: sem espaço aéreo dentro da região.");return false;}
+  if(!canMount())return false;
   phase="grounded";speed=vertical=0;targetY=y;onMount();follow();notify(proxyOnly?"Montaria técnica · proxy. Espaço/Subir para decolar.":"Saphira · montaria experimental. Espaço/Subir para decolar.");return true;
  }
  function takeoff(){const floor=airFloor(p.x,p.z);if(!Number.isFinite(floor))return false;phase="takeoff";targetY=Math.max(p.y,floor+2);speed=vertical=0;return true;}
@@ -43,7 +57,7 @@ export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exi
   if(phase==="idle")return;dt=clamp(Number(dt)||0,0,.05);
   const y=heightAt(p.x,p.z);
   if(!Number.isFinite(y)){speed=vertical=0;return;}
-  if(phase==="grounded"){p.y=y;if(controls.jump&&clearGround(p.x,p.z))takeoff();follow();return;}
+  if(phase==="grounded"){p.y=y;if(controls.jump){if(!clearGround(p.x,p.z)||!takeoff())notify("Decolagem bloqueada: aguarde a área ficar livre.");}follow();return;}
   if(phase==="landing"){
    if(!clearGround(p.x,p.z)||!exitPoint()){takeoff();notify("Pouso interrompido: área ocupada.");follow();return;}
    if(altitude(y,dt,5)){phase="grounded";targetY=y;notify("Saphira em solo · E para desmontar.");}follow();return;

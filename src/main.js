@@ -12,7 +12,7 @@ import {applyEntryView} from "./core/mobile-entry-guard.mjs?v=mobile-entry-guard
 import {createMobileGpuWarmup} from "./core/mobile-gpu-warmup.mjs?v=mobile-resident-v11-20261203";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
-import {createMountedFlightPilot,proxyAirFloor} from "./core/mounted-flight-pilot.js?v=saphira-native-mounted-pilot-v1-20261203";
+import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach} from "./core/mounted-flight-pilot.js?v=saphira-mount-access-fix-v2-20261203";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day-night-v9-20261202";
 import {createAmbientParticles} from "./core/ambient-particles.js?v=rain-wet-terrain-v13a-20261202";
 import {createFireFixtures} from "./core/fire-fixtures.mjs?v=forge-audio-v1-20261202-fire-placement-v1-fire-contact-pilot1";
@@ -268,7 +268,7 @@ function registerNativeMountAssist(){
    if(!available()||nativeSaphiraInstance.mountAssistActive())return false;
    const p=eragon.root.position,d=saphira.root.position,yaw=saphira.root.rotation.y;
    const localZ=Math.sin(yaw)*(p.x-d.x)+Math.cos(yaw)*(p.z-d.z);
-   try{const result=nativeSaphiraInstance.previewCalibratedMountAssist(localZ>=0?"right":"left",true);showNotice(result.ok?"Saphira abaixa · assistência técnica; montaria ainda indisponível.":"Pose não validada neste local.");return result.ok;}catch(e){showNotice("Assistência indisponível nesta pose.");return false;}
+   try{const result=nativeSaphiraInstance.previewCalibratedMountAssist(localZ>=0?"right":"left",true);showNotice(result.ok?"Saphira abaixa · assistência técnica. Levante-a antes de montar.":"Pose não validada neste local.");return result.ok;}catch(e){showNotice("Assistência indisponível nesta pose.");return false;}
   }},
   {id:"saphira-assist-raise",action:"use",label:"Saphira levantar",shortLabel:"LEVANTAR",prompt:"Saphira · levantar · E",getPosition:anchor,maxDistance:radius+22,priority:-10,isAvailable:()=>active()&&safelyOutside()&&assistState()==="held",perform:()=>active()&&safelyOutside()&&nativeSaphiraInstance.raiseMountAssist()}
  ]);
@@ -282,13 +282,19 @@ function installMountedFlightPilot(){
  interactions.unregisterSource("proxy-mounted-flight");mountedFlightPilot=null;
  const native=nativeSaphiraInstance?.capabilities?.mountPilot===true;
  if(saphiraLocalQA||interiorPreview||eastLinkQA||!saphira?.root||(!native&&!publicSolo))return;
- const root=saphira.root,groundRadius=native?nativeSaphiraInstance.capabilities.radius:5.8,airRadius=native?Math.max(44,groundRadius):5.8,sideDistance=native?10:7;
+ const root=saphira.root,groundRadius=native?nativeSaphiraInstance.capabilities.radius:5.8,airRadius=native?Math.max(44,groundRadius):5.8,sideDistance=native?groundRadius+2:7;
  const occupied=(x,z,r)=>(npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius)||[...(remoteActors?.peers.values()||[])].some(p=>Math.hypot(p.rider.root.position.x-x,p.rider.root.position.z-z)<r+.34||Math.hypot(p.dragon.root.position.x-x,p.dragon.root.position.z-z)<r+6);
  const clearGround=(x,z)=>recall?.clear(x,z,false,groundRadius)===true&&!occupied(x,z,groundRadius);
- const rawApproach=side=>{const p=root.position,yaw=root.rotation.y;return {x:p.x+Math.sin(yaw)*side*sideDistance,z:p.z+Math.cos(yaw)*side*sideDistance};};
- const nearApproach=side=>{const p=eragon.root.position,a=rawApproach(side);return Math.hypot(p.x-a.x,p.z-a.z)<=2.8;};
- const approachPoint=side=>{const {x,z}=rawApproach(side);return safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.5);};
- const exitPoint=()=>[approachPoint(1),approachPoint(-1)].find(p=>p&&!occupied(p.x,p.z,.8)&&Math.abs(p.y-city.heightAt(root.position.x,root.position.z))<2)||null;
+ const nearby=()=>withinMountReach(eragon.root.position,root.position,groundRadius,native);
+ const exitPoint=()=>{
+  const p=root.position,yaw=root.rotation.y,y=city.heightAt(p.x,p.z);
+  for(const angle of [Math.PI/2,-Math.PI/2,Math.PI/4,-Math.PI/4,3*Math.PI/4,-3*Math.PI/4,0,Math.PI]){
+   const x=p.x+Math.cos(angle-yaw)*sideDistance,z=p.z+Math.sin(angle-yaw)*sideDistance;
+   const out=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.5);
+   if(out&&!occupied(out.x,out.z,.8)&&Math.abs(out.y-y)<2)return out;
+  }
+  return null;
+ };
  const allowed=()=>companionActive()&&(native?nativeSaphiraInstance?.capabilities?.mountPilot&&!nativeSaphiraInstance.mountAssistActive():!isOnline()&&!nativeSaphiraInstance&&!privateSaphiraAvailable)&&!quickMenu.open()&&!recall?.inProgress()&&!defense?.targetId&&!activeInterior&&!eragon.interactionLocked&&!interactions.poseState&&eragon.grounded&&!combat?.ended&&vitals.ratio("eragon")>0&&vitals.ratio("saphira")>0;
  const seatPoint=new THREE.Vector3();
  mountedFlightPilot=createMountedFlightPilot({
@@ -298,7 +304,7 @@ function installMountedFlightPilot(){
   follow:()=>{if(native){const p=nativeSaphiraInstance.pilotSeatPoint(seatPoint);if(p)eragon.root.position.copy(p);}else eragon.root.position.set(root.position.x,root.position.y+2.2,root.position.z);eragon.root.rotation.y=root.rotation.y-Math.PI/2;},
   onRelease:p=>{eragon.root.position.set(p.x,p.y,p.z);eragon.interactionLocked=false;eragon.grounded=true;eragon.verticalVelocity=0;eragon.velocity.set(0,0,0);proxyFlightButtons(false);input.reset();updateCamera(.016,true);},notify:showNotice
  });
- const targets=[-1,1].map(side=>({id:"flight-pilot-mount-"+side,action:"mount",label:"Montaria experimental",shortLabel:"MONTAR",prompt:native?"Montar Saphira · teste · E":"Montar · teste com proxy · E",getPosition:()=>approachPoint(side),maxDistance:2.8,priority:1,isAvailable:()=>allowed()&&nearApproach(side)&&clearGround(root.position.x,root.position.z)&&!!approachPoint(side)&&!!exitPoint(),perform:()=>allowed()&&nearApproach(side)&&mountedFlightPilot.mount()}));
+ const targets=[{id:"flight-pilot-mount-near",action:"mount",label:"Montaria experimental",shortLabel:"MONTAR",prompt:native?"Montar Saphira · teste · E":"Montar · teste com proxy · E",getPosition:()=>root.position,maxDistance:mountReach(groundRadius,native),priority:1,isAvailable:()=>allowed()&&nearby(),perform:()=>allowed()&&nearby()&&mountedFlightPilot.mount()}];
  targets.push({id:"flight-pilot-land",action:"dismount",label:"Pousar",shortLabel:"POUSAR",prompt:"Pousar · E",getPosition:()=>eragon.root.position,maxDistance:1,priority:100,isAvailable:()=>mountedFlightPilot.active&&!mountedFlightPilot.grounded,perform:()=>mountedFlightPilot.exit()});
  targets.push({id:"flight-pilot-dismount",action:"dismount",label:"Desmontar",shortLabel:"SAIR",prompt:"Desmontar · E",getPosition:()=>eragon.root.position,maxDistance:1,priority:100,isAvailable:()=>mountedFlightPilot.active&&mountedFlightPilot.grounded,perform:()=>mountedFlightPilot.exit()});
  interactions.replaceSource("proxy-mounted-flight",targets);
@@ -663,7 +669,17 @@ startButton.addEventListener("click", async () => {
       nativeSaphiraFactory=loaded;
       nativeSaphiraPlacement=(city,origin,safePoint)=>nativeModule.placeNativeSaphira(city,origin,safePoint,loaded.placementRadius());
       if(choice.character==="eragon"){
-        placement=nativeSaphiraPlacement(city,eragon.root.position,(point,radius)=>safeTestPoint(city,collisionWorld,point,radius));
+        const baseSafe=(point,radius)=>safeTestPoint(city,collisionWorld,point,radius);
+        // Prefer a clearing that the actual mounted pilot can also use. Preserve normal entry if none fits.
+        const mountSafe=(point,radius)=>{
+          const candidate=baseSafe(point,radius);
+          if(!candidate||radius<36)return candidate;
+          if(!recall?.clear(candidate.x,candidate.z,false,radius))return null;
+          if((npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-candidate.x,a.group.position.z-candidate.z)<radius+a.radius))return null;
+          return Number.isFinite(proxyAirFloor({heightAt:city.heightAt,bounds:city.regionBounds,colliders:city.colliders||[]},candidate.x,candidate.z,Math.max(44,radius)))?candidate:null;
+        };
+        placement=loaded.stats.version==="H12"?nativeSaphiraPlacement(city,eragon.root.position,mountSafe):null;
+        if(!placement)placement=nativeSaphiraPlacement(city,eragon.root.position,baseSafe);
         if(!placement)throw Error("Não foi encontrada uma clareira para Saphira adulta.");
       }
     }

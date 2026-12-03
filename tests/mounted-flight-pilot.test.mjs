@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createMountedFlightPilot,proxyAirFloor} from "../src/core/mounted-flight-pilot.js";
+import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach} from "../src/core/mounted-flight-pilot.js";
 const bounds=[-100,-100,100,100],heightAt=(x,z)=>x>45&&x<60?30:0;
 const floor=(x,z)=>proxyAirFloor({heightAt,bounds,colliders:[]},x,z);
 assert.equal(floor(0,0),20);assert.equal(floor(98,0),null);assert.equal(floor(47,0),50);
@@ -24,3 +24,8 @@ console.log("Proxy mount/flight: takeoff, steering, ridge, boundary, blocked lan
 const nativeRoot={position:{x:0,y:0,z:0},rotation:{y:0}};let permitted=false;
 const native=createMountedFlightPilot({root:nativeRoot,heightAt,airFloor:floor,clearGround:()=>true,exitPoint:()=>({x:0,y:0,z:10}),canMount:()=>permitted,proxyOnly:false});
 assert.equal(native.mount(),false);permitted=true;assert.ok(native.mount());assert.equal(native.snapshot().proxyOnly,false);assert.equal(native.flightState,"idle");native.update(.05,{jump:true});assert.equal(native.flightState,"takeoff");for(let i=0;i<600&&native.snapshot().phase!=="airborne";i++)native.update(.05,{});assert.equal(native.flightState,"fly");assert.ok(native.exit());assert.equal(native.flightState,"land");
+
+// Regression: actual H12 spawn puts Eragon radius+5 away, not on an exact 10m lateral point.
+const dragon={x:0,y:0,z:0};assert.equal(mountReach(36,true),46);
+assert.ok(withinMountReach({x:41,y:1,z:0},dragon,36,true));assert.ok(withinMountReach({x:0,y:0,z:-41},dragon,36,true));assert.equal(withinMountReach({x:47,y:0,z:0},dragon,36,true),false);assert.equal(withinMountReach({x:NaN,y:0,z:0},dragon,36,true),false);assert.ok(withinMountReach({x:7,y:0,z:0},dragon,5.8,false));
+let notices=[];const rejected=createMountedFlightPilot({root:{position:{...dragon},rotation:{y:0}},heightAt:()=>0,airFloor:()=>20,clearGround:()=>false,exitPoint:()=>null,notify:m=>notices.push(m)});assert.equal(rejected.mount(),false);assert.ok(notices[0].includes("clareira"));assert.equal(rejected.active,false);
