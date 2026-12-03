@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import fs from "node:fs/promises";
 const output="qa-east-link-output";await fs.mkdir(output,{recursive:true});
-const evidence={commit:process.env.GITHUB_SHA||null,views:[],errors:[],status:"started"};
+const evidence={commit:process.env.GITHUB_SHA||null,views:[],errors:[],status:"started",profile:"safe · fixed daylight 10:30 · clear weather"};
 import {chromium} from "playwright";
 const browser=await chromium.launch({headless:true,args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 try{
@@ -10,7 +10,7 @@ try{
  await context.route("https://unpkg.com/three@0.160.0/**",async route=>{const rel=new URL(route.request().url()).pathname.replace("/three@0.160.0/",""),root=path.resolve("node_modules/three"),file=path.resolve(root,rel);if(!file.startsWith(root+path.sep))return route.abort();try{await route.fulfill({path:file,contentType:"application/javascript",headers:{"access-control-allow-origin":"*"}});}catch{await route.continue();}});
  await context.route("https://fonts.googleapis.com/**",r=>r.abort());await context.route("https://fonts.gstatic.com/**",r=>r.abort());
  const page=await context.newPage();page.on("pageerror",e=>{evidence.errors.push({type:"pageerror",message:e.message});console.error("pageerror",e.message);});page.on("console",m=>{if(m.type()==="error"){const message=m.text();evidence.errors.push({type:/Shader Error|VALIDATE_STATUS|GL_INVALID_OPERATION|WebGLProgram.*error/i.test(message)?"shader":"console",message:message.slice(0,1000)});console.log("browser",message.slice(0,250));}});
- await page.goto("http://127.0.0.1:8765/?publicPreview=1&eastLinkQA=1&render=direct&gpu=safe&cycle=0&particles=0&wind=0",{waitUntil:"domcontentloaded"});
+ await page.goto("http://127.0.0.1:8765/?publicPreview=1&eastLinkQA=1&render=direct&gpu=safe&hour=10.5&weather=clear&particles=0&wind=0",{waitUntil:"domcontentloaded"});
  try{await page.waitForFunction(()=>!document.querySelector("#start-button").disabled,null,{timeout:180000});}catch(e){console.error("EAST_BOOT_DIAGNOSTICS",await page.evaluate(()=>({status:document.querySelector("#loading-status")?.textContent,message:document.querySelector("#loading-message")?.textContent,error:document.querySelector("#error-message")?.textContent,boot:window.ELEA_RUNTIME?.renderDiagnostics?.snapshot()?.bootJournal})));throw e;}
  await page.locator("#start-button").click();
  await page.waitForFunction(()=>document.querySelector("#loading").classList.contains("is-hidden")&&window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=4,null,{timeout:90000});
@@ -38,15 +38,20 @@ try{
   const frame=(await snapshot()).render.renderedFrames;
   await page.waitForFunction(n=>ELEA_RUNTIME.renderDiagnostics.snapshot().renderedFrames>=n+12,frame,{timeout:90000});
   const d=await snapshot();
+  assert(d.render.worldTime.fixed&&Math.abs(d.render.worldTime.hour-10.5)<.01);
   assert(!d.render.frameError&&!d.render.contextLost);
   await page.screenshot({path:output+"/"+name+".jpg",type:"jpeg",quality:85,timeout:45000});
-  evidence.views.push({key,file:name+".jpg",player:d.render.player,sector:d.status.sector,groundCover:d.status.groundCover,stoneCover:d.status.stoneCover,forestAssets:d.status.forestAssets,renderedFrames:d.render.renderedFrames,atmosphereWeight:d.status.forestAtmosphereWeight});
+  evidence.views.push({key,file:name+".jpg",player:d.render.player,sector:d.status.sector,groundCover:d.status.groundCover,stoneCover:d.status.stoneCover,forestAssets:d.status.forestAssets,renderedFrames:d.render.renderedFrames,atmosphereWeight:d.status.forestAtmosphereWeight,fogWeight:d.status.forestFogWeight,dayNight:d.render.dayNight,lighting:d.render.cinematicLook});
   console.log("EAST_VISUAL_QA "+JSON.stringify(evidence.views.at(-1)));
  };
+ await page.setViewportSize({width:960,height:540});
  await capture(46,"01-plains");
  await capture(47,"02-forest-arrival");
+ assert.equal(evidence.views.at(-1).fogWeight,0);
  await capture(55,"03-transition");
  await capture(53,"04-ancient-grove");
+ assert.equal(evidence.views.at(-1).fogWeight,1);
+ await page.setViewportSize({width:640,height:360});
  assert((await snapshot()).keys.includes(9),"Guided proxy flight not registered");
  await page.evaluate(()=>{window.__eastFlightActors=ELEA_RUNTIME.getActors();});
  assert(await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(9)));
