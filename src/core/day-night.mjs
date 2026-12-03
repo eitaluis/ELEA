@@ -3,7 +3,7 @@
 // Stars/moon disc are original provisional production interpretation, not canonical astronomy.
 export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=false,enabled=true}={}){
  let moonTexture=null,moonRequested=false,disposed=false;
- let sky=null,base=null,materials=new Map(),lastScan=-Infinity,root=null,state=null,clockEl=null,hudKey="",savedBackground=null;
+ let sky=null,base=null,materials=new Map(),lastScan=-Infinity,lastProbeFactor=-1,root=null,state=null,clockEl=null,hudKey="",savedBackground=null;
  const nightSun=new T.Color(0x9db9eb),twilightSun=new T.Color(0xffad68),nightSky=new T.Color(0x7188b1),nightGround=new T.Color(0x393b48),nightFog=new T.Color(0x111b2a),twilightFog=new T.Color(0x9b7c85),clear=new T.Color(0x101b2f),eye=new T.Vector3(),direction=new T.Vector3(),moon=new T.Vector3();
  const nightGLSL=`
  uniform float uEleaNight,uEleaDay,uEleaTwilight,uEleaMoonReady;uniform vec3 uEleaMoon;uniform sampler2D uEleaMoonMap;
@@ -64,21 +64,23 @@ export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=fals
   direction.fromArray(s.sun).normalize();moon.fromArray(s.moon).normalize();
   camera.getWorldPosition(eye);sky.position.copy(eye);u.uEleaDay.value=d;u.uEleaNight.value=n;u.uEleaTwilight.value=tw;u.uEleaMoon.value.copy(moon);
   if(u.sunPosition)u.sunPosition.value.copy(direction).multiplyScalar(450000);if(u.uEleaSun)u.uEleaSun.value.copy(direction);
-  const moonWeight=n*.17,sunWeight=s.sunlight;
+  const useSun=d>.15;
+  const moonWeight=useSun?0:n*.17,sunWeight=useSun?s.sunlight:0;
   sun.color.copy(base.sun).lerp(twilightSun,tw*.7).lerp(nightSun,n);
   sun.intensity=base.sunIntensity*(sunWeight+moonWeight);
   hemisphere.color.copy(base.sky).lerp(nightSky,1-d);hemisphere.groundColor.copy(base.ground).lerp(nightGround,1-d);
   hemisphere.intensity=base.hemi*(.16+.84*d);
   renderer.toneMappingExposure=base.exposure*(1+.12*n);
   if(scene.fog&&base.fog){scene.fog.color.copy(base.fog).lerp(twilightFog,tw*.35).lerp(nightFog,1-d);scene.fog.near=base.near*(1-.16*tw);scene.fog.far=base.far*(.76+.24*d);}
-  const now=performance.now();if(now-lastScan>4000){scanMaterials();lastScan=now;}
-  for(const [material,intensity] of materials)material.envMapIntensity=intensity*(.045+.955*d);
+  const now=performance.now();if(now-lastScan>4000){scanMaterials();lastScan=now;lastProbeFactor=-1;}
+  const probeFactor=.045+.955*d;
+  if(Math.abs(probeFactor-lastProbeFactor)>.003){for(const [material,intensity] of materials)material.envMapIntensity=intensity*probeFactor;lastProbeFactor=probeFactor;}
   const hours=Math.floor(s.hour),minutes=Math.floor((s.hour-hours)*60),label=s.hour<5||s.hour>=20?"Noite":s.hour<7?"Amanhecer":s.hour<17?"Dia":s.hour<19?"Entardecer":"Crepúsculo";
   const key=hours+":"+minutes+label;if(key!==hudKey){hudKey=key;if(clockEl){clockEl.hidden=false;clockEl.textContent=String(hours).padStart(2,"0")+":"+String(minutes).padStart(2,"0")+" · "+label;}}
   document.body.style.setProperty("--elea-night",String(1-d));
   document.body.classList.toggle("elea-night",d<.35);
   // The tracking shadow system uses this direction; retain one directional light and shadow map.
-  return d>.15?direction:moon;
+  return useSun?direction:moon;
  }
  function dispose(){disposed=true;moonTexture?.dispose();moonTexture=null;if(sky){scene.remove(sky);sky.geometry.dispose();sky.material.dispose();sky=null;}if(base){for(const [m,v] of materials)m.envMapIntensity=v;scene.background=savedBackground;scene.traverse(n=>{if(n.isSky)n.visible=true;});delete scene.userData.eleaDynamicSky;}materials.clear();if(clockEl)clockEl.hidden=true;document.body.classList.remove("elea-night");document.body.style.removeProperty("--elea-night");base=null;}
  return {configure,update,dispose,snapshot:()=>({enabled:!!sky,sky:safe?"gradient-safe":"three-r160-sky",state,environmentMaterials:materials.size,moonTexture:!!moonTexture,reflectionMode:"existing-probe-intensity-only"})};

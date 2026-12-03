@@ -7,8 +7,9 @@ import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day-night-v9-20261202";
 import {createAmbientParticles} from "./core/ambient-particles.js?v=cinematic-global-v5-20261202";
-import {createWorldTime} from "./core/world-time.mjs?v=day-night-v9-20261202";
-import {createDayNight} from "./core/day-night.mjs?v=day-night-assets-v9a-20261202";
+import {createFireFixtures} from "./core/fire-fixtures.mjs?v=day-night-fast-fire-v10-20261202";
+import {createWorldTime} from "./core/world-time.mjs?v=day-night-fast-fire-v10-20261202";
+import {createDayNight} from "./core/day-night.mjs?v=day-night-fast-fire-v10-20261202";
 import {createLivingLight} from "./core/living-light.js?v=day-night-v9-20261202";
 import {createEnvironmentSky} from "./core/environment.js?v=mobile-safe-boot-v4-20261202";
 import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline.js?v=day-night-v9-20261202";
@@ -105,6 +106,7 @@ const livingLight=createLivingLight(THREE,scene,camera,sun,hemisphere,{mobile:mo
 const ambientParticles=createAmbientParticles(THREE,scene,camera,renderer,{mobile:mobileQuality,search:effectSearch});
 let timeStorage=null;try{timeStorage=sessionStorage;}catch{}
 const worldTime=createWorldTime(location.search,timeStorage);
+const fireFixtures=createFireFixtures(THREE,scene,{mobile:mobileQuality,safe:graphics.safe});
 const dayNight=createDayNight(THREE,scene,renderer,camera,sun,hemisphere,{safe:graphics.safe,enabled:new URLSearchParams(location.search).get("cycle")!=="0"});
 const trackingShadows=createTrackingShadows(THREE,scene,sun,mobileQuality);
 const audio = new WorldAudio(THREE,{mobile:mobileQuality});
@@ -379,6 +381,7 @@ async function prepareWorld() {
       THREE,
       worldRoot: scene,
       registerFoliage:root=>livingLight.registerFoliage(root),
+      fireFixtures,
       lowMemory:mobileQuality,
       interiorPreview,
       player: eragon,
@@ -770,7 +773,7 @@ function animate() {
   if (renderer.getContext().isContextLost()) throw new Error('Contexto WebGL perdido');
   const indoors=!!activeInterior&&!guidedFlight.active;
   cinematicLook.update(indoors);
-  const timeState=worldTime.update(started?Math.min(elapsedReal,2):0,isOnline());
+  const timeState=worldTime.update(started?elapsedReal:0,isOnline());
   const timeDirection=dayNight.update(timeState,indoors);
   trackingShadows.update(eragon.root.position,timeDirection);
   renderPipeline.setTimeState(timeDirection?timeState:null);
@@ -779,6 +782,7 @@ function animate() {
   renderPipeline.setCloudState(livingLight.cloudState());
   localWaterReflection.update(dt,!!activeInterior&&!guidedFlight.active);
   renderPipeline.setInterior(!!activeInterior&&!guidedFlight.active);
+  fireFixtures.update(dt,camera.position.toArray());
   renderPipeline.render(dt);
   renderedFrames++;
   if(renderedFrames===1){
@@ -896,8 +900,8 @@ window.ELEA_RUNTIME = {
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
-  environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:{...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),dayNight:dayNight.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot()} } : null },
-  renderDiagnostics: {snapshot:()=>({bootJournal:bootJournal.snapshot(),graphicsStartup:{mode:graphics.mode,safe:graphics.safe,attempts:graphics.attempts},publicSolo,privateSolo,publicSaphira,...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),dayNight:dayNight.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
+  environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, rendering:{...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),dayNight:dayNight.snapshot(),fireFixtures:fireFixtures.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot()} } : null },
+  renderDiagnostics: {snapshot:()=>({bootJournal:bootJournal.snapshot(),graphicsStartup:{mode:graphics.mode,safe:graphics.safe,attempts:graphics.attempts},publicSolo,privateSolo,publicSaphira,...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),dayNight:dayNight.snapshot(),fireFixtures:fireFixtures.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot(),mobile:mobileQuality,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray()})},
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),
@@ -946,7 +950,7 @@ window.ELEA_RUNTIME = {
     npcs = null;
     interactions.unregisterSource(city?.id||"carvahall");
     collisionWorld.clear();
-    worldTime.persist();dayNight.dispose();
+    worldTime.persist();fireFixtures.dispose();dayNight.dispose();
     ambientParticles.dispose();
     localWaterReflection.dispose();
     livingLight.dispose();

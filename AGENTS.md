@@ -106,3 +106,5 @@ Toda ampliação física do mapa deve integrar pelo menos um novo destino de tes
 
 ## Rotina de fogo ao entardecer (pedido 02/12/2026)
 NPCs de regiões habitadas devem acender fontes de fogo reais próximas das suas rotinas ao entardecer, com deslocamento, objeto segurado, contato da chama e retorno à rotina; não acender todas por temporizador sem personagem. Fontes de fogo contextuais, sem inventar tocha em floresta não habitada. Registrar alvos e origem de chama, reservar tarefas, validar animação e contato, estado persistente e paridade. Novos assets e clips específicos seguem o gate visual.
+
+- Relógio global: ciclo de 24 minutos reais por dia de Alagaësia (1 segundo real = 1 minuto no mundo); não atrelar à taxa de quadros. Preservar horário na troca de região; manter testes solo com hora fixa e transições contínuas.

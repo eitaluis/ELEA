@@ -1,5 +1,5 @@
-// Shared time; 60 real minutes per 24 game hours. A fixed hour is solo QA only.
-export const DAY_SECONDS=3600;
+// Shared time; 24 real minutes per 24 game hours. A fixed hour is solo QA only.
+export const DAY_SECONDS=1440;
 export const wrapHour=h=>((h%24)+24)%24;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
