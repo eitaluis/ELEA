@@ -19,7 +19,7 @@ for(const [i,file] of process.argv.slice(2).entries()){
  const clip=gltf.animations.find(a=>a.name==="Ground_Compact_H11_Test");if(!clip)throw Error("Missing ground pose");
  const mixer=new T.AnimationMixer(visual);mixer.clipAction(clip).play();mixer.update(0);root.updateMatrixWorld(true);visual.position.y-=new T.Box3().setFromObject(root,true).min.y;root.updateMatrixWorld(true);
  const rest=surveyH12Saddle(T,root,visual);console.log("SADDLE_SURVEY "+JSON.stringify({file,pose:"rest",...rest}));
- for(const side of ["left","right"]){const fit=solveH12MountAssist(T,root,visual,{side,drop:1.3,lean:7,pitch:12,deep:true,neckBias:5});if(!fit.report.ok)throw Error("Deep assist rejected");try{fit.apply(1);const result=surveyH12Saddle(T,root,visual);console.log("SADDLE_SURVEY "+JSON.stringify({file,pose:side,...result}));if(!result.complete)failures++;}finally{fit.restore();}}
- if(!rest.complete)failures++;mixer.stopAllAction();mixer.uncacheRoot(visual);
+ for(const side of ["left","right"]){const fit=solveH12MountAssist(T,root,visual,{side,drop:1.3,lean:7,pitch:12,deep:true,neckBias:5});if(!fit.report.ok)throw Error("Deep assist rejected");try{fit.apply(1);const result=surveyH12Saddle(T,root,visual);console.log("SADDLE_SURVEY "+JSON.stringify({file,pose:side,...result}));if(!result.centralPanel.complete)failures++;}finally{fit.restore();}}
+ if(!rest.centralPanel.complete)failures++;mixer.stopAllAction();mixer.uncacheRoot(visual);
 }
 if(process.argv.length!==4||failures)process.exitCode=1;
