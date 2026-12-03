@@ -1,0 +1,132 @@
+{
+  "status": "retargeted-candidate-not-integrated",
+  "targetSha256": "853716b8faf17f7f3b18962e1cb3468a562dce3d7fc41f13d14624d350c3186a",
+  "targetRigSignatures": [
+    "22218e7c"
+  ],
+  "sourceSha256": "3136498c3aa46081a805f732b0bf66ab0c11edb8bb399441992bd22f6e83a478",
+  "sourceClip": "ClimbUp_1m",
+  "duration": 0.6666666865348816,
+  "frames": 21,
+  "mappedBones": [
+    {
+      "target": "Hips",
+      "source": "pelvis"
+    },
+    {
+      "target": "Spine",
+      "source": "spine_01"
+    },
+    {
+      "target": "LeftUpLeg",
+      "source": "thigh_l"
+    },
+    {
+      "target": "RightUpLeg",
+      "source": "thigh_r"
+    },
+    {
+      "target": "Spine1",
+      "source": "spine_02"
+    },
+    {
+      "target": "LeftLeg",
+      "source": "calf_l"
+    },
+    {
+      "target": "RightLeg",
+      "source": "calf_r"
+    },
+    {
+      "target": "Spine2",
+      "source": "spine_03"
+    },
+    {
+      "target": "LeftFoot",
+      "source": "foot_l"
+    },
+    {
+      "target": "RightFoot",
+      "source": "foot_r"
+    },
+    {
+      "target": "Neck",
+      "source": "neck_01"
+    },
+    {
+      "target": "LeftShoulder",
+      "source": "clavicle_l"
+    },
+    {
+      "target": "RightShoulder",
+      "source": "clavicle_r"
+    },
+    {
+      "target": "Head",
+      "source": "Head"
+    },
+    {
+      "target": "LeftArm",
+      "source": "upperarm_l"
+    },
+    {
+      "target": "RightArm",
+      "source": "upperarm_r"
+    },
+    {
+      "target": "LeftForeArm",
+      "source": "lowerarm_l"
+    },
+    {
+      "target": "RightForeArm",
+      "source": "lowerarm_r"
+    },
+    {
+      "target": "LeftHand",
+      "source": "hand_l"
+    },
+    {
+      "target": "RightHand",
+      "source": "hand_r"
+    }
+  ],
+  "sourcePelvisFirst": [
+    0.01884455233812332,
+    0.8286466002464297,
+    -0.0565679594874384
+  ],
+  "sourcePelvisLast": [
+    0.01884455233812332,
+    0.8286466002464297,
+    -0.0565679594874384
+  ],
+  "maxLocalAnglesDegrees": {
+    "Hips": 49.80478209454145,
+    "Spine": 0.000018783020217535087,
+    "LeftUpLeg": 120.18200954631675,
+    "RightUpLeg": 136.58472317172655,
+    "Spine1": 63.67771534834603,
+    "LeftLeg": 141.2137596141411,
+    "RightLeg": 129.07776072769408,
+    "Spine2": 27.215315129411774,
+    "LeftFoot": 29.06575416525648,
+    "RightFoot": 43.75949606866332,
+    "Neck": 27.571167960002807,
+    "LeftShoulder": 20.98537724571155,
+    "RightShoulder": 17.540190583727064,
+    "Head": 31.7462600722542,
+    "LeftArm": 59.073326221212874,
+    "RightArm": 50.49783353898917,
+    "LeftForeArm": 86.9447084106047,
+    "RightForeArm": 101.48066021291292,
+    "LeftHand": 65.8412997668212,
+    "RightHand": 24.002588295084337
+  },
+  "packedBytes": 15467,
+  "sha256": "dbc011bb74afe64bc0b92cab9cd0fc7d15ce96786e7f8e843ef6a23df8c4ed38",
+  "license": "CC0-1.0",
+  "rootMotion": "none; rotation-only",
+  "contactIK": false,
+  "visualQA": false,
+  "releaseAllowed": false
+}
