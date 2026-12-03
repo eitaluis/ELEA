@@ -678,6 +678,8 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
   // Other torches remain unlit until a real NPC action is available.
   const firePilot={state:fireFixtures&&renderer?"waiting-near-tavern":"not-requested",id:"seven-sheaves-bar-candles",owner:"morn",preview:!!firePreview};
   const firePlacements=new Map();let fireDisposed=false;
+  const portableId="seven-sheaves-portable-source";
+  firePilot.portable={state:"waiting",id:portableId};
   const candleX=tavern.x-3.25,candleZ=tavern.z-2.6;
   const initialSources=new Set(["horst-forge","seven-sheaves","sloan-butchery","carvahall-home-west","carvahall-home-south"]);
   const wallFixtures=structures.map(b=>{
@@ -697,6 +699,15 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
      if(fireDisposed){fireFixtures.unregister(model.id);root.remove(model.root);return;}
      firePlacements.set(model.id,model);Object.assign(firePilot,{state:"registered",lod:model.lod,anchor:model.anchor,size:model.size});
     }).catch(e=>{if(!fireDisposed){firePilot.state="failed";firePilot.reason=String(e.message||e);}});
+   }
+   if(firePilot.portable.state==="waiting"&&Math.hypot(player.x-tavern.x,player.z-tavern.z)<=55){
+    firePilot.portable.state="loading";
+    const x=candleX+.65,z=candleZ-.40;
+    void fireFixtures.placePortable({id:portableId,parent:root,position:[x,groundAt(x,z)+1.40,z],roomId:tavern.id}).then(model=>{
+     if(!model){firePilot.portable.state="unavailable";return;}
+     if(fireDisposed){fireFixtures.unregister(model.id);root.remove(model.root);return;}
+     firePlacements.set(model.id,model);Object.assign(firePilot.portable,{state:"registered",anchor:model.anchor,lod:model.lod});
+    }).catch(e=>{if(!fireDisposed){firePilot.portable.state="failed";firePilot.portable.reason=String(e.message||e);}});
    }
    for(let i=0;i<wallFixtures.length;i++){
     const f=wallFixtures[i],status=firePilot.torches[i];if(status.state!=="waiting"||Math.hypot(player.x-f.position[0],player.z-f.position[2])>115)continue;
@@ -802,7 +813,13 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
     structures,
     furnitureStatus:interiorProps?.status||{},staticBatch:staticBatch?.snapshot()||null,
     firePilot,
-    getNpcActionObjects:()=>[...(interiorProps?.getNpcActionObjects()||[]),forgeActions.station],
+    getNpcActionObjects:()=>{
+      const items=[...(interiorProps?.getNpcActionObjects()||[]),forgeActions.station];
+      const source=firePlacements.get(portableId),target=firePlacements.get("seven-sheaves-interior-torch");
+      if(source)items.push(source);
+      if(target)items.push({id:target.id,kind:"fire-target",object:target.root,anchor:target.anchor,isLit:()=>fireFixtures.isLit(target.id),ignite:()=>fireFixtures.setLit(target.id,true)});
+      return items;
+    },
     interiorZones: structures.map(b => ({id:b.id,kind:b.kind,bounds:[b.x-b.width/2,b.z-b.depth/2,b.x+b.width/2,b.z+b.depth/2],floorY:groundAt(b.x,b.z),ceilingY:groundAt(b.x,b.z)+2.65,wallInset:.28,cameraBlockers:colliders.filter(c=>(c.id.startsWith(b.id+'-')||b.id==='sloan-butchery'&&c.id.startsWith('sloan-backroom-'))&&c.id.includes('partition')),profile:b.kind==='home'?b.id:b.kind,previewLights:INTERIOR_PREVIEW?previewLightSources(b.kind,b.x,b.z,b.width,b.depth,groundAt(b.x,b.z),b.previewPlan?.hearth):[],previewPlan:b.previewPlan||null,detailStatus:b.kind==='home'?'approved-props-varied-final-layout-pending':'approved-props-and-existing-layout-visual-QA-pending'})),
     update: decorUpdate.update,
     dispose: decorUpdate.dispose

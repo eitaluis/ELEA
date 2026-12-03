@@ -2,7 +2,8 @@
 // no clock-triggered ignition. Shared bounded point-light pool; no shadow allocations.
 export const FIRE_ASSETS=Object.freeze({
  torch:{file:"wall-torch-bracket",flames:["flame"],range:10,power:24},
- candle:{file:"candle-cluster",flames:["flames","glow"],range:5,power:7}
+ candle:{file:"candle-cluster",flames:["flames","glow"],range:5,power:7},
+ handheld:{file:"handheld-torch",flames:["light"],range:8,power:17}
 });
 export function selectFireLights(records,position,limit=4,roomId=undefined){
  return records.filter(r=>r.lit&&r.visible!==false&&(roomId===undefined||(r.roomId??null)===roomId)&&r.position?.length===3&&r.position.every(Number.isFinite))
@@ -12,9 +13,9 @@ export function selectFireLights(records,position,limit=4,roomId=undefined){
 export function createFireFixtures(T,scene,{mobile=false,safe=false,renderer=null}={}){
  const records=new Map(),lights=[],models=new Map();let elapsed=0,disposed=false,loaderPromise=null,ktx2=null;
  const maxLights=safe?2:mobile?3:5;
- function register({id,kind,root,flameNodes,position,lit=false,audioProfile=null,roomId=null}){
+ function register({id,kind,root,flameNodes,position,lit=false,audioProfile=null,roomId=null,marker=null}){
   const spec=FIRE_ASSETS[kind];if(disposed||!spec||!id||records.has(id)||!root||!Array.isArray(flameNodes)||!flameNodes.length||!Array.isArray(position)||position.length!==3||!position.every(Number.isFinite))return false;
-  const r={id,kind,root,flameNodes,position:[...position],lit:!!lit,range:spec.range,power:spec.power,audioProfile,roomId};
+  const r={id,kind,root,flameNodes,position:[...position],lit:!!lit,range:spec.range,power:spec.power,audioProfile,roomId,marker};
   records.set(id,r);for(const node of flameNodes)node.visible=r.lit;return true;
  }
  async function makeLoader(){
@@ -65,14 +66,29 @@ export function createFireFixtures(T,scene,{mobile=false,safe=false,renderer=nul
   if(!register({id,kind:"torch",root,flameNodes,position:anchor,lit,roomId})){parent.remove(root);return null;}
   return {id,root,lod,anchor,size:size.toArray()};
  }
- function setLit(id,lit){const r=records.get(id);if(!r)return false;r.lit=!!lit;r.flameNodes.forEach(n=>n.visible=r.lit);return true;}
+ // The approved handheld model has baked emissive flame and an explicit light
+ // marker; it is an already-burning portable source, never an unlit target.
+ async function placePortable({id,parent,position,roomId=null}){
+  if(disposed||!parent||records.has(id)||!Array.isArray(position)||position.length!==3||!position.every(Number.isFinite))return null;
+  const {root,flameNodes,lod}=await loadApproved("handheld");if(disposed)return null;
+  root.updateMatrixWorld(true);const bbox=new T.Box3().setFromObject(root),size=bbox.getSize(new T.Vector3());
+  if(bbox.isEmpty()||size.y<.4||size.y>.75||Math.max(size.x,size.z)>.3||flameNodes.length!==1)throw Error("Portable torch envelope invalid");
+  root.position.set(position[0]-(bbox.min.x+bbox.max.x)*.5,position[1]-bbox.min.y,position[2]-(bbox.min.z+bbox.max.z)*.5);
+  root.name=id;parent.add(root);root.updateWorldMatrix(true,true);
+  const marker=flameNodes[0],anchor=marker.getWorldPosition(new T.Vector3()).toArray();
+  if(!register({id,kind:"handheld",root,flameNodes,position:anchor,lit:true,roomId,marker})){parent.remove(root);return null;}
+  return {id,kind:"fire-source",root,object:root,lod,anchor,size:size.toArray(),marker,grip:[(bbox.min.x+bbox.max.x)*.5,bbox.min.y+.15,(bbox.min.z+bbox.max.z)*.5],isLit:()=>records.get(id)?.lit===true};
+ }
+ function isLit(id){return records.get(id)?.lit===true;}
+ function setLit(id,lit){const r=records.get(id);if(!r||r.kind==="handheld"&&!lit)return false;r.lit=!!lit;r.flameNodes.forEach(n=>n.visible=r.lit);return true;}
  function unregister(id){const r=records.get(id);if(!r)return false;records.delete(id);for(const n of r.flameNodes)n.visible=false;return true;}
  function update(dt,position,roomId=undefined){if(disposed||!position)return;elapsed=(elapsed+Math.max(0,Math.min(.2,dt||0)))%100000;
+  for(const r of records.values())if(r.marker&&r.root.parent)r.position=r.marker.getWorldPosition(new T.Vector3()).toArray();
   const candidates=selectFireLights([...records.values()].map(r=>({...r,visible:r.root.visible!==false})),position,maxLights,roomId);
   if(candidates.length&&!lights.length){for(let i=0;i<maxLights;i++){const l=new T.PointLight(0xffab56,0,7,2);l.castShadow=false;l.name="ELEA local fire light";scene.add(l);lights.push(l);}}
   lights.forEach((l,i)=>{const r=candidates[i];if(!r){l.intensity=0;return;}const phase=r.position[0]*.13+r.position[2]*.31;l.position.fromArray(r.position);l.distance=r.range;l.intensity=r.power*(.93+.07*Math.sin(elapsed*8.1+phase)+.035*Math.sin(elapsed*13.7-phase));});
  }
  function dispose(){disposed=true;ktx2?.dispose();for(const l of lights)scene.remove(l);lights.length=0;for(const r of records.values())r.flameNodes.forEach(n=>n.visible=false);records.clear();const geometries=new Set(),materials=new Set(),textures=new Set();for(const p of models.values())p.then(root=>{root.traverse(n=>{if(!n.isMesh)return;if(n.geometry&&!geometries.has(n.geometry)){geometries.add(n.geometry);n.geometry.dispose();}for(const m of Array.isArray(n.material)?n.material:[n.material])if(m&&!materials.has(m)){materials.add(m);for(const value of Object.values(m))if(value?.isTexture&&!textures.has(value)){textures.add(value);value.dispose();}m.dispose();}});}).catch(()=>{});models.clear();}
  function audioSources(){return [...records.values()].filter(r=>r.audioProfile==="wood-fire"&&r.lit&&r.root.visible!==false).map(r=>({id:r.id,lit:true,visible:true,audioProfile:r.audioProfile,roomId:r.roomId,position:r.position}));}
- return {register,loadApproved,placeOnSurface,placeOnWall,setLit,unregister,update,dispose,audioSources,snapshot:()=>({registered:records.size,fixtures:[...records.values()].map(r=>({id:r.id,kind:r.kind,lit:r.lit,position:r.position,roomId:r.roomId})),lit:[...records.values()].filter(r=>r.lit).length,lightPool:lights.length,activeLights:lights.filter(l=>l.intensity>0).length})};
+ return {register,loadApproved,placeOnSurface,placeOnWall,placePortable,isLit,setLit,unregister,update,dispose,audioSources,snapshot:()=>({registered:records.size,fixtures:[...records.values()].map(r=>({id:r.id,kind:r.kind,lit:r.lit,position:r.position,roomId:r.roomId})),lit:[...records.values()].filter(r=>r.lit).length,lightPool:lights.length,activeLights:lights.filter(l=>l.intensity>0).length})};
 }

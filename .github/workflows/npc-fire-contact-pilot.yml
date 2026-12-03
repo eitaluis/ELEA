@@ -1,0 +1,24 @@
+name: NPC physical torch contact pilot
+on:
+  push:
+    branches: [feature/npc-fire-contact-pilot]
+permissions:
+  contents: read
+jobs:
+  contact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock --ignore-scripts three@0.160.0
+          node tests/npc-fire-contact-pilot.mjs
+          node tests/npc-bellows-pilot.mjs
+          node tests/npc-transport-pilot.mjs
+          node --test tests/fire-fixtures.test.mjs tests/fire-lighting.test.mjs
+          node --experimental-default-type=module tests/palancar-monorepo.mjs
+          node --input-type=module --check < src/npc/npc-runtime.js
+          node --input-type=module --check < src/main.js

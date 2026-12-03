@@ -3,8 +3,8 @@ import {roadX,riverX,REGION_BOUNDS} from "./modules/topography-ristvak-v1.js";
 import {buildUtgardReview} from "./modules/utgard-review.js?v=utgard-view-v2-20261202";
 import { CARVAHALL_AUTUMN } from "./modules/autumn.js";
 import { CARVAHALL_AUDIO_PROFILE } from "./audio-profile.js?v=palancar-topology-cache-v1-20261202";
-import { buildCarvahallBlockout } from "./modules/settlement.js?v=forest-parity-qa-v1";
-import { CARVAHALL_NPC_POPULATION } from "./npc-population.js?v=therinsford-stable-v3-20261203";
+import { buildCarvahallBlockout } from "./modules/settlement.js?v=forest-parity-qa-v1-fire-contact-pilot1";
+import { CARVAHALL_NPC_POPULATION } from "./npc-population.js?v=therinsford-stable-v3-20261203-fire-contact-pilot1";
 
 export async function createEleaScene(context) {
   if (!context?.THREE || !context?.worldRoot) {
