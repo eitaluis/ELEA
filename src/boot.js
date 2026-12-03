@@ -2,7 +2,7 @@ import {bindLoadingPresentation} from "./ui/loading-presentation.mjs?v=elea-ui-a
 import {privateSoloEntryURL} from "./core/private-game-entry.mjs?v=regional-multiplayer-v1-20261203";
 import {offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {bootJournal,interruptedEntry} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
-import {activeRegion} from "./core/region-preview.mjs?v=forest-light-parity-v1-homecandles-v1";
+import {activeRegion} from "./core/region-preview.mjs?v=forest-trunk-radius-v1";
 // Lightweight entrypoint: let the HTML/CSS paint before loading the 3D runtime.
 const loadingTitle = document.getElementById("loading-title");
 const loadingMessage = document.getElementById("loading-message");
@@ -32,7 +32,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=forest-light-parity-v1-map-atlas-frames-v3-20261203-map-solo-qa-v4-20261203-torch-v1-homecandles-v1");
+      await import("./main.js?v=forest-trunk-radius-v1");
     } catch (error) {
       bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
