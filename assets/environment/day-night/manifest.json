@@ -151,5 +151,71 @@
       "KHR_mesh_quantization",
       "KHR_texture_basisu"
     ]
+  },
+  {
+    "file": "handheld-torch-lod0.glb",
+    "url": "https://tevy.dev/models/handheld-torch/v1/lod0.glb",
+    "source": "https://tevy.dev/models/handheld-torch",
+    "author": "Tevy",
+    "license": "CC0-1.0",
+    "bytes": 1259872,
+    "sha256": "9f3c4af02b4d6fd7cc61a67ddee24a9403244e1fee720cfa7abe993a36ac47d8",
+    "nodes": [
+      "handheld-torch_body",
+      "handheld-torch",
+      "light"
+    ],
+    "materials": [
+      "handheld-torch_lod0"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "file": "handheld-torch-lod1.glb",
+    "url": "https://tevy.dev/models/handheld-torch/v1/lod1.glb",
+    "source": "https://tevy.dev/models/handheld-torch",
+    "author": "Tevy",
+    "license": "CC0-1.0",
+    "bytes": 384760,
+    "sha256": "30a6e31ec0dbb7ded69c6c94903958be950792b7fa697b79ae4beda6d9c84bec",
+    "nodes": [
+      "handheld-torch_body_lod1",
+      "handheld-torch_lod1",
+      "light"
+    ],
+    "materials": [
+      "handheld-torch_lod1"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "file": "handheld-torch-lod2.glb",
+    "url": "https://tevy.dev/models/handheld-torch/v1/lod2.glb",
+    "source": "https://tevy.dev/models/handheld-torch",
+    "author": "Tevy",
+    "license": "CC0-1.0",
+    "bytes": 119424,
+    "sha256": "0d33fb6ba1a278e16fff80f3e00820cf5f24216f62c1d9f92c27afffc961717f",
+    "nodes": [
+      "handheld-torch_body_lod2",
+      "handheld-torch_lod2",
+      "light"
+    ],
+    "materials": [
+      "handheld-torch_lod2"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
   }
 ]
