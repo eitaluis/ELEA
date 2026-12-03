@@ -12,7 +12,11 @@ export function therinsfordBuildings(roadX){
  add("back",-side*w/2,0,.24,d);for(const k of [-1,1]){add("side"+k,0,k*d/2,w,.24);add("entry"+k,side*w/2,k*(d+door)/4,.24,(d-door)/2);}
  if(kind==="stable"){
    for(const sign of [-1,1])for(let j=0;j<5;j++)prop("stall-"+sign+"-"+j,-w/2+2.1+j*3.0,sign*(d/2-2.5),.15,4.2,1.35,"wood");
+   // Five furnished bays on each row, leaving the central aisle unobstructed.
+   for(const sign of [-1,1])for(let j=0;j<5;j++)prop("trough-"+sign+"-"+j,-w/2+3.6+j*3,sign*(d/2-.45),1.7,.58,.76,"wood");
    prop("tack-rack",-side*(w/2-.45),0,.50,3.8,1.65,"darkWood");
+   // Doors are fully open against the facade (as described in Therinsford).
+   for(const k of [-1,1])add("open-leaf-"+k,side*(w/2+.18),k*door*.75,.26,door/2);
  }else if(kind==="mill"){
    prop("millstone",-side*(w/2-2.1),-d/2+2.15,2.15,2.15,.85,"stone");
    prop("grain-storage",-side*(w/2-1.5),d/2-1.3,1.6,1.4,.75,"plank");
@@ -110,6 +114,17 @@ export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=nu
  const xx=x+f.a,zz=z+f.b;
  if(f.id==="millstone"){buildMillstoneStudy(T,p,M,xx,y,zz,f,box,mesh);continue;}
  if(b.kind==="stable"&&f.id.startsWith("stall-")){for(let j=0;j<5;j++)box(p,xx,y+.14+j*.24,zz,f.w,.21,f.d,M.plank);for(const end of [-1,1])box(p,xx,y+.675,zz+end*(f.d/2-.11),f.w,1.35,.22,M.darkWood);box(p,xx,y+1.29,zz,f.w,.12,f.d,M.darkWood);continue;}
+ if(b.kind==="stable"&&f.id.startsWith("trough-")){
+  // A hollow wooden feed trough, not a solid box. Outer envelope matches collider.
+  const t=.075;
+  for(const dx of [-1,1])for(const dz of [-1,1])box(p,xx+dx*(f.w/2-.12),y+.17,zz+dz*(f.d/2-.09),.14,.34,.14,M.darkWood);
+  box(p,xx,y+.39,zz,f.w,.10,f.d,M.plank);
+  for(const k of [-1,1]){
+   box(p,xx,y+.58,zz+k*(f.d/2-t/2),f.w,.34,t,M.wood);
+   box(p,xx+k*(f.w/2-t/2),y+.58,zz,t,.34,f.d-2*t,M.wood);
+  }
+  continue;
+ }
  if(b.kind==="stable"&&f.id==="tack-rack"){for(let j=0;j<3;j++)box(p,xx,y+.35+j*.58,zz,.38,.13,f.d,M.darkWood);for(const end of [-1,1])box(p,xx,y+.825,zz+end*(f.d/2-.08),f.w,1.65,.16,M.wood);continue;}
  const fallback=box(p,xx,y+f.h/2,zz,f.w,f.h,f.d,M[f.mat]||M.wood);
  const key=b.kind==="home"?({bed:"bed",table:"table",storage:"dresser"}[f.id]):null;
@@ -123,7 +138,14 @@ export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=nu
    const target={id:b.id+"-door-open",action:"door.open",label:"Abrir porta",shortLabel:"ABRIR",prompt:"Abrir porta · E",position:[b.entry[0],ground(...b.entry),b.entry[1]],maxDistance:1.8,enabled:true,setOpen(open){if(!open||!this.enabled)return false;this.enabled=false;return true;}};
    interactables.push(target);doors.push({pivot,c,target,side});
   }else{
-   if(b.kind==="stable")for(const k of [-1,1])box(p,x+side*(w/2+.10),y+dh/2,z+k*door*.75,.15,dh,door/2,M.darkWood);
+   if(b.kind==="stable")for(const k of [-1,1]){
+    const xx=x+side*(w/2+.18),zz=z+k*door*.75,leaf=door/2;
+    for(let j=0;j<6;j++)box(p,xx,y+dh/2,zz-leaf/2+(j+.5)*leaf/6,.13,dh,leaf/6-.008,M.wood);
+    for(const yy of [.22,dh-.22])box(p,xx+side*.083,y+yy,zz,.06,.20,leaf-.05,M.darkWood);
+    const brace=box(p,xx+side*.083,y+dh/2,zz,.06,Math.hypot(dh-.62,leaf-.28),.14,M.darkWood);
+    brace.rotation.x=k*Math.atan2(leaf-.28,dh-.62);
+    for(const yy of [.48,dh-.48])box(p,xx+side*.081,y+yy,z+k*(door/2+.24),.07,.10,.42,M.iron);
+   }
    const label=b.kind==="mill"?"Examinar mós":b.kind==="stable"?"Examinar baias":"Examinar bigorna";
    const f=b.furniture.find(v=>v.id===(b.kind==="mill"?"millstone":b.kind==="stable"?"tack-rack":"anvil"));
    const anchor=b.kind==="stable"?[x+f.a+b.side*1.2,y,z]:[x+f.a,y,z+f.b+f.d/2+.75];
@@ -134,7 +156,7 @@ export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=nu
  const floorHeight=(x,z)=>{if(z<26760||z>27160)return ground(x,z);const f=floors.find(b=>Math.abs(x-b.x)<=b.w/2&&Math.abs(z-b.z)<=b.d/2);return f?Math.max(ground(x,z),f.y):ground(x,z);};
  const testDestinations=[["mill",19],["stable",20],["smith",21]].map(([id,key])=>{const b=buildings.find(v=>v.id==="therinsford-"+id),[x,z]=b.entry;return {key,id:b.id+"-entrance",label:b.label+" · entrada (blockout)",position:[x,floorHeight(x,z),z],yaw:b.side*Math.PI/2,technical:true};});
  const props=renderer?createInteriorProps(T,group,placements,renderer):null;
- const status={state:"mill-stable-original-architecture-first-pass",craftArchitecture:{mill:"original-stone-and-timber-shell",stable:"original-timber-shell-and-ten-stall-partitions",realWindowOpenings:buildings.reduce((n,b)=>n+2*(craftWallPlan(b)?.openings.length||0),0),millMechanism:"static-technical-millstones; hydraulic supply blocked by 14m level difference; M2/M3 binary validation pending",visualQA:"pending"},buildings:buildings.length,homes:buildings.filter(b=>b.kind==="home").length,finalAssets:0,visible:false,approvedPropInstances:Object.values(placements).reduce((a,p)=>a+p.points.length,0),furniture:props?.status||{}};
+ const status={state:"mill-stable-original-architecture-first-pass",craftArchitecture:{mill:"original-stone-and-timber-shell",stable:"original-timber-shell-and-ten-stall-partitions",stableTroughs:buildings.find(b=>b.kind==="stable").furniture.filter(f=>f.id.startsWith("trough-")).length,stableOpenDoors:2,realWindowOpenings:buildings.reduce((n,b)=>n+2*(craftWallPlan(b)?.openings.length||0),0),millMechanism:"static-technical-millstones; hydraulic survey rejected nearby sites; M2/M3 binary validation pending",visualQA:"pending"},buildings:buildings.length,homes:buildings.filter(b=>b.kind==="home").length,finalAssets:0,visible:false,approvedPropInstances:Object.values(placements).reduce((a,p)=>a+p.points.length,0),furniture:props?.status||{}};
  return {heightAt:floorHeight,colliders,interactables,interiorZones,testDestinations,status,
  update(dt,context){const pos=context.player?.root?.position;group.visible=!!pos&&Math.abs(pos.z-26960)<1200;status.visible=group.visible;props?.update(!!pos&&Math.abs(pos.z-26960)<340&&Math.abs(pos.x-buildings[0].x)<300);for(const d of doors)if(!d.target.enabled){d.pivot.rotation.y=d.side*Math.min(Math.PI/2,Math.abs(d.pivot.rotation.y)+Math.max(0,dt)*2.8);if(Math.abs(d.pivot.rotation.y)>1.42)d.c.active=false;}},
  dispose(){props?.dispose();root.remove(group);for(const g of geometries)g.dispose();group.clear();}
