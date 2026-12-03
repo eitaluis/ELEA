@@ -1,0 +1,155 @@
+[
+  {
+    "file": "moon-lroc-2k.jpg",
+    "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_2k.jpg",
+    "source": "https://svs.gsfc.nasa.gov/4720/",
+    "author": "NASA SVS / LRO / Ernie Wright",
+    "license": "Public domain",
+    "bytes": 457942,
+    "sha256": "f7130a1822681fa7512d7dcfd40db8c10b9ba4f06777910348698260ed7a2170"
+  },
+  {
+    "file": "wall-torch-bracket-lod0.glb",
+    "url": "https://tevy.dev/models/wall-torch-bracket/v1/lod0.glb",
+    "source": "https://tevy.dev/models/wall-torch-bracket",
+    "author": "Tevy",
+    "license": "CC0-1.0",
+    "bytes": 328248,
+    "sha256": "973c0158460797c57cd998a23353dba1ddac42da7da08aacd8906f97c9564d42",
+    "nodes": [
+      "flame",
+      "wall-torch-bracket",
+      ""
+    ],
+    "materials": [
+      "torch_flame",
+      "torch_0"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "file": "wall-torch-bracket-lod1.glb",
+    "url": "https://tevy.dev/models/wall-torch-bracket/v1/lod1.glb",
+    "source": "https://tevy.dev/models/wall-torch-bracket",
+    "author": "Tevy",
+    "license": "CC0-1.0",
+    "bytes": 121224,
+    "sha256": "7bc24877125cc918a4bc8ac715ce48f3e6eed270dfb874780ad52cff1fe42216",
+    "nodes": [
+      "flame",
+      "wall-torch-bracket_lod1",
+      ""
+    ],
+    "materials": [
+      "torch_flame",
+      "torch_1"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "file": "wall-torch-bracket-lod2.glb",
+    "url": "https://tevy.dev/models/wall-torch-bracket/v1/lod2.glb",
+    "source": "https://tevy.dev/models/wall-torch-bracket",
+    "author": "Tevy",
+    "license": "CC0-1.0",
+    "bytes": 52052,
+    "sha256": "98f1cd30efadc9d01f2326ac708fd4be36db1747c6debe9df1c76ffae3d5260a",
+    "nodes": [
+      "flame",
+      "wall-torch-bracket_lod2",
+      ""
+    ],
+    "materials": [
+      "torch_flame",
+      "torch_2"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "file": "candle-cluster-lod0.glb",
+    "url": "https://tevy.dev/models/candle-cluster/v1/lod0.glb",
+    "source": "https://tevy.dev/models/candle-cluster",
+    "author": "Tevy",
+    "license": "CC0-1.0",
+    "bytes": 866404,
+    "sha256": "41ec66b4f626bc1a5567afa2102878f9a51bf5e5ca8cec5d57761dc66d980aea",
+    "nodes": [
+      "flames",
+      "glow",
+      "candle-cluster",
+      ""
+    ],
+    "materials": [
+      "flame",
+      "flame_glow",
+      "candles_0"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "file": "candle-cluster-lod1.glb",
+    "url": "https://tevy.dev/models/candle-cluster/v1/lod1.glb",
+    "source": "https://tevy.dev/models/candle-cluster",
+    "author": "Tevy",
+    "license": "CC0-1.0",
+    "bytes": 251384,
+    "sha256": "02d15b44a81c5073a3c836a8fdf3aeb4f74b044fedff4df1d6225f6ca7451ab2",
+    "nodes": [
+      "flames",
+      "glow",
+      "candle-cluster_lod1",
+      ""
+    ],
+    "materials": [
+      "flame",
+      "flame_glow",
+      "candles_1"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "file": "candle-cluster-lod2.glb",
+    "url": "https://tevy.dev/models/candle-cluster/v1/lod2.glb",
+    "source": "https://tevy.dev/models/candle-cluster",
+    "author": "Tevy",
+    "license": "CC0-1.0",
+    "bytes": 61744,
+    "sha256": "d010b9eb8ab00390f49d09b720ef808bf0db38710e3059898dc172ccf3999fc4",
+    "nodes": [
+      "flames",
+      "glow",
+      "candle-cluster_lod2",
+      ""
+    ],
+    "materials": [
+      "flame",
+      "flame_glow",
+      "candles_2"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  }
+]
