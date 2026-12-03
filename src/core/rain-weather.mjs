@@ -12,19 +12,46 @@ export function patchWetGround(shader,wetness){
  #include <metalnessmap_fragment>
  `);return true;
 }
+export function patchRainWater(shader,rain,time){
+ const vertex="#include <begin_vertex>",fragment="#include <emissivemap_fragment>";
+ if(!shader.vertexShader?.includes(vertex)||!shader.fragmentShader?.includes(fragment))return false;
+ shader.uniforms.uEleaRippleRain=rain;shader.uniforms.uEleaRippleTime=time;
+ shader.vertexShader="varying vec3 vEleaRainWorld;\n"+shader.vertexShader.replace(vertex,vertex+"\nvEleaRainWorld=(modelMatrix*vec4(transformed,1.)).xyz;");
+ shader.fragmentShader=`varying vec3 vEleaRainWorld;uniform float uEleaRippleRain,uEleaRippleTime;
+ float eleaDropHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ vec2 eleaDropSlope(vec2 p,float offset){
+  vec2 cell=floor(p),q=fract(p)-vec2(.5);float seed=eleaDropHash(cell+offset);
+  q-=vec2(seed-.5,eleaDropHash(cell+offset+37.)-.5)*.18;
+  float radius=length(q),phase=fract(uEleaRippleTime*(.85+seed*.25)+seed);
+  float edge=radius-(.025+phase*.30);
+  float wave=cos(edge*75.)*exp(-edge*edge*1300.)*(1.-phase)*smoothstep(.02,.09,phase)*(1.-smoothstep(.32,.40,radius));
+  return q/max(.025,radius)*wave;
+ }
+ `+shader.fragmentShader;
+ shader.fragmentShader=shader.fragmentShader.replace(fragment,`
+ if(uEleaRippleRain>.001){
+  float fade=1.-smoothstep(9.,38.,length(vViewPosition));
+  vec2 ripple=(eleaDropSlope(vEleaRainWorld.xz*1.65,0.)+eleaDropSlope(vEleaRainWorld.xz*2.15+vec2(.37,.61),17.))*.105*uEleaRippleRain*fade;
+  normal=normalize(normal-mat3(viewMatrix)*vec3(ripple.x,0.,ripple.y));
+  roughnessFactor=clamp(roughnessFactor+.08*uEleaRippleRain*fade,0.,1.);
+ }
+ #include <emissivemap_fragment>
+ `);return true;
+}
 export function createRainWeather(T,scene,camera,{mobile=false,enabled=false}={}){
  let mesh=null,root=null,elapsed=0,drift=0,lastScan=-Infinity,inside=false;
- const wetness={value:0},patched=new Map(),eye=new T.Vector3(),count=rainBudget(mobile);
+ const wetness={value:0},rainAmount={value:0},rippleTime={value:0},patched=new Map(),eye=new T.Vector3(),count=rainBudget(mobile);
  function scan(){
   if(!root)return;
   const seen=new Set();root.traverse(n=>{for(const mat of Array.isArray(n.material)?n.material:[n.material]){
-   if(!mat?.isMeshStandardMaterial||mat.userData?.eleaWetGround!==true||mat.transparent||seen.has(mat))continue;seen.add(mat);
+   const kind=mat?.userData?.eleaRainWater===true?"water":mat?.userData?.eleaWetGround===true&&!mat.transparent?"ground":null;
+   if(!mat?.isMeshStandardMaterial||!kind||seen.has(mat))continue;seen.add(mat);
    const prior=patched.get(mat);if(prior&&mat.onBeforeCompile===prior.hook)continue;
    // Localities may replace their compile hook when textures finish streaming.
    const before=mat.onBeforeCompile,key=mat.customProgramCacheKey;
-   const hook=function(shader,renderer){before.call(this,shader,renderer);patchWetGround(shader,wetness);};
-   mat.onBeforeCompile=hook;mat.customProgramCacheKey=function(){return key.call(this)+"|elea-wet-ground-v13";};mat.needsUpdate=true;
-   patched.set(mat,{before,key,hook});
+   const hook=function(shader,renderer){before.call(this,shader,renderer);if(kind==="water")patchRainWater(shader,rainAmount,rippleTime);else patchWetGround(shader,wetness);};
+   mat.onBeforeCompile=hook;mat.customProgramCacheKey=function(){return key.call(this)+"|elea-rain-v14-"+kind;};mat.needsUpdate=true;
+   patched.set(mat,{before,key,hook,kind});
   }});
   for(const [mat,entry] of patched)if(!seen.has(mat)){if(mat.onBeforeCompile===entry.hook){mat.onBeforeCompile=entry.before;mat.customProgramCacheKey=entry.key;mat.needsUpdate=true;}patched.delete(mat);}
  }
@@ -55,10 +82,10 @@ export function createRainWeather(T,scene,camera,{mobile=false,enabled=false}={}
   wetness.value=Math.max(0,Math.min(1,weather?.wetness??0));
   const step=Math.max(0,Math.min(.1,dt||0));elapsed+=step;drift+=step*(weather?.wind??1);const u=mesh.material.uniforms;
   // Integrate wind velocity instead of multiplying elapsed time by changing wind.
-  u.uTime.value=elapsed;u.uDrift.value=drift;u.uRain.value=weather?.rain??0;u.uWind.value=weather?.wind??1;u.uDay.value=time?.daylight??1;
+  rainAmount.value=weather?.rain??0;rippleTime.value=elapsed;u.uTime.value=elapsed;u.uDrift.value=drift;u.uRain.value=weather?.rain??0;u.uWind.value=weather?.wind??1;u.uDay.value=time?.daylight??1;
   camera.getWorldPosition(eye);mesh.visible=!inside&&u.uRain.value>.01;
   if(elapsed-lastScan>3){scan();lastScan=elapsed;}
  }
  function dispose(){if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh=null;}for(const [mat,entry] of patched){if(mat.onBeforeCompile===entry.hook){mat.onBeforeCompile=entry.before;mat.customProgramCacheKey=entry.key;mat.needsUpdate=true;}}patched.clear();root=null;}
- return {configure,update,dispose,snapshot:()=>({enabled:!!mesh,visible:!!mesh&&mesh.visible,segments:mesh?count:0,wetMaterials:patched.size,wetness:wetness.value,inside})};
+ return {configure,update,dispose,snapshot:()=>({enabled:!!mesh,visible:!!mesh&&mesh.visible,segments:mesh?count:0,wetMaterials:[...patched.values()].filter(v=>v.kind==="ground").length,rippleMaterials:[...patched.values()].filter(v=>v.kind==="water").length,wetness:wetness.value,inside})};
 }

@@ -8,7 +8,7 @@ import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,heightAt as
 import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palancar.js";
 import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=palancar-topology-cache-v1-20261202";
 import { createCarvahallMaterials } from "./materials.js";
-import { buildCarvahallLandscape } from "./landscape.js?v=rain-wet-terrain-v13-20261202";
+import { buildCarvahallLandscape } from "./landscape.js?v=mist-rain-response-v14-20261202";
 import { buildCarvahallArchitecture } from "./architecture.js?v=fire-fixture-pilot-v11-20261202";
 import { addCarvahallNaturalAssets } from "./natural-assets.js?v=mobile-entry-v5-20261202";
 

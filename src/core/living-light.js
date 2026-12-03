@@ -11,7 +11,8 @@ export function foliageCandidate(node,material,region){
 }
 export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,search="",manageHemisphere=true}={}){
  const params=new URLSearchParams(search),classic=params.get("render")==="classic",volumeRequested=params.get("clouds")==="volume",cloudOverride=params.get("clouds")==="1"||volumeRequested,volume=volumeRequested&&!mobile;
- const windTime={value:0},windStrength={value:0};let windBase=0,coverageBase=.52;
+ const windTime={value:0},windStrength={value:0},leafWet={value:0};
+ const wetAllowed=!classic&&["rain","dynamic"].includes(params.get("weather"));let windBase=0,coverageBase=.52;
  const windAllowed=!classic&&params.get("wind")!=="0";
  const original=new Map(),windDepths=new Map(),windNodes=new Map();let mesh=null,baseIntensity=hemisphere.intensity,inside=false,elapsed=0,cloudStatus="not-configured",enabled=false;
  const lightPosition=new T.Vector3(),lightTarget=new T.Vector3(),cameraPosition=new T.Vector3();
@@ -31,6 +32,10 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
     m.onBeforeCompile=function(shader,renderer){
       before.call(this,shader,renderer);
       if(animate)patchFoliageWind(shader,windTime,windStrength);
+      if(wetAllowed&&shader.fragmentShader.includes("#include <metalnessmap_fragment>")){
+       shader.uniforms.uEleaLeafWet=leafWet;shader.fragmentShader="uniform float uEleaLeafWet;\n"+shader.fragmentShader;
+       shader.fragmentShader=shader.fragmentShader.replace("#include <metalnessmap_fragment>","diffuseColor.rgb*=mix(vec3(1.),vec3(.83,.88,.86),uEleaLeafWet);roughnessFactor=mix(roughnessFactor,min(roughnessFactor,.39),uEleaLeafWet*.56);\n#include <metalnessmap_fragment>");
+      }
       const chunk="#include <lights_fragment_end>";
       if(!shader.fragmentShader.includes(chunk))return;
       // Keep alpha cutouts, existing PBR maps, dry meadow hook, normals and shadows.
@@ -47,7 +52,7 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
        #endif
       `);
     };
-    m.customProgramCacheKey=function(){return baseKey+"|elea-leaf-v8-"+strength+(animate?"-wind":"");};
+    m.customProgramCacheKey=function(){return baseKey+"|elea-leaf-v8-"+strength+(animate?"-wind":"")+(wetAllowed?"-wet-v14":"");};
     original.set(m,{before,key,wind:animate});m.needsUpdate=true;if(animate)attachDepth(node,m);
    }
   });
@@ -134,7 +139,7 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
   inside=!!isInside;
   // Reuse the existing hemisphere rather than adding lights or changing PBR exposure.
   if(manageHemisphere)hemisphere.intensity=baseIntensity*(inside?1:1.10);
-  elapsed=(elapsed+Math.max(0,Math.min(.1,dt||0)))%100000;windTime.value=elapsed;windStrength.value=Math.min(.14,windBase*(weather?.wind??1));
+  elapsed=(elapsed+Math.max(0,Math.min(.1,dt||0)))%100000;windTime.value=elapsed;windStrength.value=Math.min(.14,windBase*(weather?.wind??1));leafWet.value=wetAllowed?(weather?.wetness??0):0;
   if(!mesh)return;
   mesh.visible=!inside;if(inside)return;
   camera.getWorldPosition(cameraPosition);mesh.position.copy(cameraPosition);
@@ -153,5 +158,5 @@ export function createLivingLight(T,scene,camera,sun,hemisphere,{mobile=false,se
   original.clear();if(enabled&&manageHemisphere)hemisphere.intensity=baseIntensity;enabled=false;
  }
  function cloudState(){return mesh&&!inside?{height:mesh.material.uniforms.uHeight.value,time:elapsed,coverage:mesh.material.uniforms.uCoverage.value,strength:volume?.12:mobile?.12:.20}:null;}
- return {configure,update,dispose,cloudState,registerFoliage(root){applyFoliage(root);},snapshot:()=>({clouds:cloudStatus,foliageMaterials:original.size,windMaterials:windDepths.size,windMeshes:windNodes.size,windStrength:windStrength.value,windTime:windTime.value,indirectSkyGroundApproximation:manageHemisphere&&enabled&&!inside,cloudOctaves:mobile?3:4,volumeRequested,volumeSteps:volume?8:0})};
+ return {configure,update,dispose,cloudState,registerFoliage(root){applyFoliage(root);},snapshot:()=>({clouds:cloudStatus,foliageMaterials:original.size,wetFoliageMaterials:wetAllowed?original.size:0,leafWetness:leafWet.value,windMaterials:windDepths.size,windMeshes:windNodes.size,windStrength:windStrength.value,windTime:windTime.value,indirectSkyGroundApproximation:manageHemisphere&&enabled&&!inside,cloudOctaves:mobile?3:4,volumeRequested,volumeSteps:volume?8:0})};
 }

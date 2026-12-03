@@ -40,6 +40,7 @@ export function buildWater(T,root,foamTexture=null,extension=null){
  const norm=new T.DataTexture(data,size,size,T.RGBAFormat);norm.wrapS=norm.wrapT=T.RepeatWrapping;norm.magFilter=T.LinearFilter;norm.minFilter=T.LinearMipmapLinearFilter;norm.generateMipmaps=true;norm.needsUpdate=true;
  function material(fall){
   const m=new T.MeshStandardMaterial({color:fall?0xd9e5df:0x38544e,roughness:fall?.62:.25,metalness:0,normalMap:norm,normalScale:new T.Vector2(.85,.85),transparent:!fall,depthWrite:fall,side:T.DoubleSide,envMapIntensity:fall?.24:(classic?.72:.95)});
+  if(!fall)m.userData.eleaRainWater=true;
   if(!fall&&reflectionPreview)m.userData.eleaWaterReflection={uniforms:reflectionUniforms,sample:reflectionSite};
   m.onBeforeCompile=s=>{
    s.uniforms.uFlowTime=time;
