@@ -1,3 +1,4 @@
+import {createHouseholdCandles,householdTableSurface} from "../../../../core/household-candles.mjs?v=household-candles-v1";
 import {makeStaticBoxBatches} from "../../../../core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {INTERIOR_PREVIEW,homePreview,splitWall,previewLightSources} from "./interior-preview.js";
 import {TAVERN_STORAGE,FORGE_TOOLS,homeStorage,footprint} from "./approved-interior-layout.js";
@@ -288,6 +289,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
       fallback.push(box(id + "-table-leg", x + dx, 0.39, z + dz, 0.12, 0.78, 0.12, materials.darkWood));
     }
     recordFurniture("table",fallback,x,z,[sx,.82,sz]);
+    if(id.startsWith("carvahall-home-"))approvedFurniture.table.points.at(-1).candleRoom=id.slice(0,-6);
     // Commercial colliders are declared in commercial-navigation.js.
     if(id.startsWith("carvahall-home-"))addBoxCollider(id+"-furniture",x,z,sx,sz);
   }
@@ -678,6 +680,25 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
   // Other torches remain unlit until a real NPC action is available.
   const firePilot={state:fireFixtures&&renderer?"waiting-near-tavern":"not-requested",id:"seven-sheaves-bar-candles",owner:"morn",preview:!!firePreview};
   const firePlacements=new Map();let fireDisposed=false;
+  // No additional asset or timer ignition: reuse the approved cluster and
+  // register only after its actual supporting table has loaded.
+  const householdCandles=fireFixtures&&renderer?createHouseholdCandles({
+    place:spec=>fireFixtures.placeOnSurface({...spec,parent:root}),
+    remove:model=>{fireFixtures.unregister(model.id);root.remove(model.root);},
+    isLit:id=>fireFixtures.isLit(id),setLit:(id,lit)=>fireFixtures.setLit(id,lit)
+  }):null;
+  Object.defineProperty(firePilot,"households",{enumerable:true,get:()=>householdCandles?.snapshot()||[]});
+  approvedFurniture.table.onLoaded=(_height,items)=>{
+    if(!householdCandles)return;
+    items.forEach((table,i)=>{
+      const roomId=approvedFurniture.table.points[i]?.candleRoom;if(!roomId)return;
+      table.updateWorldMatrix(true,true);
+      const bounds=new THREE.Box3().setFromObject(table);
+      const surface=householdTableSurface(bounds.min.toArray(),bounds.max.toArray());
+      if(surface)householdCandles.attach(roomId,surface);
+    });
+  };
+  approvedFurniture.table.onUnloaded=()=>householdCandles?.clear();
   const portableId="seven-sheaves-portable-source";
   firePilot.portable={state:"waiting",id:portableId};
   const candleX=tavern.x-3.25,candleZ=tavern.z-2.6;
@@ -798,7 +819,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
     },
     dispose() {
       fireDisposed=true;for(const model of firePlacements.values()){fireFixtures?.unregister(model.id);root.remove(model.root);}firePlacements.clear();
-      interiorProps?.dispose();staticBatch?.dispose();
+      householdCandles?.dispose();interiorProps?.dispose();staticBatch?.dispose();
       for (const geo of geometries) geo.dispose();
       for (const mat of materialsOwned) mat.dispose();
       root.remove(logs);
@@ -814,7 +835,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
     furnitureStatus:interiorProps?.status||{},staticBatch:staticBatch?.snapshot()||null,
     firePilot,
     getNpcActionObjects:()=>{
-      const items=[...(interiorProps?.getNpcActionObjects()||[]),forgeActions.station];
+      const items=[...(interiorProps?.getNpcActionObjects()||[]),forgeActions.station,...(householdCandles?.targets()||[])];
       const source=firePlacements.get(portableId),target=firePlacements.get("seven-sheaves-interior-torch");
       if(source)items.push(source);
       if(target)items.push({id:target.id,kind:"fire-target",object:target.root,anchor:target.anchor,isLit:()=>fireFixtures.isLit(target.id),ignite:()=>{const ok=fireFixtures.setLit(target.id,true);if(ok){const status=firePilot.torches.find(t=>t.id===target.id);if(status)status.lit=true;}return ok;}});
