@@ -1,3 +1,4 @@
+import {createRegionalEnvironment} from "./core/regional-environment.mjs?v=regional-env-fix-20261202";
 import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible-solo-v6-20261202";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";

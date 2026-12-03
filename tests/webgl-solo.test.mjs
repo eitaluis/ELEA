@@ -23,3 +23,7 @@ test("terrain windows preserve all intervals with one-row normal padding",()=>{c
 
 import {selectResidentCells} from "../src/core/spatial-residency.mjs";
 test("visual cell residency prioritizes proximity, limits allocation and releases distant cells",()=>{const cells=new Map([["a",{minX:0,maxX:10,minZ:0,maxZ:10}],["b",{minX:20,maxX:30,minZ:0,maxZ:10}],["c",{minX:500,maxX:510,minZ:0,maxZ:10}]]);assert.deepEqual(selectResidentCells(cells,{x:5,z:5},40,new Set(["c"]),{budget:1,hysteresis:10}),{drop:["c"],add:["a"]});assert.deepEqual(selectResidentCells(cells,{x:5,z:5},40,new Set(["a"]),{budget:1}),{drop:[],add:["b"]});assert.equal(cells.size,3);});
+
+import {readFileSync as readEntrySource} from "node:fs";
+import {createRegionalEnvironment} from "../src/core/regional-environment.mjs";
+test("runtime imports regional environment factory before using it",()=>{const source=readEntrySource(new URL("../src/main.js",import.meta.url),"utf8");assert.match(source,/import\s*\{[^}]*\bcreateRegionalEnvironment\b[^}]*\}\s*from\s*["']\.\/core\/regional-environment\.mjs(?:\?[^"']*)?["']/);assert.equal(typeof createRegionalEnvironment,"function");});
