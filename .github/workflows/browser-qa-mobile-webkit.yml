@@ -6,6 +6,9 @@ on:
     paths:
       - ".github/workflows/browser-qa-mobile-webkit.yml"
       - "tools/browser-qa-mobile-webkit.mjs"
+      - "src/ui/regional-map.mjs"
+      - "src/ui/quick-menu.js"
+      - "src/regions/map-directory.mjs"
       - "src/boot.js"
       - "src/core/mobile-*.mjs"
       - "src/core/boot-journal.mjs"
