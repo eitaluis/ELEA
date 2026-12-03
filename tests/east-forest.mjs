@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,PALANCAR} from "../src/core/region-preview.mjs";
-import {heightAt,forestLayout,forestColliders,testSpawns,treeGeometry,needleTexture,rootPaths} from "../src/regions/east/du-weldenvarden-west/scene.js";
+import {heightAt,forestLayout,forestColliders,testSpawns,treeGeometry,needleTexture,rootPaths,trail,extendedHeightAt,approachTestSpawns} from "../src/regions/east/du-weldenvarden-west/scene.js";
 import {sampleTerrainHeight} from "../src/regions/east/terrain-prototype.mjs";
 const trees=forestLayout(),colliders=forestColliders(trees);
 assert(trees.length>270);
@@ -102,3 +102,40 @@ try{
  const bounds=source.templates.map(t=>({source:t.source,fit:t.fit,near:t.near.map(p=>({min:p.geometry.boundingBox.min.toArray(),max:p.geometry.boundingBox.max.toArray(),vertices:p.geometry.attributes.position.count})),far:t.far.length}));
  console.log("ACTUAL_SOURCE_TRUNKS "+JSON.stringify(bounds));
 }finally{globalThis.fetch=originalFetch;for(const o of ownedSource)o.dispose?.();}
+
+import {createApproachData,buildWestApproach,APPROACH_BOUNDS} from "../src/regions/east/west-approach.mjs";
+import {safeTestPoint} from "../src/core/test-travel.js";
+import {CollisionWorld} from "../src/core/collision.js";
+const approach=createApproachData(heightAt,trail);
+const world=new THREE.Group(),mat=new THREE.MeshStandardMaterial({vertexColors:true});
+const surfaces=buildWestApproach(THREE,world,mat,approach,()=>[.5,.5,.5]);
+assert.equal(surfaces.length,4);assert.equal(world.children.length,4);
+let seamError=0,cellError=0,maximumGrade=0;
+for(let i=0;i<=1024;i++){const z=-192+384*i/1024;seamError=Math.max(seamError,Math.abs(approach.heightAt(-192,z)-heightAt(-192,z)));}
+assert(seamError<1e-6);
+for(let c=0;c<surfaces.length;c++){
+ const a=surfaces[c].mesh.geometry.attributes.position,cols=33;
+ for(let i=0;i<a.count;i++){
+  const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
+  assert(Math.abs(y-extendedHeightAt(x,z))<1e-6);
+  if(c<3&&i%cols===cols-1){const b=surfaces[c+1].mesh.geometry.attributes.position,j=Math.floor(i/cols)*cols;cellError=Math.max(cellError,Math.abs(y-b.getY(j)));assert.equal(x,b.getX(j));assert.equal(z,b.getZ(j));}
+ }
+}
+assert.equal(cellError,0);
+assert(Math.abs(approach.roadZ(-192)-trail(-192))<1e-9);
+const physics=new CollisionWorld();physics.setColliders(colliders);
+const composite={heightAt:extendedHeightAt,regionBounds:[APPROACH_BOUNDS[0],-192,192,192]};
+assert.deepEqual(approachTestSpawns().map(d=>d.key),[41,42]);
+for(const d of approachTestSpawns()){assert(safeTestPoint(composite,physics,d.position));assert(d.technical);assert(d.position.every(Number.isFinite));}
+let prev=null;
+for(let x=-900;x<=-160;x++){
+ const z=x<-192?approach.roadZ(x):trail(x),y=extendedHeightAt(x,z);
+ assert(Number.isFinite(y));assert(safeTestPoint(composite,physics,[x,y,z]));
+ if(prev)maximumGrade=Math.max(maximumGrade,Math.abs(y-prev.y)/Math.hypot(x-prev.x,z-prev.z));prev={x,y,z};
+}
+assert(maximumGrade<.65);
+assert(Number.isNaN(extendedHeightAt(-961,0)));
+const regional=JSON.parse(fs.readFileSync("src/regions/east/manifest.json"));
+assert.equal(regional.productionEnabled,false);assert.equal(regional.coordinates.globalOriginMeters,null);assert(regional.connections.every(c=>c.status==="planned"));
+for(const surface of surfaces)surface.mesh.geometry.dispose();mat.dispose();
+console.log("WEST_APPROACH_QA "+JSON.stringify({cells:surfaces.length,length:768,seamError,cellError,maximumGrade,destinations:approachTestSpawns().map(d=>d.key),connectedToPalancar:false}));
