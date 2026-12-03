@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {createApi} from "./index.mjs";
-import {privateAssetConfig,createPrivateSaphira} from "./private-saphira.mjs";
+import {privateAssetConfig,createPrivateSaphira,SAPHIRA_H12,SAPHIRA_V18} from "./private-saphira.mjs";
 const invites=["a".repeat(43),"b".repeat(43),"c".repeat(43)];
 const config={repo:"owner/private-assets",ref:"a".repeat(40),token:"test-only",slots:[1,2,3]};
 const bytes=Buffer.alloc(20);bytes.writeUInt32LE(0x46546c67,0);bytes.writeUInt32LE(2,4);bytes.writeUInt32LE(bytes.length,8);
@@ -31,3 +31,9 @@ test("non-authorized invitation slots are rejected",()=>{const s=createPrivateSa
 test("Pages CORS grants no anonymous model or multiplayer access",async t=>{const privateSaphira=createPrivateSaphira({invites,config,manifest:{desktop:meta,mobile:meta},fetcher:async()=>new Response(bytes)});const api=createApi({invites,origins:["http://localhost:8787"],privateSaphira});await new Promise(r=>api.listen(0,"127.0.0.1",r));t.after(()=>new Promise(r=>api.close(r)));const base="http://127.0.0.1:"+api.address().port,origin="https://eitaluis.github.io";const health=await fetch(base+"/health",{headers:{Origin:origin}});assert.equal(health.status,200);assert.equal(health.headers.get("access-control-allow-origin"),origin);const pre=await fetch(base+"/api/private-assets/saphira",{method:"OPTIONS",headers:{Origin:origin,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"content-type"}});assert.equal(pre.status,204);assert.equal(pre.headers.get("access-control-allow-origin"),origin);const post=(path,invite,from=origin)=>fetch(base+path,{method:"POST",headers:{Origin:from,"Content-Type":"application/json"},body:JSON.stringify({invite,quality:"desktop"})});assert.equal((await post("/api/private-assets/saphira","invalid")).status,403);assert.equal((await post("/api/private-assets/saphira",invites[0],"https://untrusted.example")).status,403);assert.equal((await post("/api/join",invites[0])).status,403);const ok=await post("/api/private-assets/saphira",invites[0]);assert.equal(ok.status,200);assert.equal(ok.headers.get("access-control-allow-origin"),origin);assert.deepEqual(Buffer.from(await ok.arrayBuffer()),bytes);});
 
 test("short passwords authorize the same protected model and preserve slot restrictions",async()=>{const values=["Qa8-test","Hb9-test","Nc7-test"];const s=createPrivateSaphira({invites:values,config:{...config,slots:[1]},manifest:{desktop:meta,mobile:meta},fetcher:async()=>new Response(bytes)});assert.deepEqual(await s.load({invite:values[0],quality:"desktop"}),bytes);assert.throws(()=>s.authorize(values[1]),{status:403});assert.throws(()=>s.authorize("bad"),{status:403});});
+
+test("native variant is explicit and fail-closed; V18 uses one exact file on both qualities",()=>{
+ const env={ELEA_SAPHIRA_PRIVATE_ENABLED:"1",ELEA_SAPHIRA_PRIVATE_REPO:"owner/private-assets",ELEA_SAPHIRA_PRIVATE_REF:"a".repeat(40),ELEA_SAPHIRA_PRIVATE_TOKEN:"test",ELEA_SAPHIRA_ALLOWED_SLOTS:"1,2,3"};
+ assert.equal(privateAssetConfig(env).version,"H12");assert.equal(privateAssetConfig({...env,ELEA_SAPHIRA_VARIANT:"V18"}).version,"V18");assert.equal(privateAssetConfig({...env,ELEA_SAPHIRA_VARIANT:"V19"}),null);
+ assert.equal(createPrivateSaphira({invites,config}).version,"H12");assert.equal(createPrivateSaphira({invites,config:{...config,version:"V18"}}).version,"V18");assert.equal(SAPHIRA_V18.desktop,SAPHIRA_V18.mobile);assert.notEqual(SAPHIRA_V18.desktop.sha256,SAPHIRA_H12.desktop.sha256);
+});

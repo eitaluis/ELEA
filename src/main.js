@@ -28,7 +28,7 @@ import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-rec
 import {CompanionRecall} from "./core/companion-recall.js?v=saphira-recall-inertia-v1-20261202";
 import {createReactiveWorld} from "./core/reactive-world.js?v=west-behavior-v2-20261202";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
-import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
+import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-variant-v18-20261203";
 import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=palancar-map-travel-v2-20261203";
@@ -589,7 +589,7 @@ startButton.addEventListener("click", async () => {
     if(!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-v18-wing-qa-20261203");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-native-variant-v18-20261203");
       bootJournal.mark("native-saphira");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase});
       if(disposed){loaded.dispose();return;}
@@ -1044,7 +1044,7 @@ window.ELEA_RUNTIME = {
     previewDeepMountAssist:(side="left")=>{if(new URLSearchParams(location.search).get('mountAssistQA')!=='1'||isOnline()||!nativeSaphiraInstance||!started||guidedFlight.active||recall?.inProgress()||defense?.targetId||activeInterior||eragon.interactionLocked||interactions.poseState||vitals.ratio('saphira')<=0||vitals.ratio('eragon')<=0)return {ok:false,reason:'requires-authorized-idle-solo-mountAssistQA'};try{return nativeSaphiraInstance.previewCalibratedMountAssist(side,true);}catch(e){return {ok:false,reason:String(e.message||e)};}},
     raiseMountAssist:()=>nativeSaphiraInstance?.raiseMountAssist()||false,
     cancelMountAssist:()=>nativeSaphiraInstance?.cancelMountAssist(),
-    surveySummit:()=>{if(isOnline()||!nativeSaphiraFactory||!nativeSaphiraInstance||guidedFlight.active||recall?.inProgress())return {state:'requires-idle-authorized-solo-H12',releaseAllowed:false};try{const envelope=nativeSaphiraFactory.measureEnvelope();return {state:'sampled-private-bounds',envelope,terrain:city?.surveySummitLanding?.(envelope.safetyRadius)||null,releaseAllowed:false};}catch(e){return {state:'measurement-failed',error:String(e.message||e),releaseAllowed:false};}},snapshot:()=>({configured:privateSaphiraAvailable,loaded:!!nativeSaphiraFactory,local:!!nativeSaphiraInstance,motion:nativeSaphiraInstance?.snapshot()||null,remote:[...(remoteActors?.peers.values()||[])].filter(p=>!!p.dragonVisual).length})},
+    surveySummit:()=>{if(isOnline()||!nativeSaphiraFactory||!nativeSaphiraInstance||guidedFlight.active||recall?.inProgress())return {state:'requires-idle-authorized-solo-H12',releaseAllowed:false};try{const envelope=nativeSaphiraFactory.measureEnvelope();return {state:'sampled-private-bounds',envelope,terrain:city?.surveySummitLanding?.(envelope.safetyRadius)||null,releaseAllowed:false};}catch(e){return {state:'measurement-failed',error:String(e.message||e),releaseAllowed:false};}},snapshot:()=>({configured:privateSaphiraAvailable,version:nativeSaphiraFactory?.stats?.version||null,loaded:!!nativeSaphiraFactory,local:!!nativeSaphiraInstance,motion:nativeSaphiraInstance?.snapshot()||null,remote:[...(remoteActors?.peers.values()||[])].filter(p=>!!p.dragonVisual).length})},
   npcDiagnostics: { snapshot: () => npcs?.snapshot() || null },
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },

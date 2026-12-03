@@ -25,7 +25,7 @@ export class RemoteActors{
     rider.root.name=identity.name+" · remoto";dragon.root.name=identity.dragon+" · proxy remoto";
     let dragonVisual=null;
     if(p.character==="eragon"&&this.saphiraFactory){
-      dragonVisual=this.saphiraFactory.create();dragon.root.children[0].visible=false;dragon.root.add(dragonVisual.root);dragon.root.name="Saphira · H12 remoto";
+      dragonVisual=this.saphiraFactory.create();dragon.root.children[0].visible=false;dragon.root.add(dragonVisual.root);dragon.root.name="Saphira · "+(this.saphiraFactory.stats.version||"H12")+" remoto";
     }else if(this.dragonTemplate?.root){
       // Copy only the neutral geometry; never assign Saphira to another rider.
       const visual=new T.Group();for(const o of this.dragonTemplate.root.children){if(o.userData.eleaSaphiraNative)continue;const c=o.clone(true);c.visible=true;visual.add(c);}

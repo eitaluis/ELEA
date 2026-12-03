@@ -1,3 +1,4 @@
+import {V18_NATIVE} from "./saphira-native-contract.mjs?v=saphira-native-variant-v18-20261203";
 import {createCalibratedAssistPreview} from "./h12-mount-ik.js?v=h12-deep-preview-v2-20261203";
 import {inspectMountRig,createMountAssistPreview} from "./saphira-mount-assist.js?v=mount-assist-fit-v2-20261202";
 import {summarizePoseBounds} from "./saphira-envelope.js?v=saphira-envelope-qa-v1-20261202";
@@ -35,22 +36,25 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch,asset
  });
  if(!response.ok){let message="Saphira indisponível no servidor privado.";try{message=(await response.json()).error||message;}catch{}throw Error(message);}
  const bytes=await response.arrayBuffer();
- validateLocalGlb(bytes);
+ const isV18=bytes.byteLength===V18_NATIVE.size;
+ const description=validateLocalGlb(bytes,{allowV17QA:isV18});
+ if(isV18){const hash=await crypto.subtle.digest("SHA-256",bytes);const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");if(hex!==V18_NATIVE.sha256||description.skins[0].joints.length!==V18_NATIVE.joints)throw Error("Modelo V18 incompatível.");}
+ const version=isV18?"V18":"H12";
  const gltf=await new GLTFLoader().parseAsync(bytes,""),base=gltf.scene;
  const textureBudget=mobile?limitModelTextures(base,1024):null;
- const clip=gltf.animations.find(a=>a.name===CLIP);
+ const clip=gltf.animations.find(a=>a.name===(isV18?V18_NATIVE.idle:CLIP));
  let boneCount=0,meshCount=0,disposed=false;
  base.traverse(o=>{if(o.isBone)boneCount++;if(o.isMesh){meshCount++;o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;}});
- if(!clip||boneCount!==350||!meshCount){releaseShared(base);throw Error("Rig de Saphira incompatível.");}
+ if(!clip||boneCount!==(isV18?V18_NATIVE.joints:350)||!meshCount){releaseShared(base);throw Error("Rig de Saphira incompatível.");}
  const rootNames=[];base.traverse(o=>{if(!o.parent||o.parent===base||o.isBone&&!o.parent?.isBone)rootNames.push(o.name);});
- const flight=nativeFlightClip(gltf.animations,rootNames);
- const livingIdle=buildLivingIdle(THREE,clip,base)||clip;
+ const flight=isV18?null:nativeFlightClip(gltf.animations,rootNames);
+ const livingIdle=isV18?clip:(buildLivingIdle(THREE,clip,base)||clip);
  const instances=new Set();
- const stats={status:"native-saphira-h12-candidate",finalAsset:false,boneCount,meshCount,fileBytes:bytes.byteLength,clips:[...gltf.animations.map(a=>a.name),...(livingIdle===clip?[]:[livingIdle.name])],distribution:"authorized-private-server",quality:mobile?"mobile":"desktop",textureBudget};
+ const stats={status:"native-saphira-"+version.toLowerCase()+"-candidate",version,finalAsset:false,boneCount,meshCount,fileBytes:bytes.byteLength,clips:[...gltf.animations.map(a=>a.name),...(livingIdle===clip?[]:[livingIdle.name])],distribution:"authorized-private-server",quality:mobile?"mobile":"desktop",textureBudget};
  function create(){
   if(disposed)throw Error("Modelo de Saphira descartado.");
   const root=new THREE.Group(),visual=clone(base),mixer=new THREE.AnimationMixer(visual);
-  root.name="Saphira H12 · visual";root.userData.eleaSaphiraNative=true;
+  root.name="Saphira "+version+" · visual";root.userData.eleaSaphiraNative=true;
   // GLB faces -Z; shared companion runtime uses +X as forward.
   visual.rotation.y=-Math.PI/2;root.add(visual);
   const idleAction=mixer.clipAction(livingIdle),flightAction=flight?mixer.clipAction(flight):null;
@@ -58,16 +62,16 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch,asset
   const box=new THREE.Box3().setFromObject(root,true);
   if(!Number.isFinite(box.min.y)){mixer.stopAllAction();root.remove(visual);throw Error("Limites de Saphira inválidos.");}
   visual.position.y-=box.min.y;
-  const radius=Math.max(36,Math.hypot(Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),Math.max(Math.abs(box.min.z),Math.abs(box.max.z)))+2);
-  const instance={root,capabilities:{flight:!!flightAction,flightClip:flight?.name||null,radius,recallConfig:nativeRecallConfig(radius)},
+  const radius=Math.max(isV18?V18_NATIVE.radius:36,Math.hypot(Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),Math.max(Math.abs(box.min.z),Math.abs(box.max.z)))+2);
+  const instance={root,capabilities:{version,mount:!isV18,flight:!!flightAction,flightClip:flight?.name||null,radius,recallConfig:nativeRecallConfig(radius)},
    setRecallState(state){if(mountPreview?.active())return false;const requested=recallAnimation(state),next=requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
-   inspectMountRig(){return inspectMountRig(THREE,root,visual);},
-   previewMountAssist(profile){if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();const p=createMountAssistPreview(THREE,root,visual,profile);if(!p.report.ok){p.dispose();return p.report;}mountPreview=p;return p.report;},
-   previewCalibratedMountAssist(side,deep=false){if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();mountPreview=null;const p=createCalibratedAssistPreview(THREE,root,visual,side,deep);if(!p.report.ok)return p.report;mountPreview=p;return p.report;},
+   inspectMountRig(){return isV18?{ok:false,reason:"V18-mount-not-calibrated"}:inspectMountRig(THREE,root,visual);},
+   previewMountAssist(profile){if(isV18)return {ok:false,reason:"V18-mount-not-calibrated"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();const p=createMountAssistPreview(THREE,root,visual,profile);if(!p.report.ok){p.dispose();return p.report;}mountPreview=p;return p.report;},
+   previewCalibratedMountAssist(side,deep=false){if(isV18)return {ok:false,reason:"V18-mount-not-calibrated"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();mountPreview=null;const p=createCalibratedAssistPreview(THREE,root,visual,side,deep);if(!p.report.ok)return p.report;mountPreview=p;return p.report;},
    raiseMountAssist(){return mountPreview?.raise()||false;},
    cancelMountAssist(){mountPreview?.dispose();mountPreview=null;},
    mountAssistActive(){return mountPreview?.active()||false;},
-   snapshot(){return {animation:action,idleClip:livingIdle.name,flight:!!flightAction,flightClip:flight?.name||null,radius,mountAssist:mountPreview?.snapshot()||null};},
+   snapshot(){return {version,animation:action,idleClip:livingIdle.name,flight:!!flightAction,flightClip:flight?.name||null,radius,mountAssist:mountPreview?.snapshot()||null};},
    update(dt){if(mountPreview?.active()){mountPreview.update(dt);return;}if(mountPreview){mountPreview.dispose();mountPreview=null;}mixer.update(dt);},dispose(){
    if(!instances.delete(instance))return;
    mountPreview?.dispose();mountPreview=null;
@@ -109,7 +113,7 @@ export function attachNativeSaphira(actor,factory,placement){
  const stats=actor.stats,clips=actor.clips;
  const instance=factory.create();
  for(const [o] of originals)o.visible=false;
- actor.root.add(instance.root);actor.root.name="Saphira · H12";
+ actor.root.add(instance.root);actor.root.name="Saphira · "+factory.stats.version;
  actor.root.position.set(placement.ground.x,placement.ground.y,placement.ground.z);
  actor.stats=factory.stats;actor.clips=factory.clips;
  return {capabilities:instance.capabilities,inspectMountRig:()=>instance.inspectMountRig(),previewMountAssist:p=>instance.previewMountAssist(p),previewCalibratedMountAssist:(side,deep=false)=>instance.previewCalibratedMountAssist(side,deep),raiseMountAssist:()=>instance.raiseMountAssist(),cancelMountAssist:()=>instance.cancelMountAssist(),mountAssistActive:()=>instance.mountAssistActive(),setRecallState:state=>instance.setRecallState(state),snapshot:()=>instance.snapshot(),update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
