@@ -27,7 +27,8 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
    contains:(x,z)=>(z>=start&&inside(wb,x,z))||(x>link.x0&&x<link.x1&&Number.isFinite(link.heightAt(x,z))),
    exclude:(x,z)=>inside(wb,x,z)&&(!west.plains||Math.abs(x-west.plains.roadX(z))<5||Math.abs(x-west.plains.riverX(z))<west.plains.riverHalfWidth(z)+8)
   }),
-  createField:spots=>{const field=assets.createMeadowField(coverRoot,spots);if(field)registerFoliage(coverRoot);return field;}
+  // Source material already participates in the shared foliage hook; do not retain disposable cell nodes in wind shadow registries.
+  createField:spots=>assets.createMeadowField(coverRoot,spots)
  }):null;
  const colliders=[...west.colliders],destinations=[...west.testDestinations],features=[...west.mapFeatures],points=[...(west.pointsOfInterest||[])];
  const status={mode:"solo-technical-preview",productionEnabled:false,forest:"unloaded",revision:0,sector:"palancar",resident:[],total:link.cells,forestError:null,environment:"spatial blend to existing forest profile",forestAtmosphereWeight:0,groundCover:{status:cover?"approved-meadow-models":"source-unavailable",material:assets?.meadowMaterial?"approved-meadow-pbr":"existing-road-fallback",residentCells:0,instances:0},companion:"shared existing solo companion; no mounted flight validation"};
