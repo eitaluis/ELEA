@@ -53,3 +53,5 @@ Fase 01 política global adaptativa preservada. Fase 02 terreno Palancar com res
 
 ## P0 v11 — journal físico: lote 42/62, 1479 objetos
 A preparação móvel agora filtra NPCs pelo alcance visual existente antes de renderizar, sem simulação/alteração de tarefas, limita pré-aquecimento opcional a 96 objetos e 12 MiB estimados (contagem conservadora de geometria e texturas diretas por objeto), 12 objetos/3 MiB por lote quando possível. Registra nomes, materiais, estimativas e contagens GPU antes de cada lote; import-error inclui mensagem. Este teto é de pré-aquecimento, não de residência total; o primeiro frame completo ainda pode exceder memória. QA físico pendente.
+
+V11 terrain: perfil móvel conserva os albedos e pesos de superfície aprovados, com até quatro amostras planas adicionais, sem triplanar, ruído multi-escala e normal/roughness específicos de rocha. Desktop conserva shader anterior. QA de compilação GLSL e inspeção visual ainda pendentes.

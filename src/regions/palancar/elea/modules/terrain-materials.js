@@ -1,6 +1,7 @@
 // Approved Mossy Rock / Granite Rock PBR. Fix the terrain material composition,
 // not the source textures or the physical geography.
-export function configureTerrainMaterials(groundMat,maps={}){
+export function configureTerrainMaterials(groundMat,maps={}, {mobile=false}={}){
+ if(mobile){configureMobileTerrain(groundMat,maps);return;}
  const names=["soil","forest","bank","cliff","granite","frost"].filter(k=>maps[k]?.map);
  const cliffNormal=maps.cliff?.normalMap,cliffRough=maps.cliff?.roughnessMap;
  const tile=Number.isFinite(maps.cliff?.tile)?maps.cliff.tile:3;
@@ -97,5 +98,26 @@ export function configureTerrainMaterials(groundMat,maps={}){
  if(cliffRough)s.uniforms.cliffRough={value:cliffRough};
  };
  groundMat.customProgramCacheKey=()=>"palancar-real-rock-v8-"+names.join("-")+Boolean(cliffNormal)+Boolean(cliffRough)+tile+Boolean(maps.cliff?.orm);
+ groundMat.needsUpdate=true;
+}
+
+// Existing approved surface albedos and vertex weights, single planar sample per
+// surface; no triplanar/multi-scale rock normal sampling or per-pixel noise.
+function configureMobileTerrain(groundMat,maps){
+ const names=["soil","forest","bank","cliff"].filter(k=>maps[k]?.map);
+ const rock=maps.cliff?.map||maps.granite?.map||null;
+ const channels={soil:"x",forest:"y",bank:"z"};
+ groundMat.onBeforeCompile=s=>{
+  s.vertexShader="attribute float terrainExposure; attribute vec4 terrainWeights; varying vec4 vMobileWeights; varying float vMobileExposure; varying vec3 vMobilePosition;\n"+s.vertexShader;
+  s.vertexShader=s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvMobileWeights=terrainWeights;vMobileExposure=terrainExposure;vMobilePosition=position;");
+  const surfaceNames=names.filter(k=>k!=="cliff");
+  s.fragmentShader="varying vec4 vMobileWeights; varying float vMobileExposure; varying vec3 vMobilePosition;\n"+surfaceNames.map(k=>"uniform sampler2D mobile_"+k+";").join("\n")+(rock?"\nuniform sampler2D mobileRock;":"")+"\n"+s.fragmentShader;
+  for(const k of surfaceNames)s.uniforms["mobile_"+k]={value:maps[k].map};
+  if(rock)s.uniforms.mobileRock={value:rock};
+  const mix=surfaceNames.map(k=>"diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(mobile_"+k+",vMobilePosition.xz/3.).rgb,clamp(vMobileWeights."+channels[k]+"*(1.-vMobileWeights.w),0.,1.));").join("\n");
+  const rockMix=rock?"diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(mobileRock,vMobilePosition.xz/3.).rgb,clamp(vMobileWeights.w,0.,1.));":"";
+  s.fragmentShader=s.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n"+mix+"\n"+rockMix+"\ndiffuseColor.rgb*=mix(.75,1.,vMobileExposure);");
+ };
+ groundMat.customProgramCacheKey=()=>"palancar-mobile-single-sample-v1-"+names.join("-")+Boolean(rock);
  groundMat.needsUpdate=true;
 }

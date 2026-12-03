@@ -4,7 +4,7 @@ import {MOBILE_RESOURCES,terrainResidencyPlan} from "../../../../core/mobile-ren
 import {terrainRowWindows} from "../../../../core/mobile-gpu-warmup.mjs?v=mobile-gpu-v6";
 import {CARVAHALL_AUTUMN} from "./autumn.js";
 import {therinsfordPlan} from "./therinsford-plan.js";
-import {configureTerrainMaterials} from "./terrain-materials.js";
+import {configureTerrainMaterials} from "./terrain-materials.js?v=mobile-resident-v11-terrain-20261203";
 import {SOUTH,bridgeSpan,southDestinations,utgardRelief} from "./south-palancar.js";
 import {utgardWeight,utgardChunk,createUtgardMaterialStream} from "./utgard-materials.js?v=ristvak-upper-qa-v2-20261202";
 import {FALLS,PADS,REGION_BOUNDS,CORE_END_Z,GARROW_DISTANCE_METERS,garrowRoadAnchor,roadSamples,heightAt,walkHeightAt,analyticHeight,roadX,riverX,riverY,riverHalfWidth,surfaceWeights,GRID_X,GRID_Z,meshX,smooth,gridXAt,terrainVertexHeight,spineReliefActive,RISTVAK_PATCH,RISTVAK_X,RISTVAK_Z,ristvakVertexHeight} from "./topography-ristvak-v1.js";
@@ -48,7 +48,7 @@ export function buildCarvahallLandscape(T,root,materials,foamTexture=null,render
  if(m&&c.mesh&&!c.overlay&&c.mesh.geometry.getAttribute("utgardWeight")){const o=new T.Mesh(c.mesh.geometry,m);o.name="Utgard approved rock and snow surface";o.receiveShadow=true;root.add(o);c.overlay=o;}
  }}
  syncTerrain(mobile?60:0,true);
- function blend(maps={}){configureTerrainMaterials(groundMat,maps);}
+ function blend(maps={}){configureTerrainMaterials(groundMat,maps,{mobile});}
  const rows=[...roadSamples(),...plains.zs.slice(1)],rp=[],ru=[],ri=[];for(let i=0;i<rows.length;i++){const z=rows[i],cx=z>plains.start?plains.roadX(z):roadX(z),w=z>28000?2.05+.15*Math.sin(z*.08):2.55+.15*Math.sin(z*.08);for(let k=0;k<=6;k++){const x=cx+(k/6*2-1)*w;rp.push(x,compositeHeight(x,z)+.10,z);ru.push(k/6,(z+130)/4);}if(i)for(let k=0;k<6;k++){const a=(i-1)*7+k,b=a+1,c=a+7,d=c+1;ri.push(a,c,b,b,c,d);}}
  const branchP=[],branchUV=[],branchI=[];for(let i=0;i<=32;i++){const f=i/32,x=FARM.junction[0]+(FARM.house[0]-FARM.junction[0])*f,z=FARM.junction[1];for(const side of [-1,1]){const zz=z+side*.75;branchP.push(x,heightAt(x,zz)+.09,zz);branchUV.push((side+1)/2,f*7);}if(i){const a=(i-1)*2;branchI.push(a,a+2,a+1,a+1,a+2,a+3);}}
  const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(branchP,3));bg.setAttribute('uv',new T.Float32BufferAttribute(branchUV,2));bg.setIndex(branchI);bg.computeVertexNormals();const branch=add('Garrow farm path',bg,materials.dirt);
