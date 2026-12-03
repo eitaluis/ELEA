@@ -1,7 +1,7 @@
 import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible-solo-v6-20261202";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
-import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,publicSaphiraRequested,PRIVATE_ORIGIN} from "./core/private-game-entry.mjs?v=saphira-parity-all-modes-v1";
+import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,publicSaphiraRequested,PRIVATE_ORIGIN,entryChoice} from "./core/private-game-entry.mjs?v=solo-entry-guard-v2-20261202";
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
@@ -19,7 +19,7 @@ import {CompanionRecall} from "./core/companion-recall.js?v=saphira-native-recal
 import {createReactiveWorld} from "./core/reactive-world.js?v=saphira-native-recall-20261202";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
-import {createLobby} from "./multiplayer/lobby.mjs?v=solo-private-h12-v1";
+import {createLobby} from "./multiplayer/lobby.mjs?v=solo-entry-guard-v2-20261202";
 import { RiderInventory } from "./core/rider-inventory.js?v=reactive-core-20261201";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=cinematic-wind-v8-20261202";
 import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=ristvak-upper-qa-v2-20261202";
@@ -483,9 +483,9 @@ async function prepareWorld() {
     let serverStatus=await serverProbe;
     if(nativeGameRequired&&!serverStatus)serverStatus=await probeServer(15000);
     const access=companionAccess({eastPreview,interiorPreview,saphiraLocalQA,serverStatus,publicSolo,privateSolo,publicSaphira});
-    onlineAvailable=access.online;privateSaphiraAvailable=access.privateSaphira;
+    onlineAvailable=!publicSolo&&!privateSolo&&access.online;privateSaphiraAvailable=access.privateSaphira;
     if(nativeGameRequired&&!privateSaphiraAvailable)throw Error("Servidor privado de Saphira indisponível. Recarregue para tentar novamente; o jogo não iniciará com o marcador cinza.");
-    if(onlineAvailable||privateSaphiraAvailable)lobby.show({privateSaphira:privateSaphiraAvailable,onlineAllowed:onlineAvailable});
+    if(onlineAvailable||privateSaphiraAvailable)lobby.show({privateSaphira:privateSaphiraAvailable,onlineAllowed:onlineAvailable,publicSolo});
     registerTestDestinations();
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
@@ -522,7 +522,7 @@ async function prepareWorld() {
 startButton.addEventListener("click", async () => {
   if(startButton.disabled||joining||disposed||started)return;
   bootJournal.mark("enter-world");
-  const choice=(onlineAvailable||privateSaphiraAvailable)?lobby.values():{character:"eragon",online:false,invite:""};
+  const choice=entryChoice(location.href,(onlineAvailable||privateSaphiraAvailable)?lobby.values():{character:"eragon",online:false,invite:""});
   joining=true;lobby.busy(true);
   // Resume the AudioContext within the user gesture on desktop or mobile.
   void audio.unlock().catch(error=>console.warn("Audio unavailable:",error));
@@ -542,7 +542,7 @@ startButton.addEventListener("click", async () => {
         if(!placement)throw Error("Não foi encontrada uma clareira para Saphira adulta.");
       }
     }
-    if(choice.online){
+    if(choice.online&&onlineAvailable&&!publicSolo&&!privateSolo){
       if(!choice.invite)throw Error("Informe seu convite individual.");
       remoteActors=new RemoteActors(THREE,scene,eragon,saphira,nativeSaphiraFactory);
       multiplayer=new PrivateSession({onSnapshot:applyNetworkSnapshot,onStatus:networkStatus,onLost:networkLost});

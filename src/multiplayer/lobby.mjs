@@ -16,9 +16,10 @@ export function createLobby({startButton}){
   return {show(options={}){privateSaphira=!!options.privateSaphira;onlineAllowed=options.onlineAllowed!==false;
       if(!onlineAllowed){select.value="eragon";mode.value="solo";}select.disabled=mode.disabled=!onlineAllowed;
       panel.hidden=false;select.hidden=mode.hidden=!onlineAllowed;
-      legend.textContent=onlineAllowed?"Escolha seu Cavaleiro · teste multiplayer":"Solo privado · Eragon e Saphira";
+      panel.dataset.entryMode=onlineAllowed?"multiplayer-options":"solo";
+      legend.textContent=onlineAllowed?"Escolha seu Cavaleiro · teste multiplayer":options.publicSolo?"Modo solo · autorização de Saphira":"Solo privado · Eragon e Saphira";
       invite.hidden=!privateSaphira&&mode.value!=="online";
-      status.textContent=privateSaphira?(onlineAllowed?"Saphira é carregada automaticamente com seu convite. Outros dragões são provisórios.":"Jogue sozinho com Eragon e Saphira. Informe seu convite para carregar o modelo privado."):"Modelos de Arya, Murtagh e dragões são provisórios.";},
+      status.textContent=privateSaphira?(onlineAllowed?"Saphira é carregada automaticamente com seu convite. Outros dragões são provisórios.":"Você está no modo solo. O código apenas autoriza o modelo de Saphira; não conecta você a outros jogadores."):"Modelos de Arya, Murtagh e dragões são provisórios.";},
     values(){return {character:onlineAllowed?select.value:"eragon",online:onlineAllowed&&mode.value==="online",invite:invite.value.trim()};},
     busy(value){select.disabled=mode.disabled=value||!onlineAllowed;invite.disabled=startButton.disabled=value;},
     status(message){status.textContent=message;},clearInvite(){invite.value="";},hide(){panel.hidden=true;},
