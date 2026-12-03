@@ -552,7 +552,7 @@ async function prepareWorld() {
     if(saphiraLocalQA){
       startButton.disabled=true;
       try{
-        const {installLocalSaphiraPreview}=await import("./player/saphira-local-preview.js?v=saphira-access-v17-qa-20261203");
+        const {installLocalSaphiraPreview}=await import("./player/saphira-local-preview.js?v=saphira-v18-wing-qa-20261203");
         if(!disposed)saphiraPreviewController=installLocalSaphiraPreview({
           THREE,actor:saphira,player:eragon,city,startButton,
           safePoint:(point,radius)=>safeTestPoint(city,collisionWorld,point,radius),
@@ -588,7 +588,7 @@ startButton.addEventListener("click", async () => {
     if(!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-access-v17-qa-20261203");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-v18-wing-qa-20261203");
       bootJournal.mark("native-saphira");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase});
       if(disposed){loaded.dispose();return;}

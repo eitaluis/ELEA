@@ -1,8 +1,8 @@
+import {selectLocalWingQA,localWingQAChecksum} from "./saphira-wing-qa.mjs?v=saphira-v18-wing-qa-20261203";
 // Local visual QA only; the licensed GLB never leaves this browser.
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 const CLIP="Ground_Compact_H11_Test",LIMIT=64*1024*1024,DB="elea-private-assets",KEY="saphira";
-// Exact local V17 QA candidate. The normal private loader remains H12-only.
-const V17_CLIP="V17_Ground_Idle",V17_BYTES=6025888,V17_SHA="1f473144413a45e519a72de8c7612c0a95e2cbf7f34bedaa819b30aa090f4991";
+// Exact local V17/V18 QA candidates. The normal private loader remains H12-only.
 export function validateLocalGlb(buffer,{allowV17QA=false}={}){
   if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<20||buffer.byteLength>LIMIT)throw Error("Selecione um GLB de até 64 MiB.");
   const v=new DataView(buffer),length=v.getUint32(12,true);
@@ -10,8 +10,8 @@ export function validateLocalGlb(buffer,{allowV17QA=false}={}){
   const j=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,length)));
   if((j.buffers||[]).some(b=>b.uri!==undefined)||(j.images||[]).some(b=>b.uri!==undefined)||(j.extensionsUsed||[]).length)throw Error("Use um GLB autocontido, sem URIs externas ou extensões.");
   const h12=j.animations?.some(a=>a.name===CLIP);
-  const v17=allowV17QA&&buffer.byteLength===V17_BYTES&&j.skins?.length===1&&j.skins[0].joints?.length===13&&j.animations?.some(a=>a.name===V17_CLIP);
-  if(!j.skins?.length||(!h12&&!v17))throw Error("Use a Saphira H12 ou a candidata V17 de inspeção compatível.");
+  const qa=selectLocalWingQA(j,buffer.byteLength,allowV17QA);
+  if(!j.skins?.length||(!h12&&!qa))throw Error("Use a Saphira H12 ou a candidata V17/V18 de inspeção compatível.");
   return j;
 }
 export function findPreviewPlacement(city,origin,safePoint,radius=36){
@@ -77,7 +77,7 @@ export function installLocalSaphiraPreview({THREE,actor,player,city,startButton,
   const panel=document.createElement("fieldset");
   panel.style.cssText="margin:12px 0;padding:10px;max-width:100%;text-align:left";
   const legend=document.createElement("legend");legend.textContent="Saphira · prévia pessoal (solo)";
-  const label=document.createElement("label");label.textContent="Modelo H12 ou V17 QA (.glb)";
+  const label=document.createElement("label");label.textContent="Modelo H12, V17 ou V18 QA (.glb)";
   const file=document.createElement("input");file.type="file";file.accept=".glb,model/gltf-binary";file.style.cssText="display:block;max-width:100%;margin:8px 0";label.append(file);
   const rememberLabel=document.createElement("label"),remember=document.createElement("input");
   remember.type="checkbox";rememberLabel.append(remember,document.createTextNode(" Lembrar neste navegador"));
@@ -100,12 +100,13 @@ export function installLocalSaphiraPreview({THREE,actor,player,city,startButton,
     try{
       if(!(selected instanceof Blob)||selected.size>LIMIT)throw Error("Selecione um GLB de até 64 MiB.");
       const data=await selected.arrayBuffer();const description=validateLocalGlb(data,{allowV17QA:true});
-      const isV17=!description.animations.some(a=>a.name===CLIP)&&description.animations.some(a=>a.name===V17_CLIP);
-      if(isV17){const hash=await crypto.subtle.digest("SHA-256",data);const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");if(hex!==V17_SHA)throw Error("A candidata V17 não corresponde ao arquivo validado.");}
+      const candidate=!description.animations.some(a=>a.name===CLIP)?selectLocalWingQA(description,data.byteLength,true):null;
+      if(candidate){const hash=await crypto.subtle.digest("SHA-256",data);const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");if(!localWingQAChecksum(candidate,hex))throw Error("A candidata não corresponde ao arquivo validado.");}
       const gltf=await new GLTFLoader().parseAsync(data,"");loaded=gltf.scene;
       if(disposed||token!==generation){release(loaded);return false;}
-      const clip=gltf.animations.find(a=>a.name===(isV17?V17_CLIP:CLIP));
-      const placement=findPreviewPlacement(city,player.root.position,safePoint,isV17?38:36);
+      const flex=!!candidate&&new URLSearchParams(location.search).get("wingFlex")==="1";
+      const clip=gltf.animations.find(a=>a.name===(candidate?(flex?candidate.flex:candidate.idle):CLIP));
+      const placement=findPreviewPlacement(city,player.root.position,safePoint,candidate?.radius||36);
       if(!clip||!placement)throw Error("Clipe ou área de inspeção indisponível. Proxy mantido.");
       let meshes=0,bones=0;
       loaded.traverse(o=>{if(o.isBone)bones++;if(o.isMesh){meshes++;o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;}});
@@ -115,9 +116,9 @@ export function installLocalSaphiraPreview({THREE,actor,player,city,startButton,
       detach();model=loaded;loaded=null;mixer=nextMixer;model.name="Saphira · prévia pessoal";
       for(const [o] of original)o.visible=false;
       actor.root.add(model);actor.root.rotation.y=0;actor.root.position.set(placement.ground.x,placement.ground.y,placement.ground.z);
-      actor.stats={status:"local-saphira-visual-qa",finalAsset:false,boneCount:bones,meshCount:meshes,clips:gltf.animations.map(a=>a.name),fileBytes:selected.size,distribution:"browser-only"};
+      actor.stats={status:"local-saphira-visual-qa",finalAsset:false,boneCount:bones,meshCount:meshes,clips:gltf.animations.map(a=>a.name),fileBytes:selected.size,distribution:"browser-only",candidate:candidate?.version||"H12",previewClip:clip.name};
       onPlaced(placement);
-      status.textContent=isV17?"V17 · inspeção técnica de repouso, asas abertas de 68 m. Sem voo, montaria ou recolhimento final.":"Saphira carregada. Entre no mundo para inspecionar. Recolhimento e colisões experimentais.";
+      status.textContent=candidate?candidate.version+" · inspeção técnica de "+(flex?"flexão das asas":"repouso")+", envergadura de 68 m. Sem voo, montaria ou recolhimento final.":"Saphira carregada. Entre no mundo para inspecionar. Recolhimento e colisões experimentais.";
       return true;
     }catch(e){release(loaded);status.textContent="Falha na prévia: "+(e?.message||String(e));return false;}
   }
