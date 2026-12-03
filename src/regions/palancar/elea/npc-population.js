@@ -48,7 +48,7 @@ export const CARVAHALL_NPC_POPULATION = {
       evidence: "Eragon, Strangers in Carvahall: Baldor opera os foles da forja. O turno é inferido.",
       scale: 1.01, speed: 0.68,
       previousRoute: outdoor([[-7.3,-28.2,7],[-3.4,-26.4,6],[0.5,-30.6,7],[-4.8,-33.1,5]]),
-      route: [{position:[-16.53,0.14,-37.95],dwell:14,mode:"work",yaw:0,station:"horst-bellows-work"},{position:[-16.53,0.14,-36.95],dwell:3,mode:"idle",yaw:0}]
+      route: [{position:[-16.53,0.14,-37.95],dwell:14,mode:"work",yaw:0,station:"horst-bellows-work",audioCue:{type:"work.bellows",period:1.5,offset:.35+.375}},{position:[-16.53,0.14,-36.95],dwell:3,mode:"idle",yaw:0}]
     },
     {
       id: "sloan", displayName: "Sloan", identityType: "named", profession: "Açougueiro", visualKey: "workerMale",
