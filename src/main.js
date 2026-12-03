@@ -2,7 +2,7 @@ import {createRegionalEnvironment} from "./core/regional-environment.mjs?v=regio
 import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible-solo-v6-20261202";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
-import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=public-solo-no-invite-v3-20261202";
+import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=saphira-access-v17-qa-20261203";
 import {bootJournal} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
 import {uniqueGeometryBytes} from "./core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "./core/mobile-render-profile.mjs?v=mobile-renderer-2-integrated-20261203";
@@ -545,7 +545,7 @@ async function prepareWorld() {
     if(saphiraLocalQA){
       startButton.disabled=true;
       try{
-        const {installLocalSaphiraPreview}=await import("./player/saphira-local-preview.js?v=saphira-safe-placement-20261202");
+        const {installLocalSaphiraPreview}=await import("./player/saphira-local-preview.js?v=saphira-access-v17-qa-20261203");
         if(!disposed)saphiraPreviewController=installLocalSaphiraPreview({
           THREE,actor:saphira,player:eragon,city,startButton,
           safePoint:(point,radius)=>safeTestPoint(city,collisionWorld,point,radius),
@@ -581,7 +581,7 @@ startButton.addEventListener("click", async () => {
     if(!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=h12-deep-preview-v2-20261203");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-access-v17-qa-20261203");
       bootJournal.mark("native-saphira");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase});
       if(disposed){loaded.dispose();return;}

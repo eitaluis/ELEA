@@ -8,7 +8,7 @@ import {nativeFlightClip,nativeRecallConfig,recallAnimation} from "./saphira-mot
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
-import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=saphira-solo-forest-20261202";
+import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=saphira-access-v17-qa-20261203";
 const CLIP="Ground_Compact_H11_Test";
 
 function releaseShared(root){

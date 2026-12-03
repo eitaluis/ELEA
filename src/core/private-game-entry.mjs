@@ -15,3 +15,11 @@ export function companionAccess({eastPreview=false,interiorPreview=false,saphira
  const ready=!publicSolo&&!interiorPreview&&!saphiraLocalQA&&serverStatus?.protocol===1;
  return {online:!!ready&&!eastPreview&&!privateSolo,privateSaphira:!!ready&&serverStatus?.privateSaphira===true};
 }
+
+// Explicit link: the public origin remains invite-free and never redirects.
+export function privateSoloEntryURL(href){
+ const u=new URL(href);if(!isPagesSolo(href)||["interiorPreview","saphiraPreview","eastLinkQA"].some(k=>u.searchParams.get(k)==="1"))return null;
+ const target=new URL("/",PRIVATE_ORIGIN);target.searchParams.set("mode","solo");
+ if(u.searchParams.get("region")==="du-weldenvarden-west")target.searchParams.set("region","du-weldenvarden-west");
+ return target.href;
+}

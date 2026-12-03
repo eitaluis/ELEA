@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {privateGameRedirect,privateGameExpected,privateSoloRequested,publicSoloPreview,publicSaphiraRequested,companionAccess,PRIVATE_ORIGIN} from "../src/core/private-game-entry.mjs";
+import {privateSoloEntryURL,privateGameRedirect,privateGameExpected,privateSoloRequested,publicSoloPreview,publicSaphiraRequested,companionAccess,PRIVATE_ORIGIN} from "../src/core/private-game-entry.mjs";
 import {previewURL,FOREST} from "../src/core/region-preview.mjs";
 test("Pages defaults to public solo without redirect",()=>{
  const base="https://eitaluis.github.io/ELEA/";
@@ -30,3 +30,12 @@ test("private solo remains solo across regions without retaining secrets",()=>{
 });
 
 test("all Pages paths remain invite-free; private authorization cannot leak into public solo",()=>{const base="https://eitaluis.github.io/ELEA/";for(const q of ["","?region=du-weldenvarden-west","?gpu=safe","?render=direct","?mode=online","?publicPreview=1","?interiorPreview=1","?saphiraPreview=1"]){assert(!publicSaphiraRequested(base+q));assert.equal(privateGameRedirect(base+q),null);}const serverStatus={protocol:1,privateSaphira:true};assert.deepEqual(companionAccess({publicSolo:true,publicSaphira:true,serverStatus}),{online:false,privateSaphira:false});assert.deepEqual(companionAccess({publicSolo:true,serverStatus:null}),{online:false,privateSaphira:false});assert(!publicSaphiraRequested(previewURL(base,FOREST)));});
+
+test("explicit private solo link preserves forest and strips QA or secrets",()=>{
+ const base="https://eitaluis.github.io/ELEA/";
+ assert.equal(privateSoloEntryURL(base),PRIVATE_ORIGIN+"/?mode=solo");
+ assert.equal(privateSoloEntryURL(base+"?region=du-weldenvarden-west&invite=secret"),PRIVATE_ORIGIN+"/?mode=solo&region=du-weldenvarden-west");
+ for(const q of ["?saphiraPreview=1","?interiorPreview=1","?eastLinkQA=1"])assert.equal(privateSoloEntryURL(base+q),null);
+ assert.equal(privateSoloEntryURL(PRIVATE_ORIGIN+"/"),null);
+ assert.equal(privateGameRedirect(base),null);
+});

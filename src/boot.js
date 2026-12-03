@@ -1,3 +1,4 @@
+import {privateSoloEntryURL} from "./core/private-game-entry.mjs?v=saphira-access-v17-qa-20261203";
 import {offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {bootJournal,interruptedEntry} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
 import {activeRegion} from "./core/region-preview.mjs?v=desktop-startup-v1-20261203";
@@ -15,6 +16,12 @@ if (loadingStatus) loadingStatus.textContent = "INICIANDO MOTOR 3D";
 if (loadingProgress) loadingProgress.style.width = "4%";
 if (startButton) startButton.disabled = true;
 
+const privateSoloLink=privateSoloEntryURL(location.href);
+if(privateSoloLink&&startButton){
+ const link=document.createElement("a");link.href=privateSoloLink;link.textContent="Jogar solo com Saphira 3D";link.style.cssText="display:block;margin:12px 0;color:inherit;text-decoration:underline";
+ const note=document.createElement("p");note.textContent="Prévia pública: Saphira provisória. O modo solo privado carrega o dragão 3D com seu convite.";note.style.cssText="font-size:12px;line-height:1.4;margin:8px 0";
+ startButton.before(note,link);
+}
 function beginBoot(){
 // Regional preload starts after the import map has been registered.
 const regionPreload=document.createElement("link");regionPreload.rel="modulepreload";regionPreload.crossOrigin="anonymous";regionPreload.href=activeRegion(location.search).scene.replace(/^\.\//,"./src/");document.head.append(regionPreload);
@@ -23,7 +30,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=desktop-startup-v1-20261203");
+      await import("./main.js?v=saphira-access-v17-qa-20261203");
     } catch (error) {
       bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
