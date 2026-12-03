@@ -13,9 +13,9 @@ export function selectFireLights(records,position,limit=4,roomId=undefined){
 export function createFireFixtures(T,scene,{mobile=false,safe=false,renderer=null}={}){
  const records=new Map(),lights=[],models=new Map();let elapsed=0,disposed=false,loaderPromise=null,ktx2=null;
  const maxLights=safe?2:mobile?3:5;
- function register({id,kind,root,flameNodes,position,lit=false,audioProfile=null,roomId=null,marker=null}){
+ function register({id,kind,root,flameNodes,position,lit=false,audioProfile=null,roomId=null,marker=null,follow=null}){
   const spec=FIRE_ASSETS[kind];if(disposed||!spec||!id||records.has(id)||!root||!Array.isArray(flameNodes)||!flameNodes.length||!Array.isArray(position)||position.length!==3||!position.every(Number.isFinite))return false;
-  const r={id,kind,root,flameNodes,position:[...position],lit:!!lit,range:spec.range,power:spec.power,audioProfile,roomId,marker};
+  const r={id,kind,root,flameNodes,position:[...position],lit:!!lit,range:spec.range,power:spec.power,audioProfile,roomId,marker,follow};
   records.set(id,r);for(const node of flameNodes)node.visible=r.lit;return true;
  }
  async function makeLoader(){
@@ -68,7 +68,7 @@ export function createFireFixtures(T,scene,{mobile=false,safe=false,renderer=nul
  }
  // The approved handheld model has baked emissive flame and an explicit light
  // marker; it is an already-burning portable source, never an unlit target.
- async function placePortable({id,parent,position,roomId=null}){
+ async function placePortable({id,parent,position,roomId=null,follow=null,audioProfile=null}){
   if(disposed||!parent||records.has(id)||!Array.isArray(position)||position.length!==3||!position.every(Number.isFinite))return null;
   const {root,flameNodes,lod}=await loadApproved("handheld");if(disposed)return null;
   root.updateMatrixWorld(true);const bbox=new T.Box3().setFromObject(root),size=bbox.getSize(new T.Vector3());
@@ -76,14 +76,14 @@ export function createFireFixtures(T,scene,{mobile=false,safe=false,renderer=nul
   root.position.set(position[0]-(bbox.min.x+bbox.max.x)*.5,position[1]-bbox.min.y,position[2]-(bbox.min.z+bbox.max.z)*.5);
   root.name=id;parent.add(root);root.updateWorldMatrix(true,true);
   const marker=flameNodes[0],anchor=marker.getWorldPosition(new T.Vector3()).toArray();
-  if(!register({id,kind:"handheld",root,flameNodes,position:anchor,lit:true,roomId,marker})){parent.remove(root);return null;}
+  if(!register({id,kind:"handheld",root,flameNodes,position:anchor,lit:true,roomId,marker,follow,audioProfile})){parent.remove(root);return null;}
   return {id,kind:"fire-source",root,object:root,lod,anchor,size:size.toArray(),marker,grip:[(bbox.min.x+bbox.max.x)*.5,bbox.min.y+.15,(bbox.min.z+bbox.max.z)*.5],isLit:()=>records.get(id)?.lit===true};
  }
  function isLit(id){return records.get(id)?.lit===true;}
  function setLit(id,lit){const r=records.get(id);if(!r||r.kind==="handheld"&&!lit)return false;r.lit=!!lit;r.flameNodes.forEach(n=>n.visible=r.lit);return true;}
  function unregister(id){const r=records.get(id);if(!r)return false;records.delete(id);for(const n of r.flameNodes)n.visible=false;return true;}
  function update(dt,position,roomId=undefined){if(disposed||!position)return;elapsed=(elapsed+Math.max(0,Math.min(.2,dt||0)))%100000;
-  for(const r of records.values())if(r.marker&&r.root.parent)r.position=r.marker.getWorldPosition(new T.Vector3()).toArray();
+  for(const r of records.values()){if(r.follow){const room=r.follow(r.root);if(room!==undefined)r.roomId=room;}if(r.marker&&r.root.parent)r.position=r.marker.getWorldPosition(new T.Vector3()).toArray();}
   const candidates=selectFireLights([...records.values()].map(r=>({...r,visible:r.root.visible!==false})),position,maxLights,roomId);
   if(candidates.length&&!lights.length){for(let i=0;i<maxLights;i++){const l=new T.PointLight(0xffab56,0,7,2);l.castShadow=false;l.name="ELEA local fire light";scene.add(l);lights.push(l);}}
   lights.forEach((l,i)=>{const r=candidates[i];if(!r){l.intensity=0;return;}const phase=r.position[0]*.13+r.position[2]*.31;l.position.fromArray(r.position);l.distance=r.range;l.intensity=r.power*(.93+.07*Math.sin(elapsed*8.1+phase)+.035*Math.sin(elapsed*13.7-phase));});

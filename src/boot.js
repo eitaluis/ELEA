@@ -32,7 +32,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=forest-cover-parity-v1-map-atlas-v2-20261203");
+      await import("./main.js?v=forest-cover-parity-v1-map-atlas-v2-20261203-torch-v1");
     } catch (error) {
       bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
