@@ -174,9 +174,9 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Two local continuous blockouts plus parameterized eastern corridor geometry and streaming module in technical QA; corridor not mounted in the game. Global production origins and interregional travel remain disabled.",
+  "notes": "Explicit public solo corridor QA mounts Palancar and streamed corridor, lazily requests the translated forest, and reuses existing actor state. Contract tests passed; browser traversal and publication pending. Global production origins and interregional travel remain disabled.",
   "corridorQA": {
-    "status": "geometry-and-streaming-module-not-mounted",
+    "status": "mounted-opt-in-solo-contract-tested-browser-pending",
     "module": "src/regions/east/east-link.mjs",
     "frameContract": "src/core/region-frame.mjs",
     "from": "northern-plains east edge",
@@ -199,10 +199,27 @@
     "cellTargetMeters": 2048,
     "productionEnabled": false,
     "remaining": [
+      "browser walk test",
+      "mobile physical device and performance QA",
+      "regional environment blending",
+      "unload retained regional meshes while preserving NPC state",
       "crossing from fork to eastern boundary and canonical river turn",
       "validate surveyed scale",
-      "mount shared scene/physics/audio/NPC streaming",
-      "browser and mobile QA"
-    ]
+      "mounted flight and multiplayer validation"
+    ],
+    "sceneEntry": "src/regions/east/east-link-scene.mjs",
+    "previewQuery": "?publicPreview=1&eastLinkQA=1",
+    "contractTest": "https://github.com/eitaluis/ELEA/actions/runs/47014148198",
+    "destinations": [
+      45,
+      46,
+      47,
+      51,
+      52,
+      53,
+      54,
+      55
+    ],
+    "forestLoadDistanceMeters": 4500
   }
 }
