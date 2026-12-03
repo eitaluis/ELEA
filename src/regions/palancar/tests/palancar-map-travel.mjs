@@ -3,7 +3,7 @@ import {destinationLabel,mapHit} from "../../../ui/regional-map.mjs";
 import {safeTestPoint} from "../../../core/test-travel.js";
 import {CollisionWorld} from "../../../core/collision.js";
 import {roadX,riverX,heightAt,walkHeightAt,REGION_BOUNDS} from "../elea/modules/topography-ristvak-v1.js";
-import {southDestinations} from "../elea/modules/south-palancar.js";
+import {SOUTH,southDestinations} from "../elea/modules/south-palancar.js";
 import {therinsfordBuildings} from "../elea/modules/therinsford-blockout.js";
 import {bridgeStructurePlan} from "../elea/modules/therinsford-bridge.js";
 assert.equal(destinationLabel({label:"Therinsford (blockout)"}),"Therinsford (em construção)");
@@ -17,3 +17,7 @@ const destinations=[...southDestinations(roadX,riverX,walkHeightAt),...["mill","
 assert.equal(destinations.length,12);
 for(const d of destinations)assert(safeTestPoint(city,coll,d.position),"Unsafe destination "+d.key);
 console.log("12 southern destinations passed terrain/static building/bridge checks; four map selection assertions passed.");
+
+const bridgeArrival=destinations.find(d=>d.key===10),villageArrival=destinations.find(d=>d.key===11);
+assert(SOUTH.bridgeStart-bridgeArrival.position[2]>=0&&SOUTH.bridgeStart-bridgeArrival.position[2]<=10,"Bridge arrival must be near the actual bridge");
+assert(Math.min(...buildings.filter(b=>b.kind==="home").map(b=>Math.hypot(b.x-villageArrival.position[0],b.z-villageArrival.position[2])))<=15,"Village arrival must be among the houses");
