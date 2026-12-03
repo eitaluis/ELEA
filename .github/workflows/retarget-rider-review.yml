@@ -1,0 +1,39 @@
+name: Retarget shared climb for rider review
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/retarget-rider-review.yml"
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  retarget:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        actor: [arya-a01, murtagh-m01]
+    env:
+      ELEA_RIDER_REVIEW: ${{ matrix.actor }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47049490358
+          name: rider-review-${{ matrix.actor }}
+          path: review
+      - run: npm install --no-save --no-package-lock three@0.160.0
+      - run: node --experimental-default-type=module tools/retarget-mount-climb.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared-climb-${{ matrix.actor }}
+          path: review/
+          if-no-files-found: error
+          retention-days: 14
