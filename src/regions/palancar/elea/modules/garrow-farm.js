@@ -11,8 +11,8 @@ export function farmTestDestinations(heightAt){return [
  {key:2,id:"igualda",label:"Igualda · mirante inferior",x:roadX(-425)+12,z:-425,yaw:0},
  {key:3,id:"fields",label:"Campos do vale",x:roadX(2000),z:2000,yaw:Math.PI},
  {key:4,id:"anora",label:"Margem do Anora",x:riverX(8000)+riverHalfWidth(8000)+16,z:8000,yaw:Math.PI/2},
- {key:5,id:"garrow",label:"Fazenda de Garrow",x:FARM.junction[0]+1,z:FARM.junction[1],yaw:Math.PI/2},
- {key:6,id:"south",label:"Vale sul · área em construção",x:roadX(17500),z:17500,yaw:Math.PI}
+ {key:5,id:"garrow",label:"Fazenda de Garrow · frente da casa",x:FARM.house[0]+9,z:FARM.house[1],yaw:Math.PI/2},
+ {key:6,id:"south",label:"Vale sul · trecho de estrada em construção",x:roadX(17500),z:17500,yaw:Math.PI}
  ].map(v=>({...v,position:[v.x,heightAt(v.x,v.z),v.z]}));}
 export function createGarrowFarm(T,root,heightAt,renderer,notify=()=>{},{mobile=false}={}){
  const plan=farmPlan(),group=new T.Group(),geo=new Set(),mats=new Set(),tex=new Set(),colliders=[],interactables=[],doors=[],roofs=[];
