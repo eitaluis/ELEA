@@ -16,3 +16,7 @@ test("Pages stays solo and invite-free even with online query or stale lobby sel
 
 import {mobileEntryPhase,deferredEntryReady} from "../src/core/mobile-entry.mjs";
 test("mobile separates initial GPU render, locality streaming and simulation",()=>{assert.deepEqual([0,1,2,3,4].map(mobileEntryPhase),["initial-render","locality-stream","locality-render","simulation","simulation"]);assert(!deferredEntryReady(11,2));assert(!deferredEntryReady(20,1));assert(deferredEntryReady(12,1.5));});
+
+import {planWarmup,terrainRowWindows} from "../src/core/mobile-gpu-warmup.mjs";
+test("mobile GPU batches bound object and geometry work without dropping items",()=>{const items=[1,2,3,4,5].map(bytes=>({bytes}));const b=planWarmup(items,{maxObjects:2,maxBytes:6});assert.deepEqual(b.flat(),items);assert(b.every(v=>v.length<=2&&v.reduce((s,x)=>s+x.bytes,0)<=6));assert.deepEqual(planWarmup([{bytes:99}],{maxBytes:6}),[[{bytes:99}]]);});
+test("terrain windows preserve all intervals with one-row normal padding",()=>{const w=terrainRowWindows(101,48);assert.deepEqual(w,[{from:0,to:49,trimStart:0,trimEnd:1},{from:47,to:97,trimStart:1,trimEnd:1},{from:95,to:100,trimStart:1,trimEnd:0}]);assert.equal(w.reduce((s,v)=>s+v.to-v.from-v.trimStart-v.trimEnd,0),100);});

@@ -4,6 +4,7 @@ import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGrap
 import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=public-solo-no-invite-v3-20261202";
 import {bootJournal} from "./core/boot-journal.mjs?v=boot-journal-v1";
 import {mobileEntryPhase,deferredEntryReady} from "./core/mobile-entry.mjs?v=mobile-entry-v5";
+import {createMobileGpuWarmup} from "./core/mobile-gpu-warmup.mjs?v=mobile-gpu-v6";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day-night-v9-20261202";
@@ -25,7 +26,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-entry-guard-v2-20261202";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-panel-v1-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=weather-preview-v12-20261202";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=mobile-gpu-v6-20261202";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -239,7 +240,7 @@ let noticeTimer = 0;
 let saphira = null;
 let started = false;
 let frameStage = 'prepare', renderedFrames = 0, frameError = null;
-let entryFrames=0,entryElapsed=0,deferredEntryStarted=false,deferredNpcStarted=false;
+let entryFrames=0,entryElapsed=0,deferredEntryStarted=false,deferredNpcStarted=false,mobileWarmup=null,mobileWarmupDone=false;
 let animationRunning = false;
 let animationFrameId = null;
 let pendingTestJump=null;
@@ -540,7 +541,7 @@ startButton.addEventListener("click", async () => {
   const choice=entryChoice(location.href,(onlineAvailable||privateSaphiraAvailable)?lobby.values():{character:"eragon",online:false,invite:""});
   joining=true;lobby.busy(true);
   // Resume the AudioContext within the user gesture on desktop or mobile.
-  void audio.unlock({deferSamples:mobileQuality}).catch(error=>console.warn("Audio unavailable:",error));
+  if(!mobileQuality)void audio.unlock().catch(error=>console.warn("Audio unavailable:",error));
   try{
     let placement=null,nativeModule=null;
     if(!publicSolo&&privateSaphiraAvailable){
@@ -672,6 +673,8 @@ function updateCamera(dt, snap = false) {
   }
 }
 
+function unlockMobileAudio(){if(disposed||!started)return;bootJournal.mark("entry-audio-unlock");void audio.unlock({deferSamples:true}).then(()=>{if(deferredEntryStarted)return audio.startSamples();}).catch(error=>console.warn("Mobile audio:",error));}
+
 function startAnimation() {
   if (animationRunning) return;
   animationRunning = true;
@@ -689,6 +692,21 @@ function animate() {
   try {
   const elapsedReal=clock.getDelta(),dt=Math.min(elapsedReal,0.05);
   if(mobileQuality){
+    if(!mobileWarmupDone){
+      if(!mobileWarmup){
+        bootJournal.mark("entry-gpu-plan");
+        updateCamera(.016,true);
+        mobileWarmup=createMobileGpuWarmup(THREE,scene,camera);
+      }
+      frameStage="entry-gpu-batch";
+      bootJournal.mark(frameStage,mobileWarmup.snapshot());
+      if(mobileWarmup.step(()=>renderPipeline.render(0))){
+        animationFrameId=requestAnimationFrame(animate);return;
+      }
+      bootJournal.mark("entry-gpu-batches-complete",mobileWarmup.snapshot());
+      mobileWarmup=null;mobileWarmupDone=true;
+      animationFrameId=requestAnimationFrame(animate);return;
+    }
     const phase=mobileEntryPhase(entryFrames);
     if(phase!=="simulation"){
       frameStage="entry-"+phase;bootJournal.mark(frameStage);
@@ -834,6 +852,7 @@ function animate() {
     if(entryFrames===4){
       bootJournal.mark("first-playable-frame");
       loading.classList.add("is-hidden");quickMenu.show();syncOrientation();
+      if(!new URLSearchParams(location.search).has("noaudio"))window.addEventListener("pointerdown",unlockMobileAudio,{once:true,capture:true});
     }
     if(!deferredEntryStarted&&deferredEntryReady(entryFrames,entryElapsed)){
       deferredEntryStarted=true;
@@ -1025,6 +1044,7 @@ window.ELEA_RUNTIME = {
     environmentSky.dispose();
     window.removeEventListener('resize',onResize);
     document.removeEventListener('visibilitychange',syncOrientation);
+    window.removeEventListener('pointerdown',unlockMobileAudio,true);
     started = false;
     input.enabled = false;
     input.reset();

@@ -8,7 +8,7 @@ import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,heightAt as
 import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palancar.js";
 import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=palancar-topology-cache-v1-20261202";
 import { createCarvahallMaterials } from "./materials.js";
-import { buildCarvahallLandscape } from "./landscape.js?v=plains-exit-qa-v1";
+import { buildCarvahallLandscape } from "./landscape.js?v=mobile-gpu-v6-20261202";
 import { buildCarvahallArchitecture } from "./architecture.js?v=fire-fixture-pilot-v11-20261202";
 import { addCarvahallNaturalAssets } from "./natural-assets.js?v=mobile-entry-v5-20261202";
 
@@ -25,8 +25,8 @@ export async function buildCarvahallBlockout(THREE, root, notify = () => {}, ren
     foamTexture.colorSpace=THREE.NoColorSpace;foamTexture.wrapS=foamTexture.wrapT=THREE.RepeatWrapping;foamTexture.needsUpdate=true;foamStatus="prepared-mask-loaded";
    }catch(e){foamStatus="procedural-fallback: "+String(e.message||e);}finally{clearTimeout(timer);}
   }
-  const landscape = buildCarvahallLandscape(THREE, root, materials,foamTexture,renderer);
   const mobile=lowMemory??(typeof navigator!=="undefined"&&(navigator.maxTouchPoints>0||(typeof window!=="undefined"&&window.matchMedia("(max-width: 760px)").matches)));
+  const landscape = buildCarvahallLandscape(THREE, root, materials,foamTexture,renderer,{mobile});
   const loadNatural=()=>addCarvahallNaturalAssets(THREE,root,renderer,landscape.heightAt,onProgress,worldScene,{lowMemory:mobile}),loadPoly=()=>loadPolyHavenEnvironment(THREE,root,renderer,mobile?"mobile":"desktop",onProgress);
   const [naturalAssets,poly]=renderer?(mobile?[await loadNatural(),await loadPoly()]:await Promise.all([loadNatural(),loadPoly()])):[{status:{},update(){},dispose(){}},{status:{},surfaceMaterials:{},metrics:{},skyFile:null,dispose(){}}];
   const granite=naturalAssets.graniteMaterial,frost=naturalAssets.frostMaterial;
