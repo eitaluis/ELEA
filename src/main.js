@@ -31,7 +31,7 @@ import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
 import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
-import { bindQuickMenu } from "./ui/quick-menu.js?v=elea-ui-a-v1-20261203";
+import { bindQuickMenu } from "./ui/quick-menu.js?v=palancar-map-travel-v1-20261203";
 import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=east-edge-continuity-v1";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
@@ -339,7 +339,7 @@ function registerTestDestinations(){
 function requestTestJump(key){
  if(nativeSaphiraInstance?.mountAssistActive())return false;
  if(!started||!input.enabled||!animationRunning||quickMenu.open()||vitals.ratio('eragon')<=0||guidedFlight.active||(isOnline()&&Number(key)===9))return false;
- if(!listTestDestinations().some(d=>d.key===Number(key)))return false;
+ if(!listTestDestinations().some(d=>d.key===Number(key))){showNotice("Destino indisponível: terreno, colisão ou modo de teste.");return false;}
  if(eragon.interactionLocked||interactions.poseState){showNotice("Levante-se antes de saltar para outro lugar.");return false;}
  pendingTestJump=Number(key);return true;
 }
