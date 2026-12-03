@@ -118,7 +118,6 @@ export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=nu
 // existing wall/furniture envelopes or above actor headroom; no new blockers.
 function buildCraftDetails(T,p,M,b,y,h,rise,box,mesh){
  const {x,z,w,d,side,door,kind}=b;
- const mill=kind==="mill";
  const beam=(a,c,thick=.18,mat=M.darkWood)=>{
   const v=new T.Vector3(c[0]-a[0],c[1]-a[1],c[2]-a[2]);
   const o=box(p,(a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2,thick,v.length(),thick,mat);
@@ -126,12 +125,12 @@ function buildCraftDetails(T,p,M,b,y,h,rise,box,mesh){
  };
  // Foundation strips share the existing wall footprint. Leave the doorway open.
  for(const k of [-1,1]){
-  box(p,x,y+.22,z+k*d/2,w,.44,.24,M.stone);
-  box(p,x+side*w/2,y+.22,z+k*(d+door)/4,.24,.44,(d-door)/2,M.stone);
-  box(p,x,y+h-.13,z+k*d/2,w,.25,.24,M.darkWood);
+  box(p,x,y+.22,z+k*d/2,w,.44,.254,M.stone);
+  box(p,x+side*w/2,y+.22,z+k*(d+door)/4,.254,.44,(d-door)/2,M.stone);
+  box(p,x,y+h-.13,z+k*d/2,w,.25,.254,M.darkWood);
  }
- box(p,x-side*w/2,y+.22,z,.24,.44,d,M.stone);
- box(p,x-side*w/2,y+h-.13,z,.24,.25,d,M.darkWood);
+ box(p,x-side*w/2,y+.22,z,.254,.44,d,M.stone);
+ box(p,x-side*w/2,y+h-.13,z,.254,.25,d,M.darkWood);
  // Vertical timber framing on both faces of the long walls; shallow geometry
  // is contained within the 24 cm wall, so existing collider remains valid.
  for(const k of [-1,1]){
