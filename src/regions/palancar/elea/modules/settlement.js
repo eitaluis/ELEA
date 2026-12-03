@@ -3,14 +3,14 @@ import {buildTherinsford} from "./therinsford-blockout.js?v=therinsford-stable-v
 import {fetchSpineRelief} from "./spine-relief.js";
 import {southDestinations} from "./south-palancar.js?v=palancar-arrival-v1-20261203";
 import {upperDestinations,upperFlightRoute} from "./upper-spine.js?v=palancar-topology-cache-v1-20261202";
-import {loadPolyHavenEnvironment} from "./polyhaven.js?v=east-stone-qa-v1";
+import {loadPolyHavenEnvironment} from "./polyhaven.js?v=forest-cover-parity-v1";
 import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,heightAt as terrainHeightAt} from "./topography-ristvak-v1.js";
 import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palancar.js";
 import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=palancar-arrival-v1-20261203";
 import { createCarvahallMaterials } from "./materials.js";
 import { buildCarvahallLandscape } from "./landscape.js?v=mobile-resident-v11-terrain-20261203";
 import { buildCarvahallArchitecture } from "./architecture.js?v=mobile-renderer-2-integrated-20261203-fire-placement-v1-fire-contact-pilot1-fire-qa2";
-import { addCarvahallNaturalAssets } from "./natural-assets.js?v=forest-parity-qa-v1";
+import { addCarvahallNaturalAssets } from "./natural-assets.js?v=forest-cover-parity-v1";
 
 export async function buildCarvahallBlockout(THREE, root, notify = () => {}, renderer = null, onProgress = () => {}, worldScene = root.parent, {lowMemory,fireFixtures,firePreview=false} = {}) {
   const materials = createCarvahallMaterials(THREE);
