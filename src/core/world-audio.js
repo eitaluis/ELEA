@@ -4,6 +4,7 @@ const point=value=>Array.isArray(value)?{x:+value[0]||0,y:+value[1]||0,z:+value[
 const AUDIO_PROTOTYPE="recorded-biome-and-spatial-fauna";
 const weatherBank={"weather.rain.open":"rain-open","weather.rain.leaves":"rain-leaves","weather.rain.shelter":"rain-shelter"};
 const weatherBeds=Object.keys(weatherBank);
+const thunderBank={"weather.thunder.distant":"thunder-distant","weather.thunder.rolling":"thunder-rolling"};
 const dragonCues=new Set(["dragon.wingbeat","dragon.takeoff","dragon.land","dragon.step","dragon.breath","dragon.growl","dragon.roar","dragon.bite","dragon.fire"]);
 const natureBank={"ambience.river":"river","ambience.waterfall":"waterfall","ambience.flock":"flock","ambience.wind":"wind","ambience.leaves":"leaves","ambience.forestBirds":"forest-birds"};
 const bank={
@@ -66,6 +67,10 @@ export class WorldAudio {
     this.ambientLevels={wind:0,leaves:0,forestBirds:0,daylight:1};
     this.weatherLevels={rain:0,open:0,leaves:0,shelter:0};
     this.weatherLoad=null;
+    this.thunderLoad=null;
+    this.thunderVoice=null;
+    this.lastThunderEvent=0;
+    this.thunderEvents=0;
   }
 
   async unlock({deferSamples=false}={}){
@@ -370,9 +375,52 @@ export class WorldAudio {
     })();
   }
 
+  _ensureThunderBank(){
+    if(!this.context||!this.sampleBankReady||this.thunderLoad)return;
+    const context=this.context;
+    this.thunderLoad=(async()=>{
+      if(this.weatherLoad)await this.weatherLoad;
+      for(const [id,name] of Object.entries(thunderBank)){
+        if(this.context!==context)return;
+        if(!this.samples.has(id)){
+          try{await this.registerSample(id,new URL("../../assets/audio/weather/"+name+".ogg",import.meta.url).href);}
+          catch{if(this.context===context)this.sampleFailures.push(id);}
+          await this._sampleYield();
+        }
+      }
+    })();
+  }
+  _updateThunder(weather,indoors,time){
+    if(weather?.storm>.4)this._ensureThunderBank();
+    if(this.thunderVoice){
+      const voice=this.thunderVoice;
+      voice.filter.frequency.setTargetAtTime(indoors?720:3400,time,.30);
+      voice.gain.gain.setTargetAtTime(voice.level*(indoors?.46:1),time,.30);
+    }
+    if(!weather?.thunderDue||!Number.isInteger(weather.stormEvent)||weather.stormEvent<=this.lastThunderEvent)return false;
+    this.lastThunderEvent=weather.stormEvent;
+    const c=this.context;
+    if(!this.playing||this.muted||!c||c.state!=="running"||this.thunderVoice||this.active.size>=this.maxVoices)return false;
+    const delay=clamp(Number.isFinite(weather.thunderDelay)?weather.thunderDelay:6,3.2,8.4);
+    const preferred=delay<5.6?"weather.thunder.rolling":"weather.thunder.distant";
+    const sample=this.samples.get(preferred)||this.samples.get(preferred==="weather.thunder.rolling"?"weather.thunder.distant":"weather.thunder.rolling");
+    if(!sample)return false;
+    const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
+    const level=.60-(delay-3.2)*.045;
+    source.buffer=sample;source.loop=false;filter.type="lowpass";filter.frequency.value=indoors?720:3400;gain.gain.value=level*(indoors?.46:1);
+    source.connect(filter);filter.connect(gain);gain.connect(this.buses.ambience);
+    const voice={nodes:[source,filter],gain,filter,panner:null,level};
+    this.active.add(voice);this.thunderVoice=voice;
+    source.onended=()=>{for(const node of voice.nodes)try{node.disconnect();}catch{}try{gain.disconnect();}catch{}this.active.delete(voice);if(this.thunderVoice===voice)this.thunderVoice=null;};
+    try{source.start(time);}catch{source.onended();return false;}
+    this.thunderEvents++;this.sampleEvents++;this.events++;this.eventTypes["weather.thunder"]=(this.eventTypes["weather.thunder"]||0)+1;
+    return true;
+  }
+
   _updateWeather(weather,canopy,indoors,time){
     const rain=clamp(Number.isFinite(weather?.rain)?weather.rain:0,0,1);
     if(rain>.001)this._ensureWeatherBank();
+    this._updateThunder(weather,indoors,time);
     const strength=rain**.8;
     const hasShelter=this.recordedBeds.has("weather.rain.shelter");
     const hasLeaves=this.recordedBeds.has("weather.rain.leaves");
@@ -547,7 +595,7 @@ export class WorldAudio {
     }
   }
 
-  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,sampleBankReady:this.samplesReady(),sampleRate:this.context?.sampleRate??null,decodedSampleBytes:[...this.samples.values()].reduce((n,v)=>n+v.length*v.numberOfChannels*4,0),animalCallVariants:Object.fromEntries(Object.entries(bank).filter(([key])=>key.startsWith("animal.call:")).map(([key,ids])=>[key.slice(12),ids.filter(id=>this.samples.has(id)).length])),recordedAmbience:[...this.recordedBeds.keys()],acousticZone:{...this.acousticState},ambientLevels:{...this.ambientLevels},weatherLevels:{...this.weatherLevels},weatherRecordings:weatherBeds.filter(id=>this.recordedBeds.has(id)),workCues:{...this.workCues},workVariants:Object.fromEntries(Object.entries(bank).filter(([key])=>key.startsWith("work.")).map(([key,ids])=>[key,ids.filter(id=>this.samples.has(id)).length])),fireSource:this.fireSource,dragonAudio:{...this.dragonAudio,airflowLoaded:this.recordedBeds.has("dragon.airflow"),cueSamples:[...dragonCues].filter(key=>this.samples.has(key)||(bank[key]||[]).some(id=>this.samples.has(id)))},sampleEvents:this.sampleEvents,sampleFailures:[...this.sampleFailures],profile:!!this.profile};}
+  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,sampleBankReady:this.samplesReady(),sampleRate:this.context?.sampleRate??null,decodedSampleBytes:[...this.samples.values()].reduce((n,v)=>n+v.length*v.numberOfChannels*4,0),animalCallVariants:Object.fromEntries(Object.entries(bank).filter(([key])=>key.startsWith("animal.call:")).map(([key,ids])=>[key.slice(12),ids.filter(id=>this.samples.has(id)).length])),recordedAmbience:[...this.recordedBeds.keys()],acousticZone:{...this.acousticState},ambientLevels:{...this.ambientLevels},weatherLevels:{...this.weatherLevels},weatherRecordings:weatherBeds.filter(id=>this.recordedBeds.has(id)),thunder:{recordings:Object.keys(thunderBank).filter(id=>this.samples.has(id)),lastEvent:this.lastThunderEvent,played:this.thunderEvents,active:!!this.thunderVoice},workCues:{...this.workCues},workVariants:Object.fromEntries(Object.entries(bank).filter(([key])=>key.startsWith("work.")).map(([key,ids])=>[key,ids.filter(id=>this.samples.has(id)).length])),fireSource:this.fireSource,dragonAudio:{...this.dragonAudio,airflowLoaded:this.recordedBeds.has("dragon.airflow"),cueSamples:[...dragonCues].filter(key=>this.samples.has(key)||(bank[key]||[]).some(id=>this.samples.has(id)))},sampleEvents:this.sampleEvents,sampleFailures:[...this.sampleFailures],profile:!!this.profile};}
 
   dispose(){
     this.setPlaying(false);
@@ -555,7 +603,7 @@ export class WorldAudio {
     for(const voice of this.active){for(const node of voice.nodes)try{node.stop?.();node.disconnect();}catch{}voice.gain.disconnect();voice.panner?.disconnect();}
     for(const bed of this.recordedBeds.values()){try{bed.source.stop();}catch{}bed.source.disconnect();bed.gain.disconnect();bed.panner?.disconnect();bed.filter?.disconnect();}
     this.recordedBeds.clear();
-    this.active.clear();this.dragonSerials.clear();this.dragonPrior=null;this.callVoice=null;this.stepVoices.clear();this.workPhases.clear();this.tracks.clear();this.samples.clear();this.lastSample.clear();
+    this.active.clear();this.thunderVoice=null;this.dragonSerials.clear();this.dragonPrior=null;this.callVoice=null;this.stepVoices.clear();this.workPhases.clear();this.tracks.clear();this.samples.clear();this.lastSample.clear();
     this.master?.disconnect();
     if(this.context)void this.context.close();
     this.context=null;

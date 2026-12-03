@@ -36,7 +36,7 @@ import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LIN
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
-import { WorldAudio } from "./core/world-audio.js?v=dragon-audio-contract-v1-20261203";
+import { WorldAudio } from "./core/world-audio.js?v=thunder-audio-v17-20261203";
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";

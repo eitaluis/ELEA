@@ -38,3 +38,22 @@ const dryBirds=w.ambientLevels.forestBirds;
 w.update(.05,{player,weather:{rain:.86,wind:1.6}});
 assert(w.ambientLevels.forestBirds<dryBirds);
 console.log("weather audio simulated tests passed");
+
+const th=new WorldAudio({Vector3:class{}});
+let loads=[],starts=0;
+function node(){return {connect(){},disconnect(){},gain:{value:0,setTargetAtTime(v){this.value=v;}},frequency:{value:0,setTargetAtTime(v){this.value=v;}},start(){starts++;}};}
+th.context={state:"running",currentTime:10,createBufferSource:node,createBiquadFilter:node,createGain:node};
+th.buses.ambience=node();th.sampleBankReady=true;th.playing=true;
+th.registerSample=async(id,url)=>{loads.push([id,url]);if(id.startsWith("weather.thunder."))th.samples.set(id,{duration:8});};
+th._updateWeather({rain:.9,storm:0},0,false,10);await th.weatherLoad;assert.equal(loads.length,3);
+th._updateWeather({rain:1,storm:1},0,false,10);await th.thunderLoad;
+assert.equal(loads.length,5);assert(loads[3][1].endsWith("thunder-distant.ogg"));assert(loads[4][1].endsWith("thunder-rolling.ogg"));
+const first={storm:1,stormEvent:1,thunderDue:true,thunderDelay:4.2};
+assert(th._updateThunder(first,false,10));assert.equal(th.thunderEvents,1);assert.equal(starts,1);
+assert.equal(th._updateThunder(first,true,11),false);assert.equal(th.thunderVoice.filter.frequency.value,720);assert.equal(starts,1);
+th.thunderVoice.nodes[0].onended();assert.equal(th.thunderVoice,null);assert.equal(th.active.size,0);
+th.samples.clear();assert.equal(th._updateThunder({...first,stormEvent:2},false,20),false);
+th.samples.set("weather.thunder.distant",{duration:8});assert.equal(th._updateThunder({...first,stormEvent:2},false,21),false);
+assert(th._updateThunder({...first,stormEvent:3,thunderDelay:7.5},false,40));assert.equal(starts,2);
+th.thunderVoice.nodes[0].onended();th.muted=true;assert.equal(th._updateThunder({...first,stormEvent:4},false,60),false);assert.equal(th.thunderEvents,2);
+console.log("thunder audio simulated tests passed");
