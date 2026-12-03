@@ -1,7 +1,7 @@
 import {INTERIOR_PREVIEW,splitWall,previewLightSources} from "./interior-preview.js";
 import {BARN_STORAGE,footprint} from "./approved-interior-layout.js";
 import {FARM} from "./rural-layout.js?v=palancar-topology-cache-v1-20261202";
-import {createGarrowProps} from "./garrow-props.js";
+import {createGarrowProps} from "./garrow-props.js?v=mobile-renderer-2-integrated-20261203";
 import {roadX,riverX,riverHalfWidth} from "./topography-ristvak-v1.js";
 const SOURCES={plaster:"white_plaster_rough_01",wood:"wood_planks_grey",brick:"red_brick",floor:"wood_floor_worn"};
 const ELM="https://vinish-models.pages.dev/broadleaf-trees/elm-tree.glb";
@@ -14,7 +14,7 @@ export function farmTestDestinations(heightAt){return [
  {key:5,id:"garrow",label:"Fazenda de Garrow",x:FARM.junction[0]+1,z:FARM.junction[1],yaw:Math.PI/2},
  {key:6,id:"south",label:"Vale sul · área em construção",x:roadX(17500),z:17500,yaw:Math.PI}
  ].map(v=>({...v,position:[v.x,heightAt(v.x,v.z),v.z]}));}
-export function createGarrowFarm(T,root,heightAt,renderer,notify=()=>{}){
+export function createGarrowFarm(T,root,heightAt,renderer,notify=()=>{},{mobile=false}={}){
  const plan=farmPlan(),group=new T.Group(),geo=new Set(),mats=new Set(),tex=new Set(),colliders=[],interactables=[],doors=[],roofs=[];
  group.name="Garrow farm — original approved architecture";root.add(group);group.visible=false;
  let disposed=false,requested=false;const status={architecture:"integrated-awaiting-visual-QA",textures:{},elm:"not-requested",visible:false};
@@ -73,7 +73,7 @@ export function createGarrowFarm(T,root,heightAt,renderer,notify=()=>{}){
  pan:{limits:[.44,.15,.34],points:[{x:H.x-3.25,y:hb+1.24,z:H.z-1.83,yaw:.4}]},
  pot:{limits:[.30,.30,.30],points:[{x:H.x-2.72,y:hb+1.24,z:H.z-1.58}]},
  ...barnStorage
- },renderer);
+ },renderer,{mobile});
   box(H.x-3,hb+.58,H.z-1.7,1.3,1.15,1.1,M.brick);box(H.x-3,hb+1.19,H.z-1.7,1.4,.10,1.2,M.iron);block("stove",H.x-3,H.z-1.7,1.3,1.1);
  for(let i=0;i<12;i++)cyl(P.x,pb+.16+Math.floor(i/4)*.21,P.z+2.35+(i%4)*.22,.11,.7,M.wood).rotation.z=Math.PI/2;block("firewood",P.x,P.z+2.7,.75,1.15);
  for(let i=0;i<3;i++){cyl(P.x,pb+.76,P.z-2.35-i*.23,.025,1.4,M.wood).rotation.x=.12;box(P.x,pb+.15,P.z-2.35-i*.23,.13,.25,.18,M.iron);}

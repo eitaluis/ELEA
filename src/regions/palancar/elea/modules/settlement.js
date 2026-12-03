@@ -6,10 +6,10 @@ import {upperDestinations,upperFlightRoute} from "./upper-spine.js?v=palancar-to
 import {loadPolyHavenEnvironment} from "./polyhaven.js?v=palancar-topology-cache-v1-20261202";
 import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,heightAt as terrainHeightAt} from "./topography-ristvak-v1.js";
 import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palancar.js";
-import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=palancar-topology-cache-v1-20261202";
+import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=mobile-renderer-2-integrated-20261203";
 import { createCarvahallMaterials } from "./materials.js";
-import { buildCarvahallLandscape } from "./landscape.js?v=mobile-renderer-2-residency-20261203";
-import { buildCarvahallArchitecture } from "./architecture.js?v=mobile-renderer-2-residency-20261203";
+import { buildCarvahallLandscape } from "./landscape.js?v=mobile-renderer-2-integrated-20261203";
+import { buildCarvahallArchitecture } from "./architecture.js?v=mobile-renderer-2-integrated-20261203";
 import { addCarvahallNaturalAssets } from "./natural-assets.js?v=mobile-v10-20261203";
 
 export async function buildCarvahallBlockout(THREE, root, notify = () => {}, renderer = null, onProgress = () => {}, worldScene = root.parent, {lowMemory,fireFixtures,firePreview=false} = {}) {
@@ -40,7 +40,7 @@ export async function buildCarvahallBlockout(THREE, root, notify = () => {}, ren
   if (naturalAssets.status?.ridge) landscape.disableFallbackMountains();
 
   const architecture = buildCarvahallArchitecture(THREE, root, materials, notify, landscape.heightAt,renderer,{fireFixtures,firePreview,mobile});
-  const garrow=createGarrowFarm(THREE,root,landscape.heightAt,renderer,notify);
+  const garrow=createGarrowFarm(THREE,root,landscape.heightAt,renderer,notify,{mobile});
   const therinsford=buildTherinsford(THREE,root,materials,landscape.heightAt,roadX,notify,renderer);
   const bridge=buildBridgeStructure(THREE,root,materials,roadX,landscape.heightAt,terrainHeightAt);
 

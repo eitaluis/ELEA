@@ -1,5 +1,6 @@
 import {advanceStackedVertical} from "../core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import {MOBILE_RESOURCES,uniqueGeometryBytes} from "../core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
 import {verifyRig} from "../core/rig-compatibility.js?v=eragon-rig-equivalence-v1-20261202";
 import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201";
@@ -48,7 +49,7 @@ export class EragonActor {
       let gltf;
       try{gltf=await loader.loadAsync(ERAGON_MODEL_URL);}catch(error){throw Error("Eragon GLB: "+String(error?.message||error),{cause:error});}
       const model = gltf.scene;
-      if(this.lowMemory)this.textureBudget=limitModelTextures(model,512);
+      if(this.lowMemory){this.textureBudget=limitModelTextures(model,MOBILE_RESOURCES.actorTexture);this.geometryBudget=uniqueGeometryBytes(model);}
       model.name = "Eragon_Carvahall_period";
       model.updateMatrixWorld(true);
 

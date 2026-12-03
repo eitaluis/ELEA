@@ -2,7 +2,7 @@ import {makeStaticBoxBatches} from "../../../../core/mobile-render-resources.mjs
 import {INTERIOR_PREVIEW,homePreview,splitWall,previewLightSources} from "./interior-preview.js";
 import {TAVERN_STORAGE,FORGE_TOOLS,homeStorage,footprint} from "./approved-interior-layout.js";
 import {COMMERCIAL} from "./commercial-navigation.js";
-import {createInteriorProps} from "./garrow-props.js";
+import {createInteriorProps} from "./garrow-props.js?v=mobile-renderer-2-integrated-20261203";
 export function buildCarvahallArchitecture(THREE, root, materials, notify, heightAt = () => 0, renderer = null, {fireFixtures,firePreview=false,mobile=false} = {}) {
   const groundAt = (x, z) => Number(heightAt(x, z)) || 0;
   const groundPoint = (x, z) => new THREE.Vector3(x, groundAt(x, z), z);
@@ -741,7 +741,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
   root.add(logs);
 
   const staticBatch=mobile?makeStaticBoxBatches(THREE,root,staticBoxes):null;
-  const interiorProps=renderer?createInteriorProps(THREE,root,approvedFurniture,renderer):null;
+  const interiorProps=renderer?createInteriorProps(THREE,root,approvedFurniture,renderer,{mobile}):null;
   const decorUpdate = {
     update(dt, context = {}) {
       const p=context.player?.root?.position;

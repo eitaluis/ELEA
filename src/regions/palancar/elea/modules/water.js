@@ -23,11 +23,11 @@ export function waterVertex(z,u,fall=false,sec=fall?fallSection(z):waterSection(
  const y=sec.level+bump,zz=fall?sec.z:z,x=sec.left+(sec.right-sec.left)*u;
  return {x,y,z:zz,depth:Math.max(0,y-heightAt(x,zz)),u,v:fall?-y*.025:z*.32};
 }
-export function buildWater(T,root,foamTexture=null,extension=null){
+export function buildWater(T,root,foamTexture=null,extension=null,{mobile=false}={}){
  const extensionSection=z=>{const cx=extension.riverX(z),level=extension.riverY(z)+.055,w=extension.riverHalfWidth(z);const edge=sign=>{let a=0,b=w+9;for(let i=0;i<18;i++){const d=(a+b)*.5;if(extension.heightAt(cx+sign*d,z)<level)a=d;else b=d;}return cx+sign*(b+.06);};return {left:edge(-1),right:edge(1),level};};
  const geos=[],mats=[],meshes=[],time={value:0},size=128,data=new Uint8Array(size*size*4);
  const params=typeof location!=="undefined"?new URLSearchParams(location.search):null,classic=params?.get("render")==="classic";
- const reflectionPreview=!classic&&params?.get("reflections")==="1";
+ const reflectionPreview=!mobile&&!classic&&params?.get("reflections")==="1";
  const reflectionUniforms=reflectionPreview?{uLocalReflection:{value:null},uReflectionMatrix:{value:new T.Matrix4()},uReflectionCenter:{value:new T.Vector3()},uReflectionWeight:{value:0}}:null;
  function reflectionSite(x,y,z){
   if(z>=FALLS.crestZ-22&&z<=FALLS.baseZ+22)return null;
@@ -77,8 +77,8 @@ export function buildWater(T,root,foamTexture=null,extension=null){
     float streak=waterNoise(vec2(across*15.+drift*2.3,advect*2.6));
     float eddies=waterNoise(vec2(across*7.+drift,advect*1.12+17.));
     float bubbles=waterNoise(vec2(across*31.+drift*3.,advect*6.2));
-    float waves=waterNoise(flow+vec2(waterNoise(flow*.47)*1.8,0.));
-    float fine=waterNoise(flow*2.7+vec2(17.3,-uFlowTime*.21));
+    float waves=${mobile?"waterNoise(flow)":"waterNoise(flow+vec2(waterNoise(flow*.47)*1.8,0.))"};
+    float fine=${mobile?"waves":"waterNoise(flow*2.7+vec2(17.3,-uFlowTime*.21))"};
     float edge=1.0-smoothstep(.06,.42,d);
     float foam=${fall?"smoothstep(.28,.78,streak*.50+eddies*.33+bubbles*.17)*.72":"edge*smoothstep(.32,.73,waves*fine)*.63 + smoothstep(.65,.89,waves*fine)*.045"};
     ${foamTexture?`float mask=texture2D(uFoamMask,${fall?"vec2(across*3.+drift*.28,advect*.82)":"vWaterPos.xz*.20-vec2(0.,uFlowTime*.20)"}).r;foam=clamp(foam*(.40+.60*mask)+${fall?".18":".14*edge"}*mask,0.,1.);`:""}
@@ -95,19 +95,19 @@ export function buildWater(T,root,foamTexture=null,extension=null){
    s.fragmentShader=s.fragmentShader.replace("#include <normal_fragment_maps>",`#ifdef USE_NORMALMAP_TANGENTSPACE
     vec2 nUV=${fall?"vec2(vWaterUV.x*4.+drift*.4,advect*.78)":"vec2(vWaterPos.x*.31,vWaterPos.z*.21)"};
     vec3 n1=texture2D(normalMap,nUV+${fall?"vec2(.022,0.)":"vec2(.022,-.13)"}*uFlowTime).xyz*2.0-1.0;
-    vec3 n2=texture2D(normalMap,nUV*2.33+${fall?"vec2(-.038,0.)":"vec2(-.038,-.21)"}*uFlowTime).xyz*2.0-1.0;
+    vec3 n2=${mobile?"n1":`texture2D(normalMap,nUV*2.33+${fall?"vec2(-.038,0.)":"vec2(-.038,-.21)"}*uFlowTime).xyz*2.0-1.0`};
     vec3 mapN=normalize(vec3((n1.xy*.7+n2.xy*.3)*normalScale,max(.25,n1.z)));
     normal=normalize(tbn*mapN);
     #endif
     ${fall?"":"float fresnel=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),4.0);diffuseColor.a=mix(diffuseColor.a,.98,fresnel*.75);"}
    `);
   };
-  m.customProgramCacheKey=()=> (fall?"igualda-freefall-v7":classic?"anora-natural-flow-v5":"anora-pbr-reflection-v8")+Boolean(foamTexture)+(!fall&&reflectionPreview?"-local-reflection":"");mats.push(m);return m;
+  m.customProgramCacheKey=()=> (fall?"igualda-freefall-v7":classic?"anora-natural-flow-v5":"anora-pbr-reflection-v8")+Boolean(foamTexture)+(mobile?"-mobile":"")+(!fall&&reflectionPreview?"-local-reflection":"");mats.push(m);return m;
  }
  const rows=riverSamples(),river=material(false),falls=material(true);
  function strip(name,zs,mat,fall){
   if(zs.length<2)return;
-  const p=[],uv=[],depth=[],idx=[],cols=16;
+  const p=[],uv=[],depth=[],idx=[],cols=mobile?8:16;
   for(let i=0;i<zs.length;i++){const z=zs[i],extra=!fall&&extension&&z>extension.start,sec=fall?fallSection(z):extra?extensionSection(z):waterSection(z);
    for(let k=0;k<=cols;k++){const q=waterVertex(z,k/cols,fall,sec);
     p.push(q.x,q.y,q.z);uv.push(q.u,q.v);depth.push(extra?Math.max(0,q.y-extension.heightAt(q.x,q.z)):q.depth);}
@@ -136,5 +136,5 @@ export function buildWater(T,root,foamTexture=null,extension=null){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});const mist=new T.Points(mg,mm);mist.name="Igualda turbulent plunge spray";mist.userData.eleaReflectionExclude=true;root.add(mist);meshes.push(mist);geos.push(mg);mats.push(mm);
- return {stats:{revision:classic?"seam-continuous-advected-foam-v7":"anora-pbr-reflection-v8",reflection:classic?"previous-environment-map":"animated-roughness-pmrem",cascadeRevision:"seam-continuous-advected-foam-v7",localReflectionPreview:!!reflectionPreview,fallRows:fallRows.length,fallColumns:17,foamMask:!!foamTexture,fallHeight:riverY(a)-riverY(b)},update(dt){time.value=(time.value+Math.max(0,Math.min(.1,dt||0)))%10000;},dispose(){root.remove(...meshes);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());norm.dispose();foamTexture?.dispose();}};
+ return {stats:{revision:classic?"seam-continuous-advected-foam-v7":"anora-pbr-reflection-v8",reflection:classic?"previous-environment-map":"animated-roughness-pmrem",cascadeRevision:"seam-continuous-advected-foam-v7",localReflectionPreview:!!reflectionPreview,fallRows:fallRows.length,fallColumns:mobile?9:17,foamMask:!!foamTexture,fallHeight:riverY(a)-riverY(b)},update(dt){time.value=(time.value+Math.max(0,Math.min(.1,dt||0)))%10000;},dispose(){root.remove(...meshes);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());norm.dispose();foamTexture?.dispose();}};
 }

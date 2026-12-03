@@ -1,6 +1,7 @@
 import {canLoadEncounter} from "./encounter-motion.mjs?v=west-private-v1";
 import {compileEncounterPath,renderEncounterSnapshot} from "./encounter-behavior.mjs?v=west-behavior-v2";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import {MOBILE_RESOURCES} from "../core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {limitModelTextures,nearbySpecies,distantResidentSpecies} from "../core/mobile-memory.mjs?v=mobile-residency-v3";
 import {verifyRig} from "../core/rig-compatibility.js?v=eragon-rig-equivalence-v1-20261202";
 import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201";
@@ -178,7 +179,7 @@ export class NpcRuntime {
     const loaded = await this._loadBatch(entries,async ([key, url]) => {
       const gltf = await loader.loadAsync(url);
       if(this.disposed){this._disposeModel(gltf);return key;}
-      if(this.lowMemory)this.textureBudgets[key]=limitModelTextures(gltf.scene,512);
+      if(this.lowMemory)this.textureBudgets[key]=limitModelTextures(gltf.scene,MOBILE_RESOURCES.actorTexture);
       const rig=await verifyRig(gltf,key);this.rigCompatibility.set(key,rig);
       // Retain only the shared visual/animations; GLTFParser caches hold the original GLB buffers.
       this.modelLibrary.set(key,{scene:gltf.scene,animations:gltf.animations});
@@ -249,7 +250,7 @@ export class NpcRuntime {
         const model = await loadFaunaModel(loader, sp, this.faunaAbort.signal);
         if (this.disposed) { this._disposeModel(model); return; }
         const key = "animal:"+sp;
-        if(this.lowMemory)this.textureBudgets[key]=limitModelTextures(model.scene,512);
+        if(this.lowMemory)this.textureBudgets[key]=limitModelTextures(model.scene,MOBILE_RESOURCES.actorTexture);
         this.modelLibrary.set(key,{scene:model.scene,animations:model.animations});
         for(const actor of this.actors.filter(a=>a.definition.species===sp && a.animal&&!a.life.consumed)){
           this._attachVisual(actor,key,model);this.faunaLoaded++;
