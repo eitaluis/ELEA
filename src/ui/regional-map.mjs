@@ -8,8 +8,13 @@ export function localMapBounds(bounds,position,radius=350){
  const [x0,z0,x1,z1]=bounds,[x,,z]=position,w=Math.min(radius*2,x1-x0),h=Math.min(radius*2,z1-z0),a=Math.max(x0,Math.min(x1-w,x-w/2)),b=Math.max(z0,Math.min(z1-h,z-h/2));return [a,b,a+w,b+h];
 }
 const valid=p=>Array.isArray(p)&&p.length>=3&&p.every(Number.isFinite);
-export function createRegionalMap({read}){
- let view=null,background=null,cacheKey="",poseKey="",mode="region",timer=0,ctx=null,canvas=null,status=null,list=null;
+export const destinationLabel=d=>String(d.label||"Local").replace(/\(blockout\)/gi,"(em construção)");
+export function mapHit(markers,x,y,radius=12){
+ const hits=markers.filter(m=>Math.hypot(m.x-x,m.y-y)<=radius);
+ return hits.length===1?hits[0].key:null; // overlapping points must be chosen from the list
+}
+export function createRegionalMap({read,available=()=>[],travel=()=>false}){
+ let view=null,background=null,cacheKey="",poseKey="",mode="region",timer=0,ctx=null,canvas=null,status=null,list=null,markers=[],legendKey="";
  function renderBase(data,bounds,projection){
   const w=canvas.width,h=canvas.height,base=document.createElement("canvas");base.width=w;base.height=h;const c=base.getContext("2d");if(!c)return null;
   c.fillStyle="#101a1b";c.fillRect(0,0,w,h);
@@ -38,15 +43,22 @@ export function createRegionalMap({read}){
   if(!background||!view)return;const pr=view.projection;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(background,0,0);
   const entries=(data.destinations||[]).filter(d=>valid(d.position)&&d.id!=="guided-flight");
   const inView=d=>d.position[0]>=view.bounds[0]&&d.position[0]<=view.bounds[2]&&d.position[2]>=view.bounds[1]&&d.position[2]<=view.bounds[3];
-  for(const d of entries.filter(inView)){const [x,y]=pr.point(d.position[0],d.position[2]);ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle="#142024";ctx.fill();ctx.strokeStyle="#dfc893";ctx.lineWidth=1;ctx.stroke();ctx.fillStyle="#f6e7bd";ctx.font="9px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(d.key),x,y);}
+  const safe=new Set(available().map(d=>d.key));markers=[];
+  for(const d of entries.filter(inView)){const [x,y]=pr.point(d.position[0],d.position[2]);ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle=safe.has(d.key)?"#142024":"#404040";ctx.fill();ctx.strokeStyle=safe.has(d.key)?"#dfc893":"#999999";ctx.lineWidth=1;ctx.stroke();ctx.fillStyle="#f6e7bd";ctx.font="9px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(d.key),x,y);if(safe.has(d.key))markers.push({key:d.key,x,y});}
   const [x,y]=pr.point(data.position[0],data.position[2]);ctx.save();ctx.translate(x,y);ctx.rotate(-(data.yaw||0));ctx.beginPath();ctx.moveTo(0,11);ctx.lineTo(-7,-6);ctx.lineTo(0,-3);ctx.lineTo(7,-6);ctx.closePath();ctx.fillStyle="#fff4ce";ctx.strokeStyle="#121b1e";ctx.lineWidth=2;ctx.stroke();ctx.fill();ctx.restore();
   ctx.fillStyle="#fff4ce";ctx.font="bold 12px system-ui";ctx.textAlign="left";ctx.textBaseline="bottom";ctx.fillText("VOCÊ",Math.min(canvas.width-54,x+10),Math.max(18,y-9));
   status.textContent="Você está em "+data.label+" · X "+Math.round(data.position[0])+" m · Z "+Math.round(data.position[2])+" m · altitude "+Math.round(data.position[1])+" m";
-  if(force){list.replaceChildren();for(const d of entries){const item=document.createElement("span");item.textContent=d.key+" · "+d.label;list.append(item);}}
+  const nextLegend=entries.map(d=>d.key+":"+destinationLabel(d)+":"+safe.has(d.key)).join("|");
+  if(force||nextLegend!==legendKey){legendKey=nextLegend;list.replaceChildren();for(const d of entries){
+   const item=document.createElement("button");item.type="button";item.disabled=!safe.has(d.key);
+   item.textContent=d.key+" · "+destinationLabel(d)+(item.disabled?" · acesso indisponível":"");
+   item.onclick=()=>travel(d.key);list.append(item);
+  }}
+
  }
  function mount(parent){close();mode="region";const controls=document.createElement("div");controls.className="regional-map-controls";const create=(label,value)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.setAttribute("aria-pressed",String(mode===value));button.onclick=()=>{mode=value;for(const child of controls.children)child.setAttribute("aria-pressed",String(child===button));draw(true);};controls.append(button);};create("Região inteira","region");create("Minha área","local");parent.append(controls);
-  canvas=document.createElement("canvas");canvas.width=800;canvas.height=520;canvas.className="regional-map-canvas";canvas.setAttribute("aria-label","Mapa topográfico local com posição do jogador");ctx=canvas.getContext("2d");status=document.createElement("p");status.className="regional-map-position";list=document.createElement("div");list.className="regional-map-legend";const note=document.createElement("p");note.textContent="Mapa técnico do terreno construído · eixo −Z para cima · números são pontos de exploração, não viagens narrativas. Áreas ainda não conectadas não aparecem.";parent.append(canvas,status,note,list);if(!ctx){status.textContent="Mapa 2D indisponível neste navegador.";return;}draw(true);timer=window.setInterval(()=>draw(),350);
+  canvas=document.createElement("canvas");canvas.width=800;canvas.height=520;canvas.className="regional-map-canvas";canvas.setAttribute("aria-label","Mapa topográfico local com posição do jogador");ctx=canvas.getContext("2d");status=document.createElement("p");status.className="regional-map-position";list=document.createElement("div");list.className="regional-map-legend";const note=document.createElement("p");note.textContent="Mapa técnico do terreno construído · eixo −Z para cima · números são pontos de exploração, não viagens narrativas. Selecione um destino na lista ou toque em um marcador isolado. Marcadores indisponíveis não permitem salto.";canvas.addEventListener("click",e=>{const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;const key=mapHit(markers,(e.clientX-b.left)*canvas.width/b.width,(e.clientY-b.top)*canvas.height/b.height);if(key!==null)travel(key);});parent.append(canvas,status,note,list);if(!ctx){status.textContent="Mapa 2D indisponível neste navegador.";return;}draw(true);timer=window.setInterval(()=>draw(),350);
  }
- function close(){if(timer)window.clearInterval(timer);timer=0;canvas=ctx=status=list=null;background=null;view=null;cacheKey=poseKey="";}
+ function close(){if(timer)window.clearInterval(timer);timer=0;canvas=ctx=status=list=null;background=null;view=null;cacheKey=poseKey=legendKey="";markers=[];}
  return {mount,close,snapshot:()=>({open:!!canvas,mode,bounds:view?.bounds||null})};
 }
