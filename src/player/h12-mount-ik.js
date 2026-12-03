@@ -1,0 +1,88 @@
+// H12 mount assistance candidate: real named joints, four planted contact chains.
+// Diagnostic only. No source GLB edits, no scale changes, no rider attachment.
+import {validateAssistSamples} from "../core/mount-sequence.js";
+const PREFIXES=["L_FrontLeg","R_FrontLeg","L_RearLeg","R_RearLeg"];
+export function solveH12MountAssist(T,root,visual,{side="left",drop=1,lean=7,pitch=2}={}){
+ if(!["left","right"].includes(side)||![drop,lean,pitch].every(Number.isFinite)||drop<.25||drop>1.6||lean<3||lean>12||pitch<0||pitch>5)throw Error("Invalid assist request");
+ const byName=new Map(),dups=new Set();visual.traverse(b=>{if(!b.isBone)return;if(byName.has(b.name))dups.add(b.name);byName.set(b.name,b);});
+ const get=n=>{const b=byName.get(n);if(!b||dups.has(n))throw Error("Missing or ambiguous H12 joint "+n);return b;};
+ if(byName.size!==350)throw Error("H12 rig required");
+ const pelvis=get("Pelvis1"),seat=get("Spine3"),legs=PREFIXES.map(p=>Array.from({length:4},(_,i)=>get(p+(i+1))));
+ for(const leg of legs)for(let i=1;i<4;i++)if(leg[i].parent!==leg[i-1])throw Error("H12 leg chain differs");
+ const edits=[pelvis,...legs.flat()],base=edits.map(b=>({b,p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()}));
+ const rootQ=root.getWorldQuaternion(new T.Quaternion()),rootInv=rootQ.clone().invert();
+ const rootPoint=b=>root.worldToLocal(b.getWorldPosition(new T.Vector3()));
+ const worldQ=b=>b.getWorldQuaternion(new T.Quaternion());
+ const setWorldQ=(b,q)=>{b.quaternion.copy(worldQ(b.parent).invert().multiply(q)).normalize();b.updateWorldMatrix(true,true);};
+ const setWorldP=(b,p)=>{b.position.copy(b.parent.worldToLocal(p.clone()));b.updateWorldMatrix(true,true);};
+ const restore=()=>{for(const e of base){e.b.position.copy(e.p);e.b.quaternion.copy(e.q);e.b.scale.copy(e.s);}root.updateWorldMatrix(true,true);};
+ root.updateWorldMatrix(true,true);
+ const seatUp=new T.Vector3(0,1,0).applyQuaternion(rootQ).applyQuaternion(worldQ(seat).invert());
+ const pelvisP=pelvis.getWorldPosition(new T.Vector3()),pelvisQ=worldQ(pelvis);
+ const footGoals=legs.map(l=>({p:l[3].getWorldPosition(new T.Vector3()),q:worldQ(l[3])}));
+ const toRad=Math.PI/180;
+ function applyPose(t){
+  restore();
+  const localTilt=new T.Quaternion().setFromEuler(new T.Euler((side==="left"?-1:1)*lean*t*toRad,0,-pitch*t*toRad,"XYZ"));
+  const delta=rootQ.clone().multiply(localTilt).multiply(rootInv);
+  setWorldP(pelvis,pelvisP.clone().add(new T.Vector3(0,-drop*t,0).applyQuaternion(rootQ)));
+  setWorldQ(pelvis,delta.multiply(pelvisQ));
+  for(let k=0;k<legs.length;k++){
+   const leg=legs[k],goal=footGoals[k];
+   for(let iter=0;iter<100;iter++){
+    if(leg[3].getWorldPosition(new T.Vector3()).distanceTo(goal.p)<.004)break;
+    for(let j=2;j>=0;j--){
+     const bone=leg[j],p=bone.getWorldPosition(new T.Vector3()),a=leg[3].getWorldPosition(new T.Vector3()).sub(p),b=goal.p.clone().sub(p);
+     if(a.lengthSq()<1e-8||b.lengthSq()<1e-8)continue;
+     const q=new T.Quaternion().setFromUnitVectors(a.normalize(),b.normalize());
+     const step=new T.Quaternion().identity().slerp(q,Math.min(1,.20/Math.max(q.angleTo(new T.Quaternion()),1e-6)));
+     setWorldQ(bone,step.multiply(worldQ(bone)));
+     const ref=base.find(e=>e.b===bone).q,d=ref.angleTo(bone.quaternion),limit=65*toRad;
+     if(d>limit){bone.quaternion.copy(ref.clone().slerp(bone.quaternion,limit/d));bone.updateWorldMatrix(true,true);}
+    }
+   }
+   setWorldQ(leg[3],goal.q);
+   if(leg[3].getWorldPosition(new T.Vector3()).distanceTo(goal.p)>.025)throw Error("Four-paw IK did not converge");
+  }
+ }
+ // Real skinned ground contact candidates, one lowest dominant foot vertex per chain.
+ const footSets=legs.map(l=>{const s=new Set();l[3].traverse(b=>{if(b.isBone)s.add(b);});return s;});
+ const contacts=footSets.map(()=>null),v=new T.Vector3();
+ root.updateWorldMatrix(true,true);
+ visual.traverse(mesh=>{
+  const g=mesh.geometry,si=g?.attributes.skinIndex,sw=g?.attributes.skinWeight,p=g?.attributes.position;
+  if(!mesh.isSkinnedMesh||!si||!sw||!p)return;
+  for(let i=0;i<p.count;i++){
+   let best=-1,w=-1;for(let j=0;j<4;j++){const a=sw.getComponent?sw.getComponent(i,j):[sw.getX(i),sw.getY(i),sw.getZ(i),sw.getW(i)][j];if(a>w){w=a;best=[si.getX(i),si.getY(i),si.getZ(i),si.getW(i)][j];}}
+   const k=footSets.findIndex(s=>s.has(mesh.skeleton.bones[best]));if(k<0)continue;
+   mesh.getVertexPosition(i,v);root.worldToLocal(mesh.localToWorld(v));
+   if(!contacts[k]||v.y<contacts[k].y)contacts[k]={mesh,index:i,y:v.y};
+  }
+ });
+ if(contacts.some(c=>!c))throw Error("Missing real skin contact");
+ const skinPoints=()=>contacts.map(({mesh,index})=>{const v=new T.Vector3();mesh.getVertexPosition(index,v);return root.worldToLocal(mesh.localToWorld(v));});
+ const frames=[],samples=[],skinBase=skinPoints().map(p=>p.clone());
+ const sample=()=>({seat:rootPoint(seat).toArray(),up:seatUp.clone().applyQuaternion(worldQ(seat)).applyQuaternion(rootInv).normalize().toArray(),paws:legs.map(l=>rootPoint(l[3]).toArray())});
+ let maxSkinSlide=0,maxSkinLift=0,minSkinY=Infinity,maxAngle=0;
+ try{
+  for(let i=0;i<=24;i++){
+   applyPose(i/24);frames.push(base.map(e=>({p:e.b.position.clone(),q:e.b.quaternion.clone()})));samples.push(sample());
+  }
+  function applyFrame(t){
+   const n=Math.max(0,Math.min(24,t*24)),i=Math.floor(n),j=Math.min(24,i+1),a=n-i;
+   base.forEach((e,k)=>{e.b.position.copy(frames[i][k].p).lerp(frames[j][k].p,a);e.b.quaternion.copy(frames[i][k].q).slerp(frames[j][k].q,a);});root.updateWorldMatrix(true,true);
+  }
+  // Check inter-frame skin contact, not just endpoint bone origins.
+  const interpolated=[];
+  for(let i=0;i<=48;i++){
+   applyFrame(i/48);interpolated.push(sample());
+   skinPoints().forEach((p,k)=>{const q=skinBase[k];maxSkinSlide=Math.max(maxSkinSlide,Math.hypot(p.x-q.x,p.z-q.z));maxSkinLift=Math.max(maxSkinLift,Math.abs(p.y-q.y));minSkinY=Math.min(minSkinY,p.y);});
+   for(const e of base){maxAngle=Math.max(maxAngle,e.q.angleTo(e.b.quaternion)/toRad);if(e.s.distanceTo(e.b.scale)>1e-8)throw Error("Scale changed");}
+  }
+  const report=validateAssistSamples(interpolated,side);
+  Object.assign(report,{skinSlide:maxSkinSlide,skinLift:maxSkinLift,minSkinY,maxJointAngle:maxAngle,samples:49,contactType:"four dominant foot skin vertices",seatType:"Spine3 reference only; not saddle fit",releaseAllowed:false});
+  report.ok=report.ok&&maxSkinSlide<=.25&&maxSkinLift<=.12&&minSkinY>=-.12;
+  if(!report.ok)report.reason="body or skin contacts outside QA limits";
+  return {report,apply(t){if(!report.ok)throw Error("Unvalidated pose");applyFrame(t);},restore};
+ }finally{restore();}
+}
