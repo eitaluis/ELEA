@@ -17,3 +17,9 @@ import {walkHeightAt,roadX,riverX,riverHalfWidth,REGION_BOUNDS,utgardTrailLift} 
 const current=surveyUtgard(walkHeightAt,REGION_BOUNDS);assert(current);assert.deepEqual(utgardReviewDestinations(walkHeightAt,REGION_BOUNDS,current).map(d=>d.key),[22,23,24]);
 const candidates=surveyUtgardLanding(walkHeightAt,REGION_BOUNDS,current);assert(candidates.length>0&&candidates.every(p=>!p.landingEnabled&&p.maxDelta<=2));
 let prev=null;for(let z=28900;z<=35500;z++){const x=roadX(z),y=walkHeightAt(x,z),r=riverX(z),w=riverHalfWidth(z);assert.equal(utgardTrailLift(r,z,x,r,w),0);if(prev)assert(Math.abs(y-prev.y)/Math.hypot(x-prev.x,1)<.12);prev={x,y};}
+
+import {elevatedTestView} from "../src/core/test-travel.js";
+const viewpoint=utgardReviewDestinations(walkHeightAt,REGION_BOUNDS,current).find(d=>d.key===22);
+const view=elevatedTestView(viewpoint.position,viewpoint.lookAt,{distance:3.4,actorHeight:1.71,minPitch:-1.52,minOrbitPitch:-.16});assert(view);assert(view.pitch<-.16);assert.equal(view.yaw,viewpoint.yaw);
+const horizontal=3.4*Math.cos(-.16),vertical=.58+3.4*Math.sin(-.16),cam=[viewpoint.position[0]+Math.sin(view.yaw)*horizontal,viewpoint.position[1]+1.71*.64+vertical,viewpoint.position[2]+Math.cos(view.yaw)*horizontal],direction=[-Math.sin(view.yaw)*Math.cos(view.elevation),Math.sin(view.elevation),-Math.cos(view.yaw)*Math.cos(view.elevation)],delta=viewpoint.lookAt.map((v,i)=>v-cam[i]);assert(delta.reduce((s,v,i)=>s+v*direction[i],0)/Math.hypot(...delta)>.99999);
+assert.equal(elevatedTestView([0,0,0],[0,0,0],{distance:3.4,actorHeight:1.71,minPitch:-1.52,minOrbitPitch:-.16}),null);

@@ -20,7 +20,7 @@ export function utgardReviewDestinations(heightAt,bounds,survey){
   const {x,z}=s,y=heightAt(x,z);if(x<bounds[0]+1||x>bounds[2]-1||z<bounds[1]+1||z>bounds[3]-1||!Number.isFinite(y))return [];
   for(const dx of [-1,1])for(const dz of [-1,1]){const yy=heightAt(x+dx,z+dz);if(!Number.isFinite(yy)||Math.abs(yy-y)>1.5)return [];}
   if(s.key===22)for(let i=1;i<200;i++){const t=i/200,terrain=heightAt(x+(survey.x-x)*t,z+(survey.z-z)*t),ray=y+1.6+(survey.top-y-1.6)*t;if(!Number.isFinite(terrain)||terrain>ray)return [];}
-  return [{...s,position:[x,y,z],yaw:s.key===22?Math.atan2(survey.x-x,survey.z-z):Math.PI,technical:true}];
+  return [{...s,position:[x,y,z],yaw:s.key===22?Math.atan2(x-survey.x,z-survey.z):Math.PI,...(s.key===22?{lookAt:[survey.x,survey.top-2,survey.z]}:{}),technical:true}];
  });
 }
 // Natural footprint check for the provisional dragon's radius, not permission to land.

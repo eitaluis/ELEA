@@ -20,6 +20,7 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
   const s=await snapshot(),target=s.destinations.find(d=>d.key===key),before=s.render.renderedFrames;
   await page.waitForFunction(({pos,before})=>{const r=ELEA_RUNTIME.renderDiagnostics.snapshot();return Math.hypot(r.player[0]-pos[0],r.player[2]-pos[2])<5&&r.renderedFrames>before+2&&!r.frameError&&!r.contextLost;},{pos:target.position,before},{timeout:45000});
   await page.screenshot({path:"qa-utgard/"+name+"-"+key+".png",timeout:90000});const after=await snapshot();p.captures.push({key,material:after.material,render:after.render});
+  if(key===22){const v=target.lookAt;if(!v)throw Error("missing tower sightline");const d=v.map((x,i)=>x-after.render.camera[i]),len=Math.hypot(...d);p.checks.towerFacing=d.reduce((sum,x,i)=>sum+x*after.render.cameraDirection[i],0)/len>.995;}
  }
  p.checks.local=p.captures.length===3&&p.captures.every(c=>c.material.delivery==="prepared-local"&&c.material.transferBytes>0&&c.material.transferBytes<=8388608&&!c.render.frameError&&!c.render.contextLost);
  if(!await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(1)))throw Error("Return failed");

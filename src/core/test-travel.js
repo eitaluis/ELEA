@@ -16,3 +16,14 @@ export function testKey(event){
 }
 
 export function shortcutLabel(key){return key>=1&&key<=9?String(key):key>=10&&key<=18?"Shift+"+(key-9):"Nº "+key;}
+
+// Optional elevated sightline for a test destination, using the existing low orbit.
+export function elevatedTestView(origin,target,{distance,actorHeight,minPitch,minOrbitPitch}){
+ if(!Array.isArray(origin)||!Array.isArray(target)||origin.length!==3||target.length!==3||![...origin,...target,distance,actorHeight,minPitch,minOrbitPitch].every(Number.isFinite)||distance<=0||minPitch>=minOrbitPitch)return null;
+ const dx=target[0]-origin[0],dz=target[2]-origin[2],range=Math.hypot(dx,dz);if(range<.01)return null;
+ const horizontal=distance*Math.cos(minOrbitPitch),vertical=.58+distance*Math.sin(minOrbitPitch),base=Math.atan2(-vertical,horizontal);
+ const elevation=Math.atan2(target[1]-origin[1]-actorHeight*.64-vertical,range+horizontal),max=Math.PI/2-.035;
+ if(elevation<base)return null;
+ const t=Math.min(1,Math.max(0,(elevation-base)/(max-base)));
+ return {yaw:Math.atan2(-dx,-dz),pitch:minOrbitPitch-t*(minOrbitPitch-minPitch),elevation:base+(max-base)*t};
+}
