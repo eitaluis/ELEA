@@ -1,6 +1,6 @@
 import {offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {bootJournal,interruptedEntry} from "./core/boot-journal.mjs?v=mobile-recovery-v7";
-import {activeRegion} from "./core/region-preview.mjs?v=east-link-runtime-qa-v1";
+import {activeRegion} from "./core/region-preview.mjs?v=west-edge-qa-v2";
 // Lightweight entrypoint: let the HTML/CSS paint before loading the 3D runtime.
 const loadingTitle = document.getElementById("loading-title");
 const loadingMessage = document.getElementById("loading-message");
@@ -23,7 +23,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=east-link-runtime-qa-v1");
+      await import("./main.js?v=west-edge-qa-v2");
     } catch (error) {
       bootJournal.mark("import-error",error?.code||null);
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
