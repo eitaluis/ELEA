@@ -41,7 +41,7 @@ try{
   assert(d.render.worldTime.fixed&&Math.abs(d.render.worldTime.hour-10.5)<.01);
   assert(!d.render.frameError&&!d.render.contextLost);
   await page.screenshot({path:output+"/"+name+".jpg",type:"jpeg",quality:85,timeout:45000});
-  evidence.views.push({key,file:name+".jpg",player:d.render.player,sector:d.status.sector,groundCover:d.status.groundCover,stoneCover:d.status.stoneCover,forestAssets:d.status.forestAssets,renderedFrames:d.render.renderedFrames,atmosphereWeight:d.status.forestAtmosphereWeight,fogWeight:d.status.forestFogWeight,dayNight:d.render.dayNight,lighting:d.render.cinematicLook});
+  evidence.views.push({key,file:name+".jpg",player:d.render.player,camera:d.render.camera,cameraDirection:d.render.cameraDirection,sector:d.status.sector,groundCover:d.status.groundCover,stoneCover:d.status.stoneCover,forestAssets:d.status.forestAssets,renderedFrames:d.render.renderedFrames,atmosphereWeight:d.status.forestAtmosphereWeight,fogWeight:d.status.forestFogWeight,dayNight:d.render.dayNight,lighting:d.render.cinematicLook});
   console.log("EAST_VISUAL_QA "+JSON.stringify(evidence.views.at(-1)));
  };
  await page.setViewportSize({width:960,height:540});
@@ -53,7 +53,9 @@ try{
  evidence.connectedApproach=(await snapshot()).status.forestAssets.approachCover;
  await page.screenshot({path:output+"/03a-west-approach.jpg",type:"jpeg",quality:85,timeout:45000});
  await capture(55,"03-transition");
+ await capture(52,"07-trail-roots");
  await capture(53,"04-ancient-grove");
+ assert(evidence.views.at(-1).cameraDirection[0]<-.5&&evidence.views.at(-1).cameraDirection[1]>0,"Grove camera must face west/up into trees");
  assert.equal(evidence.views.at(-1).fogWeight,1);
  await page.setViewportSize({width:640,height:360});
  assert((await snapshot()).keys.includes(9),"Guided proxy flight not registered");
@@ -90,8 +92,9 @@ try{
  assert(!isolated.render.frameError&&!isolated.render.contextLost);
  const local=connected.player.map((v,i)=>v-(i===0?96000:0));
  assert(local.every((v,i)=>Math.abs(v-isolated.render.player[i])<.1));
+ assert(connected.cameraDirection.every((v,i)=>Math.abs(v-isolated.render.cameraDirection[i])<.02),"Same local grove should have same camera direction");
  await page.screenshot({path:output+"/05-isolated-grove.jpg",type:"jpeg",quality:85,timeout:45000});
- evidence.parity={geometry:isolated.assets.treeParity,soil:isolated.assets.replacementAssets.soilTransition,connected:connected.player,isolated:isolated.render.player,connectedMeadow:connected.forestAssets.meadowOwnership,isolatedMeadow:isolated.assets.replacementAssets.meadowOwnership,lightingEqualNotAsserted:true};
+ evidence.parity={geometry:isolated.assets.treeParity,soil:isolated.assets.replacementAssets.soilTransition,connected:connected.player,isolated:isolated.render.player,connectedMeadow:connected.forestAssets.meadowOwnership,isolatedMeadow:isolated.assets.replacementAssets.meadowOwnership,cameraDirection:isolated.render.cameraDirection,lightingEqualNotAsserted:true};
  console.log("EAST_FOREST_PARITY_QA "+JSON.stringify(evidence.parity));
  assert(!evidence.errors.some(e=>e.type==="shader"||e.type==="pageerror"),JSON.stringify(evidence.errors));
  evidence.status="browser-capture-passed";
