@@ -1,4 +1,4 @@
-import {therinsfordRoutes} from "./modules/therinsford-blockout.js?v=therinsford-craft-v1-20261202";
+import {therinsfordRoutes} from "./modules/therinsford-blockout.js?v=therinsford-daylight-v2-20261203";
 import {roadX} from "./modules/topography-ristvak-v1.js";
 const THERINSFORD_ACTORS=therinsfordRoutes(roadX);
 import { PALANCAR_BIRDS } from "./bird-population.js?v=palancar-topology-cache-v1-20261202";
