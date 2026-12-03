@@ -3,7 +3,7 @@ import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfa
 import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible-solo-v6-20261202";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=public-solo-no-invite-v3-20261202";
-import {bootJournal} from "./core/boot-journal.mjs?v=mobile-recovery-v7";
+import {bootJournal} from "./core/boot-journal.mjs?v=mobile-v10-20261203";
 import {frameCheckpoint} from "./core/mobile-frame-budget.mjs?v=mobile-frame-v9";
 import {mobileEntryPhase,deferredEntryReady} from "./core/mobile-entry.mjs?v=mobile-entry-v5";
 import {createMobileGpuWarmup} from "./core/mobile-gpu-warmup.mjs?v=mobile-gpu-v6";
@@ -29,7 +29,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-entry-guard-v2-20261202";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-panel-v1-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=mobile-frame-v9-20261203";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=mobile-v10-20261203";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -62,7 +62,7 @@ const worldNotice = document.getElementById("world-notice");
 const input = new InputController();
 const mobileDevice = input.mobile || (navigator.maxTouchPoints>0 && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent));
 const safeRequested=useSafeGraphics(location.search,mobileDevice);
-const mobilePixelRatio = safeRequested?.65:.75;
+const mobilePixelRatio = safeRequested?.5:.75;
 document.body.classList.toggle("input-mobile", input.mobile);
 const bootStarted = performance.now();
 const bootTimings = {};
@@ -90,7 +90,7 @@ const interiorLighting=createInteriorLightingPreview(THREE,scene,interiorPreview
 scene.background = new THREE.Color(0x91b7d0);
 scene.fog = new THREE.Fog(0xb4c9d5, 1350, 5600);
 
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 7200);
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, mobileQuality?900:7200);
 camera.position.set(0, 3.2, 5.4);
 
 const hemisphere = new THREE.HemisphereLight(0xa9cce2, 0x5a624b, 1.72);
@@ -263,6 +263,7 @@ let noticeTimer = 0;
 let saphira = null;
 let started = false;
 let frameStage = 'prepare', renderedFrames = 0, frameError = null;
+let lastMobileFrameAt=0;
 let entryFrames=0,entryElapsed=0,deferredEntryStarted=false,deferredNpcStarted=false,mobileWarmup=null,mobileWarmupDone=false;
 let animationRunning = false;
 let animationFrameId = null;
@@ -715,6 +716,7 @@ function stopAnimation() {
 
 function animate() {
   if (!animationRunning) return;
+  if(mobileQuality){const now=performance.now();if(now-lastMobileFrameAt<1000/24){animationFrameId=requestAnimationFrame(animate);return;}lastMobileFrameAt=now;}
   try {
   const elapsedReal=clock.getDelta(),dt=Math.min(elapsedReal,0.05);
   if(mobileQuality){
@@ -880,13 +882,14 @@ function animate() {
   renderPipeline.setInterior(!!activeInterior&&!guidedFlight.active);
   fireFixtures.update(dt,camera.position.toArray());
   if(mobileQuality&&frameCheckpoint(entryFrames))bootJournal.mark("entry-render-submit",{frame:entryFrames,previousTriangles:renderer.info.render.triangles,previousCalls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
+  if(mobileQuality&&scene.fog){scene.fog.far=Math.min(scene.fog.far,850);scene.fog.near=Math.min(scene.fog.near,300);}
   renderPipeline.render(dt);
   renderedFrames++;
   if(mobileQuality&&frameCheckpoint(entryFrames))bootJournal.mark("entry-render-complete",{frame:entryFrames,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
   if(mobileQuality){
     entryFrames++;
     if(entryFrames===4){
-      bootJournal.mark("first-playable-frame");
+      bootJournal.mark("first-playable-frame",{revision:"mobile-v10",frame:entryFrames,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
       loading.classList.add("is-hidden");quickMenu.show();syncOrientation();
       if(!new URLSearchParams(location.search).has("noaudio"))window.addEventListener("pointerdown",unlockMobileAudio,{once:true,capture:true});
     }

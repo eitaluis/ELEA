@@ -41,3 +41,6 @@ Journal fornecido pelo usuário: entry-initial-render sem encerramento; player-m
 
 ## P0 v9 — interrupção após primeiro frame jogável
 Journal físico registra first-playable-frame sem encerramento e recovery-paused. A causa exata não está provada. Streaming central v8 concedia até quatro células por campo por ciclo, além da floresta regional e capim rural. Agora os seis campos de vegetação compartilham uma alocação por 0,35 s de simulação, com prioridade rotativa e sem alterar distribuição, alcance ou gameplay. Registros antes de update local, NPCs e submit/render dos primeiros 20 frames, depois amostrados, incluem contagens GPU. Desktop mantém comportamento anterior. QA físico pendente; pode haver preenchimento visual mais lento no mobile.
+
+## P0 v10 — limite de carga gráfica
+Após novas interrupções no primeiro frame, WebKit Linux em revisão anterior mediu 2.948.999 triângulos e 1.228 draws. Perfil móvel: DPR .5 no seguro, teto de 24 submissões/s, far plane 900 m e neblina até 850 m, floresta até 650 m (fallback 350), impostor mais cedo, capim LOD2, alcance de detalhe 45/65 m. Mesmas posições e gameplay; horizonte e detalhe visual reduzidos temporariamente. Journal identifica revisão e primeiro frame com contagens. Não prova resolução de crash nem impõe teto absoluto de triângulos; QA físico pendente.

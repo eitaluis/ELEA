@@ -354,8 +354,8 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
       const adults=spots.filter(p=>!p.young||!youngLevels).map(p=>({...p,scale:p.young?p.scale*.38:p.scale}));
       function forestLevels(levels){
         try{const derived=bakeForestImpostor(THREE,renderer,levels[isMobile?0:1]);derivedLods.push(derived);
-          return {levels:[...levels,derived],cuts:isMobile?[26,92]:[15,43,125],range:FOREST_RANGE,derived:true,coverage:derived.coverage};
-        }catch(e){console.warn("Forest far LOD unavailable",e);return {levels,cuts:null,range:620,derived:false,reason:String(e.message||e)};}
+          return {levels:[...levels,derived],cuts:isMobile?[12,40]:[15,43,125],range:isMobile?650:FOREST_RANGE,derived:true,coverage:derived.coverage};
+        }catch(e){console.warn("Forest far LOD unavailable",e);return {levels,cuts:null,range:isMobile?350:620,derived:false,reason:String(e.message||e)};}
       }
       const adultLOD=forestLevels(treeLevels);
       forestField=makeForestCells(THREE,root,adultLOD.levels,adults,isMobile?[0,38]:[15,43],adultLOD.range,128,true,adultLOD.cuts,isMobile,streamBudget);
@@ -374,13 +374,13 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
 
     onProgress("FORMANDO CAMPOS DE CAPIM", 0.56);
     try {
-      const grassLevelIndices = isMobile ? [1, 2] : [0, 1, 2];
+      const grassLevelIndices = isMobile ? [2] : [0, 1, 2];
       const grassLevels = await loadModelLevels(loader, grassLevelIndices.map((level) => ASSETS.meadowGrass[level]));
       applyDryGrassLevels(grassLevels);
       modelRoots.push(...grassLevels.map((entry) => entry.scene));
       const meadow=meadowSpots(heightAt);
       // Same population on both devices; expensive LOD0 limited to close range.
-      meadowField=makeForestCells(THREE,root,grassLevels,meadow,isMobile?[0,24]:[9,28],90,32,false,null,isMobile,streamBudget);
+      meadowField=makeForestCells(THREE,root,grassLevels,meadow,isMobile?[0,24]:[9,28],isMobile?45:90,32,false,null,isMobile,streamBudget);
       status.meadowInstances=meadow.length;status.meadowCells=meadowField.cellCount;
       status.meadowLayout="patchy late autumn cover, same placements on both device profiles";
       fieldInstances.push(...meadowField.meshes);
@@ -392,7 +392,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
 
     onProgress("DETALHANDO CAPIM E VEGETAÇÃO BAIXA", 0.68);
     try {
-      const grassLevelIndices = isMobile ? [1, 2] : [0, 1, 2];
+      const grassLevelIndices = isMobile ? [2] : [0, 1, 2];
       onProgress("CAPIM BAIXO: CARREGANDO MODELOS", .69);
       const grassLevels = await loadModelLevels(loader, grassLevelIndices.map((level) => ASSETS.grass[level]));
       onProgress("CAPIM BAIXO: PREPARANDO INSTÂNCIAS", .70);
@@ -400,7 +400,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
       modelRoots.push(...grassLevels.map((entry) => entry.scene));
       const spots = makeGroundSpots(heightAt, 92);
       const distances = isMobile ? [0, 42] : [0, 22, 58];
-      if(isMobile){clumpField=makeForestCells(THREE,root,grassLevels,spots,distances,155,32,false,null,true,streamBudget);}
+      if(isMobile){clumpField=makeForestCells(THREE,root,grassLevels,spots,distances,65,32,false,null,true,streamBudget);}
       else for (let i = 0; i < spots.length; i += 1) {
         const spot = spots[i];
         const lod = makeLod(THREE, grassLevels, distances, spot.x, spot.y, spot.z, spot.scale, spot.yaw);
