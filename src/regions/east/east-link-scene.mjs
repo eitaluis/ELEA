@@ -1,5 +1,6 @@
 // Explicit solo technical preview. Neither the provisional atlas placement nor
 // the open corridor is production art. Reuse the actual regional scene factories.
+import {makeEastLinkFlight} from "./east-link-flight.mjs?v=east-edge-continuity-v1";
 import {createEastLink,createEastLinkStream} from "./east-link.mjs?v=east-cover-qa-v1";
 import {createNearbyGroundCover} from "../../core/nearby-ground-cover.mjs?v=east-cover-qa-v1";
 import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity} from "./plains-cover.mjs?v=east-edge-continuity-v1";
@@ -21,7 +22,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
  const stream=createEastLinkStream(T,corridorRoot,assets?.meadowMaterial||road.material,link);
  const coverRoot=new T.Group();coverRoot.name="QA dry meadow cover · shared model instances";root.add(coverRoot);
  let forest=null,disposed=false;
- let forestCoverBlockers=[];
+ let forestCoverBlockers=[],flightRoute=null;
  const forestPath=()=>forest?.mapFeatures?.find(f=>f.kind==="road")?.points||[];
  function localPathDistance(x,z){
   let best=Infinity;
@@ -97,6 +98,8 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
     points.push(...nextDestinations.map(d=>({id:d.id,name:d.label,position:d.position})));
     forest=candidate;
     forestCoverBlockers=nextColliders;
+    flightRoute=makeEastLinkFlight({link,heightAt,landingSite:candidate.companionLandingSites?.[0],forestOrigin});
+    status.flightQA=flightRoute?"guided-proxy-route-available":"no-safe-route-declared";
     // Re-evaluate cells sampled while the forest was still unavailable.
     cover?.dispose();stones?.dispose();
     status.forestAssets={version:candidate.version||null,soilTransition:candidate.assetStatus?.replacementAssets?.soilTransition||"not-reported",sourceTrunks:candidate.assetStatus?.sourceTreeMeshes?.active===true,edgeTrees:candidate.assetStatus?.westApproach?.edgeTrees??null};
@@ -132,7 +135,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
  return {...west,id:"east-link-qa",version:"0.1.0-runtime-technical-preview",root,colliders,testDestinations:destinations,pointsOfInterest:points,mapFeatures:features,regionBounds:bounds,heightAt,sectorAt,audioProfile:audio,
   // This is not the guided-flight / private dragon test. Preserve existing
   // actors, stacked supports, NPC state, time, inventory, interactions.
-  environmentTransition(){return {target:forest?.environmentProfile||null,weight:status.forestAtmosphereWeight};},flightTestRoute:null,assetStatus:{...west.assetStatus,eastLinkQA:status},update,
+  environmentTransition(){return {target:forest?.environmentProfile||null,weight:status.forestAtmosphereWeight};},get flightTestRoute(){return flightRoute;},assetStatus:{...west.assetStatus,eastLinkQA:status},update,
   dispose(){if(disposed)return;disposed=true;cover?.dispose();stones?.dispose();stream.dispose();forest?.dispose();west.dispose();worldRoot.remove(root);}
  };
 }
