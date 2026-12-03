@@ -4,7 +4,7 @@ BASE=pathlib.Path("assets/environment/day-night")
 BASE.mkdir(parents=True,exist_ok=True)
 items=[
  ("moon-lroc-2k.jpg","https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_2k.jpg","NASA SVS / LRO / Ernie Wright","Public domain","https://svs.gsfc.nasa.gov/4720/",700_000),
- *[(f"{name}-lod{lod}.glb",f"https://tevy.dev/models/{name}/v1/lod{lod}.glb","Tevy","CC0-1.0",f"https://tevy.dev/models/{name}",limit) for name,limits in [("wall-torch-bracket",[500_000,250_000,120_000]),("candle-cluster",[1_300_000,450_000,150_000])] for lod,limit in enumerate(limits)]
+ *[(f"{name}-lod{lod}.glb",f"https://tevy.dev/models/{name}/v1/lod{lod}.glb","Tevy","CC0-1.0",f"https://tevy.dev/models/{name}",limit) for name,limits in [("wall-torch-bracket",[500_000,250_000,120_000]),("candle-cluster",[1_300_000,450_000,150_000]),("handheld-torch",[1_500_000,500_000,180_000])] for lod,limit in enumerate(limits)]
 ]
 manifest=[]
 for name,url,author,license,source,limit in items:

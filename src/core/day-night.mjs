@@ -6,7 +6,7 @@ export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=fals
  let sky=null,base=null,materials=new Map(),lastScan=-Infinity,lastProbeFactor=-1,root=null,state=null,clockEl=null,hudKey="",savedBackground=null;
  const nightSun=new T.Color(0x9db9eb),twilightSun=new T.Color(0xffad68),nightSky=new T.Color(0x7188b1),nightGround=new T.Color(0x393b48),nightFog=new T.Color(0x111b2a),twilightFog=new T.Color(0x9b7c85),clear=new T.Color(0x101b2f),eye=new T.Vector3(),direction=new T.Vector3(),moon=new T.Vector3();
  const nightGLSL=`
- uniform float uEleaNight,uEleaDay,uEleaTwilight,uEleaMoonReady;uniform vec3 uEleaMoon;uniform sampler2D uEleaMoonMap;
+ uniform float uEleaNight,uEleaDay,uEleaTwilight,uEleaMoonReady,uEleaOvercast;uniform vec3 uEleaMoon;uniform sampler2D uEleaMoonMap;
  float eleaHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  vec3 eleaNightSky(vec3 ray){
   float horizon=pow(1.-max(ray.y,0.),3.);
@@ -28,13 +28,13 @@ export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=fals
   c+=vec3(.55,.70,1.0)*pow(max(0.,md),420.)*.055+disc*moonColor;
   return c;
  }`;
- function uniforms(){return {uEleaNight:{value:0},uEleaDay:{value:1},uEleaTwilight:{value:0},uEleaMoon:{value:new T.Vector3(0,1,0)},uEleaMoonReady:{value:0},uEleaMoonMap:{value:null}};}
+ function uniforms(){return {uEleaOvercast:{value:0},uEleaNight:{value:0},uEleaDay:{value:1},uEleaTwilight:{value:0},uEleaMoon:{value:new T.Vector3(0,1,0)},uEleaMoonReady:{value:0},uEleaMoonMap:{value:null}};}
  function makeSimple(){
   return new T.Mesh(new T.BoxGeometry(1,1,1),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{...uniforms(),uEleaSun:{value:new T.Vector3(0,1,0)}},vertexShader:`varying vec3 vWorldPosition;void main(){vWorldPosition=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}`,fragmentShader:`varying vec3 vWorldPosition;uniform vec3 uEleaSun;${nightGLSL}
  void main(){vec3 ray=normalize(vWorldPosition-cameraPosition);float h=clamp(ray.y,0.,1.);
  vec3 day=mix(vec3(.42,.61,.76),vec3(.09,.32,.64),pow(h,.45));
  float solar=max(0.,dot(ray,uEleaSun));day+=vec3(1.,.62,.24)*pow(solar,18.)*uEleaTwilight*.55;day+=vec3(3.,2.8,2.1)*smoothstep(.99988,.99995,solar);
- gl_FragColor=vec4(mix(day,eleaNightSky(ray),1.-uEleaDay),1.);
+ gl_FragColor=vec4(mix(mix(day,eleaNightSky(ray),1.-uEleaDay),mix(vec3(.014,.021,.035),vec3(.37,.43,.48),uEleaDay),uEleaOvercast*.67),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`}));
@@ -48,7 +48,7 @@ export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=fals
     Object.assign(u,uniforms());u.turbidity.value=4.3;u.rayleigh.value=1.65;u.mieCoefficient.value=.004;u.mieDirectionalG.value=.76;
     const original="gl_FragColor = vec4( retColor, 1.0 );";
     if(!sky.material.fragmentShader.includes(original))throw Error("Sky r160 shader contract changed");
-    sky.material.fragmentShader=nightGLSL+sky.material.fragmentShader.replace(original,"gl_FragColor = vec4(mix(retColor,eleaNightSky(direction),1.-uEleaDay),1.);");
+    sky.material.fragmentShader=nightGLSL+sky.material.fragmentShader.replace(original,"gl_FragColor = vec4(mix(mix(retColor,eleaNightSky(direction),1.-uEleaDay),mix(vec3(.014,.021,.035),vec3(.37,.43,.48),uEleaDay),uEleaOvercast*.67),1.);");
    }
   }catch(e){console.warn("ELEA sky fallback",e);sky?.geometry.dispose();sky?.material.dispose();sky=makeSimple();}
   sky.name="ELEA shared dynamic sky · V9 review";sky.scale.setScalar(10000);sky.frustumCulled=false;sky.renderOrder=-1000;scene.add(sky);scene.background=clear.clone();scene.userData.eleaDynamicSky=true;
@@ -57,9 +57,10 @@ export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=fals
   scanMaterials();return true;
  }
  function scanMaterials(){const seen=new Set();scene.traverse(n=>{for(const m of Array.isArray(n.material)?n.material:[n.material])if(m?.isMeshStandardMaterial&&Number.isFinite(m.envMapIntensity)){seen.add(m);if(!materials.has(m))materials.set(m,m.envMapIntensity);}});for(const m of materials.keys())if(!seen.has(m))materials.delete(m);}
- function update(s,inside=false){
+ function update(s,inside=false,weather=null){
   if(!base||!sky||!s)return;state=s;
-  const d=s.daylight,n=s.night,tw=s.twilight,u=sky.material.uniforms;
+  const d=s.daylight,n=s.night,tw=s.twilight,u=sky.material.uniforms,overcast=weather?.overcast??0,mist=weather?.mist??0;
+  u.uEleaOvercast.value=overcast;
   if(!safe&&n>.05&&!moonRequested){moonRequested=true;new T.TextureLoader().load(new URL("../../assets/environment/day-night/moon-lroc-2k.jpg",import.meta.url).href,t=>{if(disposed||!sky){t.dispose();return;}moonTexture=t;t.colorSpace=T.SRGBColorSpace;sky.material.uniforms.uEleaMoonMap.value=t;sky.material.uniforms.uEleaMoonReady.value=1;},undefined,()=>{});}
   direction.fromArray(s.sun).normalize();moon.fromArray(s.moon).normalize();
   camera.getWorldPosition(eye);sky.position.copy(eye);u.uEleaDay.value=d;u.uEleaNight.value=n;u.uEleaTwilight.value=tw;u.uEleaMoon.value.copy(moon);
@@ -67,11 +68,11 @@ export function createDayNight(T,scene,renderer,camera,sun,hemisphere,{safe=fals
   const useSun=d>.15;
   const moonWeight=useSun?0:n*.17,sunWeight=useSun?s.sunlight:0;
   sun.color.copy(base.sun).lerp(twilightSun,tw*.7).lerp(nightSun,n);
-  sun.intensity=base.sunIntensity*(sunWeight+moonWeight);
+  sun.intensity=base.sunIntensity*(sunWeight+moonWeight)*(1-.65*overcast);
   hemisphere.color.copy(base.sky).lerp(nightSky,1-d);hemisphere.groundColor.copy(base.ground).lerp(nightGround,1-d);
-  hemisphere.intensity=base.hemi*(.16+.84*d);
+  hemisphere.intensity=base.hemi*(.16+.84*d)*(1-.17*overcast);
   renderer.toneMappingExposure=base.exposure*(1+.12*n);
-  if(scene.fog&&base.fog){scene.fog.color.copy(base.fog).lerp(twilightFog,tw*.35).lerp(nightFog,1-d);scene.fog.near=base.near*(1-.16*tw);scene.fog.far=base.far*(.76+.24*d);}
+  if(scene.fog&&base.fog){scene.fog.color.copy(base.fog).lerp(twilightFog,tw*.35).lerp(nightFog,1-d);scene.fog.near=base.near*(1-.16*tw)*(1-.70*mist);scene.fog.far=base.far*(.76+.24*d)*(1-.58*mist);}
   const now=performance.now();if(now-lastScan>4000){scanMaterials();lastScan=now;lastProbeFactor=-1;}
   const probeFactor=.045+.955*d;
   if(Math.abs(probeFactor-lastProbeFactor)>.003){for(const [material,intensity] of materials)material.envMapIntensity=intensity*probeFactor;lastProbeFactor=probeFactor;}
