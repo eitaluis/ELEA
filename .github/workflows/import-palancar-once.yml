@@ -12,6 +12,8 @@ on:
       - "tests/stacked-surfaces-core.mjs"
       - "tests/interaction-activation.test.mjs"
       - "tests/mount-sequence.mjs"
+      - "tests/brom-saddle.mjs"
+      - "src/player/brom-saddle.js"
       - "src/core/mount-sequence.js"
       - "src/player/saphira-mount-assist.js"
       - "src/core/interactions.js"
@@ -43,6 +45,7 @@ jobs:
           node --experimental-default-type=module tests/stacked-surfaces-core.mjs
           node --experimental-default-type=module tests/interaction-activation.test.mjs
           node --experimental-default-type=module tests/mount-sequence.mjs
+          node --experimental-default-type=module tests/brom-saddle.mjs
           node --input-type=module --check < src/player/saphira-mount-assist.js
           node --input-type=module --check < src/player/saphira-native.js
           node --experimental-default-type=module tests/ristvak-stacked-navigation.mjs

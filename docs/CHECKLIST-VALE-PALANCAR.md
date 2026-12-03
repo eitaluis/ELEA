@@ -80,3 +80,6 @@
 
 - [x] Contrato de sequência de montaria e diagnóstico reversível de abaixar/inclinar Saphira com quatro apoios; assistência exige perfil calibrado no H12 real.
 - [ ] Confirmar pacote Brown Leather, calibrar sela/ossos/patas, retarget Quaternius, validar montaria e desmontagem reais antes de liberar cume. QA interior anterior cancelado.
+
+- [x] Brown Leather aprovado publicado localmente (2,05 MB). Gerador de sela por perfil medido e sequência de desmontagem com novo abaixamento.
+- [ ] Medir perfil de encaixe real e construir sela sobre o rig; preparar fonte Quaternius e retarget; QA visual do par.
