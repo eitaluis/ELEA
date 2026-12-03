@@ -20,3 +20,17 @@ export function createRegionalEnvironment(T,scene,renderer,sun,hemisphere){
  function apply(p){if(!p)return;sun.color.copy(p.sun);sun.intensity=p.sunIntensity;hemisphere.color.copy(p.sky);hemisphere.groundColor.copy(p.ground);hemisphere.intensity=p.hemi;renderer.toneMappingExposure=p.exposure;if(scene.fog&&p.fog){scene.fog.color.copy(p.fog);scene.fog.near=p.near;scene.fog.far=p.far;}}
  return {capture,sample,apply,snapshot:()=>({weight,fogWeight,configured:!!baseline})};
 }
+
+// Match renderer defaults at both endpoints, not arbitrary interpolated values.
+export function blendRegionalCinema(T,from={},to={},weight=0,fromBase=0,toBase=0){
+ const t=Math.max(0,Math.min(1,weight)),mix=(a,b,d)=>(a??d)+((b??d)-(a??d))*t;
+ const a=from.heightFog||{},b=to.heightFog||{},ar=from.godRays||{},br=to.godRays||{};
+ const ap=from.particles||{},bp=to.particles||{};
+ const color=(a,b,d)=>new T.Color(a??d).lerp(new T.Color(b??d),t).getHex();
+ return {...from,...(t===1?to:{}),
+  contrast:mix(from.contrast,to.contrast,1.12),saturation:mix(from.saturation,to.saturation,1.06),vignette:mix(from.vignette,to.vignette,.08),ao:mix(from.ao,to.ao,.28),bloom:mix(from.bloom,to.bloom,.10),splitTone:mix(from.splitTone,to.splitTone,.32),
+  heightFog:{base:mix(a.base??fromBase,b.base??toBase,0),density:mix(a.density,b.density,.0022),falloff:mix(a.falloff,b.falloff,.022),color:color(a.color,b.color,0x9aafc3)},
+  godRays:{strength:mix(ar.strength,br.strength,.14)},
+  particles:{enabled:t===1?bp.enabled!==false:ap.enabled!==false||bp.enabled!==false,density:mix(ap.enabled===false?0:ap.density,bp.enabled===false?0:bp.density,.60),color:color(ap.color,bp.color,0xd5c6a0)}
+ };
+}
