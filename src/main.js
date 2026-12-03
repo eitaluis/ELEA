@@ -22,7 +22,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-private-h12-v1";
 import { RiderInventory } from "./core/rider-inventory.js?v=reactive-core-20261201";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=cinematic-wind-v8-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=day-night-v9-20261202";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST} from "./core/region-preview.mjs?v=ristvak-upper-qa-v2-20261202";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel} from "./core/test-travel.js?v=palancar-south-0965e35";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -307,14 +307,16 @@ function handleTestSelect(){const key=Number(jumpSelect.value);jumpSelect.value=
 window.addEventListener("keydown",handleTestKey);
 jumpSelect?.addEventListener("change",handleTestSelect);
 // QA placement only, never available in production/online gameplay.
-function probeInterior(id){
+function probeInterior(id,levelId=null){
  if(!interiorPreview||isOnline()||!started||guidedFlight.active||eragon.interactionLocked||interactions.poseState)return null;
  const room=city?.interiorZones?.find(r=>r.id===id);if(!room)return null;
  const [x0,z0,x1,z1]=room.bounds,cx=(x0+x1)/2,cz=(z0+z1)/2,points=[];
  for(let x=x0+.62;x<x1-.62;x+=.35)for(let z=z0+.62;z<z1-.62;z+=.35)points.push([x,z]);
  points.sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cz)-Math.hypot(b[0]-cx,b[1]-cz));
- if(room.previewPoint)points.unshift([room.previewPoint[0],room.previewPoint[2]]);
- for(const [x,z] of points){const q=room.previewPoint?surfaceNavigation?.probe(x,z,room.floorY,eragon.height):safeTestPoint(city,collisionWorld,[x,room.floorY,z]);if(!q||roomAt([room],q)?.id!==id)continue;
+ const level=levelId===null?null:room.previewLevels?.find(v=>v.id===levelId);if(levelId!==null&&!level)return null;
+ const targetY=level?.position[1]??room.floorY;
+ if(level){points.length=0;points.push([level.position[0],level.position[2]]);}else if(room.previewPoint)points.unshift([room.previewPoint[0],room.previewPoint[2]]);
+ for(const [x,z] of points){const q=room.previewPoint?surfaceNavigation?.probe(x,z,targetY,eragon.height):safeTestPoint(city,collisionWorld,[x,targetY,z]);if(!q||roomAt([room],q)?.id!==id)continue;
  input.reset();audio.resetTracking();eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=true;eragon.root.position.set(q.x,q.y,q.z);cameraYaw=0;cameraPitch=.16;eragon.root.rotation.y=0;updateCamera(.016,true);
  return [q.x,q.y,q.z];}
  return null;
@@ -881,7 +883,7 @@ window.ELEA_RUNTIME = {
   version: "0.8.5-crossplay-pilot",
   multiplayer:{snapshot:()=>({available:onlineAvailable,online:isOnline(),character:selectedRider,peers:remoteActors?.peers.size||0,doors:[...openDoors]})},
   activeScene: eastPreview?"du-weldenvarden-west-preview":"carvahall-first-autonomous-population",
-  interiorDiagnostics:{...(interiorPreview?{probe:probeInterior}:{}),snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,lighting:interiorLighting.snapshot(),zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus,bounds:r.bounds,floorY:r.floorY,ceilingY:r.ceilingY,previewPlan:r.previewPlan||null}))})},
+  interiorDiagnostics:{...(interiorPreview?{probe:probeInterior}:{}),snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,lighting:interiorLighting.snapshot(),zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus,bounds:r.bounds,floorY:r.floorY,ceilingY:r.ceilingY,previewPlan:r.previewPlan||null,previewLevels:r.previewLevels||null}))})},
   inventory:{snapshot:()=>inventory.snapshot()},
   equipmentDiagnostics:{snapshot:()=>equipment?.snapshot()||[]},
   companionDiagnostics:{snapshot:()=>({...(recall?.snapshot()||{}),defense:defense?.snapshot()||null})},

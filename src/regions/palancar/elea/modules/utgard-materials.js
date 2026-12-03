@@ -14,7 +14,7 @@ export function validateUtgardPackage(report){
  }
  return files;
 }
-async function localFetch(url,kind,ms=10000){
+async function localFetch(url,kind,ms=30000){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),ms);
  try{const res=await fetch(url,{signal:ctrl.signal,cache:"no-cache"});if(!res.ok)throw Error("HTTP "+res.status);return await res[kind]();}finally{clearTimeout(timer);}
 }
@@ -67,7 +67,7 @@ export function createUtgardMaterialStream(T,renderer){
  function release(){generation++;material?.dispose();material=null;for(const t of owned)t.dispose();owned=[];}
  async function load(g){
   const textures=[];let files={},local=false;try{
-   try{files=validateUtgardPackage(await localFetch(UTGARD_PACKAGE+"report.json","json",5000));local=true;}catch(e){status.packageWarning=String(e.message||e);}
+   try{files=validateUtgardPackage(await localFetch(UTGARD_PACKAGE+"report.json","json",30000));local=true;}catch(e){status.packageWarning=String(e.message||e);}
    if(g!==generation||closed)throw Error("cancelled");
    if(!local){
    const definitions=[["rock","dark_rock"],["snow","snow_02"]];
@@ -85,7 +85,7 @@ export function createUtgardMaterialStream(T,renderer){
    for(const key of ["rock","snow"])for(const [slot,f] of Object.entries(files[key].channels)){
     if(g!==generation||closed)throw Error("cancelled");
     let expired=false,t;const raw=(local?verifiedTexture(T,f):new T.TextureLoader().loadAsync(f.url)).then(v=>{if(expired||g!==generation||closed){v.dispose();throw Error("late texture discarded");}return v;});
-    try{t=await bounded(raw,18000);}catch(e){expired=true;throw e;}
+    try{t=await bounded(raw,local?45000:18000);}catch(e){expired=true;throw e;}
     textures.push(t);
     if(t.image?.width!==1024||t.image?.height!==1024)throw Error("Unexpected texture resolution "+key+" "+slot);
     t.colorSpace=slot==="map"?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy?.()||1);t.needsUpdate=true;maps[key][slot]=t;

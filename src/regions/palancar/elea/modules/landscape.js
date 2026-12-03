@@ -3,7 +3,7 @@ import {CARVAHALL_AUTUMN} from "./autumn.js";
 import {therinsfordPlan} from "./therinsford-plan.js";
 import {configureTerrainMaterials} from "./terrain-materials.js";
 import {SOUTH,bridgeSpan,southDestinations,utgardRelief} from "./south-palancar.js";
-import {utgardWeight,utgardChunk,createUtgardMaterialStream} from "./utgard-materials.js?v=palancar-topology-cache-v1-20261202";
+import {utgardWeight,utgardChunk,createUtgardMaterialStream} from "./utgard-materials.js?v=ristvak-upper-qa-v2-20261202";
 import {FALLS,PADS,REGION_BOUNDS,CORE_END_Z,GARROW_DISTANCE_METERS,garrowRoadAnchor,roadSamples,heightAt,walkHeightAt,analyticHeight,roadX,riverX,riverHalfWidth,surfaceWeights,GRID_X,GRID_Z,meshX,smooth,gridXAt,terrainVertexHeight,spineReliefActive,RISTVAK_PATCH,RISTVAK_X,RISTVAK_Z,ristvakVertexHeight} from "./topography-ristvak-v1.js";
 import {buildWater} from "./water.js?v=palancar-topology-cache-v1-20261202";
 import {FARM,fieldMask} from "./rural-layout.js?v=palancar-topology-cache-v1-20261202";

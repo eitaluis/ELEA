@@ -1584,8 +1584,9 @@
       "source": "https://polyhaven.com/a/medieval_blocks_03",
       "license": "CC0-1.0",
       "tileMeters": 2,
-      "downloaded": false,
-      "delivery": "preferred local prepared ristvak-v1, three original 1K JPEGs checked by source MD5 and SHA-256, 4 MiB limit; provider fallback"
+      "downloaded": true,
+      "delivery": "preferred local prepared ristvak-v1, three original 1K JPEGs checked by source MD5 and SHA-256, 4 MiB limit; provider fallback",
+      "actualBytes": 2767745
     },
     "foundation": {
       "x": -1144,
@@ -1661,6 +1662,8 @@
       "steps": 32,
       "publicAccess": false,
       "testsLocal": 103
-    }
+    },
+    "stairAlignmentApproval": "explicit user approval 02/12/2026; existing geometry retained",
+    "navigationQA": "1026 continuous support/collision samples passed in JS; upper-floor browser capture pending; no public summit access"
   }
 }

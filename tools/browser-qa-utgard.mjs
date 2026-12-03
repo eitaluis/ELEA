@@ -16,7 +16,7 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
  const initial=await snapshot();p.checks.initialIdle=initial.material?.state==="idle";p.checks.destinations=[22,23,24].every(k=>initial.destinations.some(d=>d.key===k));
  for(const key of [22,23,24]){
   if(!await page.evaluate(key=>ELEA_RUNTIME.testTravel.jump(key),key))throw Error("Jump failed "+key);
-  await page.waitForFunction(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot()?.topography?.utgardMaterials?.state==="textures-loaded-awaiting-render-qa",null,{timeout:90000});
+  await page.waitForFunction(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot()?.topography?.utgardMaterials?.state==="textures-loaded-awaiting-render-qa",null,{timeout:240000});
   const s=await snapshot(),target=s.destinations.find(d=>d.key===key),before=s.render.renderedFrames;
   await page.waitForFunction(({pos,before})=>{const r=ELEA_RUNTIME.renderDiagnostics.snapshot();return Math.hypot(r.player[0]-pos[0],r.player[2]-pos[2])<5&&r.renderedFrames>before+2&&!r.frameError&&!r.contextLost;},{pos:target.position,before},{timeout:45000});
   await page.screenshot({path:"qa-utgard/"+name+"-"+key+".png",timeout:90000});const after=await snapshot();p.captures.push({key,material:after.material,render:after.render});

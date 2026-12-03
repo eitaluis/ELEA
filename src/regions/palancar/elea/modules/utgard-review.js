@@ -1,8 +1,8 @@
-import {createRistvakTraversal} from "./ristvak-traversal.js?v=ristvak-interior-v1-20261202";
+import {createRistvakTraversal} from "./ristvak-traversal.js?v=ristvak-upper-qa-v2-20261202";
 import {sampleLandingFootprint,sampleFootRoute} from "./ristvak-access-survey.js?v=ristvak-access-survey-v1-20261202";
 // Approved exterior; interior and landing remain locked.
 import {createRistvakModel,buildRistvakGeometry,auditRistvakStairs,proposeRistvakStairAlignment} from "./ristvak-baen-model.js?v=ristvak-interior-v1-20261202";
-import {createRistvakMaterialStream} from "./ristvak-baen-material.js?v=ristvak-access-audit-v1-20261202";
+import {createRistvakMaterialStream} from "./ristvak-baen-material.js?v=ristvak-upper-qa-v2-20261202";
 export const UTGARD_REVIEW=Object.freeze({"x":-1144,"z":31208,"width":9,"shaftHeight":18,"spireHeight":8});
 const SITES=Object.freeze([{"key":22,"id":"utgard-north-view","label":"Utgard · vista de Ristvak’baen","x":-108.52469080265188,"z":29700},{"key":23,"id":"palancar-south-trail","label":"Passagem sul · trilha do Anora (teste)","x":-83.70006635201226,"z":33800},{"key":24,"id":"palancar-south-rise","label":"Passagem sul · elevação da trilha (blockout)","x":-126.93351743944885,"z":34800}]);
 export function surveyUtgard(heightAt,bounds){

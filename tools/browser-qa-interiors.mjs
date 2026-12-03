@@ -31,6 +31,10 @@ for(const [name,options] of [["desktop",{viewport:{width:1280,height:720}}],["mo
    await page.screenshot({path:"qa-interiors/"+name+"-"+room.id+".png",timeout:45000});
   }catch(e){result.failure=String(e.message||e);}
  }
+ // Validate the second floor separately; QA placement is not a flight or walk test.
+ const tower=initial.interior.zones.find(r=>r.id==="ristvak-baen-interior");
+ if(tower){const level=tower.previewLevels?.find(v=>v.id==="upper");if(!level)throw Error("Missing upper level contract");const before=await page.evaluate(()=>ELEA_RUNTIME.renderDiagnostics.snapshot().renderedFrames);const placement=await page.evaluate(()=>ELEA_RUNTIME.interiorDiagnostics.probe("ristvak-baen-interior","upper"));if(!placement)throw Error("Upper level placement rejected");await page.waitForFunction(({y,before})=>{const r=ELEA_RUNTIME.renderDiagnostics.snapshot(),d=ELEA_RUNTIME.interiorDiagnostics.snapshot();return Math.abs(r.player[1]-y)<.08&&r.renderedFrames>before+2&&d.room==="ristvak-baen-interior"&&d.mode==="eye"&&!r.frameError&&!r.contextLost;},{y:level.position[1],before},{timeout:45000});await page.screenshot({path:"qa-interiors/"+name+"-ristvak-upper.png",timeout:45000});p.checks.ristvakUpper=true;}
+ else p.checks.ristvakUpper=false;
  // Confirm lighting turns off outside and camera exits interior mode.
  const before=await page.evaluate(()=>ELEA_RUNTIME.renderDiagnostics.snapshot().renderedFrames);
  if(await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(1))){
