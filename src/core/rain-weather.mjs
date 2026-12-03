@@ -13,7 +13,7 @@ export function patchWetGround(shader,wetness){
  `);return true;
 }
 export function createRainWeather(T,scene,camera,{mobile=false,enabled=false}={}){
- let mesh=null,root=null,elapsed=0,lastScan=-Infinity,inside=false;
+ let mesh=null,root=null,elapsed=0,drift=0,lastScan=-Infinity,inside=false;
  const wetness={value:0},patched=new Map(),eye=new T.Vector3(),count=rainBudget(mobile);
  function scan(){
   if(!root)return;
@@ -34,10 +34,10 @@ export function createRainWeather(T,scene,camera,{mobile=false,enabled=false}={}
   let rng=26317;const random=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296;};
   for(let i=0;i<count;i++){const x=random(),y=random(),z=random();for(let k=0;k<2;k++){const j=(i*2+k)*4;seeds.set([x,y,z,k],j);}}
   geo.setAttribute("position",new T.BufferAttribute(positions,3));geo.setAttribute("rainSeed",new T.BufferAttribute(seeds,4));
-  const material=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,uniforms:{uTime:{value:0},uEye:{value:eye},uRain:{value:0},uWind:{value:1},uDay:{value:1}},
-   vertexShader:`attribute vec4 rainSeed;uniform vec3 uEye;uniform float uTime,uRain,uWind;varying float vAlpha;
+  const material=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,uniforms:{uTime:{value:0},uDrift:{value:0},uEye:{value:eye},uRain:{value:0},uWind:{value:1},uDay:{value:1}},
+   vertexShader:`attribute vec4 rainSeed;uniform vec3 uEye;uniform float uTime,uDrift,uRain,uWind;varying float vAlpha;
     void main(){float speed=10.+rainSeed.x*6.;vec3 span=vec3(36.,24.,36.);
-    vec3 v=mod(rainSeed.xyz*span+vec3(uTime*uWind*1.25,-uTime*speed,uTime*uWind*.75)-uEye+span*.5,span)-span*.5;
+    vec3 v=mod(rainSeed.xyz*span+vec3(uDrift*1.25,-uTime*speed,uDrift*.75)-uEye+span*.5,span)-span*.5;
     float edge=1.-smoothstep(11.,17.,length(v.xz));float vertical=1.-smoothstep(8.,11.5,abs(v.y));
     vAlpha=edge*vertical*smoothstep(.8,2.8,length(v))*uRain*(.22+.18*rainSeed.y);
     vec3 tail=vec3(-uWind*.035,.32+rainSeed.z*.20,-uWind*.021)*rainSeed.w;
@@ -53,9 +53,9 @@ export function createRainWeather(T,scene,camera,{mobile=false,enabled=false}={}
  function update(dt,weather,time,isInside){
   inside=!!isInside;if(!mesh)return;
   wetness.value=Math.max(0,Math.min(1,weather?.wetness??0));
-  elapsed+=Math.max(0,Math.min(.1,dt||0));const u=mesh.material.uniforms;
-  // Stable modulo phase: keep precision in long sessions without a visible reset.
-  u.uTime.value=elapsed;u.uRain.value=weather?.rain??0;u.uWind.value=weather?.wind??1;u.uDay.value=time?.daylight??1;
+  const step=Math.max(0,Math.min(.1,dt||0));elapsed+=step;drift+=step*(weather?.wind??1);const u=mesh.material.uniforms;
+  // Integrate wind velocity instead of multiplying elapsed time by changing wind.
+  u.uTime.value=elapsed;u.uDrift.value=drift;u.uRain.value=weather?.rain??0;u.uWind.value=weather?.wind??1;u.uDay.value=time?.daylight??1;
   camera.getWorldPosition(eye);mesh.visible=!inside&&u.uRain.value>.01;
   if(elapsed-lastScan>3){scan();lastScan=elapsed;}
  }

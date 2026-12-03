@@ -43,5 +43,5 @@ export function createAmbientParticles(T,scene,camera,renderer,{mobile=false,sea
   mesh.geometry.setDrawRange(0,count);pos.needsUpdate=true;seed.needsUpdate=true;
  }
  function dispose(){if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh=null;}region=null;count=0;lastX=lastZ=Infinity;}
- return {configure,update,dispose,snapshot:()=>({enabled:!!mesh,visible:!!mesh&&!inside,count,density,mode:"world-cell-motes"})};
+ return {configure,update,dispose,snapshot:()=>({enabled:!!mesh,visible:!!mesh&&mesh.visible,count,density,mode:"world-cell-motes"})};
 }
