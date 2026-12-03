@@ -23,15 +23,17 @@ export function waterVertex(z,u,fall=false,sec=fall?fallSection(z):waterSection(
  const y=sec.level+bump,zz=fall?sec.z:z,x=sec.left+(sec.right-sec.left)*u;
  return {x,y,z:zz,depth:Math.max(0,y-heightAt(x,zz)),u,v:fall?-y*.025:z*.32};
 }
-export function buildWater(T,root,foamTexture=null){
+export function buildWater(T,root,foamTexture=null,extension=null){
+ const extensionSection=z=>{const cx=extension.riverX(z),level=extension.riverY(z)+.055,w=extension.riverHalfWidth(z);const edge=sign=>{let a=0,b=w+9;for(let i=0;i<18;i++){const d=(a+b)*.5;if(extension.heightAt(cx+sign*d,z)<level)a=d;else b=d;}return cx+sign*(b+.06);};return {left:edge(-1),right:edge(1),level};};
  const geos=[],mats=[],meshes=[],time={value:0},size=128,data=new Uint8Array(size*size*4);
  const params=typeof location!=="undefined"?new URLSearchParams(location.search):null,classic=params?.get("render")==="classic";
  const reflectionPreview=!classic&&params?.get("reflections")==="1";
  const reflectionUniforms=reflectionPreview?{uLocalReflection:{value:null},uReflectionMatrix:{value:new T.Matrix4()},uReflectionCenter:{value:new T.Vector3()},uReflectionWeight:{value:0}}:null;
  function reflectionSite(x,y,z){
   if(z>=FALLS.crestZ-22&&z<=FALLS.baseZ+22)return null;
-  const cx=riverX(z),level=riverY(z)+.055;
-  if(![cx,level].every(Number.isFinite)||Math.abs(x-cx)>36||y-level<.3||y-level>22||Math.abs(riverY(z+8)-riverY(z-8))>.55)return null;
+  const extra=extension&&z>extension.start;if(extra&&z>extension.end)return null;
+  const cx=extra?extension.riverX(z):riverX(z),level=(extra?extension.riverY(z):riverY(z))+.055;
+  if(![cx,level].every(Number.isFinite)||Math.abs(x-cx)>36||y-level<.3||y-level>22||(!extra&&Math.abs(riverY(z+8)-riverY(z-8))>.55))return null;
   return {x:cx,y:level,z};
  }
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){const u=x/size*Math.PI*2,v=y/size*Math.PI*2,i=(y*size+x)*4;const dx=.11*Math.sin(u*4+v*3+2.2*Math.sin(v*3-u*2))+.07*Math.sin(u*9-v*7+1.8*Math.cos(u*2+v*5))+.035*Math.cos(u*17+v*13),dy=.11*Math.cos(u*4+v*3+2.2*Math.sin(v*3-u*2))-.08*Math.cos(u*9-v*7+1.8*Math.cos(u*2+v*5))+.04*Math.sin(u*17+v*13);data[i]=128+dx*127;data[i+1]=128+dy*127;data[i+2]=248;data[i+3]=255;}
@@ -105,9 +107,9 @@ export function buildWater(T,root,foamTexture=null){
  function strip(name,zs,mat,fall){
   if(zs.length<2)return;
   const p=[],uv=[],depth=[],idx=[],cols=16;
-  for(let i=0;i<zs.length;i++){const z=zs[i],sec=fall?fallSection(z):waterSection(z);
+  for(let i=0;i<zs.length;i++){const z=zs[i],extra=!fall&&extension&&z>extension.start,sec=fall?fallSection(z):extra?extensionSection(z):waterSection(z);
    for(let k=0;k<=cols;k++){const q=waterVertex(z,k/cols,fall,sec);
-    p.push(q.x,q.y,q.z);uv.push(q.u,q.v);depth.push(q.depth);}
+    p.push(q.x,q.y,q.z);uv.push(q.u,q.v);depth.push(extra?Math.max(0,q.y-extension.heightAt(q.x,q.z)):q.depth);}
    if(i)for(let k=0;k<cols;k++){const a=(i-1)*(cols+1)+k,b=a+1,c=a+cols+1,d=c+1;idx.push(a,c,b,b,c,d);}
   }
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(p,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setAttribute("waterDepth",new T.Float32BufferAttribute(depth,1));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.name=name;m.userData.eleaReflectionExclude=true;m.receiveShadow=true;root.add(m);geos.push(g);meshes.push(m);
@@ -117,7 +119,7 @@ export function buildWater(T,root,foamTexture=null){
  const fallRows=[...new Set([a,...rows.filter(z=>z>a&&z<b),...Array.from({length:91},(_,i)=>a+(b-a)*i/90),b])].sort((x,y)=>x-y);
  strip("Igualda sculpted cascade",fallRows,falls,true);
  // One sheet avoids overlap with the old secondary curtain.
- const lower=[b,...rows.filter(z=>z>b)];for(let i=0;i<lower.length-1;i+=160)strip("Anora downstream reach "+i,lower.slice(i,i+161),river,false);
+ const lower=[b,...rows.filter(z=>z>b),...(extension?extension.zs.slice(1):[])];for(let i=0;i<lower.length-1;i+=160)strip("Anora downstream reach "+i,lower.slice(i,i+161),river,false);
  // World-space, soft turbulent spray. No solid billboards or white wall.
  let seed=7813;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296),mg=new T.BufferGeometry(),p=[],sizes=[],phases=[];
  for(let i=0;i<230;i++){const z=b+2+rnd()*45,scale=.35+rnd()*.65;p.push(riverX(z)+(rnd()-.5)*48,riverY(z)+1+rnd()*26,z);sizes.push(12+scale*33);phases.push(rnd()*6.283);}
