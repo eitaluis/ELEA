@@ -1,3 +1,4 @@
+import {MEADOW_GROUND_BASE,meadowResolution} from "../../../../core/landscape-meadow.mjs?v=forest-parity-qa-v1";
 import {createStreamingBudget} from "../../../../core/mobile-frame-budget.mjs?v=mobile-frame-v9";
 import {selectResidentCells} from "../../../../core/spatial-residency.mjs?v=mobile-residency-v8";
 import {createRegionalForest} from "./regional-forest.js?v=mobile-frame-v9-20261203";
@@ -36,7 +37,7 @@ const ASSETS = {
   young: [0,1,2].map(l=>PREPARED_BASE+"tevy/models/young-spruce/v1/lod"+l+".glb"),
   granite: PREPARED_BASE + "tevy/materials/granite-rock/v1/",
   frost: PREPARED_BASE + "tevy/materials/frost-grass/v1/",
-  meadow: MATERIAL_BASE + "/meadow-ground/v1/",
+  meadow: MEADOW_GROUND_BASE,
   forest: MATERIAL_BASE + "/forest-floor/v1/",
   road: MATERIAL_BASE + "/dirt-road/v1/",
 };
@@ -307,7 +308,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
     (typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches));
   let streamPriority=0;
   const streamBudget=isMobile?createStreamingBudget(.35):null;
-  const resolution = isMobile ? "1k" : "2k";
+  const resolution = meadowResolution(isMobile);
   const maxAnisotropy = Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() || 4);
 
   try {
