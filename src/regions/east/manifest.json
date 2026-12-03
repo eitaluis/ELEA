@@ -175,7 +175,7 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Existing approved trunk GLBs retain topology, tree layout/height and canopy. Radius recovery and ground collision envelope integrated; regression and visual QA pending, no production promotion.",
+  "notes": "Actual GLB restored radius verified, browser geometry and approach cover parity passed. Visual review found dark safe-mode view and east-facing grove camera at edge; view orientation and translated look target corrected. No change in tree geometry or production promotion.",
   "corridorQA": {
     "status": "mounted-opt-in-solo-horizon-and-patch-qa",
     "module": "src/regions/east/east-link.mjs",
@@ -295,7 +295,7 @@
       "capture": "fixed 10:30 clear sky, safe graphics, 960x540"
     },
     "parity": {
-      "status": "shared-ground-and-approach-cover-integrated",
+      "status": "v075-geometry-cover-browser-parity-passed",
       "testRun": 47051749584,
       "isolatedKey": 23,
       "connectedKey": 53,
@@ -312,12 +312,38 @@
         "connected": 54
       },
       "trunkRadius": {
-        "status": "restoration-integrated-tests-pending",
+        "status": "actual-glb-and-collider-test-passed",
         "referenceRadius": 2.5,
         "groundCap": 2.8,
         "colliderScale": 1.3,
         "method": "continuous local radial compression of flare; original topology, shared near/far",
-        "priorRun": 47002867279
+        "priorRun": 47002867279,
+        "testRun": 47053434923,
+        "actualRadius": [
+          2.5,
+          2.5,
+          2.5
+        ]
+      },
+      "geometryEvidence": {
+        "hash": "7f0031f0",
+        "meshes": 1440,
+        "instances": 2886,
+        "uniqueGeometries": 22,
+        "run": 47053357929
+      },
+      "approachEvidence": {
+        "hash": "fc6518e6",
+        "grass": 7595,
+        "stones": 383,
+        "run": 47053357929
+      },
+      "visualReview": {
+        "status": "v075-inspected-not-approved",
+        "artifactId": 15695951042,
+        "run": 47053357929,
+        "issue": "grove QA faces east at finite forest boundary",
+        "newView": "west/up into forest, camera parity assertions pending"
       }
     }
   }
