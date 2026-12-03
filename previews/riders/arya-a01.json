@@ -1,0 +1,47 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Adventurer",
+  "params": {
+    "name": "Arya A01 — candidate",
+    "seed": 6301,
+    "gender": 0,
+    "ageYears": 22,
+    "skin": "young_caucasian_female",
+    "eyes": "green",
+    "hair": "long01",
+    "hairColor": "#171518",
+    "expression": "neutral",
+    "top": "tunic",
+    "bottom": "trousers",
+    "shoes": "combat_boots",
+    "accessories": [
+      "belt"
+    ],
+    "garmentStyles": {
+      "tunic": {
+        "color": "#292B28",
+        "color2": "#3D4038"
+      },
+      "trousers": {
+        "color": "#242624"
+      },
+      "belt": {
+        "color": "#342B23"
+      }
+    },
+    "detail": "medium",
+    "rig": "game",
+    "restPose": "A",
+    "faceBones": true,
+    "animations": true,
+    "height": 0.8,
+    "weight": 0.44,
+    "outfit": "none",
+    "hat": "none",
+    "muscle": 0.46,
+    "weapon": "none",
+    "carry": "none"
+  }
+}
