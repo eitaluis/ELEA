@@ -14,7 +14,7 @@ import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
 import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach} from "./core/mounted-flight-pilot.js?v=saphira-mount-access-fix-v2-20261203";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day-night-v9-20261202";
-import {createAmbientParticles} from "./core/ambient-particles.js?v=rain-wet-terrain-v13a-20261202";
+import {createAmbientParticles} from "./core/ambient-particles.js?v=forest-light-parity-v1";
 import {createFireFixtures} from "./core/fire-fixtures.mjs?v=forge-audio-v1-20261202-fire-placement-v1-fire-contact-pilot1";
 import {createRainWeather} from "./core/rain-weather.mjs?v=weather-puddle-preview-v15-20261203";
 import {createWorldWeather} from "./core/world-weather.mjs?v=storm-preview-v16-20261203";
@@ -34,7 +34,7 @@ import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=inventory-shared-v1-20261203";
 import {mapDirectoryMetadata} from "./regions/map-directory.mjs?v=map-directory-v1-20261203-map-atlas-v2-20261203";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=map-directory-v1-20261203-map-atlas-v2-20261203";
-import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=forest-cover-parity-v1";
+import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=forest-light-parity-v1";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
