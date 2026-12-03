@@ -53,6 +53,21 @@ export function therinsfordRoutes(roadX){
  }
  return actors;
 }
+// Actual wall apertures, not dark decals. High sills and timber bars preserve
+// the solid collision envelope; the opening is for light/ventilation, not travel.
+export function craftWallPlan(b){
+ if(!["mill","stable"].includes(b.kind))return null;
+ const n=Math.ceil(b.w/2.5),bay=b.w/n,sill=b.kind==="stable"?2.15:1.45,top=b.kind==="stable"?3.2:2.5;
+ const openings=Array.from({length:n},(_,j)=>j).filter(j=>j%2===1).map(j=>({x:-b.w/2+(j+.5)*bay,w:Math.min(1.12,bay-.55),sill,top}));
+ const segments=[];let edge=-b.w/2;
+ for(const o of openings){const left=o.x-o.w/2,right=o.x+o.w/2;
+  if(left>edge)segments.push({x:(edge+left)/2,w:left-edge,y:b.ceiling/2,h:b.ceiling});
+  segments.push({x:o.x,w:o.w,y:sill/2,h:sill},{x:o.x,w:o.w,y:(top+b.ceiling)/2,h:b.ceiling-top});
+  edge=right;
+ }
+ if(edge<b.w/2)segments.push({x:(edge+b.w/2)/2,w:b.w/2-edge,y:b.ceiling/2,h:b.ceiling});
+ return {openings,segments};
+}
 export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=null){
  const group=new T.Group();group.name="Therinsford — original mill/stable architecture; other buildings technical";root.add(group);group.visible=false;
  const geometries=new Set(),buildings=therinsfordBuildings(roadX),colliders=[],interactables=[],interiorZones=[],doors=[],floors=[],placements={};
@@ -61,14 +76,26 @@ export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=nu
  function box(parent,x,y,z,w,h,d,mat){return mesh(parent,new T.BoxGeometry(w,h,d),mat,x,y,z);}
  function baseFor(b){let top=-Infinity;for(let x=-b.w/2;x<=b.w/2+.001;x+=.5)for(let z=-b.d/2;z<=b.d/2+.001;z+=.5)top=Math.max(top,ground(b.x+x,b.z+z));return top+.015;}
  for(const [i,b] of buildings.entries()){
-  const {x,z,w,d,door,side,ceiling:h}=b,y=baseFor(b),p=new T.Group();p.name=b.id+" · temporary";group.add(p);
+  const {x,z,w,d,door,side,ceiling:h}=b,y=baseFor(b),p=new T.Group();p.name=b.id+(b.kind==="mill"||b.kind==="stable"?" · original architecture — QA pending":" · temporary");group.add(p);
   floors.push({x,z,w,d,y});
   box(p,x,y-.18,z,w,.36,d,b.kind==="stable"?M.strawFloor:M.plank);
   colliders.push(...b.solids);
-  const crafted=b.kind==="mill"||b.kind==="stable",wall=b.kind==="mill"?M.stone:M.wood;
+  const crafted=b.kind==="mill"||b.kind==="stable",wall=b.kind==="mill"?M.stone:M.wood,wallPlan=craftWallPlan(b);
   box(p,x-side*w/2,y+h/2,z,.24,h,d,wall);
   for(const k of [-1,1]){
-   box(p,x,y+h/2,z+k*d/2,w,h,.24,wall);
+   if(!wallPlan)box(p,x,y+h/2,z+k*d/2,w,h,.24,wall);
+   else{
+    const zz=z+k*d/2;
+    for(const a of wallPlan.segments)box(p,x+a.x,y+a.y,zz,a.w,a.h,.24,wall);
+    for(const o of wallPlan.openings){
+     const xx=x+o.x,hh=o.top-o.sill,cy=y+(o.top+o.sill)/2;
+     for(const j of [-1,1]){
+      box(p,xx+j*(o.w/2-.055),cy,zz,.11,hh,.26,M.darkWood);
+      box(p,xx,y+(j<0?o.sill+.055:o.top-.055),zz,o.w,.11,.27,M.darkWood);
+     }
+     for(const j of [-1,0,1])box(p,xx+j*o.w*.23,cy,zz,.055,hh-.22,.10,M.darkWood);
+    }
+   }
    box(p,x+side*w/2,y+h/2,z+k*(d+door)/4,.24,h,(d-door)/2,wall);
   }
   const dh=b.kind==="stable"?3:2.1;
@@ -107,7 +134,7 @@ export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=nu
  const floorHeight=(x,z)=>{if(z<26760||z>27160)return ground(x,z);const f=floors.find(b=>Math.abs(x-b.x)<=b.w/2&&Math.abs(z-b.z)<=b.d/2);return f?Math.max(ground(x,z),f.y):ground(x,z);};
  const testDestinations=[["mill",19],["stable",20],["smith",21]].map(([id,key])=>{const b=buildings.find(v=>v.id==="therinsford-"+id),[x,z]=b.entry;return {key,id:b.id+"-entrance",label:b.label+" · entrada (blockout)",position:[x,floorHeight(x,z),z],yaw:b.side*Math.PI/2,technical:true};});
  const props=renderer?createInteriorProps(T,group,placements,renderer):null;
- const status={state:"mill-stable-original-architecture-first-pass",craftArchitecture:{mill:"original-stone-and-timber-shell",stable:"original-timber-shell-and-ten-stall-partitions",millMechanism:"static-technical-millstones; hydraulic supply and M2/M3 binary validation pending",visualQA:"pending"},buildings:buildings.length,homes:buildings.filter(b=>b.kind==="home").length,finalAssets:0,visible:false,approvedPropInstances:Object.values(placements).reduce((a,p)=>a+p.points.length,0),furniture:props?.status||{}};
+ const status={state:"mill-stable-original-architecture-first-pass",craftArchitecture:{mill:"original-stone-and-timber-shell",stable:"original-timber-shell-and-ten-stall-partitions",realWindowOpenings:buildings.reduce((n,b)=>n+2*(craftWallPlan(b)?.openings.length||0),0),millMechanism:"static-technical-millstones; hydraulic supply blocked by 14m level difference; M2/M3 binary validation pending",visualQA:"pending"},buildings:buildings.length,homes:buildings.filter(b=>b.kind==="home").length,finalAssets:0,visible:false,approvedPropInstances:Object.values(placements).reduce((a,p)=>a+p.points.length,0),furniture:props?.status||{}};
  return {heightAt:floorHeight,colliders,interactables,interiorZones,testDestinations,status,
  update(dt,context){const pos=context.player?.root?.position;group.visible=!!pos&&Math.abs(pos.z-26960)<1200;status.visible=group.visible;props?.update(!!pos&&Math.abs(pos.z-26960)<340&&Math.abs(pos.x-buildings[0].x)<300);for(const d of doors)if(!d.target.enabled){d.pivot.rotation.y=d.side*Math.min(Math.PI/2,Math.abs(d.pivot.rotation.y)+Math.max(0,dt)*2.8);if(Math.abs(d.pivot.rotation.y)>1.42)d.c.active=false;}},
  dispose(){props?.dispose();root.remove(group);for(const g of geometries)g.dispose();group.clear();}
