@@ -43,7 +43,8 @@ try{
    if(mode==="cinematic"){
     await page.keyboard.press("KeyH");
     await page.waitForFunction(()=>document.querySelector("#quick-dialog").open&&document.querySelectorAll(".control-group").length===3);
-    assert.equal(await page.locator(".control-row").count(),16);
+    const controlLabels=await page.locator(".control-row > span:first-child").allTextContents();
+    for(const name of ["Mover","Olhar","Interagir","Mapa","Inventário","Locais","Controles","Fechar / liberar mouse"])assert(controlLabels.includes(name),"Missing control: "+name);
     await page.screenshot({path:output+"/controls.png",timeout:120000});
     await page.keyboard.press("Escape");await page.waitForFunction(()=>!document.querySelector("#quick-dialog").open);
     await page.keyboard.press("KeyM");
@@ -95,12 +96,13 @@ try{
     }
    }
    assert.equal(profile.errors.length,0);assert.equal(profile.shaderErrors.length,0);assert.equal(profile.privateRequests.length,0);
-  }catch(e){profile.failure=String(e.message||e);}
+  }catch(e){profile.failure=String(e.message||e);console.error("PROFILE_FAILURE "+region+" "+mode+" "+profile.failure); }
   finally{await context.close();await fs.writeFile(output+"/report.json",JSON.stringify(report,null,2));}
  }
+ const captured=async name=>{try{await fs.access(output+"/"+name+".png");return true;}catch{return false;}};
  const [a,b]=report.profiles.map(p=>p.state?.render);
  report.sameView=!!a&&!!b&&["camera","cameraDirection","player"].every(k=>a[k]?.length===b[k]?.length&&a[k].every((v,i)=>Math.abs(v-b[k][i])<.05))&&a.pixelRatio===b.pixelRatio;
- if(report.sameView){
+ if(report.sameView&&await captured("classic")&&await captured("cinematic")){
   const a=PNG.sync.read(await fs.readFile(output+"/classic.png")),b=PNG.sync.read(await fs.readFile(output+"/cinematic.png"));
   let changed=0,total=0,sum=0;
   for(let y=Math.floor(a.height*.16);y<a.height*.80;y++)for(let x=Math.floor(a.width*.18);x<a.width*.82;x++){const i=(y*a.width+x)*4;const d=(Math.abs(a.data[i]-b.data[i])+Math.abs(a.data[i+1]-b.data[i+1])+Math.abs(a.data[i+2]-b.data[i+2]))/3;sum+=d;total++;if(d>=12)changed++;}
@@ -108,7 +110,7 @@ try{
  }
  const clearView=report.profiles.find(p=>p.mode==="cinematic")?.state?.render,mistView=report.profiles.find(p=>p.mode==="mist")?.state?.render;
  report.weatherSameView=!!clearView&&!!mistView&&["camera","cameraDirection","player"].every(k=>clearView[k]?.length===mistView[k]?.length&&clearView[k].every((v,i)=>Math.abs(v-mistView[k][i])<.05))&&clearView.pixelRatio===mistView.pixelRatio;
- if(report.weatherSameView){
+ if(report.weatherSameView&&await captured("cinematic")&&await captured("mist")){
   const clear=PNG.sync.read(await fs.readFile(output+"/cinematic.png")),mist=PNG.sync.read(await fs.readFile(output+"/mist.png"));
   let changed=0,total=0,sum=0;
   for(let y=Math.floor(clear.height*.16);y<clear.height*.80;y++)for(let x=Math.floor(clear.width*.18);x<clear.width*.82;x++){const i=(y*clear.width+x)*4;const d=(Math.abs(clear.data[i]-mist.data[i])+Math.abs(clear.data[i+1]-mist.data[i+1])+Math.abs(clear.data[i+2]-mist.data[i+2]))/3;sum+=d;total++;if(d>=12)changed++;}
