@@ -48,3 +48,9 @@ test("ignited state survives streaming; dispose cleans late result",async()=>{
  assert.equal(pending[0].spec.lit,true);manager.dispose();complete();await flush();
  assert.equal(removed.length,2);assert.equal(manager.targets().length,0);
 });
+
+test("stale target cannot ignite replacement fixture after streaming",async()=>{
+ const {manager,complete}=fixture();manager.attach("home",surface);await flush();complete();await flush();
+ const stale=manager.targets()[0];manager.detach("home");manager.attach("home",surface);await flush();complete();await flush();
+ assert.equal(stale.isLit(),false);assert.equal(stale.ignite(),false);assert.equal(manager.targets()[0].isLit(),false);
+});
