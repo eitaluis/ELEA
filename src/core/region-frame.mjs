@@ -13,5 +13,5 @@ export function createRegionFrame(id,origin){
   return out;
  }
  function worldHeight(sample){if(typeof sample!=="function")throw Error("Missing height sampler");return (x,z)=>{const y=sample(x-ox,z-oz);return Number.isFinite(y)?y+oy:NaN;};}
- return Object.freeze({id,origin:Object.freeze([...origin]),toWorld,toLocal,worldBounds,worldCollider,worldHeight,worldDestination:d=>({...d,position:toWorld(d.position)}),worldFeature:f=>({...f,points:f.points.map(([x,z])=>[x+ox,z+oz])})});
+ return Object.freeze({id,origin:Object.freeze([...origin]),toWorld,toLocal,worldBounds,worldCollider,worldHeight,worldDestination:d=>({...d,position:toWorld(d.position),...(d.lookAt?{lookAt:toWorld(d.lookAt)}:{})}),worldFeature:f=>({...f,points:f.points.map(([x,z])=>[x+ox,z+oz])})});
 }
