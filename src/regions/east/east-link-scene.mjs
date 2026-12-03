@@ -73,7 +73,9 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
     for(const d of nextDestinations)keys.add(d.key);
     features.push(...candidate.mapFeatures.map(f=>link.east.worldFeature(f)));
     points.push(...nextDestinations.map(d=>({id:d.id,name:d.label,position:d.position})));
-    forest=candidate;status.forest="ready";status.revision++;notify("Prévia da floresta carregada · passagem técnica disponível.");
+    forest=candidate;
+    status.forestAssets={version:candidate.version||null,soilTransition:candidate.assetStatus?.replacementAssets?.soilTransition||"not-reported",sourceTrunks:candidate.assetStatus?.sourceTreeMeshes?.active===true,edgeTrees:candidate.assetStatus?.westApproach?.edgeTrees??null};
+    status.forest="ready";status.revision++;notify("Prévia da floresta carregada · passagem técnica disponível.");
    }catch(e){candidate.dispose();throw e;}
   }catch(e){status.forest="failed";status.forestError=String(e);notify("Falha na prévia da floresta. A passagem permanece bloqueada.");console.error(e);}
  }
