@@ -1,4 +1,4 @@
-import {validateAssistSamples} from "../core/mount-sequence.js?v=mount-assist-calibration-v1-20261202";
+import {validateAssistSamples} from "../core/mount-sequence.js?v=mount-assist-fit-v2-20261202";
 // Local-only pose preview. Explicit rig markers required; never guess bones or modify the source GLB.
 export function inspectMountRig(T,root,visual){
  root.updateWorldMatrix(true,true);const bones=[];visual.traverse(b=>{if(!b.isBone)return;const p=root.worldToLocal(b.getWorldPosition(new T.Vector3()));bones.push({name:b.name,parent:b.parent?.name||null,position:p.toArray(),localPosition:b.position.toArray(),localQuaternion:b.quaternion.toArray()});});

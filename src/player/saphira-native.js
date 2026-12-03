@@ -1,4 +1,4 @@
-import {inspectMountRig,createMountAssistPreview} from "./saphira-mount-assist.js?v=mount-assist-calibration-v1-20261202";
+import {inspectMountRig,createMountAssistPreview} from "./saphira-mount-assist.js?v=mount-assist-fit-v2-20261202";
 import {summarizePoseBounds} from "./saphira-envelope.js?v=saphira-envelope-qa-v1-20261202";
 import {buildLivingIdle} from "./saphira-idle.mjs?v=saphira-living-idle-20261202";
 // Shared native visual; one downloaded model, independent skinned instances.
