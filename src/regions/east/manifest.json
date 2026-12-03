@@ -174,5 +174,35 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Internal technical previews: plains blockout extends Palancar south boundary; western approach joins forest locally. Full interregional route, global placement, river turn, branch roads and production travel remain disabled."
+  "notes": "Two local continuous blockouts plus parameterized eastern corridor geometry and streaming module in technical QA; corridor not mounted in the game. Global production origins and interregional travel remain disabled.",
+  "corridorQA": {
+    "status": "geometry-and-streaming-module-not-mounted",
+    "module": "src/regions/east/east-link.mjs",
+    "frameContract": "src/core/region-frame.mjs",
+    "from": "northern-plains east edge",
+    "to": "du-weldenvarden-west approach",
+    "axisConvention": "X east, Y up, -Z north",
+    "placement": {
+      "status": "test-only-not-production",
+      "palancarOrigin": [
+        0,
+        0,
+        0
+      ],
+      "forestOrigin": [
+        96000,
+        0,
+        0
+      ]
+    },
+    "lengthMeters": 91440,
+    "cellTargetMeters": 2048,
+    "productionEnabled": false,
+    "remaining": [
+      "crossing from fork to eastern boundary and canonical river turn",
+      "validate surveyed scale",
+      "mount shared scene/physics/audio/NPC streaming",
+      "browser and mobile QA"
+    ]
+  }
 }
