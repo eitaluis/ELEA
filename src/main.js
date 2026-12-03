@@ -212,20 +212,27 @@ const collisionWorld = new CollisionWorld();
 let city = null, surfaceNavigation = null;
 let npcs = null;
 let westPackAbort=null,westPackModule=null,westPackAttempted=false;
-let hostedSoloSession=null,hostedSoloAbort=null,hostedSoloAttempted=false;
+let hostedSoloSession=null,hostedSoloAbort=null,hostedSoloAttempts=0,hostedSoloRetryAt=0;
 function stopHostedSolo(){
- hostedSoloAbort?.abort();hostedSoloAbort=null;hostedSoloSession?.dispose();hostedSoloSession=null;hostedSoloAttempted=false;
+ hostedSoloAbort?.abort();hostedSoloAbort=null;hostedSoloSession?.dispose();hostedSoloSession=null;hostedSoloAttempts=0;hostedSoloRetryAt=0;
 }
 function updateHostedSolo(){
  if(!started||isOnline()||!npcs||!city?.prepareWestEncounterLayout||eastPreview||interiorPreview||saphiraLocalQA)return;
  if(hostedSoloSession){hostedSoloSession.advance(eragon.root.position.toArray(),saphira?.root?.position?.toArray());return;}
- const p=eragon.root.position;
- if(hostedSoloAttempted||p.x< -530||p.x> -125||p.z< -350||p.z>350)return;
- hostedSoloAttempted=true;const controller=new AbortController();hostedSoloAbort=controller;
- void import("./regions/palancar/west-encounters/hosted-solo-client.js?v=west-release-v2").then(m=>m.loadHostedSolo({city,npcs,signal:controller.signal,solo:!isOnline()})).then(session=>{
-  if(!session)return;if(controller.signal.aborted||disposed){session.dispose();return;}hostedSoloSession=session;
-  if(city.assetStatus)city.assetStatus.westEncounters={status:"hosted-active",count:session.count};
- }).catch(e=>{if(!controller.signal.aborted){console.warn("West encounter release:",e.message);if(city.assetStatus)city.assetStatus.westEncounters={status:"unavailable",error:e.message};}});
+ const p=eragon.root.position,now=performance.now();
+ const status=value=>{if(city.assetStatus)city.assetStatus.westEncounters=value;};
+ const inZone=p.x>=-530&&p.x<=-125&&p.z>=-350&&p.z<=350;
+ if(!inZone){if(!hostedSoloAbort){hostedSoloAttempts=0;hostedSoloRetryAt=0;status({status:"waiting-for-west-forest",count:0});}return;}
+ if(hostedSoloAbort||hostedSoloAttempts>=3||now<hostedSoloRetryAt)return;
+ const attempt=++hostedSoloAttempts,controller=new AbortController();hostedSoloAbort=controller;
+ status({status:"loading",count:0,attempt});
+ void import("./regions/palancar/west-encounters/hosted-solo-client.js?v=west-solo-retry-v1").then(m=>m.loadHostedSolo({city,npcs,signal:controller.signal,solo:!isOnline()})).then(session=>{
+  if(controller.signal.aborted||disposed){session?.dispose();return;}
+  if(!session)throw Error("Carregador não ativou o pacote de encontros.");
+  hostedSoloSession=session;status({status:"hosted-active",count:session.count,attempt});
+ }).catch(e=>{
+  if(!controller.signal.aborted&&!disposed){hostedSoloRetryAt=performance.now()+15000;console.warn("West encounter release:",e.message);status({status:"unavailable",count:0,error:String(e.message||e),attempt,retry:attempt<3});}
+ }).finally(()=>{if(hostedSoloAbort===controller)hostedSoloAbort=null;});
 }
 function updateWestPack(){
   if(!multiplayer?.token||!westPackModule||westPackAttempted||!westPackModule.nearWest(eragon.root.position))return;
