@@ -8,7 +8,7 @@ try{
  await context.route("https://fonts.googleapis.com/**",r=>r.abort());await context.route("https://fonts.gstatic.com/**",r=>r.abort());
  const page=await context.newPage();page.on("pageerror",e=>console.error("pageerror",e.message));page.on("console",m=>{if(m.type()==="error")console.log("browser",m.text().slice(0,250));});
  await page.goto("http://127.0.0.1:8765/?publicPreview=1&eastLinkQA=1&render=direct&gpu=safe&cycle=0&particles=0&wind=0",{waitUntil:"domcontentloaded"});
- await page.waitForFunction(()=>!document.querySelector("#start-button").disabled,null,{timeout:180000});
+ try{await page.waitForFunction(()=>!document.querySelector("#start-button").disabled,null,{timeout:180000});}catch(e){console.error("EAST_BOOT_DIAGNOSTICS",await page.evaluate(()=>({status:document.querySelector("#loading-status")?.textContent,message:document.querySelector("#loading-message")?.textContent,error:document.querySelector("#error-message")?.textContent,boot:window.ELEA_RUNTIME?.renderDiagnostics?.snapshot()?.bootJournal})));throw e;}
  await page.locator("#start-button").click();
  await page.waitForFunction(()=>document.querySelector("#loading").classList.contains("is-hidden")&&window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=4,null,{timeout:90000});
  const snapshot=()=>page.evaluate(()=>({status:ELEA_RUNTIME.environmentDiagnostics.snapshot().eastLinkQA,render:ELEA_RUNTIME.renderDiagnostics.snapshot(),keys:ELEA_RUNTIME.testTravel.destinations().map(d=>d.key)}));
@@ -18,6 +18,8 @@ try{
  await page.waitForFunction(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot().eastLinkQA.forest==="ready",null,{timeout:180000});
  await page.waitForFunction(()=>ELEA_RUNTIME.testTravel.destinations().some(d=>d.key===54),null,{timeout:45000});
  const before=await snapshot();assert.equal(before.status.sector,"corridor");
+ if(before.status.groundCover?.status==="approved-meadow-models")await page.waitForFunction(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot().eastLinkQA.groundCover.instances>0,null,{timeout:60000});
+ console.log("EAST_COVER_BROWSER",JSON.stringify((await snapshot()).status.groundCover));
  // Walk forward east across the final 12m rather than teleporting across it.
  await page.keyboard.down("Shift");await page.keyboard.down("w");
  try{await page.waitForFunction(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot().eastLinkQA.sector==="forest",null,{timeout:150000});}finally{await page.keyboard.up("w");await page.keyboard.up("Shift");}
