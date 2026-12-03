@@ -3,7 +3,7 @@ import {roadX,riverX,REGION_BOUNDS} from "./modules/topography-ristvak-v1.js";
 import {buildUtgardReview} from "./modules/utgard-review.js?v=utgard-view-v2-20261202";
 import { CARVAHALL_AUTUMN } from "./modules/autumn.js";
 import { CARVAHALL_AUDIO_PROFILE } from "./audio-profile.js?v=palancar-topology-cache-v1-20261202";
-import { buildCarvahallBlockout } from "./modules/settlement.js?v=mobile-entry-v5-20261202";
+import { buildCarvahallBlockout } from "./modules/settlement.js?v=plains-exit-qa-v1";
 import { CARVAHALL_NPC_POPULATION } from "./npc-population.js?v=station-audio-v1-20261202";
 
 export async function createEleaScene(context) {
@@ -18,11 +18,13 @@ export async function createEleaScene(context) {
 
   const utgard=buildUtgardReview(THREE,root,local.heightAt,local.walkableSurfaces[0].bounds,context.renderer||null,!!context.interiorPreview);
   local.assetStatus.utgard=utgard.status;
+  const plains=local.plains;
+  const regionalAudio={...CARVAHALL_AUDIO_PROFILE,acousticAt(x,z){return z>plains.start?{canopy:0,exposure:.85,zone:"open"}:CARVAHALL_AUDIO_PROFILE.acousticAt(x,z);},surfaceAt(x,z,room=null){if(z<=plains.start||room)return CARVAHALL_AUDIO_PROFILE.surfaceAt(x,z,room);return Math.abs(x-plains.roadX(z))<3.4||Math.abs(x-plains.riverX(z))<plains.riverHalfWidth(z)+6?"gravel":"dirt";},waterAt(x,z,y){if(z<=plains.start)return CARVAHALL_AUDIO_PROFILE.waterAt(x,z,y);return Math.abs(x-plains.riverX(z))<125?{x:plains.riverX(z),y,z,waterfall:false}:null;}};
   return {
     id: "carvahall",
-    version: "0.17.0-stacked-interior-preview",
+    version: "0.18.0-plains-exit-blockout",
     environmentProfile: {...CARVAHALL_AUTUMN,hdrFile:local.skyFile},
-    audioProfile: CARVAHALL_AUDIO_PROFILE,
+    audioProfile: regionalAudio,
     root,
     colliders: [...local.colliders,...utgard.colliders],
     interactables: local.interactables,
@@ -35,7 +37,7 @@ export async function createEleaScene(context) {
     spawnPoints: [{ id: "south-village-entry", position: [0, local.heightAt(0, 60), 60], yaw: Math.PI }],
     heightAt: local.heightAt,
     regionBounds: local.walkableSurfaces[0].bounds,
-    mapFeatures:[{kind:"water",points:Array.from({length:241},(_,i)=>{const z=-2200+(REGION_BOUNDS[3]+2200)*i/240;return [riverX(z),z];})},{kind:"road",points:Array.from({length:241},(_,i)=>{const z=-130+(REGION_BOUNDS[3]+130)*i/240;return [roadX(z),z];})}],
+    mapFeatures:[{kind:"water",points:[...Array.from({length:241},(_,i)=>{const z=-2200+(REGION_BOUNDS[3]+2200)*i/240;return [riverX(z),z];}),...plains.riverPoints.slice(1)]},{kind:"road",points:[...Array.from({length:241},(_,i)=>{const z=-130+(REGION_BOUNDS[3]+130)*i/240;return [roadX(z),z];}),...plains.roadPoints.slice(1)]}],
     assetStatus: local.assetStatus,
     // Explicit offline diagnostics only; no destination or landing registration.
     surveySummitLanding:radius=>scanRistvakLanding(local.heightAt,local.walkableSurfaces[0].bounds,utgard.status.survey,{radius,searchRadius:320,grid:8,drop:180}),
