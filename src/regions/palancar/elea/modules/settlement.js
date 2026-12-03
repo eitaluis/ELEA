@@ -8,7 +8,7 @@ import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,heightAt as
 import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palancar.js";
 import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=palancar-topology-cache-v1-20261202";
 import { createCarvahallMaterials } from "./materials.js";
-import { buildCarvahallLandscape } from "./landscape.js?v=ristvak-upper-qa-v2-20261202";
+import { buildCarvahallLandscape } from "./landscape.js?v=plains-exit-qa-v1";
 import { buildCarvahallArchitecture } from "./architecture.js?v=fire-fixture-pilot-v11-20261202";
 import { addCarvahallNaturalAssets } from "./natural-assets.js?v=mobile-entry-v5-20261202";
 
@@ -49,12 +49,13 @@ export async function buildCarvahallBlockout(THREE, root, notify = () => {}, ren
     interactables: [...architecture.interactables,...garrow.interactables,...therinsford.interactables],
     combatItems:architecture.combatItems,
     getNpcActionObjects:()=>[...architecture.getNpcActionObjects(),...garrow.getNpcActionObjects()],
-    testDestinations:[...farmTestDestinations(landscape.heightAt),...upperDestinations(),...southDestinations(roadX,riverX,landscape.heightAt),...therinsford.testDestinations],
+    testDestinations:[...farmTestDestinations(landscape.heightAt),...upperDestinations(),...southDestinations(roadX,riverX,landscape.heightAt),...therinsford.testDestinations,...landscape.plains.destinations],
     flightTestRoute:upperFlightRoute(),
     interiorZones:[...architecture.interiorZones,...garrow.interiorZones,...therinsford.interiorZones],
-    pointsOfInterest: [...architecture.pointsOfInterest,...landscape.pointsOfInterest],
+    pointsOfInterest: [...architecture.pointsOfInterest,...landscape.pointsOfInterest,...landscape.plains.destinations.map(d=>({id:d.id,name:d.label,category:"technical",position:d.position,status:"technical-blockout"}))],
+    plains:landscape.plains,
     walkableSurfaces: [
-      { id: "palancar-valley-rolling-ground", type: "terrain", bounds: [...REGION_BOUNDS], heightAt: therinsford.heightAt }
+      { id: "palancar-valley-rolling-ground", type: "terrain", bounds: [REGION_BOUNDS[0],REGION_BOUNDS[1],REGION_BOUNDS[2],landscape.plains.end], heightAt: therinsford.heightAt }
     ],
     heightAt: therinsford.heightAt,
     assetStatus: {spineRelief:{status:spine.status,sourceCommit:spine.sourceCommit,reason:spine.reason??null},preparedPackage:{sha:PREPARED_SHA,terrain:prepared.status,foam:foamStatus},...naturalAssets.status,polyHaven:poly.status,polyHavenFiles:poly.metrics,topography:landscape.stats,garrow:garrow.status,therinsford:therinsford.status,therinsfordBridge:bridge.status,villageFurniture:architecture.furnitureStatus,firePilot:architecture.firePilot,get ruralVegetation(){return naturalAssets.status.ruralVegetation;},get regionalForest(){return naturalAssets.status.ruralVegetation?.trees;}},
