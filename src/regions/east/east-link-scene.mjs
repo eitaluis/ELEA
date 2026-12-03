@@ -1,13 +1,15 @@
 // Explicit solo technical preview. Neither the provisional atlas placement nor
 // the open corridor is production art. Reuse the actual regional scene factories.
-import {createEastLink,createEastLinkStream} from "./east-link.mjs?v=east-link-runtime-qa-v1";
+import {createEastLink,createEastLinkStream} from "./east-link.mjs?v=east-cover-qa-v1";
+import {createNearbyGroundCover} from "../../core/nearby-ground-cover.mjs?v=east-cover-qa-v1";
+import {createPlainsCoverSampler} from "./plains-cover.mjs?v=east-cover-qa-v1";
 import {PLAINS_LENGTH,PLAINS_STEP} from "./northern-plains.mjs?v=plains-exit-qa-v1";
-import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=rain-wet-terrain-v13-20261202";
-import {extendedHeightAt as forestHeight,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=west-edge-qa-v2";
+import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=east-cover-qa-v1";
+import {extendedHeightAt as forestHeight,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=mobile-renderer-2-integrated-20261203";
 const FOREST_ORIGIN=[96000,0,0],FOREST_BOUNDS=[-960,-192,192,192];
 const inside=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];
 const midpoint=a=>(a[0]+a[1])/2;
-export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler,forestOrigin=FOREST_ORIGIN,notify=()=>{},registerFoliage=()=>{}}){
+export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler,forestOrigin=FOREST_ORIGIN,lowMemory=false,notify=()=>{},registerFoliage=()=>{}}){
  const wb=west.regionBounds,start=wb[3]-PLAINS_LENGTH;
  const plains={bounds:[wb[0],start,wb[2],wb[3]],zs:Array.from({length:PLAINS_LENGTH/PLAINS_STEP+1},(_,i)=>start+i*PLAINS_STEP),heightAt:west.heightAt};
  const link=createEastLink({plains,forest:{bounds:FOREST_BOUNDS,heightAt:forestSampler},forestOrigin});
@@ -15,9 +17,20 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
  const corridorRoot=new T.Group();corridorRoot.name="Technical eastern corridor";root.add(corridorRoot);
  const road=west.root.getObjectByName("Graded rural road and TEMPORARY bridge deck");
  if(!road?.material)throw Error("Missing existing Palancar road material");
- const stream=createEastLinkStream(T,corridorRoot,road.material,link);
+ const assets=west.sharedLandscapeAssets;
+ const stream=createEastLinkStream(T,corridorRoot,assets?.meadowMaterial||road.material,link);
+ const coverRoot=new T.Group();coverRoot.name="QA dry meadow cover · shared model instances";root.add(coverRoot);
+ const cover=assets?.meadowAvailable&&assets.createMeadowField?createNearbyGroundCover({
+  maxAdds:lowMemory?1:2,
+  sampleCell:createPlainsCoverSampler({
+   heightAt:(x,z)=>heightAt(x,z),
+   contains:(x,z)=>(z>=start&&inside(wb,x,z))||(x>link.x0&&x<link.x1&&Number.isFinite(link.heightAt(x,z))),
+   exclude:(x,z)=>inside(wb,x,z)&&(!west.plains||Math.abs(x-west.plains.roadX(z))<5||Math.abs(x-west.plains.riverX(z))<west.plains.riverHalfWidth(z)+8)
+  }),
+  createField:spots=>{const field=assets.createMeadowField(coverRoot,spots);if(field)registerFoliage(coverRoot);return field;}
+ }):null;
  const colliders=[...west.colliders],destinations=[...west.testDestinations],features=[...west.mapFeatures],points=[...(west.pointsOfInterest||[])];
- const status={mode:"solo-technical-preview",productionEnabled:false,forest:"unloaded",revision:0,sector:"palancar",resident:[],total:link.cells,forestError:null,environment:"spatial blend to existing forest profile",forestAtmosphereWeight:0,companion:"shared existing solo companion; no mounted flight validation"};
+ const status={mode:"solo-technical-preview",productionEnabled:false,forest:"unloaded",revision:0,sector:"palancar",resident:[],total:link.cells,forestError:null,environment:"spatial blend to existing forest profile",forestAtmosphereWeight:0,groundCover:{status:cover?"approved-meadow-models":"source-unavailable",material:assets?.meadowMaterial?"approved-meadow-pbr":"existing-road-fallback",residentCells:0,instances:0},companion:"shared existing solo companion; no mounted flight validation"};
  let forest=null,disposed=false;
  const bounds=[wb[0],Math.min(wb[1],fb[1]),fb[2],Math.max(wb[3],fb[3])];
  function sectorAt(x,z){
@@ -66,6 +79,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
   if(disposed)return;
   const p=context?.player?.root?.position;if(!p)return;
   stream.update(p.x,p.z);
+  cover?.update(p.x,p.z,context.camera,dt);if(cover)Object.assign(status.groundCover,cover.snapshot());
   const snapshot=stream.snapshot();status.resident=snapshot.resident;status.sector=sectorAt(p.x,p.z);
   const a=forest?Math.max(0,Math.min(1,(p.x-(link.x1-600))/(600+768))):0;status.forestAtmosphereWeight=a*a*(3-2*a);
   // Request only in the vicinity of the forest; retain it for this QA session
@@ -89,7 +103,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
   // This is not the guided-flight / private dragon test. Preserve existing
   // actors, stacked supports, NPC state, time, inventory, interactions.
   environmentTransition(){return {target:forest?.environmentProfile||null,weight:status.forestAtmosphereWeight};},flightTestRoute:null,assetStatus:{...west.assetStatus,eastLinkQA:status},update,
-  dispose(){if(disposed)return;disposed=true;stream.dispose();forest?.dispose();west.dispose();worldRoot.remove(root);}
+  dispose(){if(disposed)return;disposed=true;cover?.dispose();stream.dispose();forest?.dispose();west.dispose();worldRoot.remove(root);}
  };
 }
 export async function createEleaScene(context){
@@ -98,6 +112,6 @@ export async function createEleaScene(context){
  try{
   west=await createWest({...context,worldRoot:root});
   return mountEastLink({T,worldRoot:context.worldRoot,root,west,forestSampler:forestHeight,
-   forestFactory:()=>createForest({...context,worldRoot:root,onProgress:()=>{}}),notify:context.notify,registerFoliage:context.registerFoliage});
+   forestFactory:()=>createForest({...context,worldRoot:root,onProgress:()=>{}}),lowMemory:context.lowMemory,notify:context.notify,registerFoliage:context.registerFoliage});
  }catch(e){west?.dispose();context.worldRoot.remove(root);throw e;}
 }
