@@ -4,6 +4,7 @@ const point=value=>Array.isArray(value)?{x:+value[0]||0,y:+value[1]||0,z:+value[
 const AUDIO_PROTOTYPE="recorded-biome-and-spatial-fauna";
 const weatherBank={"weather.rain.open":"rain-open","weather.rain.leaves":"rain-leaves","weather.rain.shelter":"rain-shelter"};
 const weatherBeds=Object.keys(weatherBank);
+const dragonCues=new Set(["dragon.wingbeat","dragon.takeoff","dragon.land","dragon.step","dragon.breath","dragon.growl","dragon.roar","dragon.bite","dragon.fire"]);
 const natureBank={"ambience.river":"river","ambience.waterfall":"waterfall","ambience.flock":"flock","ambience.wind":"wind","ambience.leaves":"leaves","ambience.forestBirds":"forest-birds"};
 const bank={
   "footstep.human": ["footstep00","footstep01","footstep02","footstep03"].map(n=>"kenney/"+n),
@@ -53,6 +54,9 @@ export class WorldAudio {
     this.stepVoices=new Map();
     this.workPhases=new Map();
     this.workCues={};
+    this.dragonSerials=new Map();
+    this.dragonPrior=null;
+    this.dragonAudio={airborne:false,speed:0,airflow:0};
     this.workPosition=new THREE.Vector3();
     this.fireSource=null;
     this.recordedBeds=new Map();
@@ -148,11 +152,11 @@ export class WorldAudio {
     const target=this.playing&&!this.muted?this.volume:0;
     this.master.gain.setTargetAtTime(target,this.context.currentTime,.075);
   }
-  setPlaying(value){this.playing=!!value;this._applyMaster();}
+  setPlaying(value){if(this.playing!==!!value)this.dragonPrior=null;this.playing=!!value;this._applyMaster();}
   setMuted(value){this.muted=!!value;this._applyMaster();}
   setVolume(value){this.volume=clamp(Number(value)||0,0,1);this._applyMaster();}
   setProfile(profile){this.profile=profile||null;this.resetTracking();}
-  resetTracking(){this.tracks.clear();this.animalClock.clear();this.workPhases.clear();this.nextAcousticSample=0;this.acousticState={canopy:0,exposure:0,zone:"open"};}
+  resetTracking(){this.dragonPrior=null;this.tracks.clear();this.animalClock.clear();this.workPhases.clear();this.nextAcousticSample=0;this.acousticState={canopy:0,exposure:0,zone:"open"};}
   async _loadBank(){
     const ids=[...new Set(Object.values(bank).flat())];
     let cursor=0;
@@ -203,7 +207,7 @@ export class WorldAudio {
     if(this.context!==context)return false;
     this.samples.set(id,buffer);
     if(id==="work/fire")this._installRecordedBed("ambience.fire",buffer);
-    if(Object.hasOwn(natureBank,id)||weatherBeds.includes(id))this._installRecordedBed(id,buffer);
+    if(Object.hasOwn(natureBank,id)||weatherBeds.includes(id)||id==="dragon.airflow")this._installRecordedBed(id,buffer);
     return true;
   }
 
@@ -214,12 +218,13 @@ export class WorldAudio {
     if(old){try{old.source.stop();}catch{}old.source.disconnect();old.gain.disconnect();old.panner?.disconnect();old.filter?.disconnect();}
     const flock=id==="ambience.flock";
     const fire=id==="ambience.fire";
-    const extra=fire||weatherBeds.includes(id)||id==="ambience.leaves"||id==="ambience.forestBirds";
+    const airflow=id==="dragon.airflow";
+    const extra=fire||airflow||weatherBeds.includes(id)||id==="ambience.leaves"||id==="ambience.forestBirds";
     const bed=extra||flock?null:this.beds[id==="ambience.wind"?"wind":"water"];
     if(!bed&&!flock&&!extra)return;
     const source=c.createBufferSource(),gain=c.createGain();
     source.buffer=buffer;source.loop=true;gain.gain.value=0;
-    const panner=flock||fire?this._panner({x:0,y:0,z:0},fire?18:65):null;
+    const panner=flock||fire||airflow?this._panner({x:0,y:0,z:0},fire?18:airflow?100:65):null;
     const filter=id==="ambience.wind"||id==="weather.rain.open"?c.createBiquadFilter():null;
     if(filter){filter.type="lowpass";filter.frequency.value=2600;source.connect(filter);filter.connect(gain);}else source.connect(gain);
     gain.connect(panner||bed?.panner||this.buses.ambience);
@@ -255,8 +260,9 @@ export class WorldAudio {
     // Do not manufacture a vocalization for an animal without a species recording.
     if(isCall&&(!this._hasCall(species)||this.callVoice||this.elapsed<this.nextAnimalCall))return false;
     const isDragon=type.startsWith("dragon.");
+    if(isDragon&&(!dragonCues.has(type)||!this.samples.has(type)&&!(bank[type]||[]).some(id=>this.samples.has(id))))return false;
     const bus=isCall||isDragon?"creatures":"foley";
-    const range=isCall||isDragon?65:isStep?23:isWork?32:28;
+    const range=isDragon?100:isCall?65:isStep?23:isWork?32:28;
     const {gain,panner}=this._source(bus,position,range);
     const now=c.currentTime,base=clamp(volume,0,1);
     const sample=this._selectSample(type,surface,species);
@@ -382,6 +388,37 @@ export class WorldAudio {
     return rain;
   }
 
+  // Producers call this only after validated animation/contact events, not per frame.
+  dragonCue(type,{actorId,eventId,position,volume=1}={}){
+    if(!dragonCues.has(type)||typeof actorId!=="string"||!actorId||typeof eventId!=="string"||!eventId||!position)return false;
+    const q=point(position);
+    if(![q.x,q.y,q.z].every(Number.isFinite))return false;
+    const key=JSON.stringify([actorId,type,eventId]);
+    if(this.dragonSerials.has(key))return false;
+    this.dragonSerials.set(key,true);
+    if(this.dragonSerials.size>256)this.dragonSerials.delete(this.dragonSerials.keys().next().value);
+    return this.emit(type,{position:q,volume,actorId});
+  }
+
+  _updateDragonAirflow(dt,dragon,listener,time){
+    const bed=this.recordedBeds.get("dragon.airflow");
+    const q=dragon?.position;
+    const active=dragon?.native===true&&dragon?.airborne===true&&q&&[q.x,q.y,q.z].every(Number.isFinite);
+    const previous=this.dragonPrior;
+    let speed=0,level=0;
+    if(active){
+      const step=previous?.actorId===dragon.actorId?Math.hypot(q.x-previous.x,q.y-previous.y,q.z-previous.z):0;
+      // Ignore teleports and first frame after entering/recalling a scene.
+      if(previous?.actorId===dragon.actorId&&dt>0&&step<=Math.max(.4,dt*90))speed=step/dt;
+      this.dragonPrior={actorId:dragon.actorId,x:q.x,y:q.y,z:q.z};
+      const distance=Math.hypot(q.x-listener.x,q.y-listener.y,q.z-listener.z);
+      level=.13*clamp((speed-2)/28,0,1)*clamp(1-distance/100,0,1);
+      if(bed)this._positionNode(bed.panner,q);
+    }else this.dragonPrior=null;
+    this.dragonAudio={airborne:!!active,speed,airflow:level};
+    bed?.gain.gain.setTargetAtTime(level,time,.25);
+  }
+
   _listener(camera){
     if(!camera||!this.context)return;
     const listener=this.context.listener,cameraPosition=camera.getWorldPosition(this.temp);
@@ -430,7 +467,7 @@ export class WorldAudio {
     if(this.emit(animal?"footstep.animal":"footstep.human",{position:key==="eragon"?null:p,surface:animal?"hoof":surface,volume:v,species,actorId:key}))prior.lastStep=this.elapsed;
   }
 
-  update(dt,{camera=null,player=null,npcs=null,interior=null,guidedFlight=false,daylight=1,fireSources=[],weather=null}={}){
+  update(dt,{camera=null,player=null,npcs=null,interior=null,guidedFlight=false,daylight=1,fireSources=[],weather=null,dragon=null}={}){
     if(!this.playing||!this.context||this.context.state!=="running")return;
     this.elapsed+=clamp(dt,0,.05);
     this._listener(camera);
@@ -476,6 +513,7 @@ export class WorldAudio {
     }
     this._mixBed("water",waterKind,waterLevel,time);
     this._updateFire(fireSources,p,indoors?room:null);
+    this._updateDragonAirflow(clamp(dt,0,.05),dragon,p,time);
     if(!guidedFlight)this._track("eragon",p,{grounded:player.grounded,moving:!player.interactionLocked,action:player.activeAction,surface:resolveSurface(p,room)});
     else this.tracks.delete("eragon");
     let sheepCount=0,sx=0,sy=0,sz=0;
@@ -509,7 +547,7 @@ export class WorldAudio {
     }
   }
 
-  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,sampleBankReady:this.samplesReady(),sampleRate:this.context?.sampleRate??null,decodedSampleBytes:[...this.samples.values()].reduce((n,v)=>n+v.length*v.numberOfChannels*4,0),animalCallVariants:Object.fromEntries(Object.entries(bank).filter(([key])=>key.startsWith("animal.call:")).map(([key,ids])=>[key.slice(12),ids.filter(id=>this.samples.has(id)).length])),recordedAmbience:[...this.recordedBeds.keys()],acousticZone:{...this.acousticState},ambientLevels:{...this.ambientLevels},weatherLevels:{...this.weatherLevels},weatherRecordings:weatherBeds.filter(id=>this.recordedBeds.has(id)),workCues:{...this.workCues},workVariants:Object.fromEntries(Object.entries(bank).filter(([key])=>key.startsWith("work.")).map(([key,ids])=>[key,ids.filter(id=>this.samples.has(id)).length])),fireSource:this.fireSource,sampleEvents:this.sampleEvents,sampleFailures:[...this.sampleFailures],profile:!!this.profile};}
+  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,sampleBankReady:this.samplesReady(),sampleRate:this.context?.sampleRate??null,decodedSampleBytes:[...this.samples.values()].reduce((n,v)=>n+v.length*v.numberOfChannels*4,0),animalCallVariants:Object.fromEntries(Object.entries(bank).filter(([key])=>key.startsWith("animal.call:")).map(([key,ids])=>[key.slice(12),ids.filter(id=>this.samples.has(id)).length])),recordedAmbience:[...this.recordedBeds.keys()],acousticZone:{...this.acousticState},ambientLevels:{...this.ambientLevels},weatherLevels:{...this.weatherLevels},weatherRecordings:weatherBeds.filter(id=>this.recordedBeds.has(id)),workCues:{...this.workCues},workVariants:Object.fromEntries(Object.entries(bank).filter(([key])=>key.startsWith("work.")).map(([key,ids])=>[key,ids.filter(id=>this.samples.has(id)).length])),fireSource:this.fireSource,dragonAudio:{...this.dragonAudio,airflowLoaded:this.recordedBeds.has("dragon.airflow"),cueSamples:[...dragonCues].filter(key=>this.samples.has(key)||(bank[key]||[]).some(id=>this.samples.has(id)))},sampleEvents:this.sampleEvents,sampleFailures:[...this.sampleFailures],profile:!!this.profile};}
 
   dispose(){
     this.setPlaying(false);
@@ -517,7 +555,7 @@ export class WorldAudio {
     for(const voice of this.active){for(const node of voice.nodes)try{node.stop?.();node.disconnect();}catch{}voice.gain.disconnect();voice.panner?.disconnect();}
     for(const bed of this.recordedBeds.values()){try{bed.source.stop();}catch{}bed.source.disconnect();bed.gain.disconnect();bed.panner?.disconnect();bed.filter?.disconnect();}
     this.recordedBeds.clear();
-    this.active.clear();this.callVoice=null;this.stepVoices.clear();this.workPhases.clear();this.tracks.clear();this.samples.clear();this.lastSample.clear();
+    this.active.clear();this.dragonSerials.clear();this.dragonPrior=null;this.callVoice=null;this.stepVoices.clear();this.workPhases.clear();this.tracks.clear();this.samples.clear();this.lastSample.clear();
     this.master?.disconnect();
     if(this.context)void this.context.close();
     this.context=null;

@@ -36,7 +36,7 @@ import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LIN
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
-import { WorldAudio } from "./core/world-audio.js?v=weather-audio-v2-20261203";
+import { WorldAudio } from "./core/world-audio.js?v=dragon-audio-contract-v1-20261203";
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
@@ -878,7 +878,10 @@ function animate() {
   cinematicLook.update(indoors);
   const timeState=worldTime.update(started?elapsedReal:0,isOnline());
   const weatherState=worldWeather.update(timeState.hour,started?elapsedReal:0);
-  audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active,daylight:timeState.daylight,fireSources:fireFixtures.audioSources(),weather:weatherState});
+  const dragonAudioMotion=nativeSaphiraInstance?.snapshot();
+  const dragonAudioSource=dragonAudioMotion?.flight&&dragonAudioMotion.animation==="fly"&&recall?.state==="fly"&&!guidedFlight.active&&!nativeSaphiraInstance?.mountAssistActive()&&saphira?.root
+    ?{native:true,airborne:true,actorId:"saphira",position:saphira.root.position}:null;
+  audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active,daylight:timeState.daylight,fireSources:fireFixtures.audioSources(),weather:weatherState,dragon:dragonAudioSource});
   if(city?.environmentTransition){const blend=city.environmentTransition();const baseline=regionalEnvironment.sample(blend.target,blend.weight,dt);if(!dayNight.setRegionalBaseline(baseline))regionalEnvironment.apply(baseline);}
   const timeDirection=dayNight.update(timeState,indoors,weatherState);
   trackingShadows.update(eragon.root.position,timeDirection);
