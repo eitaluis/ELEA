@@ -17,3 +17,6 @@ Floresta: 7cfdfd8 corrigiu ajuste dos troncos; 43e24c2 sincronizou teste de regr
 
 ## Revisão 03/12/2026
 Deploy Hook confirmado ativo: revisão 08bf893 publicada no Render, com commits posteriores em fila; Pages também publica main. Alto volume de pushes gera cancelamentos e filas. A verificação aguarda uma janela de 60 s e confere HEAD antes de disparar novo hook, evitando solicitar publicação de revisões ultrapassadas. Não é uma barreira atômica entre hosts; aguardar a verificação do SHA exato e os testes. O secret existente não foi lido nem alterado.
+
+### Regressão de publicação 03/12/2026
+Render falhou no build 22b3fe5: o teste /health esperava contrato anterior, sem saphiraVersion. Teste atualizado para exigir versão nula sem asset e H12 quando configurada, sem expor fonte/segredos. Não altera variante ativa nem configuração privada. CI e novo deploy precisam confirmar.
