@@ -1,0 +1,28 @@
+name: Validate northern plains technical terrain
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/regions/east/northern-plains.mjs'
+      - 'src/regions/palancar/elea/modules/landscape.js'
+      - 'src/regions/palancar/elea/modules/water.js'
+      - 'tests/northern-plains.mjs'
+      - '.github/workflows/qa-northern-plains.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock three@0.160.0
+      - run: |
+          node --experimental-default-type=module --check src/regions/palancar/elea/scene.js
+          node --experimental-default-type=module --check src/regions/palancar/elea/modules/settlement.js
+          node --experimental-default-type=module --check src/regions/palancar/elea/modules/landscape.js
+          node --experimental-default-type=module tests/northern-plains.mjs
