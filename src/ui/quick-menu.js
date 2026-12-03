@@ -13,6 +13,7 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regio
     dialog.classList.toggle("map-panel",active==="map");
     dialog.classList.toggle("places-panel",active==="places");
     dialog.classList.toggle("inventory-panel",active==="inventory");
+    dialog.classList.toggle("controls-panel",active==="controls");
     if(active==="map"){title.textContent="Mapa da região";map.mount(content);}
     else if(active==="inventory"){
       const s=inventory.snapshot();
@@ -77,8 +78,17 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regio
       if(!regions.size)content.append(line("Nenhum destino seguro disponível."));
     }else{
       title.textContent="Controles";
-      content.append(line("WASD — mover · Shift — correr · Espaço — saltar · E — interagir"),line("M — mapa · I — inventário · O — locais · H — controles · 1–9 / Shift+1–9 — destinos · O abre a lista completa · Esc — fechar painel / liberar mouse"),line("F / clique esquerdo — atacar · B / clique direito (segurar) — defender · C — esquivar na direção do movimento (sem direção: para trás) · G — sacar/guardar · Q — chamar Saphira. Piloto solo de Eragon; no celular, botões equivalentes. Chamado usa proxy técnico, não o dragão privado."));
-      const credits=document.getElementById("environment-credits");if(credits)content.append(credits.content.cloneNode(true));
+      content.append(line(input.mobile?"Use o direcional, arraste para olhar e toque nas ações disponíveis.":"Use o teclado e o mouse. Algumas ações dependem do equipamento e do estado do personagem."));
+      const grid=document.createElement("div");grid.className="controls-grid";
+      const groups=[
+        ["Movimento",[["Mover","W A S D / Setas","Direcional"],["Olhar","Mouse","Arrastar"],["Correr","Shift","Segurar Correr"],["Saltar","Espaço","Pular"],["Interagir","E","Interagir"]]],
+        ["Combate e companheira",[["Atacar","F / clique esquerdo","Ataque"],["Defender","B / clique direito","Segurar Defender"],["Esquivar","C","Esquivar"],["Sacar / guardar","G","Guardar"],["Chamar Saphira","Q","Saphira"]]],
+        ["Exploração",[["Mapa","M","Mapa"],["Inventário","I","Inventário"],["Locais","O","Locais"],["Controles","H","Controles"],["Destinos de teste","1–9 / Shift+1–9","Locais"],["Fechar / liberar mouse","Esc","Fechar"]]]
+      ];
+      for(const [name,rows] of groups){const section=document.createElement("section");section.className="control-group";const heading=document.createElement("h3");heading.textContent=name;section.append(heading);for(const [action,key,touch] of rows){const row=document.createElement("div");row.className="control-row";const label=document.createElement("span");label.textContent=action;const hint=document.createElement(input.mobile?"span":"kbd");hint.className="control-key";hint.textContent=input.mobile?touch:key;row.append(label,hint);section.append(row);}grid.append(section);}
+      content.append(grid);
+      const note=line("Esquiva: segue a direção do movimento; parado, recua. Ações de combate e chamado dependem do personagem, do modo e dos recursos disponíveis.");note.className="controls-note";content.append(note);
+      const credits=document.getElementById("environment-credits");if(credits){const details=document.createElement("details");details.className="ui-credits";const summary=document.createElement("summary");summary.textContent="Créditos e licenças";details.append(summary,credits.content.cloneNode(true));content.append(details);}
     }
   }
   function refresh(){

@@ -393,3 +393,8 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 ## Desktop startup — 03/12/2026
 - [x] LODs de cada grupo de vegetação em paralelo no desktop (máximo três); mobile preserva a sequência. Fauna/transportes desktop começam após o primeiro frame; nenhuma redução de conteúdo. Etapas do terreno e tempo real de disponibilidade do botão registrados.
 - [ ] Medir antes/depois em desktop real e navegador CI, download frio/quente, shader warmup, latência de H12. Verificar imports dos consumidores e publicação conjunta. UI final passa por aprovação visual.
+
+
+## Interface global A — 03/12/2026
+- [x] Opção A aprovada pelo usuário e integrada: entrada, HUD, inventário, mapa, locais, controles agrupados e lobby; sem novos assets. Créditos, teclado e ações touch preservados.
+- [ ] QA visual em jogo desktop/mobile, validar publicação conjunta e desempenho.

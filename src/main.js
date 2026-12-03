@@ -29,9 +29,9 @@ import {CompanionRecall} from "./core/companion-recall.js?v=saphira-recall-inert
 import {createReactiveWorld} from "./core/reactive-world.js?v=west-behavior-v2-20261202";
 import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-native-h12-8861447-20261201";
-import {createLobby} from "./multiplayer/lobby.mjs?v=solo-entry-guard-v2-20261202";
+import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
-import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-panel-v1-20261202";
+import { bindQuickMenu } from "./ui/quick-menu.js?v=elea-ui-a-v1-20261203";
 import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=desktop-startup-v1-20261203";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
@@ -69,6 +69,8 @@ const mobilePixelRatio = safeRequested?MOBILE_RENDER_PROFILE.pixelRatio:.75;
 document.body.classList.toggle("input-mobile", input.mobile);
 const bootStarted = performance.now();
 const bootTimings = {};
+const loadingCard=document.querySelector(".loading-card");
+const markLoadingPhase=phase=>{loadingCard.dataset.phase=String(phase);};
 bootJournal.mark("webgl-create");
 const graphics=createEleaRenderer(THREE,canvas,{mobile:mobileDevice,safeRequested,onAttempt:attempt=>bootJournal.mark("webgl-attempt",attempt)});
 const renderer=graphics.renderer;
@@ -400,22 +402,23 @@ async function prepareWorld() {
       (error) => ({ error })
     );
 
-    setLoading(10, "CARREGANDO MODELOS 3D", eastPreview?"Preparando Du Weldenvarden":"Preparando Carvahall", "Carregando Eragon com rig e animações. Saphira segue temporariamente em proxy enquanto seu modelo próprio é desenvolvido.");
+    setLoading(10,"CARREGANDO PERSONAGENS","Preparando sua jornada","Carregando o mundo e os personagens.");
     const loadActors = () => Promise.all([
       eragon.load((label, fraction) => {
         const progress = Number.isFinite(fraction) ? Math.min(30, 10 + Math.round(fraction * 20)) : 20;
-        setLoading(progress, String(label || "MODELO 3D").toUpperCase(), eastPreview?"Preparando Du Weldenvarden":"Preparando Carvahall", "Modelo de Eragon com malha, materiais, rig e clipes Idle/Walk/Run.");
+        if(Number(loadingCard.dataset.phase||0)<1)setLoading(progress,"CARREGANDO PERSONAGENS","Preparando sua jornada","Preparando Eragon para a exploração.");
       }),
       createSaphira(THREE, scene)
     ]).then(result => { bootTimings.actorsMs = performance.now() - bootStarted; return { result }; }, error => ({ error }));
 
     const actorsPromise = mobileQuality ? null : loadActors();
-    setLoading(55, "CARREGANDO CENA INDEPENDENTE", eastPreview?"Montando a floresta":"Montando o povoado", eastPreview?"Carregando o módulo interno da floresta.":"Palancar é carregado pelo módulo regional do ELEA.");
+    setLoading(55,"CARREGANDO REGIÃO","Preparando sua jornada","Carregando o ambiente de exploração.");
     const localityResult = await cityModulePromise;
     bootTimings.regionImportMs=performance.now()-bootStarted;
     if (localityResult.error) throw localityResult.error;
     const locality = localityResult.module;
     bootJournal.mark("locality-build");
+    markLoadingPhase(1);
     const localityStarted=performance.now();
     city = await locality.createEleaScene({
       THREE,
@@ -429,18 +432,21 @@ async function prepareWorld() {
       renderer,
       notify: showNotice,
       onProgress: (label, fraction) => {
+        if(Number(fraction)>=.15)markLoadingPhase(2);
         bootJournal.mark("locality-progress",String(label||"").slice(0,100));
         const progress = 55 + Math.round(Math.max(0, Math.min(1, Number(fraction) || 0)) * 38);
-        setLoading(progress, String(label || "CARREGANDO AMBIENTE").toUpperCase(), eastPreview?"Montando Du Weldenvarden":"Montando Carvahall", "Preparando terreno irregular, materiais PBR e vegetação para desktop e mobile.");
+        setLoading(progress,String(label||"CARREGANDO AMBIENTE").toUpperCase(),"Preparando sua jornada","Preparando terreno, vegetação e construções.");
       }
     });
 
+    markLoadingPhase(3);
     bootTimings.localityMs = performance.now() - bootStarted;
     bootTimings.regionBuildMs=performance.now()-localityStarted;
     audio.setProfile(city.audioProfile || null);
     if(mobileQuality)bootJournal.mark("player-models");
     const actorMobileResult = mobileQuality ? await loadActors() : null;
     if(actorMobileResult?.error)throw actorMobileResult.error;
+    setLoading(94,"PERSONAGENS E ILUMINAÇÃO","Preparando sua jornada","Finalizando os habitantes e a luz do mundo.");
     const loadNpcs = async () => {
     if(mobileQuality)bootJournal.mark("npc-models");
     if (city.npcPopulation?.actors?.length) {
@@ -526,7 +532,7 @@ async function prepareWorld() {
     }else bootJournal.mark("warmup-deferred","mobile: first render after entry");
     // Keep the loading screen and native Saphira request free of deferred fauna downloads.
 
-    setLoading(100, "CENA E MODELOS 3D CARREGADOS", eastPreview?"Du Weldenvarden · prévia aberta":"Carvahall está aberto", eastPreview?"Floresta em revisão visual. Fauna e travessia regional ainda não integradas.":"22 habitantes, 32 animais terrestres e 41 aves cadastrados. A fauna carrega separadamente.");
+    setLoading(96,"FINALIZANDO A ENTRADA","Preparando sua jornada","Ambiente e personagens preparados. Verificando os requisitos de entrada.");
     bootTimings.sceneReadyMs = performance.now() - bootStarted;
     bootJournal.mark("ready-to-enter");
     let serverStatus=await serverProbe;
@@ -537,11 +543,12 @@ async function prepareWorld() {
     if(!publicSolo&&(onlineAvailable||privateSaphiraAvailable))lobby.show({privateSaphira:privateSaphiraAvailable,onlineAllowed:onlineAvailable,publicSolo});
     registerTestDestinations();
     bootTimings.readyMs=performance.now()-bootStarted;
+    markLoadingPhase(4);
+    setLoading(100,"TUDO PRONTO",eastPreview?"Du Weldenvarden está pronto":"Carvahall está pronto");
     startButton.disabled = false;
     startButton.textContent = "ENTRAR NO MUNDO";
     loadingMessage.textContent =
-      "Eragon 3D: " + eragonStats.height.toFixed(2) + " m · Idle/Walk/Run. " +
-      (input.mobile ? "Vire o celular na horizontal. Use o direcional, arraste para olhar e toque na ação contextual." : "Use WASD e E para abrir portas, sentar, deitar e interagir com objetos.");
+      (input.mobile ? "Use o direcional, arraste para olhar e toque nas ações. Explore na horizontal." : "Explore com WASD, olhe com o mouse e interaja com E. H abre os controles.");
     if(saphiraLocalQA){
       startButton.disabled=true;
       try{

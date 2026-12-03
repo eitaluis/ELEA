@@ -41,6 +41,11 @@ try{
    if(mode==="night"){assert(g.worldTime.night>.9);assert(await page.evaluate(()=>document.body.classList.contains("elea-night")));}
    await page.screenshot({path:output+"/"+mode+".png",timeout:120000});
    if(mode==="cinematic"){
+    await page.keyboard.press("KeyH");
+    await page.waitForFunction(()=>document.querySelector("#quick-dialog").open&&document.querySelectorAll(".control-group").length===3);
+    assert.equal(await page.locator(".control-row").count(),16);
+    await page.screenshot({path:output+"/controls.png",timeout:120000});
+    await page.keyboard.press("Escape");await page.waitForFunction(()=>!document.querySelector("#quick-dialog").open);
     await page.keyboard.press("KeyM");
     await page.waitForFunction(()=>document.querySelector("#quick-dialog").open&&document.querySelector(".regional-map-position")?.textContent.includes("Você está"),null,{timeout:15000});
     assert(await page.locator(".regional-map-canvas").isVisible());

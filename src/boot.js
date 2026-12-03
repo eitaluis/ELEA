@@ -1,3 +1,4 @@
+import {bindLoadingPresentation} from "./ui/loading-presentation.mjs?v=elea-ui-a-v1-20261203";
 import {privateSoloEntryURL} from "./core/private-game-entry.mjs?v=saphira-access-v17-qa-20261203";
 import {offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {bootJournal,interruptedEntry} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
@@ -15,6 +16,7 @@ if (loadingMessage) loadingMessage.textContent = "A interface está pronta. Inic
 if (loadingStatus) loadingStatus.textContent = "INICIANDO MOTOR 3D";
 if (loadingProgress) loadingProgress.style.width = "4%";
 if (startButton) startButton.disabled = true;
+bindLoadingPresentation({region:activeRegion(location.search).label});
 
 const privateSoloLink=privateSoloEntryURL(location.href);
 if(privateSoloLink&&startButton){
@@ -30,7 +32,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=saphira-access-v17-qa-20261203");
+      await import("./main.js?v=elea-ui-a-v1-20261203");
     } catch (error) {
       bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
