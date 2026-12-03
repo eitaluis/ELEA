@@ -53,3 +53,15 @@ Thorn e Fírnen devem reproduzir as mesmas animações, coreografias, transiçõ
 - [ ] QA visual de todos os movimentos e montaria em desktop/mobile; confirmar escopo multiplayer e paridade de publicação antes da entrega
 
 Nenhuma modificação de runtime, manifesto de assets ativos, cache, integração ou publicação visual nesta etapa. Não atribuir medidas canônicas ao rig. Brisingr/Inheritance não disponíveis na sessão anterior; não antecipar Fírnen na cronologia de Eragon/Eldest.
+
+
+## Auditoria de deformação V2 — 03/12/2026
+
+Os FBXs originais fornecidos foram reabertos localmente. Um script de auditoria binária verificou conexões OO entre LimbNode e Cluster, unicidade dos nomes dos candidatos, correspondência de quantidade de índices/pesos e ancestralidade das cadeias. Testes passaram para ambos os originais. Não houve edição de binários.
+
+- Thorn: 185 ossos com pesos positivos (dos 265 nós); 53 ossos em 17 grupos semânticos iniciais. As quatro patas distais e as duas mãos das asas não descendem diretamente das respectivas cadeias proximais. Seis ligações exigem avaliar IK e bake em espaço global, não copiar rotações locais. 71 entradas de peso fora do intervalo [0, 1 + 1e-5] (máx. 1,031142).
+- Fírnen: 118 ossos com pesos positivos (dos 231 nós); 49 ossos em 22 grupos semânticos iniciais. Quatro patas distais não descendem das respectivas cadeias proximais. 24 entradas fora do mesmo intervalo (incluindo negativos). Candidato de mandíbula identificado por pesos e parentesco com o lábio inferior, ainda sem confirmação por pose.
+- Cadeias são candidatas parciais, não perfis completos de retarget. Revisar pesos, deformação de membranas, bind/rest transforms, contato de patas e offsets do cavaleiro antes de animar. Normalização dos pesos não executada.
+- Pacote local V2 de preparação contém script de auditoria e resultado JSON reproduzível; não incluir metadados detalhados, FBX, texturas ou derivados restritos no Git público. O código de conversão Blender continua sem execução.
+- Zubeia e Saphira V3 foram localizados na Biblioteca, mas a materialização dos dois arquivos foi recusada. Não é possível afirmar que os clips de Zubeia estão disponíveis nem transferir os movimentos da Saphira V3 nesta sessão. A V3 é QA, não produção. Nenhum clip alternativo foi aplicado.
+- Manter src/core/mount-sequence.js e a revisão vigente da assistência H12 como dependência compartilhada. Não antecipar alterações concorrentes de montaria. Nenhum código de runtime, binário, import, cache ou publicação visual alterado.
