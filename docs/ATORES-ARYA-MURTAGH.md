@@ -1,0 +1,23 @@
+# Arya e Murtagh — candidatos humanoides (03/12/2026)
+
+Frente paralela a Thorn/Fírnen. Estado: receitas de prévia A01/M01, visualizador isolado; não exportadas, não renderizadas nesta sessão e não aprovadas visualmente. Eragon é baseline técnico, não doador de face. Não modificar jogador, região ou cronologia.
+
+## Cânone dos livros fornecidos
+- Eragon, Capture at Gil'ead: Arya tem cabelo negro comprido, faixa de couro, camisa/calças de couro escuro, cinto, bainha no quadril direito, botas até os joelhos, maçãs do rosto altas, queixo arredondado, cílios longos, orelhas pontudas. Eldest, Truth Among Friends: olhos esmeralda e aparência de início dos vinte anos apesar de mais de setenta anos.
+- Eragon, Murtagh: jovem alguns anos mais velho e cerca de uma polegada mais alto que Eragon no primeiro encontro, cabelo castanho, olhos intensos, roupas gastas, arco, espada de mão e meia, chifre branco guarnecido de prata, punhal na bota. Revelação posterior: pele bronzeada e musculosa, cicatriz branca do ombro direito ao quadril esquerdo.
+- Idades visuais 22/18, parâmetros de altura, olhos castanhos de Murtagh e paleta exata são interpretações, não medidas canônicas. Não antecipar Thorn/Fírnen ou Zar'roc na cronologia; Brisingr e Inheritance indisponíveis.
+
+## Implementação de prévia
+Ara 3D Gen 0.9.0, mesmo gerador de Eragon (workflow build-integrated-actors). MakeHuman CC0, código MIT, CMU com licença do export. Receitas previews/riders/arya-a01.json e murtagh-m01.json derivadas de parâmetros usados no repositório atual. Roupas genéricas provisórias para observar corpo/rosto. Não afirmar orelhas élficas, cicatriz, equipamento, boots de cano alto ou traje final. Visualizador previews/riders/index.html usa embed Ara 0.9.0 documentado em https://ara3dgen.com/docs/embed/ e requer internet/WebGL. Sem teste de execução ou publicação confirmada. Verificar as saídas e valores aceitos na versão fixada. Nenhum GLB humano criado nesta sessão.
+
+## Candidatos de roupas — aprovação separada
+- Arya: Free Female Fantasy Cloth, Kaan Tezcan, https://sketchfab.com/3d-models/free-female-fantasy-cloth-fb9f3280ad124beeb383ef0392e87512 — prévia real, corte ajustado e calça; adaptar couro escuro e retirar adornos. Licença exata, formato, rig, medidas e peso pendentes. Free Fantasy Female Cloth for Unreal Skeleton, https://sketchfab.com/3d-models/free-fantasy-female-cloth-for-unreal-skeleton-fccbfe0cf4b34f799a3c767bbf5d0c61, 36,2k triângulos, CC Attribution indicada na página indexada; menos adequado pela saia longa.
+- Murtagh: Red_Ilya, Medieval Peasant Outfit Free https://sketchfab.com/3d-models/medieval-peasant-outfit-free-e7aa183b848646558ceb3a3f449e344b, CC BY 4.0 registrada na proveniência de Eragon, 2K; candidato de viagem, não reutilizar a aparência inteira de Eragon. Kaan Tezcan, Free Male Armour Game Ready https://sketchfab.com/3d-models/free-male-armour-game-ready-c055381685e547b8a0c5f1b3f0e3dde9, 29,9k triângulos, CC Attribution indicada na página indexada; versão de licença, arquivo e peso pendentes. Variante de cavaleiro posterior é interpretação. Nenhuma roupa externa baixada ou integrada.
+
+## Animações e QA
+O src/core/rig-compatibility.js verifica assinatura exata do bind/rest/hierarquia; Eragon tem assinatura 22218e7c. Mesmo tipo de esqueleto não garante compatibilidade. Validar GLBs reais e retargetar as mesmas animações de Eragon/Saphira incluindo assistência de montaria, assentamento, voo e desmontagem, sem relaxar verificações ou duplicar controlador. Não afirmar aprovação visual a partir das receitas. Nada de interação no mundo narrativo até período/implementação autorizados.
+
+## Frente paralela — materiais locais dos dragões V2
+T01 Thorn: 14.745.788 bytes, SHA-256 2c9b251af22af04f71e61546a53ea81d4f86bb800ffb3f88e4e661dbe86067f4. Mapas 2K originais de normal OpenGL, AO, Specular_roughness (interpretado provisoriamente como rugosidade) e emissão; AO/roughness/metal zero empacotados.
+F02 Fírnen: 10.606.976 bytes, SHA-256 71b5ba755088c4928d4bf638d3d3800ed63126eff2142f6e3d6b8f169d5614b0. Normal original 2K com orientação não verificada, escala .65; rugosidade constante .8; verde da prévia anterior mantido.
+GLBs locais: geometria, skin, acessores e bytes originais preservados; verificações de cabeçalho, imagem, hierarquia, indices, pesos normalizados, CPU bind e leitura independente de malha passaram. Sem renderização PBR, teste WebGL, animações, escala final, integração ou publicação. Licenças de ambos continuam pendentes; não distribuir no Git público. Os mapas PNG aumentaram o peso dos candidatos; não são versões mobile otimizadas.
