@@ -2,7 +2,7 @@ import {bindLoadingPresentation} from "./ui/loading-presentation.mjs?v=elea-ui-a
 import {privateSoloEntryURL} from "./core/private-game-entry.mjs?v=saphira-access-v17-qa-20261203";
 import {offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {bootJournal,interruptedEntry} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
-import {activeRegion} from "./core/region-preview.mjs?v=east-edge-continuity-v1";
+import {activeRegion} from "./core/region-preview.mjs?v=palancar-arrival-v1-20261203";
 // Lightweight entrypoint: let the HTML/CSS paint before loading the 3D runtime.
 const loadingTitle = document.getElementById("loading-title");
 const loadingMessage = document.getElementById("loading-message");
@@ -32,7 +32,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=palancar-map-travel-v2-20261203");
+      await import("./main.js?v=palancar-arrival-v1-20261203");
     } catch (error) {
       bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
