@@ -21,3 +21,12 @@ assert(Math.abs(scene.fog.far-310)<.001);assert(Math.abs(hemi.intensity-.52)<.00
 for(let i=0;i<100;i++)blend.apply(blend.sample(null,0,.1));
 assert.equal(scene.fog.far,5000);assert.equal(sun.intensity,2);assert.equal(renderer.toneMappingExposure,1.1);
 console.log("EAST_EDGE_QA "+JSON.stringify({trees:trees.length,perCell:count,roadClear:true,atmosphereReversible:true}));
+
+// Light may change before fog; returning to the open profile must restore both.
+for(let i=0;i<100;i++)blend.apply(blend.sample(target,1,.1,0));
+assert(Math.abs(sun.intensity-1.28)<.001);assert.equal(scene.fog.far,5000);assert.equal(blend.snapshot().fogWeight,0);
+for(let i=0;i<100;i++)blend.apply(blend.sample(target,1,.1,.5));
+assert(Math.abs(scene.fog.far-2655)<.001);assert(Math.abs(blend.snapshot().fogWeight-.5)<.0001);
+for(let i=0;i<100;i++)blend.apply(blend.sample(null,0,.1));
+assert.equal(scene.fog.far,5000);assert.equal(sun.intensity,2);
+console.log("EAST_HORIZON_QA "+JSON.stringify({independentFog:true,reversible:true,halfFogFar:2655}));
