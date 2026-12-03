@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import * as T from "three";
 import {mountEastLink} from "../src/regions/east/east-link-scene.mjs";
-import {activeRegion,EAST_LINK_QA,PALANCAR,FOREST} from "../src/core/region-preview.mjs";
+import {activeRegion,previewURL,connectedRegionPreview,EAST_LINK_QA,PALANCAR,FOREST} from "../src/core/region-preview.mjs";
 import {createNorthernPlains} from "../src/regions/east/northern-plains.mjs";
 import {REGION_BOUNDS,GRID_X,meshX,walkHeightAt,roadX,riverX,riverY,riverHalfWidth,surfaceWeights} from "../src/regions/palancar/elea/modules/topography-ristvak-v1.js";
 import {extendedHeightAt,forestColliders,forestLayout,testSpawns,approachTestSpawns,COMPANION_ARRIVAL} from "../src/regions/east/du-weldenvarden-west/scene.js";
@@ -45,3 +45,6 @@ move(95039,0);assert.equal(status.sector,"corridor");assert(status.forestAtmosph
 move(3601,36600);assert.equal(status.sector,"corridor");move(3599,36600);assert.equal(status.sector,"palancar");assert.equal(requests,1);assert(westUpdates>0&&forestUpdates>0);
 city.dispose();city.dispose();assert.equal(disposedWest,1);assert.equal(disposedForest,1);assert.equal(world.children.length,0);
 console.log("EAST_LINK_RUNTIME_QA "+JSON.stringify({lazyRequests:requests,westUpdates,forestUpdates,keys:[45,46,47,51,52,53,54,55],sharedCollisionArray:true,unavailableTerrainBlocked:true,sceneContract:true,browserValidated:false}));
+
+assert.equal(connectedRegionPreview().id,EAST_LINK_QA);
+const publicLink=new URL(previewURL('https://eitaluis.github.io/ELEA/?hour=10.5',EAST_LINK_QA));assert.equal(activeRegion(publicLink.search).id,EAST_LINK_QA);assert.equal(publicLink.searchParams.get('hour'),'10.5');
