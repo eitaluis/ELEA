@@ -39,3 +39,5 @@ test("explicit private solo link preserves forest and strips QA or secrets",()=>
  assert.equal(privateSoloEntryURL(PRIVATE_ORIGIN+"/"),null);
  assert.equal(privateGameRedirect(base),null);
 });
+
+test("forest multiplayer only enabled when the current host advertises it",()=>{const serverStatus={protocol:1,privateSaphira:true,multiplayerRegions:["palancar","du-weldenvarden-west"]};assert.deepEqual(companionAccess({eastPreview:true,serverStatus}),{online:true,privateSaphira:true});assert.deepEqual(companionAccess({eastPreview:true,privateSolo:true,serverStatus}),{online:false,privateSaphira:true});assert.deepEqual(companionAccess({eastPreview:true,publicSolo:true,serverStatus}),{online:false,privateSaphira:false});});

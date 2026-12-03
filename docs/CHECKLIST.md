@@ -402,3 +402,7 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 ## Paridade por recurso — 03/12/2026
 - [x] Chamado H12 online para Eragon via controlador global e estado de animação idle/fly sincronizado; validação de protocolo retrocompatível. Publicação coalescida.
 - [ ] QA de dois clientes autorizados, desktop/mobile, voo/chamado, colisões e áudio; verificar os dois deploys. Inventário, combate, fauna/NPCs e regiões online ainda exigem integração de estado compartilhado; H12 pública depende de direitos de distribuição. Não declarar paridade completa.
+
+## Paridade regional — 03/12/2026
+- [x] Corrigir teste de health que bloqueava deploy; habilitar entrada multiplayer regional negociada, isolar peers/portas, preservar exclusividade global; ampliar timeout de cold start privado.
+- [ ] CI completo e deploy SHA comum; testar dois clientes reais na floresta, H12 e mobile, transferência contínua e persistência regional. Combate, inventário e NPCs ainda não autoritativos.

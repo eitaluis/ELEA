@@ -13,7 +13,8 @@ export function privateGameExpected(href){
 export function privateSoloRequested(href){const u=new URL(href);return privateGameExpected(href)&&u.searchParams.get("mode")==="solo";}
 export function companionAccess({eastPreview=false,interiorPreview=false,saphiraLocalQA=false,serverStatus=null,publicSolo=false,privateSolo=false}={}){
  const ready=!publicSolo&&!interiorPreview&&!saphiraLocalQA&&serverStatus?.protocol===1;
- return {online:!!ready&&!eastPreview&&!privateSolo,privateSaphira:!!ready&&serverStatus?.privateSaphira===true};
+ const regionalOnline=!eastPreview||serverStatus?.multiplayerRegions?.includes("du-weldenvarden-west")===true;
+ return {online:!!ready&&regionalOnline&&!privateSolo,privateSaphira:!!ready&&serverStatus?.privateSaphira===true};
 }
 
 // Explicit link: the public origin remains invite-free and never redirects.

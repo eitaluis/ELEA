@@ -8,9 +8,9 @@ export class PrivateSession {
     const result=await response.json().catch(()=>({error:"Servidor multiplayer indisponível."}));
     if(!response.ok||result.error){const e=Error(result.error||"Falha de conexão.");e.status=response.status;throw e;}return result;
   }
-  async join(invite,character){
+  async join(invite,character,region="palancar"){
     if(!riderById(character)||this.closed)throw Error("Personagem indisponível.");
-    const result=await this.request("/api/join",{invite,character,protocol:PROTOCOL},null);
+    const result=await this.request("/api/join",{invite,character,protocol:PROTOCOL,region},null);
     if(this.closed){await this.request("/api/leave",{},result.token,true).catch(()=>{});throw Error("Sessão encerrada.");}
     this.token=result.token;this.id=result.id;this.lastOk=Date.now();this.onSnapshot(result);return result;
   }

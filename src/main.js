@@ -2,7 +2,7 @@ import {createRegionalEnvironment} from "./core/regional-environment.mjs?v=east-
 import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible-solo-v6-20261202";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
-import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=saphira-access-v17-qa-20261203";
+import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=regional-multiplayer-v1-20261203";
 import {bootJournal} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
 import {uniqueGeometryBytes} from "./core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "./core/mobile-render-profile.mjs?v=mobile-renderer-2-integrated-20261203";
@@ -27,7 +27,7 @@ import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
 import {CompanionRecall} from "./core/companion-recall.js?v=saphira-recall-inertia-v1-20261202";
 import {createReactiveWorld} from "./core/reactive-world.js?v=west-behavior-v2-20261202";
-import {PrivateSession} from "./multiplayer/client.mjs?v=crossplay-sync-v1";
+import {PrivateSession} from "./multiplayer/client.mjs?v=regional-multiplayer-v1-20261203";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=cross-mode-parity-v1-20261203";
 import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
@@ -165,7 +165,7 @@ const privateSolo=privateSoloRequested(location.href);
 const assetBase=document.baseURI;
 const probeServer=(timeout=2500)=>fetch(new URL("./health",assetBase),{cache:"no-store",signal:AbortSignal.timeout(timeout)})
   .then(async response=>{if(!response.ok)return null;const data=await response.json();return data.protocol===1?data:null;}).catch(()=>null);
-const serverProbe=publicSolo?Promise.resolve(null):probeServer(nativeGameRequired?15000:2500);
+const serverProbe=publicSolo?Promise.resolve(null):probeServer(nativeGameRequired?65000:2500);
 function applyNetworkSnapshot(snapshot){
   npcs?.setEncounterClock(snapshot.worldTime,snapshot.encounters);
   worldTime.sync(snapshot.worldTime);
@@ -539,7 +539,7 @@ async function prepareWorld() {
     bootTimings.sceneReadyMs = performance.now() - bootStarted;
     bootJournal.mark("ready-to-enter");
     let serverStatus=await serverProbe;
-    if(nativeGameRequired&&!serverStatus)serverStatus=await probeServer(15000);
+    if(nativeGameRequired&&!serverStatus){setLoading(96,"CONECTANDO AO SERVIDOR","Conectando a Alagaësia","O servidor gratuito pode precisar de um tempo para reativar. Sua jornada será preparada após a conexão.");serverStatus=await probeServer(65000);}
     const access=companionAccess({eastPreview,interiorPreview,saphiraLocalQA,serverStatus,publicSolo,privateSolo});
     onlineAvailable=!publicSolo&&!privateSolo&&access.online;privateSaphiraAvailable=!publicSolo&&access.privateSaphira;
     if(nativeGameRequired&&!privateSaphiraAvailable)throw Error("Servidor privado de Saphira indisponível. Recarregue para tentar novamente; o jogo não iniciará com o marcador cinza.");
@@ -606,9 +606,9 @@ startButton.addEventListener("click", async () => {
       if(!choice.invite)throw Error("Informe seu convite individual.");
       remoteActors=new RemoteActors(THREE,scene,eragon,saphira,nativeSaphiraFactory);
       multiplayer=new PrivateSession({onSnapshot:applyNetworkSnapshot,onStatus:networkStatus,onLost:networkLost});
-      await multiplayer.join(choice.invite,choice.character);
+      await multiplayer.join(choice.invite,choice.character,currentRegion.id);
       if(disposed){stopOnline();return;}
-      const session=multiplayer;void import('./regions/palancar/west-encounters/private-client.js?v=west-release-v2').then(m=>{if(multiplayer===session&&!disposed)westPackModule=m;}).catch(e=>console.warn('Optional encounter module:',e.message));
+      const session=multiplayer;if(!eastPreview)void import('./regions/palancar/west-encounters/private-client.js?v=west-release-v2').then(m=>{if(multiplayer===session&&!disposed)westPackModule=m;}).catch(e=>console.warn('Optional encounter module:',e.message));
       lobby.clearInvite();
     }
     selectedRider=choice.character;
@@ -629,7 +629,7 @@ startButton.addEventListener("click", async () => {
       for(const [dx,dz] of offsets){const x=origin.x+dx,z=origin.z+dz,p=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z]);if(p){eragon.root.position.set(p.x,p.y,p.z);break;}}
       if(!nativeSaphiraInstance)for(const [dx,dz] of offsets.map(([x,z])=>[x*4+8,z*4+8])){const x=eragon.root.position.x+dx,z=eragon.root.position.z+dz,p=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.8);if(p){saphira.root.position.set(p.x,p.y,p.z);break;}}
       registerTestDestinations();
-      multiplayer.start(()=>({scene:"palancar",rider:actorState(eragon.root),dragon:{...actorState(saphira.root),...(selectedRider==="eragon"&&nativeSaphiraInstance?{animation:nativeSaphiraInstance.snapshot().animation==="fly"?"fly":"idle"}:{})}}));
+      multiplayer.start(()=>({scene:currentRegion.id,rider:actorState(eragon.root),dragon:{...actorState(saphira.root),...(selectedRider==="eragon"&&nativeSaphiraInstance?{animation:nativeSaphiraInstance.snapshot().animation==="fly"?"fly":"idle"}:{})}}));
     }
   }catch(e){stopOnline();nativeSaphiraInstance?.dispose();nativeSaphiraInstance=null;nativeSaphiraFactory?.dispose();nativeSaphiraFactory=null;nativeSaphiraPlacement=null;recall?.configure({radius:5.8,nearDistance:10,rings:[7,10,14,19,25,32,40],walkLimit:16,cruiseHeight:20,headingOffset:Math.PI/2,replanDistance:5,temporaryProxy:true});lobby.status(e.message);lobby.busy(false);joining=false;return;}
   lobby.clearInvite();lobby.hide();joining=false;

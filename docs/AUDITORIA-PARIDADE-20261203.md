@@ -20,3 +20,8 @@ Base inspecionada: 22b3fe5e6e8a4b5de3ccdd70b656006a8ef35154. Uma única main e r
 | Mobile | estabilidade/streaming não concluídos | QA Safari real, memória e frame pacing |
 
 Não remover as travas de segurança online para fingir paridade. Nenhum asset novo, nenhum segredo acessado. Verificar CI e inspeção visual antes de entrega universal.
+
+## Etapa regional — 03/12/2026
+- Render anuncia regiões multiplayer suportadas em /health; sessão aceita Palancar (padrão retrocompatível) ou Du Weldenvarden. Estado, peers e portas isolados por região; convite e identidade permanecem exclusivos globalmente. Encontros Palancar não são carregados ou simulados no leste. A URL privada `?region=du-weldenvarden-west` permite selecionar sessão online com o mesmo lobby. Trocar região em sessão ativa continua bloqueado até implementação segura de transferência; entrar diretamente na região não é travessia contínua. Não altera assets, H12, aprovação de corredor ou limites de terreno.
+- A conexão privada admite até 65 s por tentativa de health para acomodar cold start gratuito, com mensagem de reativação na segunda tentativa. Sem novos probes no solo aberto. Teste de contrato do health inclui versão e regiões, sem credenciais.
+- QA de navegador autorizado em dois clientes ainda pendente; não declarar suporte visual validado.
