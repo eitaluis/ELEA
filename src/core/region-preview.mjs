@@ -2,7 +2,7 @@
 export const PALANCAR="palancar", FOREST="du-weldenvarden-west", EAST_LINK_QA="east-link-qa";
 const registry={
  [EAST_LINK_QA]:{id:EAST_LINK_QA,label:"Palancar — Du Weldenvarden · QA",shortLabel:"Corredor leste",scene:"./regions/east/east-link-scene.mjs?v=west-edge-qa-v2"},
- [PALANCAR]:{id:PALANCAR,label:"Vale Palancar",shortLabel:"Vale Palancar",scene:"./regions/palancar/elea/scene.js?v=mobile-residency-v8-20261202"},
+ [PALANCAR]:{id:PALANCAR,label:"Vale Palancar",shortLabel:"Vale Palancar",scene:"./regions/palancar/elea/scene.js?v=mobile-frame-v9-20261203"},
  [FOREST]:{id:FOREST,label:"Du Weldenvarden",shortLabel:"Du Weldenvarden",scene:"./regions/east/du-weldenvarden-west/scene.js?v=west-edge-qa-v2"}
 };
 export function activeRegion(search=""){const q=new URLSearchParams(search);if(q.get("publicPreview")==="1"&&q.get("eastLinkQA")==="1"&&q.get("interiorPreview")!=="1"&&q.get("saphiraPreview")!=="1"&&q.get("region")!==FOREST)return registry[EAST_LINK_QA];return registry[q.get("region")===FOREST?FOREST:PALANCAR];}

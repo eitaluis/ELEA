@@ -27,3 +27,6 @@ test("visual cell residency prioritizes proximity, limits allocation and release
 import {readFileSync as readEntrySource} from "node:fs";
 import {createRegionalEnvironment} from "../src/core/regional-environment.mjs";
 test("runtime imports regional environment factory before using it",()=>{const source=readEntrySource(new URL("../src/main.js",import.meta.url),"utf8");assert.match(source,/import\s*\{[^}]*\bcreateRegionalEnvironment\b[^}]*\}\s*from\s*["']\.\/core\/regional-environment\.mjs(?:\?[^"']*)?["']/);assert.equal(typeof createRegionalEnvironment,"function");});
+
+import {createStreamingBudget,frameCheckpoint} from "../src/core/mobile-frame-budget.mjs";
+test("mobile vegetation shares one allocation slot across all fields",()=>{const b=createStreamingBudget(.35);b.begin(0);assert(b.take());assert(!b.take());b.begin(.2);assert(!b.take());b.begin(.16);assert(b.take());assert(!b.take());assert(frameCheckpoint(4));assert(frameCheckpoint(120));assert(!frameCheckpoint(121));});

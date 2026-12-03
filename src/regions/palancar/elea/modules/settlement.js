@@ -10,7 +10,7 @@ import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=palancar
 import { createCarvahallMaterials } from "./materials.js";
 import { buildCarvahallLandscape } from "./landscape.js?v=mist-rain-response-v14-20261202";
 import { buildCarvahallArchitecture } from "./architecture.js?v=fire-fixture-pilot-v11-20261202";
-import { addCarvahallNaturalAssets } from "./natural-assets.js?v=mobile-residency-v8-20261202";
+import { addCarvahallNaturalAssets } from "./natural-assets.js?v=mobile-frame-v9-20261203";
 
 export async function buildCarvahallBlockout(THREE, root, notify = () => {}, renderer = null, onProgress = () => {}, worldScene = root.parent, {lowMemory,fireFixtures,firePreview=false} = {}) {
   const materials = createCarvahallMaterials(THREE);

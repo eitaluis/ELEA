@@ -4,6 +4,7 @@ import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=public-solo-no-invite-v3-20261202";
 import {bootJournal} from "./core/boot-journal.mjs?v=mobile-recovery-v7";
+import {frameCheckpoint} from "./core/mobile-frame-budget.mjs?v=mobile-frame-v9";
 import {mobileEntryPhase,deferredEntryReady} from "./core/mobile-entry.mjs?v=mobile-entry-v5";
 import {createMobileGpuWarmup} from "./core/mobile-gpu-warmup.mjs?v=mobile-gpu-v6";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
@@ -28,7 +29,7 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=saphira-
 import {createLobby} from "./multiplayer/lobby.mjs?v=solo-entry-guard-v2-20261202";
 import { RiderInventory } from "./core/rider-inventory.js?v=eragon-rig-equivalence-v1-20261202";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=inventory-panel-v1-20261202";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=mobile-residency-v8-20261202";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=mobile-frame-v9-20261203";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=reactive-controls-20261201";
@@ -843,9 +844,11 @@ function animate() {
     const y=city.heightAt(saphira.root.position.x,saphira.root.position.z);if(!eastLinkQA||Number.isFinite(y))saphira.root.position.y=y;
   }
   frameStage = 'locality';
+  if(mobileQuality&&frameCheckpoint(entryFrames))bootJournal.mark('entry-locality-update',{frame:entryFrames});
   city?.update(dt, { player: eragon, camera });
   if(eastLinkQA&&city.assetStatus.eastLinkQA.revision!==eastLinkRevision){eastLinkRevision=city.assetStatus.eastLinkQA.revision;registerTestDestinations();}
   frameStage = 'npcs';
+  if(mobileQuality&&frameCheckpoint(entryFrames))bootJournal.mark('entry-npc-update',{frame:entryFrames});
   if(localCombat&&!localCombat.ended&&!guidedFlight.active){defense?.update();localCombat.step(dt);defense?.update();}
   if(!reactiveActive()||!quickMenu.open())npcs?.update(dt, { player: eragon, saphira, camera, combat:guidedFlight.active||localCombat?.ended?null:localCombat });
   updateWestPack();
@@ -876,8 +879,10 @@ function animate() {
   localWaterReflection.update(dt,!!activeInterior&&!guidedFlight.active);
   renderPipeline.setInterior(!!activeInterior&&!guidedFlight.active);
   fireFixtures.update(dt,camera.position.toArray());
+  if(mobileQuality&&frameCheckpoint(entryFrames))bootJournal.mark("entry-render-submit",{frame:entryFrames,previousTriangles:renderer.info.render.triangles,previousCalls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
   renderPipeline.render(dt);
   renderedFrames++;
+  if(mobileQuality&&frameCheckpoint(entryFrames))bootJournal.mark("entry-render-complete",{frame:entryFrames,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
   if(mobileQuality){
     entryFrames++;
     if(entryFrames===4){

@@ -1,5 +1,6 @@
+import {createStreamingBudget} from "../../../../core/mobile-frame-budget.mjs?v=mobile-frame-v9";
 import {selectResidentCells} from "../../../../core/spatial-residency.mjs?v=mobile-residency-v8";
-import {createRegionalForest} from "./regional-forest.js?v=mobile-entry-v5-20261202";
+import {createRegionalForest} from "./regional-forest.js?v=mobile-frame-v9-20261203";
 import {regionalForestBiome} from "./forest-biome.js";
 import {REGION_BOUNDS,slopeAt as regionalSlopeAt} from "./topography-ristvak-v1.js";
 import {forestExclusion} from "./forest-layout.js?v=palancar-topology-cache-v1-20261202";
@@ -11,7 +12,7 @@ import {PREPARED_BASE} from "./prepared-palancar.js";
 import {forestSpots} from "./forest-layout.js?v=palancar-topology-cache-v1-20261202";
 import {loadApprovedLandscape} from "./approved-landscape-assets.js?v=palancar-topology-cache-v1-20261202";
 import {riverX,riverHalfWidth,roadX,heightAt as regionalHeight,slopeAt} from "./topography-ristvak-v1.js";
-import {createRuralField} from "./rural-layout.js?v=palancar-topology-cache-v1-20261202";
+import {createRuralField} from "./rural-layout.js?v=mobile-frame-v9-20261203";
 import { applyDryMeadowPalette, applyDryGrassLevels } from "./autumn.js";
 const MODEL_BASE = "https://tevy.dev/models";
 const MATERIAL_BASE = "https://tevy.dev/materials";
@@ -247,7 +248,7 @@ function makeInstancedLodField(THREE, root, gltfLevels, spots, distances = [24, 
 
 // Spatial batches let Three frustum-cull whole forest cells rather than a single
 // 6k-tree bounding sphere. Keep exactly the same placements and distances.
-function makeForestCells(T,root,levels,spots,distances,maxDistance=620,cellSize=160,shadows=true,lodCuts=null,mobile=false){
+function makeForestCells(T,root,levels,spots,distances,maxDistance=620,cellSize=160,shadows=true,lodCuts=null,mobile=false,budget=null){
  const buckets=new Map();
  for(const p of spots){const k=Math.floor(p.x/cellSize)+":"+Math.floor(p.z/cellSize);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(p);}
  if(mobile){
@@ -259,9 +260,9 @@ function makeForestCells(T,root,levels,spots,distances,maxDistance=620,cellSize=
    if(!camera)return;elapsed+=dt;if(elapsed<.15)return;elapsed=0;
    camera.getWorldPosition(position);root.worldToLocal(position);
    // Grass uses the existing distance; tree horizon cells are progressively materialized.
-   const plan=selectResidentCells(descriptors,position,maxDistance,new Set(resident.keys()),{budget:4,hysteresis:cellSize});
+   const plan=selectResidentCells(descriptors,position,maxDistance,new Set(resident.keys()),{budget:1,hysteresis:cellSize});
    for(const key of plan.drop)drop(key);
-   for(const key of plan.add)resident.set(key,makeInstancedLodField(T,root,levels,descriptors.get(key).list,distances,maxDistance,shadows,true,lodCuts));
+   for(const key of plan.add)if(!budget||budget.take())resident.set(key,makeInstancedLodField(T,root,levels,descriptors.get(key).list,distances,maxDistance,shadows,true,lodCuts));
    for(const cell of resident.values())cell.update(camera,.22);
   },dispose(){for(const key of [...resident.keys()])drop(key);},snapshot(){return {totalCells:descriptors.size,residentCells:resident.size};}};
  }
@@ -290,6 +291,8 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
 
   const isMobile = lowMemory ?? ((typeof navigator !== "undefined" && navigator.maxTouchPoints > 0) ||
     (typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches));
+  let streamPriority=0;
+  const streamBudget=isMobile?createStreamingBudget(.35):null;
   const resolution = isMobile ? "1k" : "2k";
   const maxAnisotropy = Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() || 4);
 
@@ -355,14 +358,14 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
         }catch(e){console.warn("Forest far LOD unavailable",e);return {levels,cuts:null,range:620,derived:false,reason:String(e.message||e)};}
       }
       const adultLOD=forestLevels(treeLevels);
-      forestField=makeForestCells(THREE,root,adultLOD.levels,adults,isMobile?[0,38]:[15,43],adultLOD.range,128,true,adultLOD.cuts,isMobile);
+      forestField=makeForestCells(THREE,root,adultLOD.levels,adults,isMobile?[0,38]:[15,43],adultLOD.range,128,true,adultLOD.cuts,isMobile,streamBudget);
       fieldInstances.push(...forestField.meshes);
       let youngLOD=null;
-      if(youngLevels){youngLOD=forestLevels(youngLevels);youngField=makeForestCells(THREE,root,youngLOD.levels,spots.filter(p=>p.young),isMobile?[0,38]:[15,43],youngLOD.range,128,true,youngLOD.cuts,isMobile);fieldInstances.push(...youngField.meshes);}
+      if(youngLevels){youngLOD=forestLevels(youngLevels);youngField=makeForestCells(THREE,root,youngLOD.levels,spots.filter(p=>p.young),isMobile?[0,38]:[15,43],youngLOD.range,128,true,youngLOD.cuts,isMobile,streamBudget);fieldInstances.push(...youngField.meshes);}
       status.forestInstances=spots.length;status.forestCells=forestField.cellCount+(youngField?.cellCount??0);status.forestLayout="zoned forest / continuous outer canopy";
       status.forestStatistics=forestStatistics(spots);
       status.forestFarLOD={adult:adultLOD.derived,young:youngLOD?.derived??null,adultRange:adultLOD.range,youngRange:youngLOD?.range??null,adultCoverage:adultLOD.coverage??null,youngCoverage:youngLOD?.coverage??null,adultFallback:adultLOD.reason??null,youngFallback:youngLOD?.reason??null};
-      ruralTrees=createRegionalForest(THREE,root,adultLOD,youngLOD,makeInstancedLodField,{bounds:REGION_BOUNDS,heightAt,slopeAt:regionalSlopeAt,excluded:(x,z)=>forestExclusion(x,z)||inTherinsfordReserve(x,z,riverX(z)),biome:(x,z,y,s)=>regionalForestBiome(x,z,y,s,riverX(z),riverHalfWidth(z),roadX(z))},isMobile?[0,38]:[15,43],{mobile:isMobile});
+      ruralTrees=createRegionalForest(THREE,root,adultLOD,youngLOD,makeInstancedLodField,{bounds:REGION_BOUNDS,heightAt,slopeAt:regionalSlopeAt,excluded:(x,z)=>forestExclusion(x,z)||inTherinsfordReserve(x,z,riverX(z)),biome:(x,z,y,s)=>regionalForestBiome(x,z,y,s,riverX(z),riverHalfWidth(z),roadX(z))},isMobile?[0,38]:[15,43],{mobile:isMobile,budget:streamBudget});
       status.regionalForestLayout='continuous canonical-zone interpretation / same approved adult-young spruce / streamed canopy';
       status.spruce = true;
     } catch (error) {
@@ -377,11 +380,11 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
       modelRoots.push(...grassLevels.map((entry) => entry.scene));
       const meadow=meadowSpots(heightAt);
       // Same population on both devices; expensive LOD0 limited to close range.
-      meadowField=makeForestCells(THREE,root,grassLevels,meadow,isMobile?[0,24]:[9,28],90,32,false,null,isMobile);
+      meadowField=makeForestCells(THREE,root,grassLevels,meadow,isMobile?[0,24]:[9,28],90,32,false,null,isMobile,streamBudget);
       status.meadowInstances=meadow.length;status.meadowCells=meadowField.cellCount;
       status.meadowLayout="patchy late autumn cover, same placements on both device profiles";
       fieldInstances.push(...meadowField.meshes);
-      ruralGrass=createRuralField(THREE,root,grassLevels,'grass',makeInstancedLodField);
+      ruralGrass=createRuralField(THREE,root,grassLevels,'grass',makeInstancedLodField,{budget:streamBudget});
       status.meadowGrass = true;
     } catch (error) {
       console.warn("Carvahall: Meadow Grass Patch não carregou.", error);
@@ -397,7 +400,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
       modelRoots.push(...grassLevels.map((entry) => entry.scene));
       const spots = makeGroundSpots(heightAt, 92);
       const distances = isMobile ? [0, 42] : [0, 22, 58];
-      if(isMobile){clumpField=makeForestCells(THREE,root,grassLevels,spots,distances,155,32,false,null,true);}
+      if(isMobile){clumpField=makeForestCells(THREE,root,grassLevels,spots,distances,155,32,false,null,true,streamBudget);}
       else for (let i = 0; i < spots.length; i += 1) {
         const spot = spots[i];
         const lod = makeLod(THREE, grassLevels, distances, spot.x, spot.y, spot.z, spot.scale, spot.yaw);
@@ -438,11 +441,11 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
     update(camera, dt = 0) {
       if (camera) {
         for (const lod of lodObjects) lod.update(camera);
-        meadowField?.update(camera, dt);
-        forestField?.update(camera, dt);
-        youngField?.update(camera, dt);
-        clumpField?.update(camera,dt);
-        ruralTrees?.update(camera,dt);ruralGrass?.update(camera,dt);
+        streamBudget?.begin(dt);
+        // Rotate priority so nearby grass cannot starve trees or regional cells.
+        const fields=[meadowField,forestField,youngField,clumpField,ruralTrees,ruralGrass];
+        if(isMobile){const first=streamPriority++%fields.length;for(let i=0;i<fields.length;i++)fields[(first+i)%fields.length]?.update(camera,dt);}
+        else for(const field of fields)field?.update(camera,dt);
         status.mobileCells={meadow:meadowField?.snapshot?.(),forest:forestField?.snapshot?.(),young:youngField?.snapshot?.(),clumps:clumpField?.snapshot?.()};
         status.ruralVegetation={trees:ruralTrees?.snapshot(),grass:ruralGrass?.snapshot()};
       }

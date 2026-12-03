@@ -36,18 +36,18 @@ export function ruralSpots(ix,iz,kind){
  return spots;
 }
 // Cells are generated deterministically and own only instance buffers, not shared GLB assets.
-export function createRuralField(THREE,root,levels,kind,makeField){
+export function createRuralField(THREE,root,levels,kind,makeField,{budget=null}={}){
  const size=kind==="tree"?256:64,radius=kind==="tree"?780:155, cells=new Map();
  let previous="",elapsed=1;
  function drop(cell){for(const mesh of cell.meshes){root.remove(mesh);mesh.dispose?.();}}
  return {update(camera,dt=0){if(!camera)return;elapsed+=dt;if(elapsed<.25)return;elapsed=0;
  const p=camera.getWorldPosition(new THREE.Vector3());root.worldToLocal(p);
  const cx=Math.floor(p.x/size),cz=Math.floor(p.z/size),key=cx+":"+cz;
- if(key!==previous){previous=key;const span=Math.ceil(radius/size),desired=new Set();
+ if(key!==previous||budget){previous=key;const span=Math.ceil(radius/size),desired=new Set();
  if(p.z>750-radius)for(let j=-span;j<=span;j++)for(let i=-span;i<=span;i++){
  const ix=cx+i,iz=cz+j,dx=Math.max(ix*size-p.x,p.x-(ix+1)*size,0),dz=Math.max(iz*size-p.z,p.z-(iz+1)*size,0);
  if(Math.hypot(dx,dz)>radius)continue;const k=ix+":"+iz;desired.add(k);
- if(!cells.has(k)){const spots=ruralSpots(ix,iz,kind);if(spots.length)cells.set(k,makeField(THREE,root,levels,spots,kind==="tree"?[44,105]:[23,62],radius+size));}
+ if(!cells.has(k)&&(!budget||budget.take())){const spots=ruralSpots(ix,iz,kind);if(spots.length)cells.set(k,makeField(THREE,root,levels,spots,kind==="tree"?[44,105]:[23,62],radius+size));}
  }
  for(const [k,cell] of cells)if(!desired.has(k)){drop(cell);cells.delete(k);}
  }
