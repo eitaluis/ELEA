@@ -41,7 +41,7 @@ for(let i=0;i<2000&&guided.active;i++){
 }
 assert(crossed&&landed&&!guided.active);
 console.log("EAST_GUIDED_FLIGHT_QA "+JSON.stringify({route:route.id,crossed,landed,clearance:route.clearance,landing:route.landing,companionLanding:route.companionLanding,mounted:false}));
-move(95039,0);assert.equal(status.sector,"corridor");move(95041,0);assert.equal(status.sector,"forest");assert.equal(forestPos.x,-959);assert(Number.isFinite(city.heightAt(95041,0)));assert.equal(forestRoot.position.x,96000);
+move(95039,0);assert.equal(status.sector,"corridor");assert(status.forestAtmosphereWeight>0&&status.forestFogWeight===0);move(95041,0);assert.equal(status.sector,"forest");assert.equal(forestPos.x,-959);assert(Number.isFinite(city.heightAt(95041,0)));assert.equal(forestRoot.position.x,96000);assert.equal(status.forestFogWeight,0);move(95580,-8.930543124190292);assert(status.forestFogWeight>0&&status.forestFogWeight<1);move(96140,4.081732211598299);assert.equal(status.forestFogWeight,1);
 move(3601,36600);assert.equal(status.sector,"corridor");move(3599,36600);assert.equal(status.sector,"palancar");assert.equal(requests,1);assert(westUpdates>0&&forestUpdates>0);
 city.dispose();city.dispose();assert.equal(disposedWest,1);assert.equal(disposedForest,1);assert.equal(world.children.length,0);
 console.log("EAST_LINK_RUNTIME_QA "+JSON.stringify({lazyRequests:requests,westUpdates,forestUpdates,keys:[45,46,47,51,52,53,54,55],sharedCollisionArray:true,unavailableTerrainBlocked:true,sceneContract:true,browserValidated:false}));
