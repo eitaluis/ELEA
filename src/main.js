@@ -991,7 +991,7 @@ const resourceApi = {
 window.ELEA_RUNTIME = {
   version: "0.8.5-crossplay-pilot",
   multiplayer:{snapshot:()=>({available:onlineAvailable,online:isOnline(),character:selectedRider,peers:remoteActors?.peers.size||0,doors:[...openDoors]})},
-  activeScene: eastPreview?"du-weldenvarden-west-preview":"carvahall-first-autonomous-population",
+  activeScene: eastLinkQA?"east-link-qa":eastPreview?"du-weldenvarden-west-preview":"carvahall-first-autonomous-population",
   interiorDiagnostics:{...((interiorPreview||firePreview)?{probe:probeInterior}:{}),snapshot:()=>({room:activeInterior?.id||null,mode:interiorCameraMode,lighting:interiorLighting.snapshot(),zones:(city?.interiorZones||[]).map(r=>({id:r.id,kind:r.kind,profile:r.profile,detailStatus:r.detailStatus,bounds:r.bounds,floorY:r.floorY,ceilingY:r.ceilingY,previewPlan:r.previewPlan||null,previewLevels:r.previewLevels||null}))})},
   inventory:{snapshot:()=>inventory.snapshot(),attachmentDiagnostics:()=>inventory.attachmentDiagnostics()},
   equipmentDiagnostics:{snapshot:()=>equipment?.snapshot()||[]},
