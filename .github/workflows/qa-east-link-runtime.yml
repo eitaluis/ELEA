@@ -5,6 +5,9 @@ on:
     paths:
       - 'src/regions/east/east-link-scene.mjs'
       - 'tests/east-link-runtime.mjs'
+      - 'tests/east-edge-environment.mjs'
+      - 'src/core/regional-environment.mjs'
+      - 'src/regions/east/west-approach.mjs'
       - 'tests/qa-east-link-browser.mjs'
       - '.github/workflows/qa-east-link-runtime.yml'
   workflow_dispatch:
@@ -23,6 +26,7 @@ jobs:
       - run: |
           node --experimental-default-type=module --check src/main.js
           node --experimental-default-type=module tests/east-link-runtime.mjs
+          node --experimental-default-type=module tests/east-edge-environment.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
