@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createNearbyGroundCover} from "../src/core/nearby-ground-cover.mjs";
-import {createPlainsCoverSampler} from "../src/regions/east/plains-cover.mjs";
+import {createPlainsCoverSampler,createPlainsStoneSampler} from "../src/regions/east/plains-cover.mjs";
 const sample=createPlainsCoverSampler({heightAt:(x,z)=>.1*Math.sin(x/30),contains:(x,z)=>Math.abs(x)<400&&Math.abs(z)<400,exclude:(x,z)=>Math.abs(z)<5});
 const spots=sample(0,0,32);
 assert(spots.length>0);assert.deepEqual(spots,sample(0,0,32));assert(spots.every(p=>p.z>=5&&Number.isFinite(p.y)));
@@ -14,3 +14,14 @@ assert(disposed>0);assert(stream.snapshot().residentCells<=36);
 stream.update(10000,10000,{},.23);assert.equal(stream.snapshot().residentCells,0);assert.equal(created,disposed);
 stream.dispose();
 console.log("EAST_COVER_QA "+JSON.stringify({sample:spots.length,initial,created,disposed,deterministic:true,routeClear:true}));
+
+const stoneSample=createPlainsStoneSampler({heightAt:(x,z)=>.1*Math.sin(x/30),contains:(x,z)=>Math.abs(x)<400&&Math.abs(z)<400,exclude:(x,z)=>Math.abs(z)<6});
+let total=0;
+for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const stones=stoneSample(i,j,32);assert.deepEqual(stones,stoneSample(i,j,32));assert(stones.every(p=>Math.abs(p.z)>=6&&p.scale>=.09&&p.scale<=.23&&Number.isFinite(p.y)&&p.variant>=0&&p.variant<12));total+=stones.length;}
+assert(total>0);assert.equal(stoneSample(50,50,32).length,0);
+let rockCreated=0,rockDisposed=0;
+const stoneStream=createNearbyGroundCover({sampleCell:stoneSample,maxAdds:1,createField:spots=>{rockCreated++;return {update(){},dispose(){rockDisposed++;}};}});
+for(let i=0;i<40;i++)stoneStream.update(20,20,{},.23);
+const rocks=stoneStream.snapshot();assert(rocks.instances>0&&rocks.residentCells<=36);
+stoneStream.dispose();assert.equal(rockCreated,rockDisposed);
+console.log("EAST_STONE_QA "+JSON.stringify({samples:total,rocks,rockCreated,rockDisposed,routeClear:true}));
