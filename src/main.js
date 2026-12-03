@@ -3,11 +3,12 @@ import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfa
 import {createCinematicLook} from "./core/cinematic-look.mjs?v=cinematic-visible-solo-v6-20261202";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=public-solo-no-invite-v3-20261202";
-import {bootJournal} from "./core/boot-journal.mjs?v=mobile-resident-v11-20261203";
+import {bootJournal} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
 import {uniqueGeometryBytes} from "./core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "./core/mobile-render-profile.mjs?v=mobile-renderer-2-integrated-20261203";
 import {frameCheckpoint} from "./core/mobile-frame-budget.mjs?v=mobile-frame-v9";
 import {mobileEntryPhase,deferredEntryReady} from "./core/mobile-entry.mjs?v=mobile-entry-v5";
+import {applyEntryView} from "./core/mobile-entry-guard.mjs?v=mobile-entry-guard-v12-20261203";
 import {createMobileGpuWarmup} from "./core/mobile-gpu-warmup.mjs?v=mobile-resident-v11-20261203";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
@@ -727,6 +728,7 @@ function animate() {
       if(!mobileWarmup){
         bootJournal.mark("entry-gpu-plan");
         updateCamera(.016,true);
+        applyEntryView(camera,scene,0,mobileRenderPolicy.snapshot().far);
         const visibleNpcs=npcs?.prepareEntryVisibility(eragon.root)||0;
         bootJournal.mark("entry-gpu-visibility",{visibleNpcs});
         mobileWarmup=createMobileGpuWarmup(THREE,scene,camera);
@@ -751,6 +753,8 @@ function animate() {
         const direction=dayNight.update(timeState,indoors,worldWeather.update(timeState.hour));
         trackingShadows.update(eragon.root.position,direction);
         renderPipeline.setInterior(indoors);
+        applyEntryView(camera,scene,entryFrames,mobileRenderPolicy.snapshot().far);
+        bootJournal.mark("entry-visible-submit",{frame:entryFrames,far:camera.far,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
         renderPipeline.render(0);
         renderedFrames++;
       }
@@ -887,15 +891,15 @@ function animate() {
   renderPipeline.setInterior(!!activeInterior&&!guidedFlight.active);
   fireFixtures.update(dt,camera.position.toArray());
   if(mobileQuality&&frameCheckpoint(entryFrames))bootJournal.mark("entry-render-submit",{frame:entryFrames,previousTriangles:renderer.info.render.triangles,previousCalls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
-  if(mobileRenderPolicy&&scene.fog){scene.fog.far=Math.min(scene.fog.far,MOBILE_RENDER_PROFILE.fogFar,camera.far*.94);scene.fog.near=Math.min(scene.fog.near,scene.fog.far*.45);}
+  if(mobileRenderPolicy)applyEntryView(camera,scene,entryFrames,mobileRenderPolicy.snapshot().far);
   renderPipeline.render(dt);
-  if(mobileRenderPolicy){const metrics=renderPipeline.snapshot();const quality=mobileRenderPolicy.sample({triangles:metrics.triangles,calls:metrics.drawCalls,cpuMs:metrics.cpuRenderSubmitMs});if(camera.far!==quality.far){camera.far=quality.far;camera.updateProjectionMatrix();}const ratio=Math.min(window.devicePixelRatio||1,quality.ratio);if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);renderPipeline.resize();}}
+  if(mobileRenderPolicy){const metrics=renderPipeline.snapshot();const quality=mobileRenderPolicy.sample({triangles:metrics.triangles,calls:metrics.drawCalls,cpuMs:metrics.cpuRenderSubmitMs});const ratio=Math.min(window.devicePixelRatio||1,quality.ratio);if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);renderPipeline.resize();}}
   renderedFrames++;
   if(mobileQuality&&frameCheckpoint(entryFrames))bootJournal.mark("entry-render-complete",{frame:entryFrames,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
   if(mobileQuality){
     entryFrames++;
     if(entryFrames===4){
-      bootJournal.mark("first-playable-frame",{revision:"mobile-resident-v11",frame:entryFrames,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
+      bootJournal.mark("first-playable-frame",{revision:"mobile-entry-guard-v12",frame:entryFrames,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
       loading.classList.add("is-hidden");quickMenu.show();syncOrientation();
       if(!new URLSearchParams(location.search).has("noaudio"))window.addEventListener("pointerdown",unlockMobileAudio,{once:true,capture:true});
     }

@@ -39,3 +39,6 @@ test("terrain residency allocates closest cells and evicts distant buffers",()=>
 
 import {selectWarmupPrefix,textureBytes} from "../src/core/mobile-gpu-warmup.mjs";
 test("mobile optional prewarm has a cumulative estimated byte and object cap",()=>{const a=[{bytes:8},{bytes:4},{bytes:2},{bytes:99}];assert.deepEqual(selectWarmupPrefix(a,{maxObjects:2,maxBytes:10}),{selected:[a[0],a[2]],bytes:10});assert.equal(textureBytes({image:{width:512,height:512},generateMipmaps:false}),1048576);assert.equal(textureBytes({isCompressedTexture:true,mipmaps:[{data:new Uint8Array(16)},{data:new Uint8Array(4)}]}),20);});
+
+import {entryViewLimit,entryFogLimits} from "../src/core/mobile-entry-guard.mjs";
+test("mobile first render uses a limited view and expands gradually within policy",()=>{assert.equal(entryViewLimit(0,900),85);assert.equal(entryViewLimit(4,900),120);assert.equal(entryViewLimit(60,900),250);assert.equal(entryViewLimit(120,900),350);assert.equal(entryViewLimit(120,200),200);assert.equal(entryFogLimits(100,200,850).far,94);assert(Math.abs(entryFogLimits(100,200,850).near-42.3)<1e-9);});

@@ -3,7 +3,7 @@ const KEY="elea.bootJournal.v1";
 export function createBootJournal({storage,now=()=>Date.now(),region="unknown"}={}){
  let history=[];
  try{const value=JSON.parse(storage?.getItem(KEY)||"[]");if(Array.isArray(value))history=value.slice(-3);}catch{}
- const current={region,revision:"mobile-resident-v11",startedAt:now(),stage:"boot",updatedAt:now(),detail:null,closed:false};
+ const current={region,revision:"mobile-entry-guard-v12",startedAt:now(),stage:"boot",updatedAt:now(),detail:null,closed:false};
  const previous=history.slice();
  function mark(stage,detail=null){Object.assign(current,{stage,detail,updatedAt:now()});try{storage?.setItem(KEY,JSON.stringify([...history,current]));}catch{}}
  function close(){current.closed=true;mark(current.stage,current.detail);}
@@ -19,5 +19,5 @@ if(typeof window!=="undefined")window.addEventListener("pagehide",()=>bootJourna
 export function interruptedEntry(previous,now=Date.now()){
  const last=previous?.at(-1);
  if(!last||last.closed||!Number.isFinite(last.updatedAt)||now-last.updatedAt<0||now-last.updatedAt>15*60*1000)return null;
- return /^(enter-world|native-saphira|first-frame-render|entry-|first-playable-frame|webgl-context-lost|frame-error)/.test(last.stage)?last:null;
+ return /^(enter-world|native-saphira|first-frame-render|locality-build|locality-progress|player-models|npc-models|entry-|first-playable-frame|webgl-context-lost|frame-error)/.test(last.stage)?last:null;
 }
