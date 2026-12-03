@@ -15,3 +15,10 @@ Em 02/12/2026 o usuário autorizou avançar com a interface proposta e direção
 3. Persistência e estado online autoritativo.
 ## QA
 Testes de catálogo: node tests/rider-inventory-catalog.test.mjs. Validar I/Esc, toque em landscape, filtros, seleção sem aquisição, ciclo de Zar’roc, indisponibilidade online, G e ferramentas, carregamento e clipping em sessão real. Sem QA WebGL ou mobile físico nesta etapa.
+
+## V2 — desbloqueio dos clipes já existentes
+O GLB atual de Eragon tem 69 juntas e assinatura 22218e7c. A comparação com o GLB exato usado no retarget anterior confirmou hierarquia e rest/bind equivalentes dentro das tolerâncias documentadas em COMPATIBILIDADE-RIGS.md. A assinatura exata atual foi corrigida; o carregador pode novamente aceitar os bundles de combate/trabalho existentes, sujeitos a validateClip. Sem alteração de Idle/Walk/Run, sem alteração de perfil de dano ou outros personagens.
+Os GLBs da Zar’roc e bainha foram inspecionados: pivô no centro da empunhadura; lâmina +Y até 0,925 m; garganta da bainha em Y 0,091–0,112 m. `window.ELEA_RUNTIME.inventory.attachmentDiagnostics()` expõe âncoras, clipes instalados, parent, distância da mão ao grip e à garganta no espaço do mundo. Distâncias são instrumentação, não aprovação de contato; G ainda troca parent instantaneamente em modo de teste.
+### Candidatos a saque e guarda
+- Quaternius / KinemIQ: https://kinemiq.app/animations/sword-enter/ e https://kinemiq.app/animations/sword-exit/ — ambos CC0, 40 frames/30 fps (1,3 s), in-place, export GLB/FBX/BVH e prévia 3D. Ainda é necessário observar se representam fisicamente sacar e guardar a espada no quadril; os binários individuais não foram obtidos nem retargetados. O ambiente de execução local não resolve hosts externos; o visualizador/exportador exige JavaScript. Não substituir por animação genérica ou inventar frame de contato.
+- Próximo gate técnico: obter arquivos via exportador autorizado, verificar licença/rig, calibrar contato mão–grip e percurso pela garganta com a bainha existente, só então tocar clipe e transferir o parent em evento validado. Sem novas animações ou armas nesta revisão.

@@ -1,7 +1,7 @@
 import {advanceStackedVertical} from "../core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
-import {verifyRig} from "../core/rig-compatibility.js?v=reactive-clips-20261201";
+import {verifyRig} from "../core/rig-compatibility.js?v=eragon-rig-equivalence-v1-20261202";
 import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201";
 import {COMBAT_CLIP_URLS,WORK_CLIP_URLS} from "../core/combat-animation-catalog.js?v=reactive-clips-20261201";
 import { injuryProfile, InjuryPose } from "../core/injury-feedback.js?v=injury-recovery-20261201";

@@ -358,3 +358,10 @@ Este checklist vale para a nova produção. Nenhuma tarefa concluída em builds 
 - [ ] Saque/guarda animados, locomoção armada, arquearia, física, áudio, aquisição narrativa e persistência.
 - [ ] Sincronização multiplayer; piloto continua sem equipamento online.
 Ver [INVENTARIO.md](INVENTARIO.md).
+
+## Inventário V2 — compatibilidade de movimentos
+- [x] Auditar 69 juntas, hierarquia, rest transforms e inverse bind matrices do Eragon atual contra a fonte original de retarget.
+- [x] Corrigir assinatura exata de Eragon e versionar cadeia de imports; preservar GLBs, clipes e locomoção.
+- [x] Expor diagnóstico de fixação física Zar’roc, bainha e mão.
+- [ ] Confirmar em WebGL os clipes efetivamente instalados, postura e contato da espada; desktop/mobile.
+- [ ] Obter e validar binários dos clipes sword_enter/exit; integrar transições de saque e guarda com contato verificado.

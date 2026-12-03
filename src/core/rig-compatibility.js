@@ -1,5 +1,6 @@
-// Exact source skeletons used to retarget the approved clips; not visual approval.
-export const EXPECTED_RIGS=Object.freeze({eragon:["fbe2531b"],workerMale:["515e9c2f"],adultFemale:["d4f6891b"],elderFemale:["a04400a0"],youngFemale:["b893a81b"]});
+// Exact signatures of verified animation-compatible skeletons; not visual approval.
+// Eragon: current GLB re-export verified against source bind data (docs/COMPATIBILIDADE-RIGS.md).
+export const EXPECTED_RIGS=Object.freeze({eragon:["22218e7c"],workerMale:["515e9c2f"],adultFemale:["d4f6891b"],elderFemale:["a04400a0"],youngFemale:["b893a81b"]});
 const quant=x=>{if(!Number.isFinite(x))throw Error("Invalid rest transform");return Math.round(x*100000)||0;};
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c>127)throw Error("Unsupported joint name");h=Math.imul(h^c,16777619)>>>0;}return h.toString(16).padStart(8,"0");}
 export async function rigSignatures(json,readAccessor){

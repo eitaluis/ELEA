@@ -1085,4 +1085,41 @@
       }
     ]
   }
+,
+  "eragonRigEquivalence20261202": {
+    "status": "numerical-bind-equivalence-verified-browser-QA-pending",
+    "sourceBlob": "0624a38d782f76fc080f31b9f85869a0c3e20970",
+    "currentBlob": "1e497936a8c0ffab709fa4edcc01b57a896aa8a0",
+    "sourceSignature": "fbe2531b",
+    "currentSignature": "22218e7c",
+    "joints": 69,
+    "skins": 1,
+    "sameHierarchy": true,
+    "maxDelta": {
+      "translation": 6.253522467497552e-7,
+      "scale": 0.000004827976226806641,
+      "rotationDegrees": 0.00026285137996480916,
+      "inverseBind": 0.000007033348083496094
+    },
+    "newClipCandidates": [
+      {
+        "id": "sword_enter",
+        "url": "https://kinemiq.app/animations/sword-enter/",
+        "source": "Quaternius via KinemIQ",
+        "license": "CC0-1.0",
+        "frames": 40,
+        "fps": 30,
+        "status": "source-page-verified-binary-not-obtained"
+      },
+      {
+        "id": "sword_exit",
+        "url": "https://kinemiq.app/animations/sword-exit/",
+        "source": "Quaternius via KinemIQ",
+        "license": "CC0-1.0",
+        "frames": 40,
+        "fps": 30,
+        "status": "source-page-verified-binary-not-obtained"
+      }
+    ]
+  }
 }

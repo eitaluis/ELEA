@@ -2,7 +2,7 @@ import {canLoadEncounter} from "./encounter-motion.mjs?v=west-private-v1";
 import {compileEncounterPath,renderEncounterSnapshot} from "./encounter-behavior.mjs?v=west-behavior-v2";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {limitModelTextures,nearbySpecies,distantResidentSpecies} from "../core/mobile-memory.mjs?v=mobile-residency-v3";
-import {verifyRig} from "../core/rig-compatibility.js?v=reactive-clips-20261201";
+import {verifyRig} from "../core/rig-compatibility.js?v=eragon-rig-equivalence-v1-20261202";
 import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201";
 import {COMBAT_CLIP_URLS,WORK_CLIP_URLS} from "../core/combat-animation-catalog.js?v=reactive-clips-20261201";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
