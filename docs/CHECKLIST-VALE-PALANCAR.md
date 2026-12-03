@@ -97,3 +97,6 @@
 
 - [x] Reverência profunda H12 passou 4/4 no teste privado de toda malha: peito 41 cm, cabeça 38,5 cm, descida dorsal 2,37 m; modo QA privado integrado, 2,8 s.
 - [ ] Inspecionar visualmente a reverência, medir assento e caminho real, testar interpenetração e terreno. Montaria normal ainda bloqueada.
+
+- [x] Superfície central de assento H12 medida: 91/91 pontos em seis combinações; diagnóstico de lateral do pescoço e altura do embarque.
+- [ ] Confirmar auditoria de alcance Eragon/H12; criar apoios e cinemática de escalada, medir correias ainda incompletas; não aprovar encaixe pela cobertura central isoladamente.
