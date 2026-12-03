@@ -49,7 +49,9 @@
       "testDestinations": [
         21,
         22,
-        23
+        23,
+        41,
+        42
       ],
       "evidence": [
         "Eragon — Thieves in the Castle",
@@ -59,14 +61,31 @@
       "previewQuery": "?region=du-weldenvarden-west",
       "assetManifest": "assets/regions/east/du-weldenvarden/v3/manifest.json",
       "localBoundsMeters": [
-        -192,
+        -960,
         -192,
         192,
         192
       ],
-      "sceneVersion": "0.6.2-source-trunk-fit",
+      "sceneVersion": "0.7.0-west-approach-blockout",
       "visualApproval": "pending",
-      "materialManifest": "assets/regions/east/du-weldenvarden/v2/manifest.json"
+      "materialManifest": "assets/regions/east/du-weldenvarden/v2/manifest.json",
+      "approach": {
+        "status": "technical-blockout",
+        "boundsMeters": [
+          -960,
+          -192,
+          -192,
+          192
+        ],
+        "lengthMeters": 768,
+        "cells": 4,
+        "connection": "continuous with forest west boundary",
+        "testDestinations": [
+          41,
+          42
+        ],
+        "globalPlacement": null
+      }
     },
     {
       "id": "osilon",
@@ -132,5 +151,5 @@
   ],
   "assetCandidates": [],
   "portals": [],
-  "notes": "Internal opt-in solo preview; production world travel remains disabled. No canonical global origin or connections established. All assets are vendored in ELEA."
+  "notes": "Internal solo preview: western approach blockout physically joins forest in local coordinates. Palancar, Ceunon and interregional travel remain unconnected; global origin/transform and production travel disabled."
 }
