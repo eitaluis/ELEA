@@ -3,7 +3,7 @@
 import {makeEastLinkFlight} from "./east-link-flight.mjs?v=east-edge-continuity-v1";
 import {createEastLink,createEastLinkStream} from "./east-link.mjs?v=east-cover-qa-v1";
 import {createNearbyGroundCover} from "../../core/nearby-ground-cover.mjs?v=east-cover-qa-v1";
-import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity} from "./plains-cover.mjs?v=east-edge-continuity-v1";
+import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity} from "./plains-cover.mjs?v=east-horizon-qa-v1";
 import {PLAINS_LENGTH,PLAINS_STEP} from "./northern-plains.mjs?v=plains-exit-qa-v1";
 import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=palancar-arrival-v1-20261203";
 import {extendedHeightAt as forestHeight,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=east-stone-qa-v1";
@@ -56,7 +56,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
  }):null;
  const stones=assets?.rockAvailable&&assets.createRockField?createNearbyGroundCover({cellSize:32,radius:65,hysteresis:16,maxAdds:1,sampleCell:createPlainsStoneSampler({heightAt:(x,z)=>heightAt(x,z),contains:containsCover,density:coverDensity,exclude:(x,z)=>excludeCover(x,z,6)}),createField:spots=>assets.createRockField(coverRoot,spots)}):null;
  const colliders=[...west.colliders],destinations=[...west.testDestinations],features=[...west.mapFeatures],points=[...(west.pointsOfInterest||[])];
- const status={mode:"solo-technical-preview",productionEnabled:false,forest:"unloaded",revision:0,sector:"palancar",resident:[],total:link.cells,forestError:null,environment:"spatial blend to existing forest profile",forestAtmosphereWeight:0,coverFadeMeters:480,groundCover:{status:cover?"approved-meadow-models":"source-unavailable",material:assets?.meadowMaterial?"approved-meadow-pbr":"existing-road-fallback",residentCells:0,instances:0},stoneCover:{status:stones?"approved-rock-models":"source-unavailable",residentCells:0,instances:0},companion:"shared existing solo companion; no mounted flight validation"};
+ const status={mode:"solo-technical-preview",productionEnabled:false,forest:"unloaded",revision:0,sector:"palancar",resident:[],total:link.cells,forestError:null,environment:"spatial blend to existing forest profile",forestAtmosphereWeight:0,forestFogWeight:0,coverFadeMeters:480,groundCover:{status:cover?"approved-meadow-models":"source-unavailable",material:assets?.meadowMaterial?"approved-meadow-pbr":"existing-road-fallback",residentCells:0,instances:0},stoneCover:{status:stones?"approved-rock-models":"source-unavailable",residentCells:0,instances:0},companion:"shared existing solo companion; no mounted flight validation"};
  const bounds=[wb[0],Math.min(wb[1],fb[1]),fb[2],Math.max(wb[3],fb[3])];
  function sectorAt(x,z){
   if(inside(wb,x,z))return "palancar";
@@ -114,7 +114,9 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
   cover?.update(p.x,p.z,context.camera,dt);if(cover)Object.assign(status.groundCover,cover.snapshot());
   stones?.update(p.x,p.z,context.camera,dt);if(stones)Object.assign(status.stoneCover,stones.snapshot());
   const snapshot=stream.snapshot();status.resident=snapshot.resident;status.sector=sectorAt(p.x,p.z);
-  const a=forest?Math.max(0,Math.min(1,(p.x-(link.x1-600))/(600+768))):0;status.forestAtmosphereWeight=a*a*(3-2*a);
+  const a=forest?Math.max(0,Math.min(1,(p.x-(link.x1-150))/(150+768))):0;status.forestAtmosphereWeight=a*a*(3-2*a);
+  // Keep distant trees visible from the open plains; close the haze deeper inside the approach.
+  const f=forest?Math.max(0,Math.min(1,(p.x-link.x1-100)/668)):0;status.forestFogWeight=f*f*(3-2*f);
   // Request only in the vicinity of the forest; retain it for this QA session
   // so its registered render materials remain valid. Palancar NPC state remains intact.
   if(p.x>=link.x1-4500)void loadForest();
@@ -135,7 +137,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
  return {...west,id:"east-link-qa",version:"0.1.0-runtime-technical-preview",root,colliders,testDestinations:destinations,pointsOfInterest:points,mapFeatures:features,regionBounds:bounds,heightAt,sectorAt,audioProfile:audio,
   // This is not the guided-flight / private dragon test. Preserve existing
   // actors, stacked supports, NPC state, time, inventory, interactions.
-  environmentTransition(){return {target:forest?.environmentProfile||null,weight:status.forestAtmosphereWeight};},get flightTestRoute(){return flightRoute;},assetStatus:{...west.assetStatus,eastLinkQA:status},update,
+  environmentTransition(){return {target:forest?.environmentProfile||null,weight:status.forestAtmosphereWeight,fogWeight:status.forestFogWeight};},get flightTestRoute(){return flightRoute;},assetStatus:{...west.assetStatus,eastLinkQA:status},update,
   dispose(){if(disposed)return;disposed=true;cover?.dispose();stones?.dispose();stream.dispose();forest?.dispose();west.dispose();worldRoot.remove(root);}
  };
 }
