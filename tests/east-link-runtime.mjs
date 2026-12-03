@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import * as T from "three";
+import {mountEastLink} from "../src/regions/east/east-link-scene.mjs";
+import {activeRegion,EAST_LINK_QA,PALANCAR,FOREST} from "../src/core/region-preview.mjs";
+import {createNorthernPlains} from "../src/regions/east/northern-plains.mjs";
+import {REGION_BOUNDS,GRID_X,meshX,walkHeightAt,roadX,riverX,riverY,riverHalfWidth,surfaceWeights} from "../src/regions/palancar/elea/modules/topography-ristvak-v1.js";
+import {extendedHeightAt,forestColliders,forestLayout,testSpawns,approachTestSpawns} from "../src/regions/east/du-weldenvarden-west/scene.js";
+import {CollisionWorld} from "../src/core/collision.js";
+import {safeTestPoint} from "../src/core/test-travel.js";
+assert.equal(activeRegion("?eastLinkQA=1").id,PALANCAR);
+assert.equal(activeRegion("?publicPreview=1&eastLinkQA=1").id,EAST_LINK_QA);
+assert.equal(activeRegion("?publicPreview=1&eastLinkQA=1&region=du-weldenvarden-west").id,FOREST);
+assert.equal(activeRegion("?publicPreview=1&eastLinkQA=1&interiorPreview=1").id,PALANCAR);
+const plains=createNorthernPlains({bounds:REGION_BOUNDS,columns:GRID_X,meshX,heightAt:walkHeightAt,roadX,riverX,riverY,riverHalfWidth,surfaceWeights});
+const world=new T.Group(),root=new T.Group(),westRoot=new T.Group(),forestRoot=new T.Group();world.add(root);root.add(westRoot);
+const road=new T.Mesh(new T.PlaneGeometry(),new T.MeshStandardMaterial());road.name="Graded rural road and TEMPORARY bridge deck";westRoot.add(road);
+let westUpdates=0,forestUpdates=0,disposedWest=0,disposedForest=0,requests=0,forestPos=null,resolve;
+const west={root:westRoot,regionBounds:[REGION_BOUNDS[0],REGION_BOUNDS[1],REGION_BOUNDS[2],plains.end],heightAt:(x,z)=>z>plains.start?plains.heightAt(x,z):walkHeightAt(x,z),colliders:[],testDestinations:[...plains.destinations,{key:21,id:"therinsford",position:[0,0,0]}],mapFeatures:[],npcPopulation:{actors:[]},walkableSurfaces:[],spawnPoints:[{position:[0,0,60]}],update(){westUpdates++;},dispose(){disposedWest++;road.geometry.dispose();road.material.dispose();root.remove(westRoot);}};
+const forest={root:forestRoot,heightAt:extendedHeightAt,colliders:forestColliders(forestLayout()),testDestinations:[...testSpawns(),...approachTestSpawns()],mapFeatures:[],audioProfile:{acousticAt:()=>({canopy:1,exposure:0,zone:"woodland"})},update(dt,ctx){forestUpdates++;forestPos=ctx.player.root.position;},dispose(){disposedForest++;root.remove(forestRoot);}};
+const pending=new Promise(r=>resolve=r);
+const city=mountEastLink({T,worldRoot:world,root,west,forestSampler:extendedHeightAt,forestFactory:()=>{requests++;return pending;}});
+const physics=new CollisionWorld();physics.setColliders(city.colliders);
+const status=city.assetStatus.eastLinkQA;
+const player={root:{position:new T.Vector3(0,0,60)}};
+const move=(x,z)=>{player.root.position.set(x,city.heightAt(x,z),z);city.update(.016,{player});};
+assert.equal(status.forest,"unloaded");assert.equal(city.npcPopulation,west.npcPopulation);assert.equal(city.spawnPoints,west.spawnPoints);
+for(const key of [45,46,47]){const d=city.testDestinations.find(d=>d.key===key);assert(safeTestPoint(city,physics,d.position));}
+move(3599,36600);assert.equal(status.sector,"palancar");move(3601,36600);assert.equal(status.sector,"corridor");assert(status.resident.length>0);assert.equal(requests,0);
+const d=city.testDestinations.find(d=>d.key===47);move(d.position[0],d.position[2]);move(d.position[0]+1,d.position[2]);assert.equal(status.forest,"loading");assert.equal(requests,1);
+assert(Number.isNaN(city.heightAt(95041,0)));assert(!city.testDestinations.some(d=>d.key===51));assert(Number.isNaN(city.heightAt(50000,-1000)));
+root.add(forestRoot);resolve(forest);await pending;await Promise.resolve();
+assert.equal(status.forest,"ready");assert.equal(status.revision,1);assert.equal(city.colliders,physics.colliders);assert.equal(city.colliders[0].minX,forest.colliders[0].minX+96000);
+for(const key of [51,52,53,54,55]){const d=city.testDestinations.find(d=>d.key===key);assert(d&&safeTestPoint(city,physics,d.position));}
+move(95039,0);assert.equal(status.sector,"corridor");move(95041,0);assert.equal(status.sector,"forest");assert.equal(forestPos.x,-959);assert(Number.isFinite(city.heightAt(95041,0)));assert.equal(forestRoot.position.x,96000);
+move(3601,36600);assert.equal(status.sector,"corridor");move(3599,36600);assert.equal(status.sector,"palancar");assert.equal(requests,1);assert(westUpdates>0&&forestUpdates>0);
+city.dispose();city.dispose();assert.equal(disposedWest,1);assert.equal(disposedForest,1);assert.equal(world.children.length,0);
+console.log("EAST_LINK_RUNTIME_QA "+JSON.stringify({lazyRequests:requests,westUpdates,forestUpdates,keys:[45,46,47,51,52,53,54,55],sharedCollisionArray:true,unavailableTerrainBlocked:true,sceneContract:true,browserValidated:false}));
