@@ -8,7 +8,7 @@ export class InputController {
     this.jumpPulse = false;
     this.attackPulse = false;
     this.guardTouch=null;this.guardMouse=false;this.dodgePulse=false;this.recallPulse=false;this.stowPulse=false;
-    this.interactPulse = false;
+    this.interactPulse = false;this.mountPulse=false;
     this.lookX = 0;
     this.lookY = 0;
     this.mobile = window.matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints > 0 && window.matchMedia("(any-hover: none)").matches);
@@ -30,6 +30,7 @@ export class InputController {
         if(event.code==="KeyQ")this.recallPulse=true;
         if(event.code==="KeyG")this.stowPulse=true;
         if (event.code === "KeyE") this.interactPulse = true;
+        if(event.code==="KeyR")this.mountPulse=true;
       }
       this.keys.add(event.code);
     }, { passive: false });
@@ -138,6 +139,7 @@ export class InputController {
         if(type==="recall")this.recallPulse=true;
         if(type==="stow")this.stowPulse=true;
         if (type === "interact") this.interactPulse = true;
+        if(type==="mount")this.mountPulse=true;
         button.classList.add("active");
         button.setPointerCapture?.(event.pointerId);
       });
@@ -149,6 +151,7 @@ export class InputController {
     pulse(jump, "jump");
     pulse(attack, "attack");
     pulse(interact, "interact");
+    pulse(document.getElementById("mount-tap"),"mount");
     pulse(document.getElementById("dodge-tap"),"dodge");
     pulse(document.getElementById("recall-tap"),"recall");
     pulse(document.getElementById("stow-tap"),"stow");
@@ -161,7 +164,7 @@ export class InputController {
     this.keys.clear();
     this.moveX = this.moveY = this.lookX = this.lookY = 0;
     this.sprintTouch = this.jumpPulse = this.attackPulse = this.interactPulse = false;
-    this.guardTouch=null;this.guardMouse=this.dodgePulse=this.recallPulse=this.stowPulse=false;
+    this.guardTouch=null;this.guardMouse=this.dodgePulse=this.recallPulse=this.stowPulse=this.mountPulse=false;
     document.getElementById("guard-hold")?.setAttribute("aria-pressed","false");
     this.movePointer = this.lookPointer = null;
     const thumb = document.getElementById("move-thumb");
@@ -191,10 +194,10 @@ export class InputController {
       this.jumpPulse = false;
       this.attackPulse = false;
       this.interactPulse = false;
-      this.guardTouch=null;this.guardMouse=this.dodgePulse=this.recallPulse=this.stowPulse=false;
+      this.guardTouch=null;this.guardMouse=this.dodgePulse=this.recallPulse=this.stowPulse=this.mountPulse=false;
       return {
         forward: false, backward: false, left: false, right: false,
-        axisX: 0, axisY: 0, sprint: false, jump: false, attack: false, interact: false,guard:false,dodge:false,recall:false,stow:false
+        axisX: 0, axisY: 0, sprint: false, jump: false, attack: false, interact: false,guard:false,dodge:false,recall:false,stow:false,mount:false
       };
     }
 
@@ -215,13 +218,13 @@ export class InputController {
       jump: this.jumpPulse,
       attack: this.attackPulse,
       guard:down("KeyB")||this.guardMouse||this.guardTouch!==null,dodge:this.dodgePulse,recall:this.recallPulse,stow:this.stowPulse,
-      interact: this.interactPulse
+      interact: this.interactPulse,mount:this.mountPulse
     };
 
     this.jumpPulse = false;
     this.attackPulse = false;
     this.interactPulse = false;
-    this.dodgePulse=this.recallPulse=this.stowPulse=false;
+    this.dodgePulse=this.recallPulse=this.stowPulse=this.mountPulse=false;
     return state;
   }
 }

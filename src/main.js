@@ -33,11 +33,11 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=inventor
 import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=inventory-shared-v1-20261203-torch-v1";
 import {mapDirectoryMetadata} from "./regions/map-directory.mjs?v=map-directory-v1-20261203-map-atlas-v2-20261203-map-atlas-frames-v3-20261203";
-import { bindQuickMenu } from "./ui/quick-menu.js?v=map-directory-v1-20261203-map-atlas-v2-20261203-map-atlas-frames-v3-20261203-map-solo-qa-v4-20261203-torch-v1";
+import { bindQuickMenu } from "./ui/quick-menu.js?v=saphira-direct-mount-v3-20261203";
 import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=forest-trunk-radius-v1";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
-import { InputController } from "./core/input.js?v=reactive-controls-20261201";
+import { InputController } from "./core/input.js?v=saphira-direct-mount-v3-20261203";
 import { WorldAudio } from "./core/world-audio.js?v=thunder-audio-v17-20261203";
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
@@ -242,7 +242,7 @@ function updateWestPack(){
   const session=multiplayer,controller=new AbortController();westPackAbort=controller;
   void westPackModule.loadPrivateWest({session,city,npcs,signal:controller.signal}).catch(error=>{if(!controller.signal.aborted)console.warn('Optional west encounter pack:',error.message);});
 }
-let combat=null,recall=null,defense=null,equipment=null,mountedFlightPilot=null;
+let combat=null,recall=null,defense=null,equipment=null,mountedFlightPilot=null,mountCommand=null,mountAccess=null;
 const companionActive=()=>started&&input.enabled&&selectedRider==="eragon"&&!mountedFlightPilot?.active&&!guidedFlight.active&&!saphiraLocalQA&&!interiorPreview&&!document.hidden&&(!isOnline()||!!nativeSaphiraInstance);
 const reactiveActive=()=>companionActive()&&!isOnline();
 const companionReady=()=>!!nativeSaphiraInstance?nativeSaphiraInstance.capabilities?.recall===true:saphira?.stats?.status==="temporary-neutral-proxy";
@@ -251,7 +251,7 @@ function recallSaphira(){
  if(!companionActive()||quickMenu.open()||combat?.ended||vitals.ratio("eragon")<=0||vitals.ratio("saphira")<=0)return false;
  if(!companionReady()){showNotice("Saphira: clipe de voo compatível ainda indisponível.");return false;}
  const requested=recall?.request()||false;
- if(requested&&nativeSaphiraInstance?.capabilities.flightMode==="pose"&&recall?.inProgress())showNotice("Saphira ouviu · voo técnico (pose aérea, sem batimento).");
+ if(requested&&["pose","compact-pilot"].includes(nativeSaphiraInstance?.capabilities.flightMode)&&recall?.inProgress())showNotice("Saphira ouviu · deslocamento aéreo experimental, sem batimento.");
  return requested;
 }
 // Existing calibrated H12 pose exposed via the shared E/touch interaction, not a rider mount.
@@ -281,13 +281,14 @@ function proxyFlightButtons(active){
  if(active){for(const id of ["guard-hold","dodge-tap","recall-tap","stow-tap"]){const b=document.getElementById(id);if(b)b.hidden=true;}const b=document.getElementById("attack-tap");if(b)b.hidden=false;}
 }
 function installMountedFlightPilot(){
- interactions.unregisterSource("proxy-mounted-flight");mountedFlightPilot=null;
+ interactions.unregisterSource("proxy-mounted-flight");mountedFlightPilot=null;mountCommand=null;mountAccess=null;
  const native=nativeSaphiraInstance?.capabilities?.mountPilot===true;
  if(saphiraLocalQA||interiorPreview||eastLinkQA||!saphira?.root||(!native&&!publicSolo))return;
  const root=saphira.root,groundRadius=native?nativeSaphiraInstance.capabilities.radius:5.8,airRadius=native?Math.max(44,groundRadius):5.8,sideDistance=native?groundRadius+2:7;
  const occupied=(x,z,r)=>(npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius)||[...(remoteActors?.peers.values()||[])].some(p=>Math.hypot(p.rider.root.position.x-x,p.rider.root.position.z-z)<r+.34||Math.hypot(p.dragon.root.position.x-x,p.dragon.root.position.z-z)<r+6);
  const clearGround=(x,z)=>recall?.clear(x,z,false,groundRadius)===true&&!occupied(x,z,groundRadius);
- const nearby=()=>withinMountReach(eragon.root.position,root.position,groundRadius,native);
+ const reachRadius=native?Math.max(groundRadius,airRadius):groundRadius;
+ const nearby=()=>withinMountReach(eragon.root.position,root.position,reachRadius,native);
  const exitPoint=()=>{
   const p=root.position,yaw=root.rotation.y,y=city.heightAt(p.x,p.z);
   for(const angle of [Math.PI/2,-Math.PI/2,Math.PI/4,-Math.PI/4,3*Math.PI/4,-3*Math.PI/4,0,Math.PI]){
@@ -297,7 +298,21 @@ function installMountedFlightPilot(){
   }
   return null;
  };
- const allowed=()=>companionActive()&&!inventory.torchEquipped&&!inventory.torchBusy&&(native?nativeSaphiraInstance?.capabilities?.mountPilot&&!nativeSaphiraInstance.mountAssistActive():!isOnline()&&!nativeSaphiraInstance&&!privateSaphiraAvailable)&&!quickMenu.open()&&!recall?.inProgress()&&!defense?.targetId&&!activeInterior&&!eragon.interactionLocked&&!interactions.poseState&&eragon.grounded&&!combat?.ended&&vitals.ratio("eragon")>0&&vitals.ratio("saphira")>0;
+ const reason=()=>{
+  if(!companionActive()||quickMenu.open())return "Montaria: controle indisponível neste momento.";
+  if(inventory.torchEquipped||inventory.torchBusy)return "Montaria: guarde a tocha antes de montar.";
+  if(native?!nativeSaphiraInstance?.capabilities?.mountPilot:!!(isOnline()||nativeSaphiraInstance||privateSaphiraAvailable))return "Montaria: modelo incompatível.";
+  if(nativeSaphiraInstance?.mountAssistActive())return "Montaria: levante Saphira antes de montar.";
+  if(recall?.inProgress())return "Montaria: aguarde Saphira pousar.";
+  if(defense?.targetId||combat?.ended||vitals.ratio("eragon")<=0||vitals.ratio("saphira")<=0)return "Montaria: indisponível durante combate.";
+  const ca=combat?.actors.get("eragon");if(!isOnline()&&(ca?.guarding||ca?.motion||combat?.animationLocked(ca)))return "Montaria: termine a ação atual.";
+  if(activeInterior||roomAt(city?.interiorZones,eragon.root.position))return "Montaria: saia do interior.";
+  if(eragon.interactionLocked||interactions.poseState||!eragon.grounded)return "Montaria: Eragon precisa estar livre e em solo.";
+  if(!nearby())return "Montaria: aproxime-se de Saphira ou chame com Q.";
+  if(!canReachInterior(city?.interiorZones||[],eragon.root.position,root.position,"mount"))return "Montaria: há um obstáculo entre Eragon e Saphira.";
+  return null;
+ };
+ const allowed=()=>reason()===null;
  const seatPoint=new THREE.Vector3();
  mountedFlightPilot=createMountedFlightPilot({
   root,heightAt:city.heightAt,airFloor:(x,z)=>proxyAirFloor({heightAt:city.heightAt,bounds:city.regionBounds,colliders:city.colliders||[]},x,z,airRadius),clearGround,exitPoint,proxyOnly:!native,
@@ -306,7 +321,9 @@ function installMountedFlightPilot(){
   follow:()=>{if(native){const p=nativeSaphiraInstance.pilotSeatPoint(seatPoint);if(p)eragon.root.position.copy(p);}else eragon.root.position.set(root.position.x,root.position.y+2.2,root.position.z);eragon.root.rotation.y=root.rotation.y-Math.PI/2;},
   onRelease:p=>{eragon.root.position.set(p.x,p.y,p.z);eragon.interactionLocked=false;eragon.grounded=true;eragon.verticalVelocity=0;eragon.velocity.set(0,0,0);proxyFlightButtons(false);input.reset();updateCamera(.016,true);},notify:showNotice
  });
- const targets=[{id:"flight-pilot-mount-near",action:"mount",label:"Montaria experimental",shortLabel:"MONTAR",prompt:native?"Montar Saphira · teste · E":"Montar · teste com proxy · E",getPosition:()=>root.position,maxDistance:mountReach(groundRadius,native),priority:1,isAvailable:()=>allowed()&&nearby(),perform:()=>allowed()&&nearby()&&mountedFlightPilot.mount()}];
+ mountAccess=()=>({native,reason:mountedFlightPilot.active?null:reason(),distance:Math.hypot(eragon.root.position.x-root.position.x,eragon.root.position.z-root.position.z),reach:mountReach(reachRadius,native),flightMode:nativeSaphiraInstance?.capabilities.flightMode||null});
+ mountCommand=()=>{if(mountedFlightPilot.active)return mountedFlightPilot.exit();const blocked=reason();if(blocked){showNotice(blocked);return false;}return mountedFlightPilot.mount();};
+ const targets=[{id:"flight-pilot-mount-near",action:"mount",label:"Montaria experimental",shortLabel:"MONTAR",prompt:native?"Montar Saphira · teste · E":"Montar · teste com proxy · E",getPosition:()=>root.position,maxDistance:mountReach(reachRadius,native),priority:1,isAvailable:allowed,perform:()=>mountCommand()}];
  targets.push({id:"flight-pilot-land",action:"dismount",label:"Pousar",shortLabel:"POUSAR",prompt:"Pousar · E",getPosition:()=>eragon.root.position,maxDistance:1,priority:100,isAvailable:()=>mountedFlightPilot.active&&!mountedFlightPilot.grounded,perform:()=>mountedFlightPilot.exit()});
  targets.push({id:"flight-pilot-dismount",action:"dismount",label:"Desmontar",shortLabel:"SAIR",prompt:"Desmontar · E",getPosition:()=>eragon.root.position,maxDistance:1,priority:100,isAvailable:()=>mountedFlightPilot.active&&mountedFlightPilot.grounded,perform:()=>mountedFlightPilot.exit()});
  interactions.replaceSource("proxy-mounted-flight",targets);
@@ -664,7 +681,7 @@ startButton.addEventListener("click", async () => {
     if(!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-native-mounted-pilot-v1-20261203");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-direct-mount-v3-20261203");
       bootJournal.mark("native-saphira");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase});
       if(disposed){loaded.dispose();return;}
@@ -718,7 +735,7 @@ startButton.addEventListener("click", async () => {
       registerTestDestinations();
       multiplayer.start(()=>({scene:currentRegion.id,rider:{...actorState(eragon.root),...(mountedFlightPilot?.active&&nativeSaphiraInstance?{mounted:true}:{})},dragon:{...actorState(saphira.root),...(selectedRider==="eragon"&&nativeSaphiraInstance?{animation:nativeSaphiraInstance.snapshot().animation==="fly"?"fly":"idle"}:{})}}));
     }
-  }catch(e){stopOnline();interactions.unregisterSource("saphira-mount-assist");interactions.unregisterSource("proxy-mounted-flight");mountedFlightPilot=null;nativeSaphiraInstance?.dispose();nativeSaphiraInstance=null;nativeSaphiraFactory?.dispose();nativeSaphiraFactory=null;nativeSaphiraPlacement=null;recall?.configure({radius:5.8,nearDistance:10,rings:[7,10,14,19,25,32,40],walkLimit:16,cruiseHeight:20,headingOffset:Math.PI/2,replanDistance:5,temporaryProxy:true});lobby.status(e.message);lobby.busy(false);joining=false;return;}
+  }catch(e){stopOnline();interactions.unregisterSource("saphira-mount-assist");interactions.unregisterSource("proxy-mounted-flight");mountedFlightPilot=null;mountCommand=null;mountAccess=null;nativeSaphiraInstance?.dispose();nativeSaphiraInstance=null;nativeSaphiraFactory?.dispose();nativeSaphiraFactory=null;nativeSaphiraPlacement=null;recall?.configure({radius:5.8,nearDistance:10,rings:[7,10,14,19,25,32,40],walkLimit:16,cruiseHeight:20,headingOffset:Math.PI/2,replanDistance:5,temporaryProxy:true});lobby.status(e.message);lobby.busy(false);joining=false;return;}
   lobby.clearInvite();lobby.hide();joining=false;
   started = true;
   audio.setPlaying(true);
@@ -891,6 +908,8 @@ function animate() {
   }else if(started&&mountedFlightPilot?.active){
     const look=input.consumeLook();cameraYaw-=look.x*.0026;cameraPitch=THREE.MathUtils.clamp(cameraPitch+look.y*.0021,CAMERA_MIN_PITCH,CAMERA_MAX_PITCH);
     const controls=input.getState();mountedFlightPilot.update(dt,controls);
+    const mountButton=document.getElementById("mount-tap");if(mountButton){mountButton.hidden=false;mountButton.textContent=mountedFlightPilot.grounded?"SAIR":"POUSAR";}
+    if(controls.mount)mountCommand?.();
     interactions.update(eragon.root.position,{actor:eragon,actors:{eragon,saphira},resources:vitals});
     if(controls.interact)window.dispatchEvent(new CustomEvent("elea:interact",{detail:{actor:eragon,position:eragon.root.position.clone()}}));
   }else if (started && !quickMenu.open()) {
@@ -901,6 +920,8 @@ function animate() {
     cameraPitch = THREE.MathUtils.clamp(cameraPitch + look.y * 0.0021, CAMERA_MIN_PITCH, CAMERA_MAX_PITCH);
 
     const controls = input.getState();
+    const mountButton=document.getElementById("mount-tap");if(mountButton){mountButton.hidden=!mountCommand;mountButton.textContent="MONTAR";}
+    if(controls.mount){if(mountCommand?.()) {frameStage="mounted-entry";animationFrameId=requestAnimationFrame(animate);return;}else if(!mountCommand)showNotice("Montaria indisponível neste modo ou modelo.");}
     const attackButton=document.getElementById("attack-tap");if(attackButton)attackButton.hidden=inventory.torchEquipped||!reactiveActive()||!!combat?.ended;
     const ca=localCombat?.actors.get("eragon");
     const available=!!localCombat&&!localCombat.ended;
@@ -1146,7 +1167,7 @@ window.ELEA_RUNTIME = {
   equipmentDiagnostics:{snapshot:()=>equipment?.snapshot()||[]},
   companionDiagnostics:{snapshot:()=>({...(recall?.snapshot()||{}),defense:defense?.snapshot()||null})},
   combatDiagnostics:{snapshot:()=>({enabled:reactiveActive(),state:combat?.snapshot()||null,eragonRig:eragon.rigCompatibility||null,eragonClips:eragon.combatAnimation?.snapshot()||null})},
-  flightDiagnostics:{snapshot:()=>({...guidedFlight.snapshot(),mounted:mountedFlightPilot?.snapshot()||null,mountedProxy:!nativeSaphiraInstance?mountedFlightPilot?.snapshot()||null:null})},
+  flightDiagnostics:{snapshot:()=>({...guidedFlight.snapshot(),access:mountAccess?.()||{reason:"No mounted pilot installed",version:nativeSaphiraInstance?.capabilities.version||null},mounted:mountedFlightPilot?.snapshot()||null,mountedProxy:!nativeSaphiraInstance?mountedFlightPilot?.snapshot()||null:null})},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position,lookAt})=>({key,id,label,position:[...position],...(lookAt?{lookAt:[...lookAt]}:{})})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   saphiraPreview:{snapshot:()=>saphiraPreviewController?.snapshot()||{active:false,localOnly:true}},

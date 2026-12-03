@@ -11,7 +11,8 @@ export function createH12SeatPilot(T,root,visual){
  const bones=[];visual.traverse(o=>{if(o.isBone&&o.name==="Spine3")bones.push(o);});
  if(bones.length!==1)return null;
  root.updateWorldMatrix(true,true);root.updateMatrixWorld(true);
- const inv=root.matrixWorld.clone().invert(),o=bones[0].getWorldPosition(new T.Vector3()).applyMatrix4(inv),hits=[];
+ const inv=root.matrixWorld.clone().invert(),o=bones[0].getWorldPosition(new T.Vector3()).applyMatrix4(inv);
+ const samples=[[0,0],[.2,0],[-.2,0],[0,.2],[0,-.2],[.2,.2],[-.2,.2],[.2,-.2],[-.2,-.2]].map(([dx,dz])=>({x:o.x+dx,z:o.z+dz,hits:[]}));
  visual.traverse(mesh=>{
   if(!mesh.isSkinnedMesh)return;
   const g=mesh.geometry,pa=g?.attributes.position,si=g?.attributes.skinIndex,sw=g?.attributes.skinWeight;
@@ -22,9 +23,9 @@ export function createH12SeatPilot(T,root,visual){
   for(let i=0;i<pa.count;i++){const ids=[si.getX(i),si.getY(i),si.getZ(i),si.getW(i)],ws=[sw.getX(i),sw.getY(i),sw.getZ(i),sw.getW(i)];for(let k=0;k<4;k++)if(spine.has(ids[k]))weight[i]+=ws[k];}
   const point=i=>{let p=positions.get(i);if(!p){p=mesh.getVertexPosition(i,new T.Vector3()).applyMatrix4(matrix);positions.set(i,p);}return p;};
   const idx=g.index,count=idx?idx.count:pa.count;
-  for(let i=0;i+2<count;i+=3){const ids=idx?[idx.getX(i),idx.getX(i+1),idx.getX(i+2)]:[i,i+1,i+2];const ws=ids.map(k=>weight[k]);if(Math.max(...ws)<.7)continue;const hit=projectedSeatHit(...ids.map(point),o.x,o.z,o.y,ws);if(hit)hits.push({...hit,mesh,ids});}
+  for(let i=0;i+2<count;i+=3){const ids=idx?[idx.getX(i),idx.getX(i+1),idx.getX(i+2)]:[i,i+1,i+2];const ws=ids.map(k=>weight[k]);if(Math.max(...ws)<.7)continue;const points=ids.map(point);for(const sample of samples){const hit=projectedSeatHit(...points,sample.x,sample.z,o.y,ws);if(hit)sample.hits.push({...hit,mesh,ids});}}
  });
- if(!hits.length)return null;hits.sort((a,b)=>b.y-a.y);const h=hits[0];if(hits.some(x=>Math.abs(x.y-h.y)>.25))return null;
+ let h=null;for(const sample of samples){const hits=sample.hits;if(!hits.length)continue;hits.sort((a,b)=>b.y-a.y);if(hits.some(x=>Math.abs(x.y-hits[0].y)>.25))continue;h=hits[0];break;}if(!h)return null;
  const scratch=new T.Vector3(),out=new T.Vector3();
  return {point(target=new T.Vector3()){
   root.updateWorldMatrix(true,true);root.updateMatrixWorld(true);out.set(0,0,0);

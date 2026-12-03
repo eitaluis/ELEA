@@ -83,7 +83,7 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regio
       const grid=document.createElement("div");grid.className="controls-grid";
       const groups=[
         ["Movimento",[["Mover","W A S D / Setas","Direcional"],["Olhar","Mouse","Arrastar"],["Correr","Shift","Segurar Correr"],["Saltar","Espaço","Pular"],["Interagir","E","Interagir"]]],
-        ["Combate e companheira",[["Atacar","F / clique esquerdo","Ataque"],["Defender","B / clique direito","Segurar Defender"],["Esquivar","C","Esquivar"],["Sacar / guardar","G","Guardar"],["Chamar Saphira","Q","Saphira"]]],
+        ["Combate e companheira",[["Atacar","F / clique esquerdo","Ataque"],["Defender","B / clique direito","Segurar Defender"],["Esquivar","C","Esquivar"],["Sacar / guardar","G","Guardar"],["Chamar Saphira","Q","Saphira"],["Montaria / pousar / sair (teste)","R","Montar / Pousar / Sair"],["Voo montado: subir / descer","Espaço / F","Subir / Descer"]]],
         ["Exploração",[["Mapa","M","Mapa"],["Inventário","I","Inventário"],["Locais","O","Locais"],["Controles","H","Controles"],["Destinos de teste","1–9 / Shift+1–9","Locais"],["Fechar / liberar mouse","Esc","Fechar"]]]
       ];
       for(const [name,rows] of groups){const section=document.createElement("section");section.className="control-group";const heading=document.createElement("h3");heading.textContent=name;section.append(heading);for(const [action,key,touch] of rows){const row=document.createElement("div");row.className="control-row";const label=document.createElement("span");label.textContent=action;const hint=document.createElement(input.mobile?"span":"kbd");hint.className="control-key";hint.textContent=input.mobile?touch:key;row.append(label,hint);section.append(row);}grid.append(section);}
