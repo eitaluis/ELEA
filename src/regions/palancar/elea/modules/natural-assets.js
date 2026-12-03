@@ -284,6 +284,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
   let meadowField = null;
   let forestField = null, youngField = null, approvedLandscape = null, graniteMaterial = null, frostMaterial = null;
   let ruralTrees=null,ruralGrass=null,clumpField=null;
+  let sharedMeadowLevels=null;
   const status = {
     meadowGround: false, forestFloor: false, roadPbr: false, sky: false,
     spruce: false, grass: false, meadowGrass: false, ridge: false
@@ -378,6 +379,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
       const grassLevels = await loadModelLevels(loader, grassLevelIndices.map((level) => ASSETS.meadowGrass[level]));
       applyDryGrassLevels(grassLevels);
       modelRoots.push(...grassLevels.map((entry) => entry.scene));
+      sharedMeadowLevels=grassLevels;
       const meadow=meadowSpots(heightAt);
       // Same population on both devices; expensive LOD0 limited to close range.
       meadowField=makeForestCells(THREE,root,grassLevels,meadow,isMobile?[0,24]:[9,28],isMobile?45:90,32,false,null,isMobile,streamBudget);
@@ -434,6 +436,7 @@ export async function addCarvahallNaturalAssets(THREE, root, renderer, heightAt,
   return {
     status,
     meadowMaterial,
+    createSharedMeadowField(target,spots){if(!sharedMeadowLevels)return null;const field=makeInstancedLodField(THREE,target,sharedMeadowLevels,spots,[9,28],90,false,true);return {update:field.update,dispose(){for(const mesh of field.meshes){target.remove(mesh);mesh.dispose?.();}}};},
     forestMaterial,
     roadMaterial,
     graniteMaterial,
