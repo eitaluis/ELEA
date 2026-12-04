@@ -62,6 +62,14 @@ try{
  await capture(53,"04-ancient-grove");
  assert(evidence.views.at(-1).cameraDirection[0]<-.5&&evidence.views.at(-1).cameraDirection[1]>0,"Grove camera must face west/up into trees");
  assert.equal(evidence.views.at(-1).fogWeight,1);
+ await capture(56,"08-interior-seam");
+ const extension=(await snapshot()).status.forestAssets.interiorExtension;assert(extension?.trees>150&&extension.cells===2);
+ await page.keyboard.down("Shift");await page.keyboard.down("s");
+ try{await page.waitForFunction(()=>ELEA_RUNTIME.renderDiagnostics.snapshot().player[0]<96192,null,{timeout:150000});}finally{await page.keyboard.up("s");await page.keyboard.up("Shift");}
+ const joined=await snapshot();assert.equal(joined.status.sector,"forest");assert(!joined.render.frameError&&!joined.render.contextLost);
+ assert(await page.evaluate(()=>window.__eastLinkRuntime===ELEA_RUNTIME));
+ await capture(57,"09-deep-forest");
+ evidence.interior={extension,walkedBackAcrossSeam:true,sameRuntime:true};console.log("EAST_INTERIOR_BROWSER_QA "+JSON.stringify(evidence.interior));
  await page.setViewportSize({width:640,height:360});
  assert((await snapshot()).keys.includes(9),"Guided proxy flight not registered");
  await page.evaluate(()=>{window.__eastFlightActors=ELEA_RUNTIME.getActors();});
@@ -90,6 +98,8 @@ try{
  assert.equal(evidence.isolatedApproach.rockSource,evidence.connectedApproach.rockSource);
  await page.screenshot({path:output+"/06-isolated-west-approach.jpg",type:"jpeg",quality:85,timeout:45000});
  console.log("EAST_APPROACH_BROWSER_PARITY "+JSON.stringify({signature:evidence.isolatedApproach.signature,connected:evidence.connectedApproach,isolated:evidence.isolatedApproach}));
+ assert(await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(57)));
+ const isolatedExtension=await page.evaluate(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot().interiorExtension);assert.equal(isolatedExtension.trees,evidence.interior.extension.trees);
  assert(await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(23)));
  const frame=await page.evaluate(()=>ELEA_RUNTIME.renderDiagnostics.snapshot().renderedFrames);
  await page.waitForFunction(n=>ELEA_RUNTIME.renderDiagnostics.snapshot().renderedFrames>=n+12,frame,{timeout:90000});
