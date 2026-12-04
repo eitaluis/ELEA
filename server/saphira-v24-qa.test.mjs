@@ -39,3 +39,14 @@ test("public marker starts at a nearby clear point without moving native actors"
  const blocked=ground();blocked.r.temporaryProxy=true;blocked.r.occupied=()=>true;assert.equal(blocked.r.placeInitialProxy(),false);assert.deepEqual(blocked.root.position,{x:0,y:0,z:0});
  r.state="walk";const before={...root.position};assert.equal(r.placeInitialProxy(),false);assert.deepEqual(root.position,before);
 });
+
+
+test("V24 ground motion accelerates, stops when paused and never walks during a turn",()=>{
+ const {root,r}=ground();let allowed=true;r.canMove=()=>allowed;root.rotation.y=Math.PI;assert.equal(r.request(),true);r.update(.05);assert.equal(r.groundSnapshot().speed,0);assert.equal(r.groundSnapshot().turning,true);
+ for(let i=0;i<150&&r.groundSnapshot().speed===0;i++)r.update(.05);
+ assert.ok(r.groundSnapshot().speed>0&&r.groundSnapshot().speed<=1.6);allowed=false;const before={...root.position};r.update(.05);assert.deepEqual(root.position,before);assert.deepEqual(r.groundSnapshot(),{speed:0,turning:false});allowed=true;r.update(.05);assert.ok(r.groundSnapshot().speed<=.091);
+ for(let i=0;i<1000&&r.inProgress();i++)r.update(.05);assert.equal(r.state,"arrived");assert.equal(r.groundSnapshot().speed,0);
+});
+test("V24 ground path blocks without stale destination or motion",()=>{
+ const {r}=ground();assert.equal(r.request(),true);r.occupied=()=>true;r.update(.05);assert.equal(r.state,"blocked");assert.equal(r.destination,null);assert.equal(r.groundSnapshot().speed,0);assert.equal(r.flightVelocity.horizontal,0);
+});

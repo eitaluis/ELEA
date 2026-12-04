@@ -75,7 +75,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
   if(!isV24)visual.position.y-=box.min.y;
   const radius=Math.max(candidate?.radius||36,Math.hypot(Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),Math.max(Math.abs(box.min.z),Math.abs(box.max.z)))+2);
   const recallConfig=nativeRecallConfig(flightMode==="pose"?Math.max(44,radius):radius);
-  if(isV24)Object.assign(recallConfig,{groundOnly:true,walkLimit:35,walkSpeed:1.6,nearDistance:radius+5,rings:[radius+8,radius+12,radius+18,radius+26]});
+  if(isV24)Object.assign(recallConfig,{groundOnly:true,walkLimit:35,walkSpeed:1.6,nearDistance:radius+8.25,rings:[radius+8,radius+12,radius+18,radius+26]});
   function startV24Assist(side){
    if(!qa||!["left","right"].includes(side)||action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle-or-invalid-side"};
    mountPreview?.dispose();mixer.stopAllAction();
@@ -84,7 +84,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
    return mountPreview.report;
   }
   const instance={root,capabilities:{version,mount:false,mountPilot:isH12,mountAssist:isH12||isV24&&qa,walk:!!walk,flight:!!flight,recall:isH12||isV24&&qa,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,recallConfig},
-   setRecallState(state){if(mountPreview?.active())return false;const requested=walkAction&&qa&&state==="walk"?"walk":flightAction?recallVisualMode(state,flightMode):"idle",next=requested==="walk"?walkAction:requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
+   setRecallState(state,motion=null){if(mountPreview?.active())return false;const speed=Math.max(0,Number(motion?.speed)||0),moving=motion===null||speed>.03;const requested=walkAction&&qa&&state==="walk"&&moving?"walk":flightAction?recallVisualMode(state,flightMode):"idle",next=requested==="walk"?walkAction:requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}if(requested==="walk"&&motion!==null)next.setEffectiveTimeScale(Math.max(.1,Math.min(1.25,speed/recallConfig.walkSpeed)));return true;},
    preparePilotSeat(){if(!isH12||mountPreview?.active()||action!=="idle")return false;try{seatPilot=seatPilot||createH12SeatPilot(THREE,root,visual);return !!seatPilot?.point();}catch(e){seatPilot=null;return false;}},
    pilotSeatPoint(target){return seatPilot?.point(target)||null;},
    inspectMountRig(){return !isH12?{ok:false,reason:version+"-rider-not-calibrated"}:inspectMountRig(THREE,root,visual);},
@@ -138,5 +138,5 @@ export function attachNativeSaphira(actor,factory,placement){
  actor.root.add(instance.root);actor.root.name="Saphira · "+factory.stats.version;
  actor.root.position.set(placement.ground.x,placement.ground.y,placement.ground.z);
  actor.stats=factory.stats;actor.clips=factory.clips;
- return {capabilities:instance.capabilities,preparePilotSeat:()=>instance.preparePilotSeat(),pilotSeatPoint:target=>instance.pilotSeatPoint(target),inspectMountRig:()=>instance.inspectMountRig(),previewMountAssist:p=>instance.previewMountAssist(p),previewCalibratedMountAssist:(side,deep=false)=>instance.previewCalibratedMountAssist(side,deep),raiseMountAssist:()=>instance.raiseMountAssist(),cancelMountAssist:()=>instance.cancelMountAssist(),mountAssistActive:()=>instance.mountAssistActive(),setRecallState:state=>instance.setRecallState(state),snapshot:()=>instance.snapshot(),update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
+ return {capabilities:instance.capabilities,preparePilotSeat:()=>instance.preparePilotSeat(),pilotSeatPoint:target=>instance.pilotSeatPoint(target),inspectMountRig:()=>instance.inspectMountRig(),previewMountAssist:p=>instance.previewMountAssist(p),previewCalibratedMountAssist:(side,deep=false)=>instance.previewCalibratedMountAssist(side,deep),raiseMountAssist:()=>instance.raiseMountAssist(),cancelMountAssist:()=>instance.cancelMountAssist(),mountAssistActive:()=>instance.mountAssistActive(),setRecallState:(state,motion)=>instance.setRecallState(state,motion),snapshot:()=>instance.snapshot(),update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
 }

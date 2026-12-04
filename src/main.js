@@ -26,7 +26,7 @@ import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
-import {CompanionRecall} from "./core/companion-recall.js?v=saphira-entry-presence-v1-20261204";
+import {CompanionRecall} from "./core/companion-recall.js?v=saphira-v24-ground-motion-v1-20261204";
 import {createReactiveWorld} from "./core/reactive-world.js?v=west-behavior-v2-20261202-torch-v1";
 import {PrivateSession} from "./multiplayer/client.mjs?v=saphira-v24-private-presence-v1-20261204";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=inventory-shared-v1-20261203-torch-v1";
@@ -686,7 +686,7 @@ startButton.addEventListener("click", async () => {
     if(!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status(privateV24?"Carregando Saphira V24 · QA solo privado…":serverSaphiraVersion==="V24"?"Carregando Saphira V24…":"Carregando Saphira do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-v24-private-presence-v1-20261204");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-v24-ground-motion-v1-20261204");
       bootJournal.mark("native-saphira");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase,variant:privateV24?"V24":undefined,expectedVersion:privateV24?"V24":serverSaphiraVersion,qa:privateV24});
       if(disposed){loaded.dispose();return;}
@@ -985,7 +985,7 @@ function animate() {
   saphira?.update(dt);
   saphiraPreviewController?.update(dt);
   if(!guidedFlight.active&&!mountedFlightPilot?.active)recall?.update(dt);
-  nativeSaphiraInstance?.setRecallState(mountedFlightPilot?.active?mountedFlightPilot.flightState:(recall?.state||"idle"));
+  nativeSaphiraInstance?.setRecallState(mountedFlightPilot?.active?mountedFlightPilot.flightState:(recall?.state||"idle"),nativeSaphiraInstance?.capabilities.version==="V24"?recall?.groundSnapshot():null);
   nativeSaphiraInstance?.update(dt);
   if(nativeSaphiraInstance&&mountedFlightPilot?.active)mountedFlightPilot.refreshRider();
   if (!guidedFlight.active && !mountedFlightPilot?.active && !recall?.inProgress() && saphira?.root && typeof city?.heightAt === "function") {

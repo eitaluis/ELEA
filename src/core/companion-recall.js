@@ -2,7 +2,7 @@
 export class CompanionRecall {
   constructor({root,playerRoot,heightAt=()=>0,colliders=[],bounds=null,occupied=()=>false,groundSafe=()=>true,canMove=()=>true,notify=()=>{},radius=5.8,cruiseHeight=20,nearDistance=10,rings=[7,10,14,19,25,32,40],walkLimit=16,headingOffset=0,replanDistance=5,temporaryProxy=true,groundOnly=false,walkSpeed=4.4}){
     Object.assign(this,{root,playerRoot,heightAt,colliders,bounds,occupied,groundSafe,canMove,notify,radius,cruiseHeight,nearDistance,rings,walkLimit,headingOffset,replanDistance,temporaryProxy,groundOnly,walkSpeed});
-    this.state="idle";this.destination=null;this.replan=0;this.elapsed=0;this.lastRequest=-Infinity;this.resetFlightVelocity();
+    this.state="idle";this.destination=null;this.replan=0;this.elapsed=0;this.lastRequest=-Infinity;this.groundMotion={speed:0,turning:false};this.resetFlightVelocity();
   }
   configure(config){if(this.inProgress())return false;Object.assign(this,{groundOnly:false,walkSpeed:4.4},config);this.reset();return true;}
   ground(x,z){const y=this.heightAt(x,z);return Number.isFinite(y)?y:0;}
@@ -29,9 +29,11 @@ export class CompanionRecall {
       for(let i=0;i<24;i++){
         const angle=i*Math.PI/12;
         const x=p.x+Math.cos(angle)*d,z=p.z+Math.sin(angle)*d;
+        const distance=this.dist(from,{x,z});
+        if(this.groundOnly&&distance>this.walkLimit)continue;
         if(!this.clear(x,z))continue;
-        const cost=d+this.dist(from,{x,z})*.12;
-        if(cost<score){if(this.groundOnly&&(this.dist(from,{x,z})>this.walkLimit||!this.lineClear(from,{x,z})))continue;score=cost;best={x,z,y:this.ground(x,z)};}
+        const cost=d+distance*.12;
+        if(cost<score){if(this.groundOnly&&!this.lineClear(from,{x,z}))continue;score=cost;best={x,z,y:this.ground(x,z)};}
       }
       if(best&&d>score)break;
     }
@@ -60,10 +62,10 @@ export class CompanionRecall {
     if(this.dist(p,t)<=this.nearDistance&&this.clear(p.x,p.z)&&Math.abs(p.y-this.ground(p.x,p.z))<.2){this.state="arrived";this.notify("Saphira já está próxima.");return true;}
     this.destination=this.choose();
     if(!this.destination){this.state="blocked";this.notify(this.groundOnly?"Saphira não encontrou um trajeto terrestre livre.":"Saphira não encontrou espaço seguro para pousar.");return false;}
-    if(!this.clear(p.x,p.z,false)&&Math.abs(p.y-this.ground(p.x,p.z))<1){this.state="blocked";this.notify("Saphira não tem espaço livre para decolar.");return false;}
+    if(!this.clear(p.x,p.z,false)&&Math.abs(p.y-this.ground(p.x,p.z))<1){this.state="blocked";this.destination=null;this.notify(this.groundOnly?"Saphira não tem espaço livre para caminhar.":"Saphira não tem espaço livre para decolar.");return false;}
     this.replan=.4;
     this.resetFlightVelocity();
-    this.state=Math.abs(p.y-this.ground(p.x,p.z))<.2&&this.dist(p,this.destination)<this.walkLimit&&this.lineClear(p,this.destination)?"walk":"takeoff";
+    this.state=Math.abs(p.y-this.ground(p.x,p.z))<.2&&this.dist(p,this.destination)<=this.walkLimit&&this.lineClear(p,this.destination)?"walk":"takeoff";
     if(this.groundOnly&&this.state!=="walk"){this.state="blocked";this.destination=null;this.notify("Saphira aguarda um caminho terrestre livre.");return false;}
     this.notify("Saphira ouviu seu chamado.");
     return true;
@@ -92,8 +94,9 @@ export class CompanionRecall {
     const p=this.root.position,dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz);
     if(d<.04)return true;
     this.turn(dx,dz,dt);
-    if(this.groundOnly){const yaw=Math.atan2(-dx,-dz)+this.headingOffset,delta=Math.atan2(Math.sin(yaw-this.root.rotation.y),Math.cos(yaw-this.root.rotation.y));if(Math.abs(delta)>.25){this.flightVelocity.horizontal=0;return false;}}
-    const step=this.temporaryProxy?Math.min(d,speed*dt):this.flightStep(d,speed,5,dt,"horizontal");p.x+=dx/d*step;p.z+=dz/d*step;
+    if(this.groundOnly){const yaw=Math.atan2(-dx,-dz)+this.headingOffset,delta=Math.atan2(Math.sin(yaw-this.root.rotation.y),Math.cos(yaw-this.root.rotation.y));if(Math.abs(delta)>.25){this.flightVelocity.horizontal=0;this.groundMotion.turning=true;return false;}}
+    const step=this.temporaryProxy?Math.min(d,speed*dt):this.flightStep(d,speed,this.groundOnly?1.8:5,dt,"horizontal");p.x+=dx/d*step;p.z+=dz/d*step;
+    if(this.groundOnly&&dt>0)this.groundMotion.speed=step/dt;
     return d-step<.04;
   }
   cruiseFor(a,b){
@@ -103,11 +106,12 @@ export class CompanionRecall {
     return y+this.cruiseHeight;
   }
   altitude(y,speed,dt){const p=this.root.position,delta=y-p.y;p.y+=this.temporaryProxy?Math.sign(delta)*Math.min(Math.abs(delta),speed*dt):this.flightStep(delta,speed,3,dt,"vertical");if(Math.abs(y-p.y)<.05){if(!this.temporaryProxy){p.y=y;this.flightVelocity.vertical=0;}return true;}return false;}
-  reset(){this.state="idle";this.destination=null;this.playerAtPlan=null;this.replan=0;this.lastRequest=-Infinity;this.resetFlightVelocity();}
+  reset(){this.state="idle";this.destination=null;this.playerAtPlan=null;this.replan=0;this.lastRequest=-Infinity;this.groundMotion={speed:0,turning:false};this.resetFlightVelocity();}
   inProgress(){return !["idle","arrived","blocked"].includes(this.state);}
   update(dt){
     dt=Math.max(0,Math.min(.05,Number(dt)||0));
-    if(!this.canMove())return;this.elapsed+=dt;
+    this.groundMotion={speed:0,turning:false};
+    if(!this.canMove()){if(this.groundOnly)this.resetFlightVelocity();return;}this.elapsed+=dt;
     if(["idle","arrived","blocked"].includes(this.state))return;
     const p=this.root.position;this.replan-=dt;
     if(this.replan<=0){
@@ -116,7 +120,7 @@ export class CompanionRecall {
       if(!this.destination||!this.clear(this.destination.x,this.destination.z)||!this.playerAtPlan||this.dist(t,this.playerAtPlan)>this.replanDistance){
         const next=this.choose();
         if(next){const changed=!this.destination||this.dist(this.destination,next)>.5;this.destination=changed?next:this.destination;if(changed&&this.state==="land")this.state="takeoff";}
-        else if(this.state==="walk"){this.state="blocked";this.notify("Saphira aguarda um local livre.");return;}
+        else if(this.state==="walk"){this.state="blocked";this.destination=null;this.resetFlightVelocity();this.notify("Saphira aguarda um local livre.");return;}
         else {this.destination=null;this.state="hold";}
       }
     }
@@ -145,6 +149,7 @@ export class CompanionRecall {
       if(this.altitude(t.y,4.5,dt))this.arrive();
     }
   }
-  arrive(){this.resetFlightVelocity();this.state="arrived";this.notify("Saphira chegou.");}
+  arrive(){this.resetFlightVelocity();this.groundMotion={speed:0,turning:false};this.state="arrived";this.notify("Saphira chegou.");}
+  groundSnapshot(){return {...this.groundMotion};}
   snapshot(){return {state:this.state,destination:this.destination?{...this.destination}:null,distanceToEragon:this.dist(this.root.position,this.playerRoot.position),temporaryProxy:this.temporaryProxy,radius:this.radius,nearDistance:this.nearDistance};}
 }
