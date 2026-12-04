@@ -6,15 +6,15 @@ import {createNearbyGroundCover} from "../../core/nearby-ground-cover.mjs?v=east
 import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity} from "./plains-cover.mjs?v=east-horizon-qa-v1";
 import {PLAINS_LENGTH,PLAINS_STEP} from "./northern-plains.mjs?v=plains-exit-qa-v1";
 import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=palancar-arrival-residency-v1-20261203";
-import {extendedHeightAt as forestHeight,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=forest-grove-view-v1";
-import {FOREST_ORIGIN,FOREST_BOUNDS} from "./du-weldenvarden-west/region-definition.mjs?v=forest-parity-qa-v1";
+import {extendedHeightAt as forestHeight,interiorHeightAt,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=forest-interior-qa-v1";
+import {FOREST_ORIGIN,FOREST_BOUNDS,FOREST_QA_BOUNDS} from "./du-weldenvarden-west/region-definition.mjs?v=forest-interior-qa-v1";
 const inside=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];
 const midpoint=a=>(a[0]+a[1])/2;
-export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler,forestOrigin=FOREST_ORIGIN,lowMemory=false,notify=()=>{},registerFoliage=()=>{}}){
+export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler,forestOrigin=FOREST_ORIGIN,forestBounds=FOREST_BOUNDS,lowMemory=false,notify=()=>{},registerFoliage=()=>{}}){
  const wb=west.regionBounds,start=wb[3]-PLAINS_LENGTH;
  const plains={bounds:[wb[0],start,wb[2],wb[3]],zs:Array.from({length:PLAINS_LENGTH/PLAINS_STEP+1},(_,i)=>start+i*PLAINS_STEP),heightAt:west.heightAt};
- const link=createEastLink({plains,forest:{bounds:FOREST_BOUNDS,heightAt:forestSampler},forestOrigin});
- const fb=link.east.worldBounds(FOREST_BOUNDS);
+ const link=createEastLink({plains,forest:{bounds:forestBounds,heightAt:forestSampler},forestOrigin});
+ const fb=link.east.worldBounds(forestBounds);
  const corridorRoot=new T.Group();corridorRoot.name="Technical eastern corridor";root.add(corridorRoot);
  const road=west.root.getObjectByName("Graded rural road and TEMPORARY bridge deck");
  if(!road?.material)throw Error("Missing existing Palancar road material");
@@ -71,7 +71,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
    try{
     const nextColliders=candidate.colliders.map(c=>link.east.worldCollider(c));
     // Region-local shortcut numbers can overlap (Therinsford already owns 21).
-    const qaKeys=new Map([[21,51],[22,52],[23,53],[41,54],[42,55]]);
+    const qaKeys=new Map([[21,51],[22,52],[23,53],[41,54],[42,55],[56,56],[57,57]]);
     const nextDestinations=candidate.testDestinations.map(d=>({...link.east.worldDestination(d),key:qaKeys.get(d.key)}));
     if(nextDestinations.some(d=>!Number.isSafeInteger(d.key)))throw Error('Unregistered forest QA destination');
     if(nextDestinations.some(d=>keys.has(d.key)))throw Error("Duplicate forest destination");
@@ -86,7 +86,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
     status.flightQA=flightRoute?"guided-proxy-route-available":"no-safe-route-declared";
     // Re-evaluate cells sampled while the forest was still unavailable.
     cover?.dispose();stones?.dispose();
-    status.forestAssets={approachCover:candidate.assetStatus?.approachCover||null,treeParity:candidate.assetStatus?.treeParity||null,version:candidate.version||null,soilTransition:candidate.assetStatus?.replacementAssets?.soilTransition||"not-reported",meadowOwnership:candidate.assetStatus?.replacementAssets?.meadowOwnership||"not-reported",sourceTrunks:candidate.assetStatus?.sourceTreeMeshes?.active===true,trunkFit:candidate.assetStatus?.sourceTreeMeshes?.fit||null,edgeTrees:candidate.assetStatus?.westApproach?.edgeTrees??null};
+    status.forestAssets={interiorExtension:candidate.assetStatus?.interiorExtension||null,approachCover:candidate.assetStatus?.approachCover||null,treeParity:candidate.assetStatus?.treeParity||null,version:candidate.version||null,soilTransition:candidate.assetStatus?.replacementAssets?.soilTransition||"not-reported",meadowOwnership:candidate.assetStatus?.replacementAssets?.meadowOwnership||"not-reported",sourceTrunks:candidate.assetStatus?.sourceTreeMeshes?.active===true,trunkFit:candidate.assetStatus?.sourceTreeMeshes?.fit||null,edgeTrees:candidate.assetStatus?.westApproach?.edgeTrees??null};
     status.forest="ready";status.revision++;notify("Prévia da floresta carregada · passagem técnica disponível.");
    }catch(e){candidate.dispose();throw e;}
   }catch(e){status.forest="failed";status.forestError=String(e);notify("Falha na prévia da floresta. A passagem permanece bloqueada.");console.error(e);}
@@ -130,7 +130,7 @@ export async function createEleaScene(context){
  let west=null;
  try{
   west=await createWest({...context,worldRoot:root});
-  return mountEastLink({T,worldRoot:context.worldRoot,root,west,forestSampler:forestHeight,
+  return mountEastLink({T,worldRoot:context.worldRoot,root,west,forestSampler:context.extendForestQA?interiorHeightAt:forestHeight,forestBounds:context.extendForestQA?FOREST_QA_BOUNDS:FOREST_BOUNDS,
    forestFactory:()=>createForest({...context,worldRoot:root,onProgress:()=>{},sharedGround:{material:west.sharedLandscapeAssets?.meadowMaterial,origin:FOREST_ORIGIN,meadowFactory:west.sharedLandscapeAssets?.meadowAvailable?west.sharedLandscapeAssets.createMeadowField:null}}),lowMemory:context.lowMemory,notify:context.notify,registerFoliage:context.registerFoliage});
  }catch(e){west?.dispose();context.worldRoot.remove(root);throw e;}
 }
