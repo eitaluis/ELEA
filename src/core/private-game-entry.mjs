@@ -24,3 +24,6 @@ export function privateSoloEntryURL(href){
  if(u.searchParams.get("region")==="du-weldenvarden-west")target.searchParams.set("region","du-weldenvarden-west");
  return target.href;
 }
+
+// V24 is a private solo QA choice, never multiplayer or public Pages.
+export function privateV24Requested(href){return privateSoloRequested(href)&&new URL(href).searchParams.get("saphira")==="V24";}
