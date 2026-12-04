@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createV24Assist} from "../src/player/saphira-v24-assist.mjs";
+import {privateV24Requested,PRIVATE_ORIGIN} from "../src/core/private-game-entry.mjs";
+import {CompanionRecall} from "../src/core/companion-recall.js";
+test("V24 selection is restricted to explicit private solo",()=>{
+ assert.equal(privateV24Requested(PRIVATE_ORIGIN+"/?mode=solo&saphira=V24"),true);
+ for(const href of [PRIVATE_ORIGIN+"/?saphira=V24",PRIVATE_ORIGIN+"/?mode=solo&saphira=V24&publicPreview=1","https://eitaluis.github.io/ELEA/?mode=solo&saphira=V24",PRIVATE_ORIGIN+"/?mode=solo&saphira=V24&saphiraPreview=1"])assert.equal(privateV24Requested(href),false);
+});
+test("assist holds exact plateau, raises and restores once",()=>{
+ for(const side of ["left","right"]){let t=-1,restored=0;const a=createV24Assist({side,sample:s=>t=s,restore:()=>restored++});
+ assert.equal(t,0);assert.equal(a.raise(),false);
+ for(let i=0;i<35;i++)a.update(.1);
+ assert.equal(a.snapshot().state,"held");assert.equal(t,3.2);a.update(.1);assert.equal(t,3.2);
+ assert.equal(a.raise(),true);assert.equal(t,6.8);for(let i=0;i<35;i++)a.update(.1);
+ assert.equal(a.active(),false);assert.equal(restored,1);a.dispose();assert.equal(restored,1);}
+});
+function ground(){
+ const root={position:{x:0,y:0,z:0},rotation:{y:0}},playerRoot={position:{x:25,y:0,z:0}};
+ const r=new CompanionRecall({root,playerRoot,radius:1,rings:[10],nearDistance:2,walkLimit:35,walkSpeed:1.6,groundOnly:true,temporaryProxy:false,headingOffset:Math.PI/2});
+ return {root,r};
+}
+test("V24 walks in flat clearing without entering flight states",()=>{
+ const {root,r}=ground();assert.equal(r.request(),true);
+ for(let i=0;i<1000&&r.inProgress();i++){assert.equal(r.state,"walk");r.update(.05);assert.equal(root.position.y,0);}
+ assert.equal(r.state,"arrived");assert.ok(root.position.x>10);
+});
+test("V24 never flies around blocked path or steep terrain",()=>{
+ const {root,r}=ground();assert.equal(r.request(),true);r.occupied=()=>true;r.update(.05);assert.equal(r.state,"blocked");assert.equal(root.position.y,0);
+ const b=ground();b.r.heightAt=x=>x*.9;assert.equal(b.r.request(),false);assert.equal(b.r.state,"blocked");
+ b.r.configure({temporaryProxy:true});assert.equal(b.r.groundOnly,false);assert.equal(b.r.walkSpeed,4.4);
+});
