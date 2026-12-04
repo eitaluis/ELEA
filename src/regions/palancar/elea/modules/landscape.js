@@ -66,7 +66,8 @@ export function buildCarvahallLandscape(T,root,materials,foamTexture=null,render
  const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(branchP,3));bg.setAttribute('uv',new T.Float32BufferAttribute(branchUV,2));bg.setIndex(branchI);bg.computeVertexNormals();const branch=add('Garrow farm path',bg,materials.dirt);
  const rg=new T.BufferGeometry();rg.setAttribute("position",new T.Float32BufferAttribute(rp,3));rg.setAttribute("uv",new T.Float32BufferAttribute(ru,2));rg.setIndex(ri);rg.computeVertexNormals();const road=add("Graded rural road and TEMPORARY bridge deck",rg,materials.dirt),water=buildWater(T,root,foamTexture,plains,{mobile});
  // Original approved timber deck: exactly the same road vertices, no overlapping dirt surface.
- const deckGeo=new T.BufferGeometry();deckGeo.setAttribute("position",new T.Float32BufferAttribute(rp,3));deckGeo.setAttribute("uv",new T.Float32BufferAttribute(ru,2));deckGeo.setIndex(deckIndices);deckGeo.computeVertexNormals();add("Therinsford timber bridge deck",deckGeo,materials.plank);
+ const deckStart=rows.indexOf(SOUTH.bridgeStart)*7,deckEnd=(rows.indexOf(SOUTH.bridgeEnd)+1)*7;
+ const deckGeo=new T.BufferGeometry();deckGeo.setAttribute("position",new T.Float32BufferAttribute(rp.slice(deckStart*3,deckEnd*3),3));deckGeo.setAttribute("uv",new T.Float32BufferAttribute(ru.slice(deckStart*2,deckEnd*2),2));deckGeo.setIndex(deckIndices.map(i=>i-deckStart));deckGeo.computeVertexNormals();add("Therinsford timber bridge deck",deckGeo,materials.plank);
  // Narrow dark seams between boards on the actual piecewise-linear road deck.
  const seamP=[],seamUV=[],seamI=[];
  for(let i=1;i<rows.length;i++){const a=rows[i-1],b=rows[i];if(!bridgeSpan(a)||!bridgeSpan(b))continue;
