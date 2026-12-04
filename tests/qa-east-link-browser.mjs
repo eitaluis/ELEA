@@ -4,13 +4,18 @@ import fs from "node:fs/promises";
 const output="qa-east-link-output";await fs.mkdir(output,{recursive:true});
 const evidence={commit:process.env.GITHUB_SHA||null,views:[],errors:[],status:"started",profile:"safe · fixed daylight 10:30 · clear weather"};
 import {chromium} from "playwright";
-const browser=await chromium.launch({headless:true,args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
-try{
- const context=await browser.newContext({viewport:{width:640,height:360},deviceScaleFactor:1});
+const launch=()=>chromium.launch({headless:true,args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+let browser=await launch();
+async function openSession(viewport){
+ const context=await browser.newContext({viewport,deviceScaleFactor:1});
  await context.route("https://unpkg.com/three@0.160.0/**",async route=>{const rel=new URL(route.request().url()).pathname.replace("/three@0.160.0/",""),root=path.resolve("node_modules/three"),file=path.resolve(root,rel);if(!file.startsWith(root+path.sep))return route.abort();try{await route.fulfill({path:file,contentType:"application/javascript",headers:{"access-control-allow-origin":"*"}});}catch{await route.continue();}});
  await context.route("https://fonts.googleapis.com/**",r=>r.abort());await context.route("https://fonts.gstatic.com/**",r=>r.abort());
  const page=await context.newPage();page.on("pageerror",e=>{evidence.errors.push({type:"pageerror",message:e.message});console.error("pageerror",e.message);});page.on("console",m=>{if(m.type()==="error"){const message=m.text();evidence.errors.push({type:/Shader Error|VALIDATE_STATUS|GL_INVALID_OPERATION|WebGLProgram.*error/i.test(message)?"shader":"console",message:message.slice(0,1000)});console.log("browser",message.slice(0,250));}});
- await page.goto("http://127.0.0.1:8765/?publicPreview=1&eastLinkQA=1&render=direct&gpu=safe&hour=10.5&weather=clear&particles=0&wind=0",{waitUntil:"domcontentloaded"});
+ return page;
+}
+try{
+ let page=await openSession({width:640,height:360});
+ await page.goto("http://127.0.0.1:8765/?publicPreview=1&eastLinkQA=1&render=direct&gpu=safe&hour=10.5&weather=clear&particles=0&wind=0",{waitUntil:"domcontentloaded",timeout:120000});
  try{await page.waitForFunction(()=>!document.querySelector("#start-button").disabled,null,{timeout:180000});}catch(e){console.error("EAST_BOOT_DIAGNOSTICS",await page.evaluate(()=>({status:document.querySelector("#loading-status")?.textContent,message:document.querySelector("#loading-message")?.textContent,error:document.querySelector("#error-message")?.textContent,boot:window.ELEA_RUNTIME?.renderDiagnostics?.snapshot()?.bootJournal})));throw e;}
  await page.locator("#start-button").click();
  await page.waitForFunction(()=>document.querySelector("#loading").classList.contains("is-hidden")&&window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=4,null,{timeout:90000});
@@ -70,9 +75,11 @@ try{
  // two different stages of the approach. The previous context is released.
  const connected=evidence.views.find(v=>v.key===53);
  assert(connected.forestAssets.treeParity?.hash,"Missing real mesh signature");
- await page.evaluate(()=>ELEA_RUNTIME.dispose?.());
- await page.setViewportSize({width:960,height:540});
- await page.goto("http://127.0.0.1:8765/?publicPreview=1&region=du-weldenvarden-west&render=direct&gpu=safe&hour=10.5&weather=clear&particles=0&wind=0",{waitUntil:"domcontentloaded"});
+ await browser.close();
+ browser=await launch();
+ page=await openSession({width:960,height:540});
+ evidence.isolatedSession="fresh Chromium process";
+ await page.goto("http://127.0.0.1:8765/?publicPreview=1&region=du-weldenvarden-west&render=direct&gpu=safe&hour=10.5&weather=clear&particles=0&wind=0",{waitUntil:"domcontentloaded",timeout:120000});
  await page.waitForFunction(()=>!document.querySelector("#start-button").disabled,null,{timeout:180000});
  await page.locator("#start-button").click();
  await page.waitForFunction(()=>document.querySelector("#loading").classList.contains("is-hidden")&&window.ELEA_RUNTIME?.renderDiagnostics.snapshot().renderedFrames>=4,null,{timeout:90000});
