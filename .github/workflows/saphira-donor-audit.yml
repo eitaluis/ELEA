@@ -1,0 +1,37 @@
+name: Saphira public donor audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/saphira-donor-audit.yml"
+      - "tools/inspect-dragon-donor.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: afk-dragon
+            url: https://afk.ai/auto-rig-models/dragon.glb
+          - name: fire-dragon
+            url: https://vinish-models.pages.dev/dragons/fire-dragon.glb
+          - name: ice-dragon
+            url: https://vinish-models.pages.dev/dragons/ice-dragon.glb
+    env:
+      DONOR: ${{ matrix.name }}
+      DONOR_URL: ${{ matrix.url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch authorized public donor and inspect metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' --max-time 60 --max-filesize 67108864 "$DONOR_URL" -o "$tmp/$DONOR.glb"
+          python3 tools/inspect-dragon-donor.py "$tmp/$DONOR.glb"
