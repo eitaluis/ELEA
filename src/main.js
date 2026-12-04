@@ -2,7 +2,7 @@ import {createRegionalEnvironment,blendRegionalCinema} from "./core/regional-env
 import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook,cinematicRegionProfile} from "./core/cinematic-look.mjs?v=forest-light-parity-v1";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
-import {privateGameExpected,privateSoloRequested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=regional-multiplayer-v1-20261203";
+import {privateGameExpected,privateSoloRequested,privateV24Requested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=saphira-v24-native-qa-20261204";
 import {bootJournal} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
 import {uniqueGeometryBytes} from "./core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "./core/mobile-render-profile.mjs?v=mobile-renderer-2-integrated-20261203";
@@ -26,7 +26,7 @@ import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
-import {CompanionRecall} from "./core/companion-recall.js?v=saphira-pilot-qa-v2-20261203";
+import {CompanionRecall} from "./core/companion-recall.js?v=saphira-v24-native-qa-20261204";
 import {createReactiveWorld} from "./core/reactive-world.js?v=west-behavior-v2-20261202-torch-v1";
 import {PrivateSession} from "./multiplayer/client.mjs?v=inventory-shared-v1-20261203-torch-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=inventory-shared-v1-20261203-torch-v1";
@@ -164,7 +164,7 @@ const rainWeather=createRainWeather(THREE,scene,camera,{mobile:mobileQuality,ena
 const publicSaphira=false; // legacy diagnostic field: public solo never requests a private model
 const firePreview=publicSolo&&!publicSaphira&&new URLSearchParams(location.search).get("firePreview")==="1";
 const nativeGameRequired=privateGameExpected(location.href);
-const privateSolo=privateSoloRequested(location.href);
+const privateSolo=privateSoloRequested(location.href),privateV24=privateV24Requested(location.href);
 const assetBase=document.baseURI;
 const probeServer=(timeout=2500)=>fetch(new URL("./health",assetBase),{cache:"no-store",signal:AbortSignal.timeout(timeout)})
   .then(async response=>{if(!response.ok)return null;const data=await response.json();return data.protocol===1?data:null;}).catch(()=>null);
@@ -270,7 +270,7 @@ function registerNativeMountAssist(){
    if(!available()||nativeSaphiraInstance.mountAssistActive())return false;
    const p=eragon.root.position,d=saphira.root.position,yaw=saphira.root.rotation.y;
    const localZ=Math.sin(yaw)*(p.x-d.x)+Math.cos(yaw)*(p.z-d.z);
-   try{const result=nativeSaphiraInstance.previewCalibratedMountAssist(localZ>=0?"right":"left",true);showNotice(result.ok?"Saphira abaixa · assistência técnica. Levante-a antes de montar.":"Pose não validada neste local.");return result.ok;}catch(e){showNotice("Assistência indisponível nesta pose.");return false;}
+   try{const result=nativeSaphiraInstance.previewCalibratedMountAssist(localZ>=0?"right":"left",true);showNotice(result.ok?(privateV24?"Saphira abaixa · QA V24. Montaria do cavaleiro ainda não disponível.":"Saphira abaixa · assistência técnica. Levante-a antes de montar."):"Pose não validada neste local.");return result.ok;}catch(e){showNotice("Assistência indisponível nesta pose.");return false;}
   }},
   {id:"saphira-assist-raise",action:"use",label:"Saphira levantar",shortLabel:"LEVANTAR",prompt:"Saphira · levantar · E",getPosition:anchor,maxDistance:radius+22,priority:-10,isAvailable:()=>active()&&safelyOutside()&&assistState()==="held",perform:()=>active()&&safelyOutside()&&nativeSaphiraInstance.raiseMountAssist()}
  ]);
@@ -378,7 +378,7 @@ function requestRegionPreview(id){
  const a=combat?.actors.get("eragon");
  const allowed=regionPreviewAllowed({online:isOnline(),interior:interiorPreview,saphira:saphiraLocalQA,ready:started&&animationRunning&&input.enabled&&vitals.ratio("eragon")>0,busy:joining||disposed||guidedFlight.active||!!nativeSaphiraInstance?.mountAssistActive()||!!recall?.inProgress()||eragon.interactionLocked||!!interactions.poseState||!!(a&&combat?.animationLocked(a))});
  if(!allowed){showNotice("Conclua a ação ou inicie uma sessão solo de teste antes de trocar de região.");return false;}
- worldTime.persist();input.reset();location.assign(previewURL(location.href,id));return true;
+ worldTime.persist();input.reset();const next=new URL(previewURL(location.href,id));if(privateV24&&id!==EAST_LINK_QA)next.searchParams.set("saphira","V24");location.assign(next.href);return true;
 }
 let cameraYaw = 0;
 let cameraPitch = 0.16;
@@ -606,7 +606,7 @@ async function prepareWorld() {
         [...(remoteActors?.peers.values()||[])].some(p=>Math.hypot(p.rider.root.position.x-x,p.rider.root.position.z-z)<r+.34),
       canMove:()=>companionActive()&&!nativeSaphiraInstance?.mountAssistActive()&&!quickMenu.open()&&!combat?.ended&&vitals.ratio("saphira")>0&&vitals.ratio("eragon")>0&&companionReady(),notify:showNotice});
     installMountedFlightPilot();
-    if(recall)defense=new CompanionDefense({combat,recall,active:()=>reactiveActive()&&!quickMenu.open()&&companionReady(),notify:showNotice});
+    if(recall)defense=new CompanionDefense({combat,recall,active:()=>reactiveActive()&&!quickMenu.open()&&companionReady()&&nativeSaphiraInstance?.capabilities.version!=="V24",notify:showNotice});
     equipment=bindSceneEquipment({THREE,city,combat,interactions,npcs,notify:showNotice,active:reactiveActive});
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
     updateCamera(0.016, true);
@@ -681,10 +681,10 @@ startButton.addEventListener("click", async () => {
     let placement=null,nativeModule=null;
     if(!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
-      lobby.status("Carregando Saphira H12 do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-v24-world-qa-20261203");
+      lobby.status(privateV24?"Carregando Saphira V24 · QA solo privado…":"Carregando Saphira do servidor…");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-v24-native-qa-20261204");
       bootJournal.mark("native-saphira");
-      const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase});
+      const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase,variant:privateV24?"V24":undefined});
       if(disposed){loaded.dispose();return;}
       nativeSaphiraFactory=loaded;
       nativeSaphiraPlacement=(city,origin,safePoint)=>nativeModule.placeNativeSaphira(city,origin,safePoint,loaded.placementRadius());
@@ -1180,8 +1180,8 @@ window.ELEA_RUNTIME = {
   saphiraPreview:{snapshot:()=>saphiraPreviewController?.snapshot()||{active:false,localOnly:true},setClip:key=>saphiraPreviewController?.setClip(key)===true},
   saphiraNative:{inspectMountRig:()=>{if(isOnline()||!nativeSaphiraInstance)return null;return {rig:nativeSaphiraInstance.inspectMountRig(),clips:nativeSaphiraFactory?.stats?.clips||[],riderClips:eragon.clips.map(c=>c.name)};},
     previewMountAssist:profile=>{if(new URLSearchParams(location.search).get('mountAssistQA')!=='1'||isOnline()||!nativeSaphiraInstance||!started||guidedFlight.active||recall?.inProgress()||defense?.targetId||activeInterior||eragon.interactionLocked||vitals.ratio('saphira')<=0)return {ok:false,reason:'requires-authorized-idle-solo-mountAssistQA'};try{return nativeSaphiraInstance.previewMountAssist(profile);}catch(e){return {ok:false,reason:String(e.message||e)};}},
-    previewCalibratedMountAssist:(side="left")=>{if(new URLSearchParams(location.search).get('mountAssistQA')!=='1'||isOnline()||!nativeSaphiraInstance||!started||guidedFlight.active||recall?.inProgress()||defense?.targetId||activeInterior||eragon.interactionLocked||interactions.poseState||vitals.ratio('saphira')<=0||vitals.ratio('eragon')<=0)return {ok:false,reason:'requires-authorized-idle-solo-mountAssistQA'};try{return nativeSaphiraInstance.previewCalibratedMountAssist(side);}catch(e){return {ok:false,reason:String(e.message||e)};}},
-    previewDeepMountAssist:(side="left")=>{if(new URLSearchParams(location.search).get('mountAssistQA')!=='1'||isOnline()||!nativeSaphiraInstance||!started||guidedFlight.active||recall?.inProgress()||defense?.targetId||activeInterior||eragon.interactionLocked||interactions.poseState||vitals.ratio('saphira')<=0||vitals.ratio('eragon')<=0)return {ok:false,reason:'requires-authorized-idle-solo-mountAssistQA'};try{return nativeSaphiraInstance.previewCalibratedMountAssist(side,true);}catch(e){return {ok:false,reason:String(e.message||e)};}},
+    previewCalibratedMountAssist:(side="left")=>{if(new URLSearchParams(location.search).get('mountAssistQA')!=='1'||isOnline()||!nativeSaphiraInstance||!started||guidedFlight.active||recall?.inProgress()||defense?.targetId||activeInterior||eragon.interactionLocked||interactions.poseState||vitals.ratio('saphira')<=0||vitals.ratio('eragon')<=0)return {ok:false,reason:'requires-authorized-idle-solo-mountAssistQA'};if(privateV24&&!recall?.clear(saphira.root.position.x,saphira.root.position.z,false,nativeSaphiraInstance.capabilities.radius))return {ok:false,reason:"V24-ground-not-flat-or-clear"};try{return nativeSaphiraInstance.previewCalibratedMountAssist(side);}catch(e){return {ok:false,reason:String(e.message||e)};}},
+    previewDeepMountAssist:(side="left")=>{if(new URLSearchParams(location.search).get('mountAssistQA')!=='1'||isOnline()||!nativeSaphiraInstance||!started||guidedFlight.active||recall?.inProgress()||defense?.targetId||activeInterior||eragon.interactionLocked||interactions.poseState||vitals.ratio('saphira')<=0||vitals.ratio('eragon')<=0)return {ok:false,reason:'requires-authorized-idle-solo-mountAssistQA'};if(privateV24&&!recall?.clear(saphira.root.position.x,saphira.root.position.z,false,nativeSaphiraInstance.capabilities.radius))return {ok:false,reason:"V24-ground-not-flat-or-clear"};try{return nativeSaphiraInstance.previewCalibratedMountAssist(side,true);}catch(e){return {ok:false,reason:String(e.message||e)};}},
     raiseMountAssist:()=>nativeSaphiraInstance?.raiseMountAssist()||false,
     cancelMountAssist:()=>nativeSaphiraInstance?.cancelMountAssist(),
     surveySummit:()=>{if(isOnline()||!nativeSaphiraFactory||!nativeSaphiraInstance||guidedFlight.active||recall?.inProgress())return {state:'requires-idle-authorized-solo-H12',releaseAllowed:false};try{const envelope=nativeSaphiraFactory.measureEnvelope();return {state:'sampled-private-bounds',envelope,terrain:city?.surveySummitLanding?.(envelope.safetyRadius)||null,releaseAllowed:false};}catch(e){return {state:'measurement-failed',error:String(e.message||e),releaseAllowed:false};}},snapshot:()=>({configured:privateSaphiraAvailable,version:nativeSaphiraFactory?.stats?.version||null,loaded:!!nativeSaphiraFactory,local:!!nativeSaphiraInstance,motion:nativeSaphiraInstance?.snapshot()||null,remote:[...(remoteActors?.peers.values()||[])].filter(p=>!!p.dragonVisual).length})},
