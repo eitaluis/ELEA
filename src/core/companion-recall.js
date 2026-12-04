@@ -19,6 +19,7 @@ export class CompanionRecall {
     if(occupancy&&this.occupied(x,z,r))return false;
     const y=this.ground(x,z);
     for(const [dx,dz] of [[r,0],[-r,0],[0,r],[0,-r]])if(!Number.isFinite(this.heightAt(x+dx,z+dz))||Math.abs(this.ground(x+dx,z+dz)-y)>2)return false;
+    if(this.groundOnly)for(let i=0;i<8;i++){const a=i*Math.PI/4;const h=this.heightAt(x+Math.cos(a)*r*.45,z+Math.sin(a)*r*.45);if(!Number.isFinite(h)||Math.abs(h-y)>.35)return false;}
     return true;
   }
   choose(){
