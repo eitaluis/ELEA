@@ -33,7 +33,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=saphira-v24-ground-motion-v1-20261204-night-readability-v1-20261204");
+      await import("./main.js?v=fauna-audio-profiles-20261204");
     } catch (error) {
       bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";

@@ -44,3 +44,6 @@ Fission9 CC0, originais 581124 e 581125 enviados pelo usuário (https://freesoun
 
 ### Correção de caminhos — 04/12/2026
 Os dois OGGs e thunder-provenance.json estavam publicados sob assets/audio/weather/assets/audio/weather/. Movidos sem alteração de bytes para assets/audio/weather/, caminho exigido por _ensureThunderBank. Hashes Git, tamanhos e licença CC0 conferidos. Nenhum asset de Saphira publicado; pacote dragon-audio reservado a pedido do usuário até estabilização das animações. Trovões continuam subordinados ao estado climático existente. QA auditivo e paridade de deploy ainda exigem confirmação.
+
+## Expansão da fauna — perfis (04/12/2026)
+Perfis globais de chamadas por espécie: hen, rooster, cow, horse, donkey, deer, owl, eagle além de goat/songbird. Distância 3D, volume/cadência distintos, aves diurnas condicionadas à luz e chuva, coruja noturna, águia/coruja podem ser ouvidas acima do raio de passos. Mantido limite de uma chamada global e sem fallback vocal sintético. Ovelhas continuam no leito de rebanho. Sem novas gravações ou carregamentos inexistentes; futuras amostras específicas deverão passar por proveniência e integração ao banco. Perfil de galo permite vocalização diurna rara (não é gatilho de amanhecer); limiares/ganhos interpretativos, QA auditivo pendente. Nenhuma alteração em população, comportamento, dragões ou assets visuais.
