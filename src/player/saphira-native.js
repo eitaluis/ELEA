@@ -1,4 +1,4 @@
-import {V18_NATIVE,V24_NATIVE} from "./saphira-native-contract.mjs?v=saphira-v24-native-qa-20261204";
+import {V18_NATIVE,V24_NATIVE} from "./saphira-native-contract.mjs?v=saphira-v24-private-presence-v1-20261204";
 import {createV24Assist} from "./saphira-v24-assist.mjs?v=saphira-v24-native-qa-20261204";
 import {createCalibratedAssistPreview} from "./h12-mount-ik.js?v=h12-deep-preview-v2-20261203";
 import {inspectMountRig,createMountAssistPreview} from "./saphira-mount-assist.js?v=mount-assist-fit-v2-20261202";
@@ -32,18 +32,19 @@ function releaseShared(root){
  for(const image of images)image.close?.();
  root.removeFromParent();
 }
-export async function loadNativeSaphira(THREE,{invite,mobile,variant,fetcher=fetch,assetBase=document.baseURI}){
+export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVersion,qa=variant==="V24",fetcher=fetch,assetBase=document.baseURI}){
  const response=await fetcher(new URL("./api/private-assets/saphira",assetBase),{
   method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invite,quality:mobile?"mobile":"desktop",...(variant?{variant}:{})}),cache:"no-store",signal:AbortSignal.timeout(60000)
  });
  if(!response.ok){let message="Saphira indisponível no servidor privado.";try{message=(await response.json()).error||message;}catch{}throw Error(message);}
  const bytes=await response.arrayBuffer();
  const isV18=bytes.byteLength===V18_NATIVE.size;
- const isV24=variant==="V24";if(isV24&&bytes.byteLength!==V24_NATIVE.size)throw Error("Tamanho V24 incompatível.");
+ const isV24=bytes.byteLength===V24_NATIVE.size;if((variant==="V24"||expectedVersion==="V24")&&!isV24)throw Error("Tamanho V24 incompatível.");
  const candidate=isV24?V24_NATIVE:isV18?V18_NATIVE:null,isH12=!candidate;
  const description=validateLocalGlb(bytes,{allowV17QA:isV18,allowV24QA:isV24});
  if(candidate){const hash=await crypto.subtle.digest("SHA-256",bytes);const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");if(hex!==candidate.sha256||description.skins[0].joints.length!==candidate.joints)throw Error("Modelo "+candidate.version+" incompatível.");}
  const version=candidate?.version||"H12";
+ if(expectedVersion&&version!==expectedVersion)throw Error("Versão de Saphira diferente do servidor. Recarregue o jogo.");
  const gltf=await new GLTFLoader().parseAsync(bytes,""),base=gltf.scene;
  const textureBudget=mobile?limitModelTextures(base,1024):null;
  const clip=gltf.animations.find(a=>a.name===(candidate?.idle||CLIP));
@@ -76,14 +77,14 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,fetcher=fet
   const recallConfig=nativeRecallConfig(flightMode==="pose"?Math.max(44,radius):radius);
   if(isV24)Object.assign(recallConfig,{groundOnly:true,walkLimit:35,walkSpeed:1.6,nearDistance:radius+5,rings:[radius+8,radius+12,radius+18,radius+26]});
   function startV24Assist(side){
-   if(!["left","right"].includes(side)||action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle-or-invalid-side"};
+   if(!qa||!["left","right"].includes(side)||action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle-or-invalid-side"};
    mountPreview?.dispose();mixer.stopAllAction();
    const assist=mixer.clipAction(assistClips[side]);assist.reset().play();assist.paused=true;action="mount-assist";
    mountPreview=createV24Assist({side,sample(t){assist.time=t;mixer.update(0);},restore(){assist.stop();idleAction.reset().play();activeAction=idleAction;action="idle";mixer.update(0);}});
    return mountPreview.report;
   }
-  const instance={root,capabilities:{version,mount:false,mountPilot:isH12,mountAssist:isH12||isV24,walk:!!walk,flight:!!flight,recall:isH12||isV24,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,recallConfig},
-   setRecallState(state){if(mountPreview?.active())return false;const requested=walkAction&&state==="walk"?"walk":flightAction?recallVisualMode(state,flightMode):"idle",next=requested==="walk"?walkAction:requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
+  const instance={root,capabilities:{version,mount:false,mountPilot:isH12,mountAssist:isH12||isV24&&qa,walk:!!walk,flight:!!flight,recall:isH12||isV24&&qa,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,recallConfig},
+   setRecallState(state){if(mountPreview?.active())return false;const requested=walkAction&&qa&&state==="walk"?"walk":flightAction?recallVisualMode(state,flightMode):"idle",next=requested==="walk"?walkAction:requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
    preparePilotSeat(){if(!isH12||mountPreview?.active()||action!=="idle")return false;try{seatPilot=seatPilot||createH12SeatPilot(THREE,root,visual);return !!seatPilot?.point();}catch(e){seatPilot=null;return false;}},
    pilotSeatPoint(target){return seatPilot?.point(target)||null;},
    inspectMountRig(){return !isH12?{ok:false,reason:version+"-rider-not-calibrated"}:inspectMountRig(THREE,root,visual);},
@@ -92,7 +93,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,fetcher=fet
    raiseMountAssist(){return mountPreview?.raise()||false;},
    cancelMountAssist(){mountPreview?.dispose();mountPreview=null;},
    mountAssistActive(){return mountPreview?.active()||false;},
-   snapshot(){return {version,animation:action,idleClip:livingIdle.name,flight:!!flight,walk:!!walk,recall:isH12||isV24,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,mountAssist:mountPreview?.snapshot()||null};},
+   snapshot(){return {version,animation:action,idleClip:livingIdle.name,flight:!!flight,walk:!!walk,recall:isH12||isV24&&qa,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,mountAssist:mountPreview?.snapshot()||null};},
    update(dt){if(mountPreview?.active()){mountPreview.update(dt);return;}if(mountPreview){mountPreview.dispose();mountPreview=null;}mixer.update(dt);},dispose(){
    if(!instances.delete(instance))return;
    mountPreview?.dispose();mountPreview=null;

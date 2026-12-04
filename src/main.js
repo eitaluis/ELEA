@@ -2,7 +2,7 @@ import {createRegionalEnvironment,blendRegionalCinema} from "./core/regional-env
 import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook,cinematicRegionProfile} from "./core/cinematic-look.mjs?v=forest-light-parity-v1";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
-import {privateGameExpected,privateSoloRequested,privateV24Requested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=saphira-entry-presence-v1-20261204";
+import {privateGameExpected,privateSoloRequested,privateV24Requested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=saphira-v24-private-presence-v1-20261204";
 import {bootJournal} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
 import {uniqueGeometryBytes} from "./core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "./core/mobile-render-profile.mjs?v=mobile-renderer-2-integrated-20261203";
@@ -28,7 +28,7 @@ import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
 import {CompanionRecall} from "./core/companion-recall.js?v=saphira-entry-presence-v1-20261204";
 import {createReactiveWorld} from "./core/reactive-world.js?v=west-behavior-v2-20261202-torch-v1";
-import {PrivateSession} from "./multiplayer/client.mjs?v=inventory-shared-v1-20261203-torch-v1";
+import {PrivateSession} from "./multiplayer/client.mjs?v=saphira-v24-private-presence-v1-20261204";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=inventory-shared-v1-20261203-torch-v1";
 import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=inventory-shared-v1-20261203-torch-v1";
@@ -92,7 +92,7 @@ const scene = new THREE.Scene();
 const interiorPreview=!eastPreview&&new URLSearchParams(location.search).get("interiorPreview")==="1";
 const saphiraLocalQA=!eastPreview&&new URLSearchParams(location.search).get("saphiraPreview")==="1";
 let saphiraPreviewController=null;
-let privateSaphiraAvailable=false,nativeSaphiraFactory=null,nativeSaphiraInstance=null,nativeSaphiraPlacement=null;
+let privateSaphiraAvailable=false,serverSaphiraVersion=null,nativeSaphiraFactory=null,nativeSaphiraInstance=null,nativeSaphiraPlacement=null;
 const interiorLighting=createInteriorLightingPreview(THREE,scene,interiorPreview);
 // Blue fallback remains visible until the cloud panorama has loaded.
 scene.background = new THREE.Color(0x91b7d0);
@@ -249,7 +249,7 @@ const companionReady=()=>!!nativeSaphiraInstance?nativeSaphiraInstance.capabilit
 function recallSaphira(){
  if(nativeSaphiraInstance?.mountAssistActive())return false;
  if(!companionActive()||quickMenu.open()||combat?.ended||vitals.ratio("eragon")<=0||vitals.ratio("saphira")<=0)return false;
- if(!companionReady()){showNotice("Saphira: clipe de voo compatível ainda indisponível.");return false;}
+ if(!companionReady()){showNotice("Saphira: movimentos interativos ainda em calibração.");return false;}
  const requested=recall?.request()||false;
  if(requested&&["pose","compact-pilot"].includes(nativeSaphiraInstance?.capabilities.flightMode)&&recall?.inProgress())showNotice("Saphira ouviu · deslocamento aéreo experimental, sem batimento.");
  return requested;
@@ -636,6 +636,7 @@ async function prepareWorld() {
     if(nativeGameRequired&&!serverStatus){setLoading(96,"CONECTANDO AO SERVIDOR","Conectando a Alagaësia","O servidor gratuito pode precisar de um tempo para reativar. Sua jornada será preparada após a conexão.");serverStatus=await probeServer(65000);}
     const access=companionAccess({eastPreview,interiorPreview,saphiraLocalQA,serverStatus,publicSolo,privateSolo});
     onlineAvailable=!publicSolo&&!privateSolo&&access.online;privateSaphiraAvailable=!publicSolo&&access.privateSaphira;
+    serverSaphiraVersion=serverStatus?.saphiraVersion||null;
     if(nativeGameRequired&&!privateSaphiraAvailable)throw Error("Servidor privado de Saphira indisponível. Recarregue para tentar novamente; o jogo não iniciará com o marcador cinza.");
     if(!publicSolo&&(onlineAvailable||privateSaphiraAvailable))lobby.show({privateSaphira:privateSaphiraAvailable,onlineAllowed:onlineAvailable,publicSolo});
     registerTestDestinations();
@@ -684,10 +685,10 @@ startButton.addEventListener("click", async () => {
     let placement=null,nativeModule=null;
     if(!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
-      lobby.status(privateV24?"Carregando Saphira V24 · QA solo privado…":"Carregando Saphira do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-v24-native-qa-20261204");
+      lobby.status(privateV24?"Carregando Saphira V24 · QA solo privado…":serverSaphiraVersion==="V24"?"Carregando Saphira V24…":"Carregando Saphira do servidor…");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-v24-private-presence-v1-20261204");
       bootJournal.mark("native-saphira");
-      const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase,variant:privateV24?"V24":undefined});
+      const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase,variant:privateV24?"V24":undefined,expectedVersion:privateV24?"V24":serverSaphiraVersion,qa:privateV24});
       if(disposed){loaded.dispose();return;}
       nativeSaphiraFactory=loaded;
       nativeSaphiraPlacement=(city,origin,safePoint)=>nativeModule.placeNativeSaphira(city,origin,safePoint,loaded.placementRadius());
@@ -710,7 +711,7 @@ startButton.addEventListener("click", async () => {
       if(!choice.invite)throw Error("Informe seu convite individual.");
       remoteActors=new RemoteActors(THREE,scene,eragon,saphira,nativeSaphiraFactory,fireFixtures,p=>roomAt(city?.interiorZones||[],p)?.id||null);
       multiplayer=new PrivateSession({onSnapshot:applyNetworkSnapshot,onStatus:networkStatus,onLost:networkLost});
-      const joined=await multiplayer.join(choice.invite,choice.character,currentRegion.id);
+      const joined=await multiplayer.join(choice.invite,choice.character,currentRegion.id,nativeSaphiraFactory?.stats?.version);
       const ownInventory=joined.players?.find(p=>p.id===joined.id)?.inventory;
       if(choice.character==="eragon"&&ownInventory){const session=multiplayer;inventory.bindNetwork((action,item)=>session.inventoryAction(action,item));void inventory.applyReplica(ownInventory);}
       if(disposed){stopOnline();return;}

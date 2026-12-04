@@ -16,14 +16,17 @@ export function privateAssetConfig(env=process.env){
   if(env.ELEA_SAPHIRA_PRIVATE_ENABLED!=="1")return null;
   const {ELEA_SAPHIRA_PRIVATE_REPO:repo,ELEA_SAPHIRA_PRIVATE_REF:ref,ELEA_SAPHIRA_PRIVATE_TOKEN:token,ELEA_SAPHIRA_ALLOWED_SLOTS:slots}=env;
   if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo||"")||!/^[0-9a-f]{40}$/i.test(ref||"")||!token||!/^([123])(?:,[123])*$/.test(slots||""))return null;
-  const version=nativeVariant(env.ELEA_SAPHIRA_VARIANT);if(!version)return null;
+  const configuredVersion=nativeVariant(env.ELEA_SAPHIRA_VARIANT);if(!configuredVersion)return null;
   const candidateRef=/^[0-9a-f]{40}$/i.test(env.ELEA_SAPHIRA_V24_REF||"")?env.ELEA_SAPHIRA_V24_REF:null;
+  // Owner-requested private visual rollout: use the already configured exact V24 pin in both normal modes.
+  // A missing V24 pin cannot satisfy an explicitly configured V24 deployment.
+  const version=candidateRef?"V24":configuredVersion;if(version==="V24"&&!candidateRef)return null;
   return {repo,ref,token,version,candidateRef,slots:[...new Set(slots.split(",").map(Number))]};
 }
 export function createPrivateSaphira({invites,config,fetcher=fetch,manifest}){
   if(!config)return null;
-  const version=nativeVariant(config.version);if(!version)return null;
-  manifest=manifest||(version==="V18"?SAPHIRA_V18:SAPHIRA_H12);
+  const version=nativeVariant(config.version);if(!version||version==="V24"&&!config.candidateRef)return null;
+  manifest=manifest||(version==="V24"?SAPHIRA_V24:version==="V18"?SAPHIRA_V18:SAPHIRA_H12);
   const hashes=validateInvites(invites).map(digest),allowed=new Set(config.slots),cache=new Map();
   function authorize(invite){
     if(!validInvite(invite))throw new RoomError(403,"Convite não autorizado.");
@@ -49,7 +52,7 @@ export function createPrivateSaphira({invites,config,fetcher=fetch,manifest}){
     authorize(invite);
     if(quality!=="desktop"&&quality!=="mobile")throw new RoomError(400,"Qualidade inválida.");
     if(variant!==undefined&&variant!=="V24")throw new RoomError(400,"Variante inválida.");
-    const candidate=variant==="V24";if(candidate&&!config.candidateRef)throw new RoomError(404,"V24 de teste não configurada.");
+    const candidate=variant==="V24"||version==="V24";if(candidate&&!config.candidateRef)throw new RoomError(404,"V24 de teste não configurada.");
     const key=candidate?"V24":quality,meta=candidate?SAPHIRA_V24[quality]:manifest[quality],ref=candidate?config.candidateRef:config.ref;
     if(!cache.has(key))cache.set(key,download(meta,ref).catch(e=>{cache.delete(key);throw e instanceof RoomError?e:new RoomError(503,"Modelo privado indisponível.");}));
     return await cache.get(key);

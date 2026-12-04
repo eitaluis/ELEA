@@ -48,3 +48,15 @@ test("V24 remains explicit, separately pinned, authorized and fails closed",asyn
  await assert.rejects(s.load({invite:invites[0],quality:"desktop",variant:"V24"}),{status:503});assert.match(calls[0],new RegExp("Saphira_V24_neck_mount_QA.glb\\?ref="+candidateRef));
  assert.deepEqual(await s.load({invite:invites[0],quality:"desktop"}),bytes);assert.match(calls[1],new RegExp("fixture.glb\\?ref="+config.ref));
 });
+
+
+test("configured V24 pin becomes the standard authorized model and uses the same exact file in both modes/qualities",async()=>{
+ const candidateRef="b".repeat(40),env={ELEA_SAPHIRA_PRIVATE_ENABLED:"1",ELEA_SAPHIRA_PRIVATE_REPO:"owner/private-assets",ELEA_SAPHIRA_PRIVATE_REF:"a".repeat(40),ELEA_SAPHIRA_PRIVATE_TOKEN:"test",ELEA_SAPHIRA_ALLOWED_SLOTS:"1",ELEA_SAPHIRA_VARIANT:"H12",ELEA_SAPHIRA_V24_REF:candidateRef};
+ const c=privateAssetConfig(env);assert.equal(c.version,"V24");assert.equal(c.candidateRef,candidateRef);
+ assert.equal(privateAssetConfig({...env,ELEA_SAPHIRA_VARIANT:"V24",ELEA_SAPHIRA_V24_REF:""}),null);
+ const calls=[];const s=createPrivateSaphira({invites,config:c,fetcher:async url=>{calls.push(url);return new Response(bytes);}});assert.equal(s.version,"V24");
+ await assert.rejects(s.load({invite:invites[1],quality:"desktop"}),{status:403});assert.equal(calls.length,0);
+ for(const quality of ["desktop","mobile"])await assert.rejects(s.load({invite:invites[0],quality}),{status:503});
+ assert.equal(calls.length,2);for(const url of calls)assert.match(url,new RegExp("Saphira_V24_neck_mount_QA.glb\\?ref="+candidateRef));
+ assert.equal(createPrivateSaphira({invites,config:{...config,version:"V24"}}),null);
+});

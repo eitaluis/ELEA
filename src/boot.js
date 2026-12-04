@@ -1,5 +1,5 @@
 import {bindLoadingPresentation} from "./ui/loading-presentation.mjs?v=elea-ui-a-v1-20261203";
-import {privateSoloEntryURL} from "./core/private-game-entry.mjs?v=saphira-entry-presence-v1-20261204";
+import {privateSoloEntryURL} from "./core/private-game-entry.mjs?v=saphira-v24-private-presence-v1-20261204";
 import {offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {bootJournal,interruptedEntry} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
 import {activeRegion} from "./core/region-preview.mjs?v=palancar-arrival-residency-v1-20261203";
@@ -33,7 +33,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=saphira-entry-presence-v1-20261204");
+      await import("./main.js?v=saphira-v24-private-presence-v1-20261204");
     } catch (error) {
       bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";

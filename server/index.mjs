@@ -28,7 +28,7 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null,privateEn
   const pack=privateEncounters?.list();
   const encounterDefs=pack?.layout?.validated?prepareEncounterRoster({pack,layout:pack.layout,authorization:{privateSession:true,authorizedByServer:true,publicReleaseVerified:pack.publicationMode==="owner-requested-unverified-v07"},verifiedSpecies:new Set(pack.species.map(s=>s.id))}):[];
   const encounterSimulation=encounterDefs.length?createEncounterSimulation(encounterDefs,{now:now||Date.now}):null;
-  const room=createRoom({invites,now,ttl,encounterSimulation});
+  const room=createRoom({invites,now,ttl,encounterSimulation,saphiraVersion:privateSaphira?.version||null});
   const allowed=new Set(origins),attempts=new Map(),failures=new Map();
   const server=http.createServer(async(req,res)=>{
     const origin=req.headers.origin;

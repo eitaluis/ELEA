@@ -26,5 +26,5 @@ export function privateSoloEntryURL(href,variant){
  return target.href;
 }
 
-// V24 is a private solo QA choice, never multiplayer or public Pages.
+// Explicit private solo QA action choice; the V24 visual itself may be the authorized server default.
 export function privateV24Requested(href){return privateSoloRequested(href)&&new URL(href).searchParams.get("saphira")==="V24";}

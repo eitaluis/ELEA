@@ -84,3 +84,14 @@ test("experimental mounted flag is optional, bounded and Eragon-only",()=>{
  room.sync(a.token,{seq:0,state:mounted});assert.equal(room.sync(b.token,{seq:0,state}).players.find(p=>p.id===a.id).state.rider.mounted,true);
  time=100;assert.throws(()=>room.sync(b.token,{seq:1,state:mounted}),{status:400});
 });
+
+
+test("V24 private room rejects stale actor version and blocks uncalibrated mount/flight while sharing idle transforms",()=>{
+ const room=createRoom({invites,saphiraVersion:"V24",now:()=>100});
+ assert.throws(()=>join(room,0,"eragon"),{status:409});
+ const a=room.join({invite:invites[0],character:"eragon",protocol:1,saphiraVersion:"V24"}),b=room.join({invite:invites[1],character:"arya",protocol:1,saphiraVersion:"V24"});
+ assert.throws(()=>room.sync(a.token,{seq:0,state:{...state,dragon:{...state.dragon,animation:"fly"}}}),{status:400});
+ assert.throws(()=>room.sync(a.token,{seq:0,state:{...state,rider:{position:[4,13,6],yaw:0,mounted:true}}}),{status:400});
+ const idle={...state,dragon:{...state.dragon,animation:"idle"}};room.sync(a.token,{seq:0,state:idle});
+ assert.deepEqual(room.sync(b.token,{seq:0,state}).players.find(p=>p.id===a.id).state,idle);
+});

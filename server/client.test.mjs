@@ -22,3 +22,9 @@ test("three independent clients join, exchange and leave",async t=>{
 });
 
 test("client joins the forest with regional state and does not receive Palancar peers",async t=>{const invites=["a".repeat(43),"b".repeat(43),"c".repeat(43)];const api=createApi({invites,origins:["http://localhost:8787"]});await new Promise(r=>api.listen(0,"127.0.0.1",r));const base="http://127.0.0.1:"+api.address().port;const a=new PrivateSession({base}),b=new PrivateSession({base});t.after(async()=>{await Promise.all([a.close(),b.close()]);await new Promise(r=>api.close(r));});await a.join(invites[0],"eragon");const forest="du-weldenvarden-west";const joined=await b.join(invites[1],"arya",forest);assert.deepEqual(joined.players.map(p=>p.character),["arya"]);const state={scene:forest,rider:{position:[1,2,3],yaw:0},dragon:{position:[4,5,6],yaw:0}};const snap=await b.request("/api/sync",{seq:0,state,doors:["test-forest"]});assert.deepEqual(snap.doors,["test-forest"]);assert.deepEqual(snap.players.map(p=>p.character),["arya"]);assert.equal(snap.players[0].state.scene,forest);});
+
+
+test("private client sends the loaded actor version in the join handshake",async()=>{
+ let body;const c=new PrivateSession({base:"https://example.test",fetcher:async(_,options)=>{body=JSON.parse(options.body);return new Response(JSON.stringify({token:"test",id:"test",players:[]}));}});
+ await c.join("test-invite","eragon","palancar","V24");assert.equal(body.saphiraVersion,"V24");assert.equal(body.protocol,1);
+});
