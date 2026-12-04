@@ -1,4 +1,5 @@
-import {V18_NATIVE} from "./saphira-native-contract.mjs?v=saphira-native-variant-v18-20261203";
+import {V18_NATIVE,V24_NATIVE} from "./saphira-native-contract.mjs?v=saphira-v24-native-qa-20261204";
+import {createV24Assist} from "./saphira-v24-assist.mjs?v=saphira-v24-native-qa-20261204";
 import {createCalibratedAssistPreview} from "./h12-mount-ik.js?v=h12-deep-preview-v2-20261203";
 import {inspectMountRig,createMountAssistPreview} from "./saphira-mount-assist.js?v=mount-assist-fit-v2-20261202";
 import {summarizePoseBounds} from "./saphira-envelope.js?v=saphira-envelope-qa-v1-20261202";
@@ -31,27 +32,32 @@ function releaseShared(root){
  for(const image of images)image.close?.();
  root.removeFromParent();
 }
-export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch,assetBase=document.baseURI}){
+export async function loadNativeSaphira(THREE,{invite,mobile,variant,fetcher=fetch,assetBase=document.baseURI}){
  const response=await fetcher(new URL("./api/private-assets/saphira",assetBase),{
-  method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invite,quality:mobile?"mobile":"desktop"}),cache:"no-store",signal:AbortSignal.timeout(60000)
+  method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invite,quality:mobile?"mobile":"desktop",...(variant?{variant}:{})}),cache:"no-store",signal:AbortSignal.timeout(60000)
  });
  if(!response.ok){let message="Saphira indisponível no servidor privado.";try{message=(await response.json()).error||message;}catch{}throw Error(message);}
  const bytes=await response.arrayBuffer();
  const isV18=bytes.byteLength===V18_NATIVE.size;
- const description=validateLocalGlb(bytes,{allowV17QA:isV18});
- if(isV18){const hash=await crypto.subtle.digest("SHA-256",bytes);const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");if(hex!==V18_NATIVE.sha256||description.skins[0].joints.length!==V18_NATIVE.joints)throw Error("Modelo V18 incompatível.");}
- const version=isV18?"V18":"H12";
+ const isV24=variant==="V24";if(isV24&&bytes.byteLength!==V24_NATIVE.size)throw Error("Tamanho V24 incompatível.");
+ const candidate=isV24?V24_NATIVE:isV18?V18_NATIVE:null,isH12=!candidate;
+ const description=validateLocalGlb(bytes,{allowV17QA:isV18,allowV24QA:isV24});
+ if(candidate){const hash=await crypto.subtle.digest("SHA-256",bytes);const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");if(hex!==candidate.sha256||description.skins[0].joints.length!==candidate.joints)throw Error("Modelo "+candidate.version+" incompatível.");}
+ const version=candidate?.version||"H12";
  const gltf=await new GLTFLoader().parseAsync(bytes,""),base=gltf.scene;
  const textureBudget=mobile?limitModelTextures(base,1024):null;
- const clip=gltf.animations.find(a=>a.name===(isV18?V18_NATIVE.idle:CLIP));
+ const clip=gltf.animations.find(a=>a.name===(candidate?.idle||CLIP));
  let boneCount=0,meshCount=0,disposed=false;
  base.traverse(o=>{if(o.isBone)boneCount++;if(o.isMesh){meshCount++;o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;}});
- if(!clip||boneCount!==(isV18?V18_NATIVE.joints:350)||!meshCount){releaseShared(base);throw Error("Rig de Saphira incompatível.");}
+ if(!clip||boneCount!==(candidate?.joints||350)||!meshCount){releaseShared(base);throw Error("Rig de Saphira incompatível.");}
  const rootNames=[];base.traverse(o=>{if(!o.parent||o.parent===base||o.isBone&&!o.parent?.isBone)rootNames.push(o.name);});
- const flight=isV18?null:nativeFlightClip(gltf.animations,rootNames);
- const poseFlight=!isV18&&!flight?nativeFlightPoseClip(gltf.animations):null;
+ const flight=isH12?nativeFlightClip(gltf.animations,rootNames):null;
+ const poseFlight=isH12&&!flight?nativeFlightPoseClip(gltf.animations):null;
  const flightMode=flight?"animated":poseFlight?"pose":null;
- const livingIdle=isV18?clip:(buildLivingIdle(THREE,clip,base)||clip);
+ const livingIdle=isH12?(buildLivingIdle(THREE,clip,base)||clip):clip;
+ const walk=isV24?gltf.animations.find(a=>a.name===V24_NATIVE.walk):null;
+ const assistClips=isV24?Object.fromEntries(["left","right"].map(k=>[k,gltf.animations.find(a=>a.name===V24_NATIVE[k])])):null;
+ if(isV24&&(!walk||!assistClips.left||!assistClips.right)){releaseShared(base);throw Error("Clipes V24 incompatíveis.");}
  const instances=new Set();
  const stats={status:"native-saphira-"+version.toLowerCase()+"-candidate",version,finalAsset:false,boneCount,meshCount,fileBytes:bytes.byteLength,clips:[...gltf.animations.map(a=>a.name),...(livingIdle===clip?[]:[livingIdle.name])],distribution:"authorized-private-server",quality:mobile?"mobile":"desktop",textureBudget};
  function create(){
@@ -61,22 +67,32 @@ export async function loadNativeSaphira(THREE,{invite,mobile,fetcher=fetch,asset
   // GLB faces -Z; shared companion runtime uses +X as forward.
   visual.rotation.y=-Math.PI/2;root.add(visual);
   const idleAction=mixer.clipAction(livingIdle),flightAction=(flight||poseFlight)?mixer.clipAction(flight||poseFlight):null;
+  const walkAction=walk?mixer.clipAction(walk):null;
   let activeAction=idleAction,action="idle",mountPreview=null,seatPilot=null;idleAction.play();mixer.update(0);root.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(root,true);
   if(!Number.isFinite(box.min.y)){mixer.stopAllAction();root.remove(visual);throw Error("Limites de Saphira inválidos.");}
-  visual.position.y-=box.min.y;
-  const radius=Math.max(isV18?V18_NATIVE.radius:36,Math.hypot(Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),Math.max(Math.abs(box.min.z),Math.abs(box.max.z)))+2);
-  const instance={root,capabilities:{version,mount:false,mountPilot:!isV18,mountAssist:!isV18,flight:!!flight,recall:!isV18,flightMode:flightMode||(!isV18?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,recallConfig:nativeRecallConfig(flightMode==="pose"?Math.max(44,radius):radius)},
-   setRecallState(state){if(mountPreview?.active())return false;const requested=flightAction?recallVisualMode(state,flightMode):"idle",next=requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
-   preparePilotSeat(){if(isV18||mountPreview?.active()||action!=="idle")return false;try{seatPilot=seatPilot||createH12SeatPilot(THREE,root,visual);return !!seatPilot?.point();}catch(e){seatPilot=null;return false;}},
+  if(!isV24)visual.position.y-=box.min.y;
+  const radius=Math.max(candidate?.radius||36,Math.hypot(Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),Math.max(Math.abs(box.min.z),Math.abs(box.max.z)))+2);
+  const recallConfig=nativeRecallConfig(flightMode==="pose"?Math.max(44,radius):radius);
+  if(isV24)Object.assign(recallConfig,{groundOnly:true,walkLimit:35,walkSpeed:1.6,nearDistance:radius+5,rings:[radius+8,radius+12,radius+18,radius+26]});
+  function startV24Assist(side){
+   if(!["left","right"].includes(side)||action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle-or-invalid-side"};
+   mountPreview?.dispose();mixer.stopAllAction();
+   const assist=mixer.clipAction(assistClips[side]);assist.reset().play();assist.paused=true;action="mount-assist";
+   mountPreview=createV24Assist({side,sample(t){assist.time=t;mixer.update(0);},restore(){assist.stop();idleAction.reset().play();activeAction=idleAction;action="idle";mixer.update(0);}});
+   return mountPreview.report;
+  }
+  const instance={root,capabilities:{version,mount:false,mountPilot:isH12,mountAssist:isH12||isV24,walk:!!walk,flight:!!flight,recall:isH12||isV24,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,recallConfig},
+   setRecallState(state){if(mountPreview?.active())return false;const requested=walkAction&&state==="walk"?"walk":flightAction?recallVisualMode(state,flightMode):"idle",next=requested==="walk"?walkAction:requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}return true;},
+   preparePilotSeat(){if(!isH12||mountPreview?.active()||action!=="idle")return false;try{seatPilot=seatPilot||createH12SeatPilot(THREE,root,visual);return !!seatPilot?.point();}catch(e){seatPilot=null;return false;}},
    pilotSeatPoint(target){return seatPilot?.point(target)||null;},
-   inspectMountRig(){return isV18?{ok:false,reason:"V18-mount-not-calibrated"}:inspectMountRig(THREE,root,visual);},
-   previewMountAssist(profile){if(isV18)return {ok:false,reason:"V18-mount-not-calibrated"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();const p=createMountAssistPreview(THREE,root,visual,profile);if(!p.report.ok){p.dispose();return p.report;}mountPreview=p;return p.report;},
-   previewCalibratedMountAssist(side,deep=false){if(isV18)return {ok:false,reason:"V18-mount-not-calibrated"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();mountPreview=null;const p=createCalibratedAssistPreview(THREE,root,visual,side,deep);if(!p.report.ok)return p.report;mountPreview=p;return p.report;},
+   inspectMountRig(){return !isH12?{ok:false,reason:version+"-rider-not-calibrated"}:inspectMountRig(THREE,root,visual);},
+   previewMountAssist(profile){if(!isH12)return {ok:false,reason:version+"-use-calibrated-candidate"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();const p=createMountAssistPreview(THREE,root,visual,profile);if(!p.report.ok){p.dispose();return p.report;}mountPreview=p;return p.report;},
+   previewCalibratedMountAssist(side,deep=false){if(isV24)return startV24Assist(side);if(!isH12)return {ok:false,reason:version+"-mount-not-calibrated"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();mountPreview=null;const p=createCalibratedAssistPreview(THREE,root,visual,side,deep);if(!p.report.ok)return p.report;mountPreview=p;return p.report;},
    raiseMountAssist(){return mountPreview?.raise()||false;},
    cancelMountAssist(){mountPreview?.dispose();mountPreview=null;},
    mountAssistActive(){return mountPreview?.active()||false;},
-   snapshot(){return {version,animation:action,idleClip:livingIdle.name,flight:!!flight,recall:!isV18,flightMode:flightMode||(!isV18?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,mountAssist:mountPreview?.snapshot()||null};},
+   snapshot(){return {version,animation:action,idleClip:livingIdle.name,flight:!!flight,walk:!!walk,recall:isH12||isV24,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,mountAssist:mountPreview?.snapshot()||null};},
    update(dt){if(mountPreview?.active()){mountPreview.update(dt);return;}if(mountPreview){mountPreview.dispose();mountPreview=null;}mixer.update(dt);},dispose(){
    if(!instances.delete(instance))return;
    mountPreview?.dispose();mountPreview=null;

@@ -1,3 +1,6 @@
 // Shared V18 contract; no model bytes or credentials in this repository.
 export const V18_NATIVE=Object.freeze({version:"V18",file:"Saphira_V18_rig_QA.glb",size:8936984,sha256:"ba8b1efa70512e99f377787929f6e0b1cca2390660eb87c2aacb34071f3af226",joints:25,idle:"V17_Ground_Idle",radius:38});
 export function nativeVariant(value){if(value===undefined||value===""||value==="H12")return "H12";return value==="V18"?"V18":null;}
+
+// Explicit authorized solo candidate; never selected by the global production variant.
+export const V24_NATIVE=Object.freeze({version:"V24",file:"Saphira_V24_neck_mount_QA.glb",size:12407212,sha256:"34b950263faf2256f90b6beeeb96b311f745ca53119500a3dc1c5a91857e2894",joints:41,idle:"V17_Ground_Idle",walk:"V22_Walk_4Beat_QA",left:"V24_Chest_Neck_Assist_Left_QA",right:"V24_Chest_Neck_Assist_Right_QA",radius:38});

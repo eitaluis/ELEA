@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {createApi} from "./index.mjs";
-import {privateAssetConfig,createPrivateSaphira,SAPHIRA_H12,SAPHIRA_V18} from "./private-saphira.mjs";
+import {privateAssetConfig,createPrivateSaphira,SAPHIRA_H12,SAPHIRA_V18,SAPHIRA_V24} from "./private-saphira.mjs";
 const invites=["a".repeat(43),"b".repeat(43),"c".repeat(43)];
 const config={repo:"owner/private-assets",ref:"a".repeat(40),token:"test-only",slots:[1,2,3]};
 const bytes=Buffer.alloc(20);bytes.writeUInt32LE(0x46546c67,0);bytes.writeUInt32LE(2,4);bytes.writeUInt32LE(bytes.length,8);
@@ -36,4 +36,15 @@ test("native variant is explicit and fail-closed; V18 uses one exact file on bot
  const env={ELEA_SAPHIRA_PRIVATE_ENABLED:"1",ELEA_SAPHIRA_PRIVATE_REPO:"owner/private-assets",ELEA_SAPHIRA_PRIVATE_REF:"a".repeat(40),ELEA_SAPHIRA_PRIVATE_TOKEN:"test",ELEA_SAPHIRA_ALLOWED_SLOTS:"1,2,3"};
  assert.equal(privateAssetConfig(env).version,"H12");assert.equal(privateAssetConfig({...env,ELEA_SAPHIRA_VARIANT:"V18"}).version,"V18");assert.equal(privateAssetConfig({...env,ELEA_SAPHIRA_VARIANT:"V19"}),null);
  assert.equal(createPrivateSaphira({invites,config}).version,"H12");assert.equal(createPrivateSaphira({invites,config:{...config,version:"V18"}}).version,"V18");assert.equal(SAPHIRA_V18.desktop,SAPHIRA_V18.mobile);assert.notEqual(SAPHIRA_V18.desktop.sha256,SAPHIRA_H12.desktop.sha256);
+});
+
+
+test("V24 remains explicit, separately pinned, authorized and fails closed",async()=>{
+ const calls=[];const fetcher=async url=>{calls.push(url);return new Response(bytes);};const manifest={desktop:meta,mobile:meta};
+ const off=createPrivateSaphira({invites,config,manifest,fetcher});await assert.rejects(off.load({invite:invites[0],quality:"desktop",variant:"V24"}),{status:404});assert.equal(calls.length,0);
+ const candidateRef="b".repeat(40);const s=createPrivateSaphira({invites,config:{...config,slots:[1],candidateRef},manifest,fetcher});assert.equal(s.version,"H12");assert.equal(s.candidateV24,true);assert.equal(SAPHIRA_V24.desktop,SAPHIRA_V24.mobile);
+ await assert.rejects(s.load({invite:invites[1],quality:"mobile",variant:"V24"}),{status:403});assert.equal(calls.length,0);
+ await assert.rejects(s.load({invite:invites[0],quality:"desktop",variant:"other"}),{status:400});assert.equal(calls.length,0);
+ await assert.rejects(s.load({invite:invites[0],quality:"desktop",variant:"V24"}),{status:503});assert.match(calls[0],new RegExp("Saphira_V24_neck_mount_QA.glb\\?ref="+candidateRef));
+ assert.deepEqual(await s.load({invite:invites[0],quality:"desktop"}),bytes);assert.match(calls[1],new RegExp("fixture.glb\\?ref="+config.ref));
 });
