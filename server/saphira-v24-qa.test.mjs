@@ -30,3 +30,12 @@ test("V24 never flies around blocked path or steep terrain",()=>{
  const b=ground();b.r.heightAt=x=>x*.9;assert.equal(b.r.request(),false);assert.equal(b.r.state,"blocked");
  b.r.configure({temporaryProxy:true});assert.equal(b.r.groundOnly,false);assert.equal(b.r.walkSpeed,4.4);
 });
+
+
+test("public marker starts at a nearby clear point without moving native actors",()=>{
+ const {root,r}=ground();r.temporaryProxy=true;r.groundOnly=false;r.rings=[7,10];r.occupied=(x,z,radius)=>Math.hypot(x-25,z)<radius+.34;
+ assert.equal(r.placeInitialProxy(),true);assert.ok(Math.hypot(root.position.x-25,root.position.z)<=10.01);assert.equal(root.position.y,0);assert.equal(r.state,"idle");assert.equal(r.destination,null);
+ const native=ground();assert.equal(native.r.placeInitialProxy(),false);assert.deepEqual(native.root.position,{x:0,y:0,z:0});
+ const blocked=ground();blocked.r.temporaryProxy=true;blocked.r.occupied=()=>true;assert.equal(blocked.r.placeInitialProxy(),false);assert.deepEqual(blocked.root.position,{x:0,y:0,z:0});
+ r.state="walk";const before={...root.position};assert.equal(r.placeInitialProxy(),false);assert.deepEqual(root.position,before);
+});

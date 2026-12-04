@@ -18,10 +18,11 @@ export function companionAccess({eastPreview=false,interiorPreview=false,saphira
 }
 
 // Explicit link: the public origin remains invite-free and never redirects.
-export function privateSoloEntryURL(href){
+export function privateSoloEntryURL(href,variant){
  const u=new URL(href);if(!isPagesSolo(href)||["interiorPreview","saphiraPreview","eastLinkQA"].some(k=>u.searchParams.get(k)==="1"))return null;
  const target=new URL("/",PRIVATE_ORIGIN);target.searchParams.set("mode","solo");
  if(u.searchParams.get("region")==="du-weldenvarden-west")target.searchParams.set("region","du-weldenvarden-west");
+ if(variant==="V24")target.searchParams.set("saphira","V24");
  return target.href;
 }
 

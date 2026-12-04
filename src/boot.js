@@ -1,5 +1,5 @@
 import {bindLoadingPresentation} from "./ui/loading-presentation.mjs?v=elea-ui-a-v1-20261203";
-import {privateSoloEntryURL} from "./core/private-game-entry.mjs?v=saphira-v24-native-qa-20261204";
+import {privateSoloEntryURL} from "./core/private-game-entry.mjs?v=saphira-entry-presence-v1-20261204";
 import {offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {bootJournal,interruptedEntry} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
 import {activeRegion} from "./core/region-preview.mjs?v=palancar-arrival-residency-v1-20261203";
@@ -22,7 +22,8 @@ const privateSoloLink=privateSoloEntryURL(location.href);
 if(privateSoloLink&&startButton){
  const link=document.createElement("a");link.href=privateSoloLink;link.textContent="Jogar solo com Saphira 3D";link.style.cssText="display:block;margin:12px 0;color:inherit;text-decoration:underline";
  const note=document.createElement("p");note.textContent="Prévia pública: Saphira provisória. O modo solo privado carrega o dragão 3D com seu convite.";note.style.cssText="font-size:12px;line-height:1.4;margin:8px 0";
- startButton.before(note,link);
+ const qaLink=document.createElement("a");qaLink.href=privateSoloEntryURL(location.href,"V24");qaLink.textContent="Testar Saphira V24 (solo privado · QA)";qaLink.style.cssText=link.style.cssText;
+ startButton.before(note,link,qaLink);
 }
 function beginBoot(){
 // Regional preload starts after the import map has been registered.
@@ -32,7 +33,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=saphira-v24-native-qa-20261204");
+      await import("./main.js?v=saphira-entry-presence-v1-20261204");
     } catch (error) {
       bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";

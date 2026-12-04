@@ -38,6 +38,15 @@ export class CompanionRecall {
     this.playerAtPlan={x:p.x,z:p.z};
     return best;
   }
+  // Initial public marker only: choose a safe nearby position before the player enters.
+  // Never teleport an active companion or a native model.
+  placeInitialProxy(){
+    if(!this.temporaryProxy||this.state!=="idle")return false;
+    const p=this.choose();this.reset();
+    if(!p)return false;
+    Object.assign(this.root.position,p);
+    return true;
+  }
   lineClear(a,b){
     const n=Math.max(1,Math.ceil(this.dist(a,b)/.8));
     for(let i=0;i<=n;i++){const t=i/n;if(!this.clear(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t,this.groundOnly))return false;}

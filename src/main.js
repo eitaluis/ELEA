@@ -2,7 +2,7 @@ import {createRegionalEnvironment,blendRegionalCinema} from "./core/regional-env
 import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook,cinematicRegionProfile} from "./core/cinematic-look.mjs?v=forest-light-parity-v1";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
-import {privateGameExpected,privateSoloRequested,privateV24Requested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=saphira-v24-native-qa-20261204";
+import {privateGameExpected,privateSoloRequested,privateV24Requested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=saphira-entry-presence-v1-20261204";
 import {bootJournal} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
 import {uniqueGeometryBytes} from "./core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "./core/mobile-render-profile.mjs?v=mobile-renderer-2-integrated-20261203";
@@ -26,7 +26,7 @@ import {createRenderPipeline,createTrackingShadows} from "./core/render-pipeline
 import * as THREE from "three";
 import {bindSceneEquipment} from "./core/scene-equipment.js?v=forge-pickup-20261201";
 import {CompanionDefense} from "./core/companion-defense.js?v=saphira-native-recall-20261202";
-import {CompanionRecall} from "./core/companion-recall.js?v=saphira-v24-native-qa-20261204";
+import {CompanionRecall} from "./core/companion-recall.js?v=saphira-entry-presence-v1-20261204";
 import {createReactiveWorld} from "./core/reactive-world.js?v=west-behavior-v2-20261202-torch-v1";
 import {PrivateSession} from "./multiplayer/client.mjs?v=inventory-shared-v1-20261203-torch-v1";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=inventory-shared-v1-20261203-torch-v1";
@@ -605,6 +605,9 @@ async function prepareWorld() {
         (npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius)||
         [...(remoteActors?.peers.values()||[])].some(p=>Math.hypot(p.rider.root.position.x-x,p.rider.root.position.z-z)<r+.34),
       canMove:()=>companionActive()&&!nativeSaphiraInstance?.mountAssistActive()&&!quickMenu.open()&&!combat?.ended&&vitals.ratio("saphira")>0&&vitals.ratio("eragon")>0&&companionReady(),notify:showNotice});
+    // Palancar's old marker spawn (12,33) was ~29.5 m from Eragon's entry (0,60).
+    // Keep the existing proxy only; native authorized placement and explicit QA remain unchanged.
+    if(publicSolo&&!eastPreview&&!eastLinkQA&&!interiorPreview&&!saphiraLocalQA)recall?.placeInitialProxy();
     installMountedFlightPilot();
     if(recall)defense=new CompanionDefense({combat,recall,active:()=>reactiveActive()&&!quickMenu.open()&&companionReady()&&nativeSaphiraInstance?.capabilities.version!=="V24",notify:showNotice});
     equipment=bindSceneEquipment({THREE,city,combat,interactions,npcs,notify:showNotice,active:reactiveActive});

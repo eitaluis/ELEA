@@ -41,3 +41,15 @@ test("explicit private solo link preserves forest and strips QA or secrets",()=>
 });
 
 test("forest multiplayer only enabled when the current host advertises it",()=>{const serverStatus={protocol:1,privateSaphira:true,multiplayerRegions:["palancar","du-weldenvarden-west"]};assert.deepEqual(companionAccess({eastPreview:true,serverStatus}),{online:true,privateSaphira:true});assert.deepEqual(companionAccess({eastPreview:true,privateSolo:true,serverStatus}),{online:false,privateSaphira:true});assert.deepEqual(companionAccess({eastPreview:true,publicSolo:true,serverStatus}),{online:false,privateSaphira:false});});
+
+
+test("explicit V24 link is opt-in and never carries authorization",()=>{
+ const base="https://eitaluis.github.io/ELEA/";
+ assert.equal(privateSoloEntryURL(base,"V24"),PRIVATE_ORIGIN+"/?mode=solo&saphira=V24");
+ const u=new URL(privateSoloEntryURL(base+"?region=du-weldenvarden-west&invite=secret","V24"));
+ assert.equal(u.searchParams.get("region"),"du-weldenvarden-west");assert.equal(u.searchParams.get("saphira"),"V24");assert.equal(u.searchParams.has("invite"),false);
+ for(const q of ["?saphiraPreview=1","?interiorPreview=1","?eastLinkQA=1"])assert.equal(privateSoloEntryURL(base+q,"V24"),null);
+ assert.equal(privateSoloEntryURL(PRIVATE_ORIGIN+"/","V24"),null);
+ assert.equal(privateSoloEntryURL(base,"V18"),PRIVATE_ORIGIN+"/?mode=solo");
+ assert.equal(privateGameRedirect(base),null);
+});
