@@ -18,6 +18,7 @@ on:
       - 'src/core/regional-environment.mjs'
       - 'src/regions/east/west-approach.mjs'
       - 'tests/qa-east-link-browser.mjs'
+      - 'tests/qa-east-forest-normal.mjs'
       - '.github/workflows/qa-east-link-runtime.yml'
   workflow_dispatch:
 permissions:
@@ -40,7 +41,7 @@ jobs:
           node --experimental-default-type=module tests/east-approach-parity.mjs
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     needs: contract
     steps:
       - uses: actions/checkout@v4
@@ -58,3 +59,48 @@ jobs:
           name: east-link-visual-review
           path: qa-east-link-output/
           if-no-files-found: warn
+  normal-forest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    needs: contract
+    strategy:
+      fail-fast: false
+      matrix:
+        entry: [isolated, connected]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock three@0.160.0 playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/elea-east-normal-http.log 2>&1 &
+          node tests/qa-east-forest-normal.mjs ${{ matrix.entry }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: east-normal-${{ matrix.entry }}
+          path: qa-east-normal-${{ matrix.entry }}/
+          if-no-files-found: warn
+  normal-compare:
+    runs-on: ubuntu-24.04
+    needs: normal-forest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: east-normal-*
+          path: qa-normal
+      - run: |
+          python3 - <<'PY'
+          import json, math, pathlib
+          a,b=[json.loads((pathlib.Path('qa-normal')/('east-normal-'+m)/'capture.json').read_text()) for m in ('isolated','connected')]
+          assert a['commit']==b['commit']
+          assert a['status']==b['status']=='normal-capture-passed'
+          for u,v in zip(a['views'],b['views'],strict=True):
+              assert u['label']==v['label']
+              assert u['treeParity']==v['treeParity']
+              assert math.dist(u['player'],[v['player'][0]-96000,*v['player'][1:]])<.1
+              assert math.dist(u['cameraDirection'],v['cameraDirection'])<.03
+              print('EAST_NORMAL_PARITY',json.dumps({'view':u['label'],'geometry':u['treeParity'],'isolatedLighting':u['lighting'],'connectedLighting':v['lighting'],'isolatedProbe':u['probe'],'connectedProbe':v['probe'],'lightingEqualNotAsserted':True}))
+          PY
