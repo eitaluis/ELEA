@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {walkHeightAt,REGION_BOUNDS} from "../elea/modules/topography-ristvak-v1.js";
+import {surveyUtgard,utgardReviewDestinations} from "../elea/modules/utgard-review.js";
+import {CollisionWorld} from "../../../core/collision.js";
+import {safeTestPoint} from "../../../core/test-travel.js";
+const survey=surveyUtgard(walkHeightAt,REGION_BOUNDS),ds=utgardReviewDestinations(walkHeightAt,REGION_BOUNDS,survey),d=ds.find(x=>x.key===25);
+assert.deepEqual(ds.map(x=>x.key),[22,23,24,25]);
+assert(d.soloOnly&&d.keepCompanion);
+const col=new CollisionWorld();col.setColliders([{minX:survey.x-4.7,maxX:survey.x+4.7,minZ:survey.z-4.7,maxZ:survey.z+4.7,active:true}]);
+assert(safeTestPoint({heightAt:walkHeightAt,regionBounds:REGION_BOUNDS},col,d.position));
+assert(!utgardReviewDestinations(walkHeightAt,REGION_BOUNDS,null).some(x=>x.key===25));
+assert(Math.hypot(d.x-survey.x,d.z-survey.z)<8);
+console.log("Summit QA arrival passed exterior collision and terrain checks.");
