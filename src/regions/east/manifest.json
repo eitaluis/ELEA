@@ -109,6 +109,32 @@
         ],
         "globalPlacement": null,
         "vegetation": "progressive instances of approved tree templates; no new assets"
+      },
+      "interiorQA": {
+        "status": "technical-blockout-integrated-validation-pending",
+        "boundsMeters": [
+          192,
+          -192,
+          576,
+          192
+        ],
+        "lengthMeters": 384,
+        "cells": 2,
+        "treeHeightMeters": [
+          65,
+          83
+        ],
+        "treeNominalDiameterMeters": [
+          8.2,
+          9.8
+        ],
+        "testDestinations": [
+          56,
+          57
+        ],
+        "publicSoloOnly": true,
+        "canonicalPlacement": false,
+        "testRun": 47451038632
       }
     },
     {
@@ -345,6 +371,21 @@
         "issue": "grove QA faces east at finite forest boundary",
         "newView": "west/up into forest, camera parity assertions pending"
       }
+    },
+    "interiorQA": {
+      "status": "integrated",
+      "boundsMeters": [
+        -960,
+        -192,
+        576,
+        192
+      ],
+      "testDestinations": [
+        56,
+        57
+      ],
+      "sameRegionFactory": true,
+      "testRun": 47451038632
     }
   }
 }
