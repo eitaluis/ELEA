@@ -18,3 +18,27 @@ assert.equal(run("goat",{x:4,y:0,z:0},1),true);
 assert.equal(run("deer",{x:4,y:0,z:0},1),false);
 assert.equal(w.snapshot().animalCallVariants.owl,1);
 assert.equal(w.snapshot().animalCallVariants.deer,0);
+
+const recorded=new WorldAudio({Vector3:class{}});
+recorded.context={state:"running",currentTime:0};
+const loaded=[];
+recorded.registerSample=async(id,url)=>{loaded.push({id,url});recorded.samples.set(id,{id,duration:1,length:32000,numberOfChannels:1});};
+await recorded._loadBank();
+assert.equal(recorded.sampleFailures.length,0);
+for(const [species,count] of Object.entries({"hen":5,"rooster":1,"horse":1,"cow":1,"owl":2})){
+  assert.equal(recorded.snapshot().animalCallVariants[species],count);
+  assert(recorded._hasCall(species));
+  assert.equal(loaded.filter(v=>v.id.startsWith("nature/"+species+"-")&&v.url.endsWith("/assets/audio/"+v.id+".ogg")).length,count);
+  let prior=null;
+  for(let j=0;j<20;j++){
+    const sample=recorded._selectSample("animal.call","dirt",species);
+    assert(sample.id.startsWith("nature/"+species+"-"));
+    if(count>1)assert.notEqual(sample.id,prior);
+    prior=sample.id;
+  }
+}
+assert.equal(recorded._hasCall("donkey"),false);
+assert.equal(recorded._hasCall("eagle"),false);
+assert.equal(recorded._hasCall("deer"),false);
+assert.equal(recorded.snapshot().animalCallVariants.goat,8);
+assert.equal(recorded.snapshot().animalCallVariants.songbird,8);
