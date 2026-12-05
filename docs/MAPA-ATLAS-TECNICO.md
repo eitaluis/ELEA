@@ -4,3 +4,6 @@ UI A compartilhada, sem novo asset. M / Mapa → Atlas: quadros independentes da
 
 ## V4 — regressão solo
 O retorno Atlas → região invalidava view sem invalidar background: reconstruir projeção quando view ausente. Restabelecer status compatível com QA. Atualizar tokens da cadeia index/boot/main/quick-menu/map. QA Chromium e WebKit agora abre mapa no solo, verifica Atlas e retorno, busca; Chromium também seleciona ponto e verifica distância e consulta remota. Release parity verifica os três módulos cartográficos e executa contratos antes do hook. Não implica publicação nem aprovação visual. Nenhuma diferença de mapa por modo adicionada.
+
+## Locais (O) — 04/12/2026
+Corrigido o painel fixo que removia max-height e podia crescer além do viewport. Altura e largura limitadas ao viewport útil (incluindo safe areas; vh fallback e dvh), cabeçalho independente, lista com rolagem vertical interna e quebra de rótulos longos. Mesma lista e destinos; nenhuma mudança de viagem, UI A ou modo. QA isolado usa o HTML/CSS e bindQuickMenu reais com 80 destinos sintéticos para estressar o layout (não acrescenta destinos ao jogo), desktop Chromium e WebKit mobile emulado. Publicação e QA do workflow devem ser verificados separadamente.
