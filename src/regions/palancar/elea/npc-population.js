@@ -1,9 +1,9 @@
-import {therinsfordRoutes} from "./modules/therinsford-blockout.js?v=therinsford-stable-v3-20261203";
+import {therinsfordRoutes} from "./modules/therinsford-blockout.js?v=therinsford-stable-v3-20261203-therinsford-homes-v1-20261204";
 import {roadX} from "./modules/topography-ristvak-v1.js";
 const THERINSFORD_ACTORS=therinsfordRoutes(roadX);
 import { PALANCAR_BIRDS } from "./bird-population.js?v=palancar-topology-cache-v1-20261202";
 import {commercialRoute} from "./modules/commercial-navigation.js";
-import { PALANCAR_ANIMALS, faunaWalkable } from "./fauna-population.js?v=palancar-topology-cache-v1-20261202";
+import { PALANCAR_ANIMALS, faunaWalkable } from "./fauna-population.js?v=palancar-topology-cache-v1-20261202-therinsford-homes-v1-20261204";
 import { PALANCAR_REGIONAL_HUMANS, PALANCAR_FAUNA_PLAN } from "./regional-population.js?v=palancar-topology-cache-v1-20261202";
 
 /**
