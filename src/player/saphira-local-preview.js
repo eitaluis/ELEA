@@ -115,7 +115,7 @@ export function installLocalSaphiraPreview({THREE,actor,player,city,startButton,
       if(disposed||token!==generation){release(loaded);return false;}
       const flex=!!candidate&&new URLSearchParams(location.search).get("wingFlex")==="1";
       const requested=new URLSearchParams(location.search).get("saphiraClip");
-      const key=candidate?.clips&&requested&&Object.hasOwn(candidate.clips,requested)?requested:(flex&&candidate?.clips?"wings":"idle");
+      const key=candidate?.clips&&requested&&Object.hasOwn(candidate.clips,requested)?requested:(flex&&candidate?.clips&&Object.hasOwn(candidate.clips,"wings")?"wings":"idle");
       const clip=gltf.animations.find(a=>a.name===(candidate?.clips?candidate.clips[key]:candidate?(flex?candidate.flex:candidate.idle):CLIP));
       const placement=findPreviewPlacement(city,player.root.position,safePoint,candidate?.radius||36);
       if(!clip||!placement)throw Error("Clipe ou área de inspeção indisponível. Proxy mantido.");
