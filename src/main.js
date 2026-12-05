@@ -33,7 +33,8 @@ import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=inventor
 import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=inventory-shared-v1-20261203-torch-v1";
 import {mapDirectoryMetadata} from "./regions/map-directory.mjs?v=map-directory-v1-20261203-map-atlas-v2-20261203-map-atlas-frames-v3-20261203";
-import { bindQuickMenu } from "./ui/quick-menu.js?v=saphira-direct-mount-v3-20261203";
+import { bindQuickMenu } from "./ui/quick-menu.js?v=ristvak-inspection-v1-20261204";
+import {inspectionLevels} from "./core/interior-inspection.mjs?v=ristvak-inspection-v1-20261204";
 import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=therinsford-bridge-v1-20261204";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
@@ -371,7 +372,7 @@ const inventory=new RiderInventory({THREE,eragon,fireFixtures,getRoomId:p=>roomA
  const ready=companionActive()&&vitals.ratio("eragon")>0&&eragon.grounded&&!eragon.interactionLocked&&!interactions.poseState;
  return ready&&(isOnline()?!!inventory.networkAction:!!a&&!combat.ended&&!a.pending&&!a.motion&&!a.guarding&&!a.pickupAction&&a.mode!=="stagger"&&!combat.animationLocked(a));
 }});
-const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled&&!mountedFlightPilot?.active,destinations:listTestDestinations,travel:requestTestJump,regionOptions:listRegionPreviews,openRegion:requestRegionPreview,mapData:()=>city?{id:currentRegion.id+(eastLinkQA?":"+eastLinkRevision:""),label:currentRegion.label,bounds:city.regionBounds,heightAt:city.heightAt,features:city.mapFeatures||[],points:city.pointsOfInterest||[],zones:city.interiorZones||[],...mapDirectoryMetadata(currentRegion.id),destinations:city.testDestinations||[],position:city.root.worldToLocal(eragon.root.getWorldPosition(new THREE.Vector3())).toArray(),yaw:eragon.root.rotation.y}:null});
+const quickMenu=bindQuickMenu({input,inventory,canOpen:()=>started&&animationRunning&&input.enabled&&!mountedFlightPilot?.active,destinations:listTestDestinations,travel:requestTestJump,inspectionLevels:listInspectionLevels,inspectLevel:requestInteriorInspection,regionOptions:listRegionPreviews,openRegion:requestRegionPreview,mapData:()=>city?{id:currentRegion.id+(eastLinkQA?":"+eastLinkRevision:""),label:currentRegion.label,bounds:city.regionBounds,heightAt:city.heightAt,features:city.mapFeatures||[],points:city.pointsOfInterest||[],zones:city.interiorZones||[],...mapDirectoryMetadata(currentRegion.id),destinations:city.testDestinations||[],position:city.root.worldToLocal(eragon.root.getWorldPosition(new THREE.Vector3())).toArray(),yaw:eragon.root.rotation.y}:null});
 function listRegionPreviews(){if(interiorPreview||saphiraLocalQA||eastLinkQA)return [];const target=otherRegion(currentRegion.id);return [{...target,disabled:isOnline()},...(publicSolo?[{...connectedRegionPreview(),disabled:isOnline()}]:[])];}
 function requestRegionPreview(id){
  if(eastLinkQA||(id!==otherRegion(currentRegion.id).id&&!(publicSolo&&id===EAST_LINK_QA)))return false;
@@ -438,8 +439,23 @@ function handleTestSelect(){const key=Number(jumpSelect.value);jumpSelect.value=
 window.addEventListener("keydown",handleTestKey);
 jumpSelect?.addEventListener("change",handleTestSelect);
 // QA placement only, never available in production/online gameplay.
+function inspectionSessionReady(){
+ return started&&animationRunning&&input.enabled&&!isOnline()&&selectedRider==="eragon"&&!guidedFlight.active&&!mountedFlightPilot?.active&&!nativeSaphiraInstance?.mountAssistActive()&&!recall?.inProgress()&&!eragon.interactionLocked&&!interactions.poseState&&vitals.ratio("eragon")>0;
+}
+function listInspectionLevels(){
+ return inspectionLevels({enabled:interiorPreview&&inspectionSessionReady(),zones:city?.interiorZones||[],points:city?.pointsOfInterest||[],validate:(room,level)=>{
+  const [x,y,z]=level.position,q=surfaceNavigation?.probe(x,z,y,eragon.height);
+  return !!q&&roomAt([room],q)?.id===room.id;
+ }});
+}
+function requestInteriorInspection(id,levelId){
+ if(!listInspectionLevels().some(v=>v.roomId===id&&v.levelId===levelId)){showNotice("Inspeção indisponível neste estado.");return false;}
+ const q=probeInterior(id,levelId);
+ showNotice(q?"Inspeção técnica · interior":"Ponto interno indisponível.");
+ return !!q;
+}
 function probeInterior(id,levelId=null){
- if((!interiorPreview&&!(firePreview&&id==="seven-sheaves"))||isOnline()||!started||guidedFlight.active||eragon.interactionLocked||interactions.poseState)return null;
+ if((!interiorPreview&&!(firePreview&&id==="seven-sheaves"))||!inspectionSessionReady())return null;
  const room=city?.interiorZones?.find(r=>r.id===id);if(!room)return null;
  const [x0,z0,x1,z1]=room.bounds,cx=(x0+x1)/2,cz=(z0+z1)/2,points=[];
  for(let x=x0+.62;x<x1-.62;x+=.35)for(let z=z0+.62;z<z1-.62;z+=.35)points.push([x,z]);
