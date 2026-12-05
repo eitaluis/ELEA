@@ -1120,8 +1120,7 @@
         "status": "source-page-verified-binary-not-obtained"
       }
     ]
-  }
-,
+  },
   "localQaSaphiraBlackDragonV6": {
     "version": "BlackDragonV6",
     "bytes": 19446040,
@@ -1145,12 +1144,13 @@
     "vertices": 22080,
     "modifications": "blue textures, V4 proportions, native Idle baked at 12 Hz, experimental V6 Fly/Glide/Hover and V5 Mount_Assist; four strongest weights retained",
     "limitations": "No automatic server delivery, playable mount, collision, browser or physical mobile QA; no production promotion."
-  }
-,
+  },
   "privateSaphiraBlackDragonV6": {
-    "status": "private-runtime-prepared-not-activated",
+    "status": "private-binary-verified-rollout-prepared",
     "source": "ELEA-ASSETS private repo; exact file and SHA-256 as localQaSaphiraBlackDragonV6",
-    "activation": "ELEA_SAPHIRA_VARIANT=BlackDragonV6 and ELEA_SAPHIRA_BLACK_DRAGON_V6_REF; existing invite slot access unchanged",
-    "qa": "Idle visual only, solo/multiplayer; no pilot or online flight states until validated; binary upload and publication pending"
+    "activation": "ELEA_SAPHIRA_BLACK_DRAGON_V6_ENABLED=1 and ELEA_SAPHIRA_BLACK_DRAGON_V6_REF at exact private revision; keep old variant/env untouched",
+    "qa": "Idle visual only; server suite 78 pass on preceding main; activation regression, host parity and WebGL inspection pending",
+    "privateAssetRevision": "c388b96f11dc098367f7711d111b9a31ea528849",
+    "gitBlob": "f8e3f1760a28f2596336d967c84912138ecaef21"
   }
 }

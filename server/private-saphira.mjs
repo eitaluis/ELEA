@@ -23,7 +23,8 @@ export function privateAssetConfig(env=process.env){
   // Owner-requested private visual rollout: use the already configured exact V24 pin in both normal modes.
   // A missing V24 pin cannot satisfy an explicitly configured V24 deployment.
   const blackDragonRef=/^[0-9a-f]{40}$/i.test(env.ELEA_SAPHIRA_BLACK_DRAGON_V6_REF||"")?env.ELEA_SAPHIRA_BLACK_DRAGON_V6_REF:null;
-  const version=configuredVersion==="BlackDragonV6"?configuredVersion:candidateRef?"V24":configuredVersion;
+  // A dedicated activation flag is ignored by older deployed revisions; preserve their existing variant settings.
+  const version=env.ELEA_SAPHIRA_BLACK_DRAGON_V6_ENABLED==="1"||configuredVersion==="BlackDragonV6"?"BlackDragonV6":candidateRef?"V24":configuredVersion;
   if(version==="V24"&&!candidateRef||version==="BlackDragonV6"&&!blackDragonRef)return null;
   return {repo,ref,token,version,candidateRef,blackDragonRef,slots:[...new Set(slots.split(",").map(Number))]};
 }
