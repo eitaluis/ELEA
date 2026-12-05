@@ -53,7 +53,7 @@ export function createRoom({invites,now=Date.now,ttl=60000,encounterSimulation=n
     join({invite,character,protocol,region="palancar",saphiraVersion:clientSaphiraVersion}={}){
       sweep();
       if(protocol!==PROTOCOL)throw new RoomError(409,"Versão multiplayer incompatível.");
-      if(saphiraVersion==="V24"&&clientSaphiraVersion!=="V24")throw new RoomError(409,"Modelo de Saphira atualizado. Recarregue o jogo.");
+      if(["V24","BlackDragonV6"].includes(saphiraVersion)&&clientSaphiraVersion!==saphiraVersion)throw new RoomError(409,"Modelo de Saphira atualizado. Recarregue o jogo.");
       if(!validRegion(region))throw new RoomError(400,"Região indisponível para multiplayer.");
       if(!validInvite(invite))throw new RoomError(403,"Convite inválido.");
       const h=digest(invite),index=hashes.findIndex(v=>timingSafeEqual(v,h));
@@ -73,7 +73,7 @@ export function createRoom({invites,now=Date.now,ttl=60000,encounterSimulation=n
       if(!Number.isSafeInteger(seq)||seq<0||seq<=p.lastSeq)throw new RoomError(409,"Sequência inválida.");
       if(now()-p.lastUpdate<50)throw new RoomError(429,"Atualizações muito frequentes.");
       const clean=sanitizeState(state);
-      if(saphiraVersion==="V24"&&(clean.rider.mounted||clean.dragon.animation==="fly"))throw new RoomError(400,"Voo e montaria V24 ainda indisponíveis.");
+      if(["V24","BlackDragonV6"].includes(saphiraVersion)&&(clean.rider.mounted||clean.dragon.animation==="fly"))throw new RoomError(400,"Voo e montaria ainda indisponíveis para esta variante.");
       if(clean.rider.mounted&&p.inventory.torchEquipped)throw new RoomError(409,"Guarde a tocha antes de montar.");
       if(clean.rider.mounted&&p.character!=="eragon")throw new RoomError(400,"Montaria experimental indisponível para este cavaleiro.");
       if(clean.scene!==p.region)throw new RoomError(409,"A sessão pertence a outra região. Entre novamente.");

@@ -452,3 +452,5 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [ ] Confirmar CI, capturas noturnas, memória/frame time pós-instancing, recuperação WebKit e paridade no SHA ativo.
 
 - [ ] Black Dragon V6: aparência aprovada, GLB exportado e candidato local registrado; confirmar CI/publicação, carregamento e animações em WebGL, licença, assento/colisão e paridade de gameplay antes da substituição automática. Ver SAPHIRA-NATIVE-PRIVATE.md.
+
+- [ ] Black Dragon V6: preparar carregamento nativo privado em solo/online com versão e pin explícitos, atribuição e regressão; upload exato, ativação Render e QA ainda pendentes. Montaria/voo bloqueados até calibração; Pages permanece sem binário.

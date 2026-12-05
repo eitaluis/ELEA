@@ -1,4 +1,4 @@
-import {V18_NATIVE,V24_NATIVE} from "./saphira-native-contract.mjs?v=saphira-v24-private-presence-v1-20261204";
+import {V18_NATIVE,V24_NATIVE,BLACK_DRAGON_V6_NATIVE} from "./saphira-native-contract.mjs?v=black-dragon-v6-private-opt-in-v1";
 import {createV24Assist} from "./saphira-v24-assist.mjs?v=saphira-v24-native-qa-20261204";
 import {createCalibratedAssistPreview} from "./h12-mount-ik.js?v=h12-deep-preview-v2-20261203";
 import {inspectMountRig,createMountAssistPreview} from "./saphira-mount-assist.js?v=mount-assist-fit-v2-20261202";
@@ -40,8 +40,10 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
  const bytes=await response.arrayBuffer();
  const isV18=bytes.byteLength===V18_NATIVE.size;
  const isV24=bytes.byteLength===V24_NATIVE.size;if((variant==="V24"||expectedVersion==="V24")&&!isV24)throw Error("Tamanho V24 incompatível.");
- const candidate=isV24?V24_NATIVE:isV18?V18_NATIVE:null,isH12=!candidate;
- const description=validateLocalGlb(bytes,{allowV17QA:isV18,allowV24QA:isV24});
+ const isV6=expectedVersion==="BlackDragonV6"&&bytes.byteLength===BLACK_DRAGON_V6_NATIVE.size;
+ if(expectedVersion==="BlackDragonV6"&&!isV6)throw Error("Tamanho Black Dragon V6 incompatível.");
+ const candidate=isV6?BLACK_DRAGON_V6_NATIVE:isV24?V24_NATIVE:isV18?V18_NATIVE:null,isH12=!candidate;
+ const description=validateLocalGlb(bytes,{allowV17QA:isV18,allowV24QA:isV24,allowBlackDragonV6:isV6});
  if(candidate){const hash=await crypto.subtle.digest("SHA-256",bytes);const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");if(hex!==candidate.sha256||description.skins[0].joints.length!==candidate.joints)throw Error("Modelo "+candidate.version+" incompatível.");}
  const version=candidate?.version||"H12";
  if(expectedVersion&&version!==expectedVersion)throw Error("Versão de Saphira diferente do servidor. Recarregue o jogo.");
@@ -50,7 +52,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
  const clip=gltf.animations.find(a=>a.name===(candidate?.idle||CLIP));
  let boneCount=0,meshCount=0,disposed=false;
  base.traverse(o=>{if(o.isBone)boneCount++;if(o.isMesh){meshCount++;o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;}});
- if(!clip||boneCount!==(candidate?.joints||350)||!meshCount){releaseShared(base);throw Error("Rig de Saphira incompatível.");}
+ if(!clip||boneCount!==(candidate?.joints||350)||!meshCount||(isV6&&!Object.values(candidate.clips).every(name=>gltf.animations.some(a=>a.name===name)))){releaseShared(base);throw Error("Rig de Saphira incompatível.");}
  const rootNames=[];base.traverse(o=>{if(!o.parent||o.parent===base||o.isBone&&!o.parent?.isBone)rootNames.push(o.name);});
  const flight=isH12?nativeFlightClip(gltf.animations,rootNames):null;
  const poseFlight=isH12&&!flight?nativeFlightPoseClip(gltf.animations):null;

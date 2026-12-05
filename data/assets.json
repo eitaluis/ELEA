@@ -1140,10 +1140,17 @@
     "status": "user-approved-appearance-browser-local-only",
     "author": "Dennis Haupt (3DHaupt)",
     "source": "https://sketchfab.com/3d-models/black-dragon-with-idle-animation-fb0053a2e59b43868e934c239bf4eb36",
-    "license": "CC BY-NC 4.0 reported by derivative attribution; exact original listing not accessible for verification; no redistribution until verified",
+    "license": "CC Attribution-NonCommercial confirmed on original Sketchfab listing; NoAI designation also present. Non-commercial use and attribution required; no generative AI use authorized by this listing.",
     "triangles": 37762,
     "vertices": 22080,
     "modifications": "blue textures, V4 proportions, native Idle baked at 12 Hz, experimental V6 Fly/Glide/Hover and V5 Mount_Assist; four strongest weights retained",
     "limitations": "No automatic server delivery, playable mount, collision, browser or physical mobile QA; no production promotion."
+  }
+,
+  "privateSaphiraBlackDragonV6": {
+    "status": "private-runtime-prepared-not-activated",
+    "source": "ELEA-ASSETS private repo; exact file and SHA-256 as localQaSaphiraBlackDragonV6",
+    "activation": "ELEA_SAPHIRA_VARIANT=BlackDragonV6 and ELEA_SAPHIRA_BLACK_DRAGON_V6_REF; existing invite slot access unchanged",
+    "qa": "Idle visual only, solo/multiplayer; no pilot or online flight states until validated; binary upload and publication pending"
   }
 }
