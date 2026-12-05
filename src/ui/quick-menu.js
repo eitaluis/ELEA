@@ -2,7 +2,7 @@ import {inventoryActions} from "../core/rider-inventory-catalog.mjs?v=inventory-
 import {createRegionalMap,destinationLabel} from "./regional-map.mjs?v=map-directory-v1-20261203-map-atlas-v2-20261203-map-atlas-frames-v3-20261203-map-solo-qa-v4-20261203";
 import {shortcutLabel} from "../core/test-travel.js?v=palancar-south-0965e35";
 // Visible shortcuts for the existing validated regional QA travel and rider inventory.
-export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regionOptions=()=>[],openRegion=()=>false,mapData=()=>null}){
+export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regionOptions=()=>[],openRegion=()=>false,mapData=()=>null,inspectionLevels=()=>[],inspectLevel=()=>false}){
   const bar=document.getElementById("quick-menu"),list=document.getElementById("quick-destinations"),dialog=document.getElementById("quick-dialog"),title=document.getElementById("quick-title"),content=document.getElementById("quick-content");
   let active=null,disposed=false,notice="",trigger=null,inventoryFilter="all";
   const jump=key=>{close();return travel(key);};
@@ -63,6 +63,15 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regio
       const previews=regionOptions();
       if(previews.length){const group=document.createElement("details");group.className="region-group";group.open=true;const heading=document.createElement("summary");heading.textContent="Regiões · prévias de exploração";group.append(heading);const items=document.createElement("div");items.className="region-items";items.append(line("Trocar de região recarrega a sessão solo de teste. Não preserva progresso ou estado atual."));for(const p of previews){items.append(button(p.label+" · abrir prévia",()=>{close();openRegion(p.id);},p.disabled));}group.append(items);content.append(group);}
 
+      const levels=inspectionLevels();
+      if(levels.length){
+        const group=document.createElement("details");group.className="region-group";group.open=true;
+        const heading=document.createElement("summary");heading.textContent="Inspeção técnica · interiores";group.append(heading);
+        const items=document.createElement("div");items.className="region-items";
+        items.append(line("Acesso de QA em sessão solo; não é uma rota de caminhada nem um pouso."));
+        for(const level of levels)items.append(button(level.label,()=>{close();inspectLevel(level.roomId,level.levelId);}));
+        group.append(items);content.append(group);
+      }
       const regions=new Map();
       for(const d of destinations()){
         const region=d.regionLabel||"Vale Palancar";
