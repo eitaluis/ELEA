@@ -1,0 +1,8 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {createBlackDragonSeatPilot,V6_SURFACE_SEAT as c} from "../src/player/black-dragon-v6-seat.mjs";
+class V{constructor(x=0,y=0,z=0){this.set(x,y,z)}set(x,y,z){this.x=x;this.y=y;this.z=z;return this}copy(v){return this.set(v.x,v.y,v.z)}addScaledVector(v,w){return this.set(this.x+v.x*w,this.y+v.y*w,this.z+v.z*w)}}
+function fixture(){const offset=new V(100,20,30),root={updateWorldMatrix(){},updateMatrixWorld(){},worldToLocal(v){return v.addScaledVector(offset,-1)}};let lift=0;
+ const m={name:"DragonMesh",isSkinnedMesh:true,geometry:{index:{count:113286,getX:i=>c.indices[i-c.triangle*3]},attributes:{position:{count:c.vertexCount}}},getVertexPosition(i,v){return v.set(c.indices.indexOf(i),3.5+lift,1)},localToWorld:v=>v.addScaledVector(offset,1)};
+ const visual={traverse:fn=>fn(m)};return {root,visual,m,setLift(v){lift=v}};}
+test("V6 seat tracks the exact skinned triangle and never authorizes rider release",()=>{const q=fixture(),s=createBlackDragonSeatPilot({Vector3:V},q.root,q.visual);assert.ok(s);let r=s.report();assert.equal(r.anchorVerified,true);assert.equal(r.releaseAllowed,false);assert.ok(Math.abs(r.local[1]-3.5)<1e-9);assert.ok(Math.abs(r.world[1]-23.5)<1e-9);q.setLift(.6);assert.ok(Math.abs(s.point().y-24.1)<1e-9);q.setLift(100);assert.equal(s.point(),null);});
+test("V6 seat rejects incompatible topology and ambiguous meshes",()=>{const q=fixture();q.m.geometry.index.getX=()=>0;assert.equal(createBlackDragonSeatPilot({Vector3:V},q.root,q.visual),null);const p=fixture();p.visual.traverse=fn=>{fn(p.m);fn(p.m)};assert.equal(createBlackDragonSeatPilot({Vector3:V},p.root,p.visual),null);});

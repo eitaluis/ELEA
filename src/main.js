@@ -12,7 +12,7 @@ import {applyEntryView} from "./core/mobile-entry-guard.mjs?v=mobile-entry-guard
 import {createMobileGpuWarmup} from "./core/mobile-gpu-warmup.mjs?v=mobile-resident-v11-20261203";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
-import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach} from "./core/mounted-flight-pilot.js?v=saphira-landing-separate-exit-v1-20261204";
+import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach,mountedCameraDistance} from "./core/mounted-flight-pilot.js?v=saphira-flight-profile-v1-20261204";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day-night-v9-20261202";
 import {createAmbientParticles} from "./core/ambient-particles.js?v=forest-light-parity-v1";
 import {createFireFixtures} from "./core/fire-fixtures.mjs?v=forge-audio-v1-20261202-fire-placement-v1-fire-contact-pilot1-torch-v1-village-lights-v1-20261204-brazier-verified-v1";
@@ -705,7 +705,7 @@ startButton.addEventListener("click", async () => {
     if(!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status(privateV24?"Carregando Saphira V24 · QA solo privado…":serverSaphiraVersion==="V24"?"Carregando Saphira V24…":serverSaphiraVersion==="BlackDragonV6"?"Carregando Saphira Black Dragon V6 · Dennis Haupt…":"Carregando Saphira do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-v24-ground-motion-v1-20261204-localqa-v6-preview-fix-private-v6");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-v24-ground-motion-v1-20261204-localqa-v6-preview-fix-private-v6-seat-survey-v1");
       bootJournal.mark("native-saphira");
       const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase,variant:privateV24?"V24":undefined,expectedVersion:privateV24?"V24":serverSaphiraVersion,qa:privateV24});
       if(disposed){loaded.dispose();return;}
@@ -792,7 +792,7 @@ canvas.addEventListener("click", () => {
 
 function updateCamera(dt, snap = false) {
   if(mountedFlightPilot?.active){activeInterior=null;setIndoorCameraMode("outside");if(camera.near!==.1){camera.near=.1;camera.updateProjectionMatrix();}
-   const p=eragon.root.position,dist=nativeSaphiraInstance?42:13,pitch=Math.max(.1,cameraPitch),desired=new THREE.Vector3(p.x+Math.sin(cameraYaw)*dist*Math.cos(pitch),p.y+4+dist*Math.sin(pitch),p.z+Math.cos(cameraYaw)*dist*Math.cos(pitch));
+   const p=eragon.root.position,dist=mountedCameraDistance({native:!!nativeSaphiraInstance,speed:mountedFlightPilot.snapshot().speed,grounded:mountedFlightPilot.grounded}),pitch=Math.max(.1,cameraPitch),desired=new THREE.Vector3(p.x+Math.sin(cameraYaw)*dist*Math.cos(pitch),p.y+4+dist*Math.sin(pitch),p.z+Math.cos(cameraYaw)*dist*Math.cos(pitch));
    const ground=city.heightAt(desired.x,desired.z);if(Number.isFinite(ground))desired.y=Math.max(desired.y,ground+2);if(snap)camera.position.copy(desired);else camera.position.lerp(desired,1-Math.exp(-7*dt));camera.lookAt(p.x,p.y+.5,p.z);return;
   }
   if(guidedFlight.active){const p=eragon.root.position,h=guidedFlight.snapshot().heading;setIndoorCameraMode("outside");camera.position.set(p.x-h[0]*14,p.y+7,p.z-h[1]*14);camera.lookAt(p.x+h[0]*15,p.y-1,p.z+h[1]*15);return;}

@@ -12,6 +12,7 @@ import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=black-dragon-v6-local-qa-v2";
 import {createH12SeatPilot} from "./h12-seat-pilot.mjs?v=saphira-direct-mount-v3-20261203";
+import {createBlackDragonSeatPilot} from "./black-dragon-v6-seat.mjs?v=black-dragon-v6-seat-survey-v1";
 const CLIP="Ground_Compact_H11_Test";
 
 function releaseShared(root){
@@ -89,7 +90,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
    setRecallState(state,motion=null){if(mountPreview?.active())return false;const speed=Math.max(0,Number(motion?.speed)||0),moving=motion===null||speed>.03;const requested=walkAction&&qa&&state==="walk"&&moving?"walk":flightAction?recallVisualMode(state,flightMode):"idle",next=requested==="walk"?walkAction:requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}if(requested==="walk"&&motion!==null)next.setEffectiveTimeScale(Math.max(.1,Math.min(1.25,speed/recallConfig.walkSpeed)));return true;},
    preparePilotSeat(){if(!isH12||mountPreview?.active()||action!=="idle")return false;try{seatPilot=seatPilot||createH12SeatPilot(THREE,root,visual);return !!seatPilot?.point();}catch(e){seatPilot=null;return false;}},
    pilotSeatPoint(target){return seatPilot?.point(target)||null;},
-   inspectMountRig(){return !isH12?{ok:false,reason:version+"-rider-not-calibrated"}:inspectMountRig(THREE,root,visual);},
+   inspectMountRig(){if(isV6){try{return createBlackDragonSeatPilot(THREE,root,visual)?.report()||{ok:false,anchorVerified:false,reason:"V6-triangle-identity-mismatch",releaseAllowed:false};}catch(error){return {ok:false,anchorVerified:false,reason:String(error.message||error),releaseAllowed:false};}}return !isH12?{ok:false,reason:version+"-rider-not-calibrated"}:inspectMountRig(THREE,root,visual);},
    previewMountAssist(profile){if(!isH12)return {ok:false,reason:version+"-use-calibrated-candidate"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();const p=createMountAssistPreview(THREE,root,visual,profile);if(!p.report.ok){p.dispose();return p.report;}mountPreview=p;return p.report;},
    previewCalibratedMountAssist(side,deep=false){if(isV24)return startV24Assist(side);if(!isH12)return {ok:false,reason:version+"-mount-not-calibrated"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();mountPreview=null;const p=createCalibratedAssistPreview(THREE,root,visual,side,deep);if(!p.report.ok)return p.report;mountPreview=p;return p.report;},
    raiseMountAssist(){return mountPreview?.raise()||false;},

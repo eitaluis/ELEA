@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach} from "../src/core/mounted-flight-pilot.js";
+import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach,MOUNTED_FLIGHT_SPEED,mountedFlightVisual,mountedCameraDistance} from "../src/core/mounted-flight-pilot.js";
 const bounds=[-100,-100,100,100],heightAt=(x,z)=>x>45&&x<60?30:0;
 const floor=(x,z)=>proxyAirFloor({heightAt,bounds,colliders:[]},x,z);
 assert.equal(floor(0,0),20);assert.equal(floor(98,0),null);assert.equal(floor(47,0),50);
@@ -42,4 +42,20 @@ let notices=[];const rejected=createMountedFlightPilot({root:{position:{...drago
  for(let i=0;i<2000&&!pilot.grounded;i++)pilot.update(.05,{});
  assert.ok(pilot.grounded);assert.equal(pilot.snapshot().lastLandingBlock,null);assert.equal(pilot.exit(),false);assert.equal(released,0);
  exitSafe=true;assert.ok(pilot.exit());assert.equal(released,1);
+}
+
+// Approved speed profile and distinct motion intent: same input/physics in every existing pilot.
+{
+ const root={position:{x:0,y:0,z:0},rotation:{y:0}},pilot=createMountedFlightPilot({root,heightAt:()=>0,airFloor:()=>20,clearGround:()=>true,exitPoint:()=>({x:0,y:0,z:8})});
+ assert.deepEqual(MOUNTED_FLIGHT_SPEED,{cruise:45,sprint:70,acceleration:14,braking:20});assert.ok(pilot.mount());pilot.update(.05,{jump:true});assert.equal(pilot.visualState,"hover");
+ for(let i=0;i<1000&&pilot.snapshot().phase!=="airborne";i++)pilot.update(.05,{});
+ assert.equal(pilot.visualState,"hover");
+ for(let i=0;i<100;i++)pilot.update(.05,{axisY:1});assert.equal(pilot.snapshot().speed,45);assert.equal(pilot.visualState,"glide");
+ for(let i=0;i<100;i++)pilot.update(.05,{axisY:1,sprint:true});assert.equal(pilot.snapshot().speed,70);assert.equal(pilot.visualState,"fly");
+ for(let i=0;i<100;i++)pilot.update(.05,{axisY:-1});assert.equal(pilot.snapshot().speed,0);assert.equal(pilot.visualState,"hover");
+ assert.ok(pilot.exit());assert.equal(pilot.visualState,"hover");for(let i=0;i<2000&&!pilot.grounded;i++)pilot.update(.05,{});
+ assert.ok(pilot.grounded);assert.equal(pilot.visualState,"idle");assert.ok(pilot.exit());
+ assert.equal(mountedFlightVisual("airborne",45,false),"fly");
+ assert.ok(mountedCameraDistance({native:true,speed:70})>mountedCameraDistance({native:true,speed:0}));
+ assert.equal(mountedCameraDistance({native:true,speed:70}),42);
 }
