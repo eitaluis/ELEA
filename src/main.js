@@ -12,7 +12,7 @@ import {applyEntryView} from "./core/mobile-entry-guard.mjs?v=mobile-entry-guard
 import {createMobileGpuWarmup} from "./core/mobile-gpu-warmup.mjs?v=mobile-resident-v11-20261203";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
-import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach} from "./core/mounted-flight-pilot.js?v=saphira-mount-access-fix-v2-20261203";
+import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach} from "./core/mounted-flight-pilot.js?v=saphira-landing-separate-exit-v1-20261204";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day-night-v9-20261202";
 import {createAmbientParticles} from "./core/ambient-particles.js?v=forest-light-parity-v1";
 import {createFireFixtures} from "./core/fire-fixtures.mjs?v=forge-audio-v1-20261202-fire-placement-v1-fire-contact-pilot1-torch-v1";
@@ -287,7 +287,8 @@ function installMountedFlightPilot(){
  if(saphiraLocalQA||interiorPreview||eastLinkQA||!saphira?.root||(!native&&!publicSolo))return;
  const root=saphira.root,groundRadius=native?nativeSaphiraInstance.capabilities.radius:5.8,airRadius=native?Math.max(44,groundRadius):5.8,sideDistance=native?groundRadius+2:7;
  const occupied=(x,z,r)=>(npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius)||[...(remoteActors?.peers.values()||[])].some(p=>Math.hypot(p.rider.root.position.x-x,p.rider.root.position.z-z)<r+.34||Math.hypot(p.dragon.root.position.x-x,p.dragon.root.position.z-z)<r+6);
- const clearGround=(x,z)=>recall?.clear(x,z,false,groundRadius)===true&&!occupied(x,z,groundRadius);
+ const groundBlockReason=(x,z)=>{if(recall?.clear(x,z,false,groundRadius)!==true)return `terreno, limites ou colisores dentro do raio de segurança (${groundRadius.toFixed(1)} m).`;if(occupied(x,z,groundRadius))return "há personagens ou criaturas na área de pouso.";return null;};
+  const clearGround=(x,z)=>groundBlockReason(x,z)===null;
  const reachRadius=native?Math.max(groundRadius,airRadius):groundRadius;
  const nearby=()=>withinMountReach(eragon.root.position,root.position,reachRadius,native);
  const exitPoint=()=>{
@@ -316,7 +317,7 @@ function installMountedFlightPilot(){
  const allowed=()=>reason()===null;
  const seatPoint=new THREE.Vector3();
  mountedFlightPilot=createMountedFlightPilot({
-  root,heightAt:city.heightAt,airFloor:(x,z)=>proxyAirFloor({heightAt:city.heightAt,bounds:city.regionBounds,colliders:city.colliders||[]},x,z,airRadius),clearGround,exitPoint,proxyOnly:!native,
+  root,heightAt:city.heightAt,airFloor:(x,z)=>proxyAirFloor({heightAt:city.heightAt,bounds:city.regionBounds,colliders:city.colliders||[]},x,z,airRadius),clearGround,exitPoint,groundBlockReason,proxyOnly:!native,
   canMount:()=>{if(!native)return true;const ok=nativeSaphiraInstance.preparePilotSeat();if(!ok)showNotice("Saphira: não foi possível localizar o ponto do dorso.");return ok;},
   onMount:()=>{defense?.reset();recall?.reset();pendingTestJump=null;eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=false;eragon.interactionLocked=true;eragon._setAnimation?.("Idle",0);cameraYaw=root.rotation.y-Math.PI/2;cameraPitch=.20;input.reset();proxyFlightButtons(true);},
   follow:()=>{if(native){const p=nativeSaphiraInstance.pilotSeatPoint(seatPoint);if(p)eragon.root.position.copy(p);}else eragon.root.position.set(root.position.x,root.position.y+2.2,root.position.z);eragon.root.rotation.y=root.rotation.y-Math.PI/2;},

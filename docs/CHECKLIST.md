@@ -439,3 +439,5 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [x] Fontes aprovadas Mesh2Motion arquivadas com licença e hashes (sem ativação runtime).
 - [ ] Retarget, calibração de grip/corda, nock/aljava e disparo reais.
 - [ ] Tocha portátil Tevy: piloto de inventário compartilhado, verificar contato da mão, luz, interior/exterior, guardar, remover, desktop/mobile e dois clientes online; sem aprovação visual ainda.
+
+- [x] Separar validação de pouso e saída do cavaleiro no piloto global; regressão adicionada. QA real e paridade de deploy pendentes. Ver SAPHIRA-MOUNTED-FLIGHT-PILOT.md.

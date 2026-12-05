@@ -28,8 +28,8 @@ export function proxyAirFloor({heightAt,bounds,colliders=[]},x,z,radius=5.8){
  }
  return peak+20;
 }
-export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exitPoint,canMount=()=>true,onMount=()=>{},onRelease=()=>{},follow=()=>{},notify=()=>{},proxyOnly=true}){
- let phase="idle",speed=0,vertical=0,targetY=0;
+export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exitPoint,groundBlockReason=()=>null,canMount=()=>true,onMount=()=>{},onRelease=()=>{},follow=()=>{},notify=()=>{},proxyOnly=true}){
+ let phase="idle",speed=0,vertical=0,targetY=0,lastBlock=null;
  const p=root.position;
  function mount(){
   if(phase!=="idle")return false;
@@ -45,8 +45,8 @@ export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exi
   if(phase==="idle")return false;
   if(phase==="grounded"){const out=clearGround(p.x,p.z)&&exitPoint();if(!out){notify("Sem espaço seguro para desmontar.");return false;}phase="idle";speed=vertical=0;onRelease(out);notify("Desmontagem técnica concluída.");return true;}
   if(phase!=="airborne"){notify("Aguarde a manobra terminar.");return false;}
-  if(!clearGround(p.x,p.z)||!exitPoint()){notify("Pouso bloqueado: procure uma clareira.");return false;}
-  phase="landing";speed=vertical=0;return true;
+  if(!clearGround(p.x,p.z)){lastBlock=groundBlockReason(p.x,p.z)||"terreno ou área de contato indisponível.";notify("Pouso bloqueado: "+lastBlock);return false;}
+  lastBlock=null;phase="landing";speed=vertical=0;return true;
  }
  function altitude(y,dt,max=8){
   const diff=y-p.y;const v=approach(vertical,clamp(diff*2,-max,max),dt*5);
@@ -59,8 +59,8 @@ export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exi
   if(!Number.isFinite(y)){speed=vertical=0;return;}
   if(phase==="grounded"){p.y=y;if(controls.jump){if(!clearGround(p.x,p.z)||!takeoff())notify("Decolagem bloqueada: aguarde a área ficar livre.");}follow();return;}
   if(phase==="landing"){
-   if(!clearGround(p.x,p.z)||!exitPoint()){takeoff();notify("Pouso interrompido: área ocupada.");follow();return;}
-   if(altitude(y,dt,5)){phase="grounded";targetY=y;notify("Saphira em solo · E para desmontar.");}follow();return;
+   if(!clearGround(p.x,p.z)){lastBlock=groundBlockReason(p.x,p.z)||"área de contato indisponível.";takeoff();notify("Pouso interrompido: "+lastBlock);follow();return;}
+   if(altitude(y,dt,5)){phase="grounded";targetY=y;notify(exitPoint()?"Saphira em solo · E para desmontar.":"Saphira em solo · permaneça montado: sem saída segura.");}follow();return;
   }
   const floor=airFloor(p.x,p.z);if(!Number.isFinite(floor)){speed=vertical=0;follow();return;}
   if(phase==="takeoff"){if(altitude(Math.max(targetY,floor+2),dt)){phase="airborne";targetY=p.y;notify("Voo técnico · W/A/S/D, Espaço sobe, F desce, E pousa.");}follow();return;}
@@ -76,5 +76,5 @@ export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exi
   if(p.y>=there-.03){p.x=nx;p.z=nz;}else speed=0;
   follow();
  }
- return {mount,exit,update,get active(){return phase!=="idle";},get grounded(){return phase==="grounded";},get flightState(){return phase==="airborne"?"fly":phase==="landing"?"land":phase==="takeoff"?"takeoff":"idle";},refreshRider(){if(phase!=="idle")follow();},snapshot:()=>({phase,speed,vertical,targetY,technical:true,proxyOnly})};
+ return {mount,exit,update,get active(){return phase!=="idle";},get grounded(){return phase==="grounded";},get flightState(){return phase==="airborne"?"fly":phase==="landing"?"land":phase==="takeoff"?"takeoff":"idle";},refreshRider(){if(phase!=="idle")follow();},snapshot:()=>({phase,speed,vertical,targetY,technical:true,proxyOnly,lastLandingBlock:lastBlock})};
 }

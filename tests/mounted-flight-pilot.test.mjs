@@ -29,3 +29,17 @@ assert.equal(native.mount(),false);permitted=true;assert.ok(native.mount());asse
 const dragon={x:0,y:0,z:0};assert.equal(mountReach(36,true),46);
 assert.ok(withinMountReach({x:41,y:1,z:0},dragon,36,true));assert.ok(withinMountReach({x:0,y:0,z:-41},dragon,36,true));assert.equal(withinMountReach({x:47,y:0,z:0},dragon,36,true),false);assert.equal(withinMountReach({x:NaN,y:0,z:0},dragon,36,true),false);assert.ok(withinMountReach({x:7,y:0,z:0},dragon,5.8,false));
 let notices=[];const rejected=createMountedFlightPilot({root:{position:{...dragon},rotation:{y:0}},heightAt:()=>0,airFloor:()=>20,clearGround:()=>false,exitPoint:()=>null,notify:m=>notices.push(m)});assert.equal(rejected.mount(),false);assert.ok(notices[0].includes("clareira"));assert.equal(rejected.active,false);
+
+// Regression: landing and dismount are distinct.
+{
+ const root={position:{x:0,y:0,z:0},rotation:{y:0}};let exitSafe=true,groundSafe=true,released=0;const messages=[];
+ const pilot=createMountedFlightPilot({root,heightAt:()=>0,airFloor:()=>20,clearGround:()=>groundSafe,exitPoint:()=>exitSafe?{x:0,y:0,z:8}:null,groundBlockReason:()=>"obstáculo no terreno",notify:m=>messages.push(m),onRelease:()=>released++});
+ assert.ok(pilot.mount());pilot.update(.05,{jump:true});
+ for(let i=0;i<1000&&pilot.snapshot().phase!=="airborne";i++)pilot.update(.05,{});
+ assert.equal(pilot.snapshot().phase,"airborne");
+ groundSafe=false;assert.equal(pilot.exit(),false);assert.match(messages.at(-1),/obstáculo/);assert.equal(pilot.snapshot().lastLandingBlock,"obstáculo no terreno");
+ groundSafe=true;exitSafe=false;assert.ok(pilot.exit());
+ for(let i=0;i<2000&&!pilot.grounded;i++)pilot.update(.05,{});
+ assert.ok(pilot.grounded);assert.equal(pilot.snapshot().lastLandingBlock,null);assert.equal(pilot.exit(),false);assert.equal(released,0);
+ exitSafe=true;assert.ok(pilot.exit());assert.equal(released,1);
+}
