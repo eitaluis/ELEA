@@ -27,6 +27,23 @@ const move=(x,z)=>{player.root.position.set(x,city.heightAt(x,z),z);city.update(
 assert.equal(status.forest,"unloaded");assert.equal(city.npcPopulation,west.npcPopulation);assert.equal(city.spawnPoints,west.spawnPoints);
 for(const key of [45,46,47]){const d=city.testDestinations.find(d=>d.key===key);assert(safeTestPoint(city,physics,d.position));}
 move(3599,36600);assert.equal(status.sector,"palancar");move(3601,36600);assert.equal(status.sector,"corridor");assert(status.resident.length>0);assert.equal(requests,0);
+const trace=city.mapFeatures.find(f=>f.kind==="qa-route");
+assert(trace&&trace.points.length>1000);assert.equal(status.walkRoute.road,false);assert.equal(status.walkRoute.canonical,false);
+assert.deepEqual(trace.points[0],[3600,36600]);assert.deepEqual(trace.points.at(-1),[95040,0]);
+let traceMeters=0,maxTraceGrade=0,traceSamples=0,last=null;
+// Check all corridor cells, at <=16m spacing, not merely the two seams.
+for(let i=1;i<trace.points.length;i++){
+ const [ax,az]=trace.points[i-1],[bx,bz]=trace.points[i],len=Math.hypot(bx-ax,bz-az),n=Math.ceil(len/16);
+ traceMeters+=len;
+ for(let j=0;j<=n;j++){
+  const x=ax+(bx-ax)*j/n,z=az+(bz-az)*j/n,y=city.heightAt(x,z);
+  assert(Number.isFinite(y),"Gap in technical route at "+x+","+z);traceSamples++;
+  if(last){const d=Math.hypot(x-last.x,z-last.z);if(d>1e-6)maxTraceGrade=Math.max(maxTraceGrade,Math.abs(y-last.y)/d);}
+  last={x,y,z};
+ }
+}
+assert(Math.abs(traceMeters-status.walkRoute.meters)<1e-5);assert(maxTraceGrade<.3);
+console.log("EAST_WALK_ROUTE_QA "+JSON.stringify({traceMeters,traceSamples,maxTraceGrade,terrainOnly:true,fullPlayerWalk:false}));
 const d=city.testDestinations.find(d=>d.key===47);move(d.position[0],d.position[2]);move(d.position[0]+1,d.position[2]);assert.equal(status.forest,"loading");assert.equal(requests,1);
 assert.equal(city.flightTestRoute,null);assert(Number.isNaN(city.heightAt(95041,0)));assert(!city.testDestinations.some(d=>d.key===51));assert(Number.isNaN(city.heightAt(50000,-1000)));
 root.add(forestRoot);resolve(forest);await pending;await Promise.resolve();

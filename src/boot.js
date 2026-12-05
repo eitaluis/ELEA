@@ -2,7 +2,7 @@ import {bindLoadingPresentation} from "./ui/loading-presentation.mjs?v=elea-ui-a
 import {privateSoloEntryURL} from "./core/private-game-entry.mjs?v=saphira-v24-private-presence-v1-20261204";
 import {offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {bootJournal,interruptedEntry} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
-import {activeRegion} from "./core/region-preview.mjs?v=therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204";
+import {activeRegion} from "./core/region-preview.mjs?v=therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-east-walk-trace-v1";
 // Lightweight entrypoint: let the HTML/CSS paint before loading the 3D runtime.
 const loadingTitle = document.getElementById("loading-title");
 const loadingMessage = document.getElementById("loading-message");
@@ -33,7 +33,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=fauna-recordings-v2-20261204-village-lights-v1-20261204-brazier-verified-v1-entry-pin-fix-therinsford-homes-v1-20261204-village-light-batching-20261204");
+      await import("./main.js?v=fauna-recordings-v2-20261204-village-lights-v1-20261204-brazier-verified-v1-entry-pin-fix-therinsford-homes-v1-20261204-village-light-batching-20261204-east-walk-trace-v1");
     } catch (error) {
       bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";

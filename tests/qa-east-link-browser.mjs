@@ -22,6 +22,14 @@ try{
  const snapshot=()=>page.evaluate(()=>({status:ELEA_RUNTIME.environmentDiagnostics.snapshot().eastLinkQA,render:ELEA_RUNTIME.renderDiagnostics.snapshot(),keys:ELEA_RUNTIME.testTravel.destinations().map(d=>d.key)}));
  const initial=await snapshot();assert.equal(initial.status.forest,"unloaded");assert(initial.keys.includes(47));assert(initial.render.publicSolo);
  await page.evaluate(()=>{window.__eastLinkRuntime=ELEA_RUNTIME;});
+ // Actual keyboard traversal from Palancar's eastern boundary to corridor.
+ assert(await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(45)));
+ const westBefore=await snapshot();assert.equal(westBefore.status.sector,"palancar");
+ await page.keyboard.down("Shift");await page.keyboard.down("w");
+ try{await page.waitForFunction(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot().eastLinkQA.sector==="corridor",null,{timeout:150000});}finally{await page.keyboard.up("w");await page.keyboard.up("Shift");}
+ const westAfter=await snapshot();assert(westAfter.render.player[0]>3600);assert(!westAfter.render.frameError&&!westAfter.render.contextLost);
+ assert(await page.evaluate(()=>window.__eastLinkRuntime===ELEA_RUNTIME));
+ evidence.walkWest={before:westBefore.render.player,after:westAfter.render.player,sameRuntime:true};console.log("EAST_WEST_SEAM_WALK "+JSON.stringify(evidence.walkWest));
  assert(await page.evaluate(()=>ELEA_RUNTIME.testTravel.jump(47)));
  await page.waitForFunction(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot().eastLinkQA.forest==="ready",null,{timeout:180000});
  await page.waitForFunction(()=>ELEA_RUNTIME.testTravel.destinations().some(d=>d.key===54),null,{timeout:45000});

@@ -40,8 +40,11 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
   createField:spots=>assets.createMeadowField(coverRoot,spots)
  }):null;
  const stones=assets?.rockAvailable&&assets.createRockField?createNearbyGroundCover({cellSize:32,radius:65,hysteresis:16,maxAdds:1,sampleCell:createPlainsStoneSampler({heightAt:(x,z)=>heightAt(x,z),contains:containsCover,density:coverDensity,exclude:(x,z)=>excludeCover(x,z,6)}),createField:spots=>assets.createRockField(coverRoot,spots)}):null;
- const colliders=[...west.colliders],destinations=[...west.testDestinations],features=[...west.mapFeatures],points=[...(west.pointsOfInterest||[])];
- const status={mode:"solo-technical-preview",productionEnabled:false,forest:"unloaded",revision:0,sector:"palancar",resident:[],total:link.cells,forestError:null,environment:"spatial blend to existing forest profile",forestAtmosphereWeight:0,forestFogWeight:0,coverFadeMeters:480,groundCover:{status:cover?"approved-meadow-models":"source-unavailable",material:assets?.meadowMaterial?"approved-meadow-pbr":"existing-road-fallback",residentCells:0,instances:0},stoneCover:{status:stones?"approved-rock-models":"source-unavailable",residentCells:0,instances:0},companion:"shared existing solo companion; no mounted flight validation"};
+ // Technical orientation line only: the corridor has terrain, not an approved road.
+ const routePoints=link.xs.map(x=>[x,midpoint(link.crossSection(x))]);
+ const routeMeters=routePoints.reduce((sum,p,i)=>i?sum+Math.hypot(p[0]-routePoints[i-1][0],p[1]-routePoints[i-1][1]):0,0);
+ const colliders=[...west.colliders],destinations=[...west.testDestinations],features=[...west.mapFeatures,{kind:"qa-route",points:routePoints}],points=[...(west.pointsOfInterest||[])];
+ const status={mode:"solo-technical-preview",productionEnabled:false,walkRoute:{kind:"qa-route",meters:routeMeters,eastWestMeters:link.length,canonical:false,road:false,from:"plains-east-edge",to:"forest-west-edge"},forest:"unloaded",revision:0,sector:"palancar",resident:[],total:link.cells,forestError:null,environment:"spatial blend to existing forest profile",forestAtmosphereWeight:0,forestFogWeight:0,coverFadeMeters:480,groundCover:{status:cover?"approved-meadow-models":"source-unavailable",material:assets?.meadowMaterial?"approved-meadow-pbr":"existing-road-fallback",residentCells:0,instances:0},stoneCover:{status:stones?"approved-rock-models":"source-unavailable",residentCells:0,instances:0},companion:"shared existing solo companion; no mounted flight validation"};
  const bounds=[wb[0],Math.min(wb[1],fb[1]),fb[2],Math.max(wb[3],fb[3])];
  function sectorAt(x,z){
   if(inside(wb,x,z))return "palancar";

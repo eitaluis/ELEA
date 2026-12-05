@@ -1,5 +1,5 @@
 import {inventoryActions} from "../core/rider-inventory-catalog.mjs?v=inventory-shared-v1-20261203-torch-v1";
-import {createRegionalMap,destinationLabel} from "./regional-map.mjs?v=map-directory-v1-20261203-map-atlas-v2-20261203-map-atlas-frames-v3-20261203-map-solo-qa-v4-20261203";
+import {createRegionalMap,destinationLabel} from "./regional-map.mjs?v=map-directory-v1-20261203-map-atlas-v2-20261203-map-atlas-frames-v3-20261203-map-solo-qa-v4-20261203-east-walk-trace-v1";
 import {shortcutLabel} from "../core/test-travel.js?v=palancar-south-0965e35";
 // Visible shortcuts for the existing validated regional QA travel and rider inventory.
 export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regionOptions=()=>[],openRegion=()=>false,mapData=()=>null,inspectionLevels=()=>[],inspectLevel=()=>false}){
