@@ -1,17 +1,17 @@
-import {selectLocalWingQA,localWingQAChecksum} from "./saphira-wing-qa.mjs?v=saphira-v24-world-qa-20261203";
+import {selectLocalWingQA,localWingQAChecksum} from "./saphira-wing-qa.mjs?v=black-dragon-v6-local-qa-v1";
 // Local visual QA only; the licensed GLB never leaves this browser.
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 const CLIP="Ground_Compact_H11_Test",LIMIT=64*1024*1024,DB="elea-private-assets",KEY="saphira";
 // Exact local V17/V18 QA candidates. The normal private loader remains H12-only.
-export function validateLocalGlb(buffer,{allowV17QA=false,allowV24QA=false}={}){
+export function validateLocalGlb(buffer,{allowV17QA=false,allowV24QA=false,allowBlackDragonV6=false}={}){
   if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<20||buffer.byteLength>LIMIT)throw Error("Selecione um GLB de até 64 MiB.");
   const v=new DataView(buffer),length=v.getUint32(12,true);
   if(v.getUint32(0,true)!==0x46546c67||v.getUint32(4,true)!==2||v.getUint32(8,true)!==buffer.byteLength||v.getUint32(16,true)!==0x4e4f534a||length>buffer.byteLength-20)throw Error("GLB 2.0 inválido.");
   const j=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,length)));
   if((j.buffers||[]).some(b=>b.uri!==undefined)||(j.images||[]).some(b=>b.uri!==undefined)||(j.extensionsUsed||[]).length)throw Error("Use um GLB autocontido, sem URIs externas ou extensões.");
   const h12=j.animations?.some(a=>a.name===CLIP);
-  const qa=selectLocalWingQA(j,buffer.byteLength,allowV17QA||allowV24QA,allowV24QA);
-  if(!j.skins?.length||(!h12&&!qa))throw Error("Use uma Saphira H12 ou candidata de inspeção compatível.");
+  const qa=selectLocalWingQA(j,buffer.byteLength,allowV17QA||allowV24QA||allowBlackDragonV6,allowV24QA,allowBlackDragonV6);
+  if(!j.skins?.length||(!h12&&!qa))throw Error("Use uma Saphira H12 ou candidata de inspeção autorizada.");
   return j;
 }
 export function findPreviewPlacement(city,origin,safePoint,radius=36){
@@ -77,14 +77,14 @@ export function installLocalSaphiraPreview({THREE,actor,player,city,startButton,
   const panel=document.createElement("fieldset");
   panel.style.cssText="margin:12px 0;padding:10px;max-width:100%;text-align:left";
   const legend=document.createElement("legend");legend.textContent="Saphira · prévia pessoal (solo)";
-  const label=document.createElement("label");label.textContent="Modelo H12, V17, V18 ou V24 QA (.glb)";
+  const label=document.createElement("label");label.textContent="Modelo H12, V17, V18, V24 ou Black Dragon V6 QA (.glb)";
   const file=document.createElement("input");file.type="file";file.accept=".glb,model/gltf-binary";file.style.cssText="display:block;max-width:100%;margin:8px 0";label.append(file);
   const rememberLabel=document.createElement("label"),remember=document.createElement("input");
   remember.type="checkbox";rememberLabel.append(remember,document.createTextNode(" Lembrar neste navegador"));
   const remove=document.createElement("button");remove.type="button";remove.textContent="Remover modelo salvo";remove.style.cssText="display:block;margin:8px 0";
   const status=document.createElement("p");status.setAttribute("role","status");status.textContent="Sem upload. Repouso experimental; sem montaria ou voo jogável.";
   const clipLabel=document.createElement("label"),clipSelect=document.createElement("select");clipLabel.textContent="Animação de inspeção: ";clipLabel.hidden=true;clipSelect.style.cssText="display:block;max-width:100%;margin:8px 0";clipLabel.append(clipSelect);
-  const clipLabels={idle:"Repouso",walk:"Caminhada no lugar","mount-left":"Abaixar · esquerda","mount-right":"Abaixar · direita",wings:"Flexão das asas"};
+  const clipLabels={idle:"Repouso",walk:"Caminhada no lugar","mount-left":"Abaixar · esquerda","mount-right":"Abaixar · direita",wings:"Flexão das asas",fly:"Voo · ciclo",glide:"Planagem",hover:"Hover",assist:"Assistência à montaria"};
   panel.append(legend,label,clipLabel,rememberLabel,remove,status);startButton.before(panel);
   const original=actor.root.children.map(o=>[o,o.visible]),originalStats=actor.stats,originalPosition=actor.root.position.clone(),originalRotation=actor.root.rotation.clone();
   let model=null,mixer=null,disposed=false,busy=false,generation=0,stored=false,candidateModel=null,availableClips=[],activeClip=null;
@@ -92,7 +92,7 @@ export function installLocalSaphiraPreview({THREE,actor,player,city,startButton,
     if(!mixer||!candidateModel?.clips||!Object.hasOwn(candidateModel.clips,key))return false;
     const clip=availableClips.find(a=>a.name===candidateModel.clips[key]);if(!clip)return false;
     mixer.stopAllAction();mixer.clipAction(clip).reset().play();mixer.update(0);activeClip=clip.name;clipSelect.value=key;actor.stats.previewClip=clip.name;
-    status.textContent="V24 · "+clipLabels[key]+". Inspeção local: sem deslocamento, cavaleiro ou voo jogável.";return true;
+    status.textContent=candidateModel.version+" · "+clipLabels[key]+". Inspeção local: sem deslocamento, cavaleiro ou voo jogável.";return true;
   }
   const onClip=()=>setClip(clipSelect.value);clipSelect.addEventListener("change",onClip);
   function detach(){
@@ -108,8 +108,8 @@ export function installLocalSaphiraPreview({THREE,actor,player,city,startButton,
     let loaded=null;
     try{
       if(!(selected instanceof Blob)||selected.size>LIMIT)throw Error("Selecione um GLB de até 64 MiB.");
-      const data=await selected.arrayBuffer();const description=validateLocalGlb(data,{allowV17QA:true,allowV24QA:true});
-      const candidate=!description.animations.some(a=>a.name===CLIP)?selectLocalWingQA(description,data.byteLength,true,true):null;
+      const data=await selected.arrayBuffer();const description=validateLocalGlb(data,{allowV17QA:true,allowV24QA:true,allowBlackDragonV6:true});
+      const candidate=!description.animations.some(a=>a.name===CLIP)?selectLocalWingQA(description,data.byteLength,true,true,true):null;
       if(candidate){const hash=await crypto.subtle.digest("SHA-256",data);const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");if(!localWingQAChecksum(candidate,hex))throw Error("A candidata não corresponde ao arquivo validado.");}
       const gltf=await new GLTFLoader().parseAsync(data,"");loaded=gltf.scene;
       if(disposed||token!==generation){release(loaded);return false;}
@@ -130,7 +130,7 @@ export function installLocalSaphiraPreview({THREE,actor,player,city,startButton,
       actor.stats={status:"local-saphira-visual-qa",finalAsset:false,boneCount:bones,meshCount:meshes,clips:gltf.animations.map(a=>a.name),fileBytes:selected.size,distribution:"browser-only",candidate:candidate?.version||"H12",previewClip:clip.name};
       onPlaced(placement);
       candidateModel=candidate;availableClips=gltf.animations;activeClip=clip.name;
-      if(candidate?.clips){for(const id of Object.keys(candidate.clips)){const opt=document.createElement("option");opt.value=id;opt.textContent=clipLabels[id];clipSelect.append(opt);}clipLabel.hidden=false;clipSelect.value=key;status.textContent="V24 · "+clipLabels[key]+". Inspeção local: sem deslocamento, cavaleiro ou voo jogável.";return true;}
+      if(candidate?.clips){for(const id of Object.keys(candidate.clips)){const opt=document.createElement("option");opt.value=id;opt.textContent=clipLabels[id];clipSelect.append(opt);}clipLabel.hidden=false;clipSelect.value=key;status.textContent=candidate.version+" · "+clipLabels[key]+". Inspeção local: sem deslocamento, cavaleiro ou voo jogável.";return true;}
       status.textContent=candidate?candidate.version+" · inspeção técnica de "+(flex?"flexão das asas":"repouso")+", envergadura de 68 m. Sem voo, montaria ou recolhimento final.":"Saphira carregada. Entre no mundo para inspecionar. Recolhimento e colisões experimentais.";
       return true;
     }catch(e){release(loaded);status.textContent="Falha na prévia: "+(e?.message||String(e));return false;}

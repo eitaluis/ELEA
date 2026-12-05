@@ -10,7 +10,7 @@ import {nativeFlightClip,nativeFlightPoseClip,nativeRecallConfig,recallVisualMod
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
-import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=saphira-v24-world-qa-20261203";
+import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=black-dragon-v6-local-qa-v1";
 import {createH12SeatPilot} from "./h12-seat-pilot.mjs?v=saphira-direct-mount-v3-20261203";
 const CLIP="Ground_Compact_H11_Test";
 

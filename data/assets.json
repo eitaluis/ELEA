@@ -1121,4 +1121,29 @@
       }
     ]
   }
+,
+  "localQaSaphiraBlackDragonV6": {
+    "version": "BlackDragonV6",
+    "bytes": 19446040,
+    "joints": 167,
+    "idle": "Idle",
+    "radius": 36,
+    "sha256": "597e85936ba432434939311dcc4a7747655c45624b1ec8fb511698fab12107d8",
+    "clips": {
+      "idle": "Idle",
+      "fly": "Fly",
+      "glide": "Glide",
+      "hover": "Hover",
+      "assist": "Mount_Assist"
+    },
+    "file": "Saphira_BlackDragon_V6_QA.glb",
+    "status": "user-approved-appearance-browser-local-only",
+    "author": "Dennis Haupt (3DHaupt)",
+    "source": "https://sketchfab.com/3d-models/black-dragon-with-idle-animation-fb0053a2e59b43868e934c239bf4eb36",
+    "license": "CC BY-NC 4.0 reported by derivative attribution; exact original listing not accessible for verification; no redistribution until verified",
+    "triangles": 37762,
+    "vertices": 22080,
+    "modifications": "blue textures, V4 proportions, native Idle baked at 12 Hz, experimental V6 Fly/Glide/Hover and V5 Mount_Assist; four strongest weights retained",
+    "limitations": "No automatic server delivery, playable mount, collision, browser or physical mobile QA; no production promotion."
+  }
 }

@@ -450,3 +450,5 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [x] Registro real Carvahall A+B+C verificado em duas entradas WebKit emuladas (e86ea41); job completo ainda falhou após entradas.
 - [x] Suportes de lanternas agrupados em dois meshes instanciados, teste de residência/descarte; QA noturno ampliado aos três povoados.
 - [ ] Confirmar CI, capturas noturnas, memória/frame time pós-instancing, recuperação WebKit e paridade no SHA ativo.
+
+- [ ] Black Dragon V6: aparência aprovada, GLB exportado e candidato local registrado; confirmar CI/publicação, carregamento e animações em WebGL, licença, assento/colisão e paridade de gameplay antes da substituição automática. Ver SAPHIRA-NATIVE-PRIVATE.md.
