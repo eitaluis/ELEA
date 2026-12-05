@@ -273,7 +273,12 @@ body.mobile-portrait #multiplayer-status { display:none; }
 .vitals-hud,body.input-mobile .vitals-hud{top:calc(env(safe-area-inset-top,0px) + 76px);right:calc(env(safe-area-inset-right,0px) + 24px);width:200px;transition:opacity .25s ease;pointer-events:none}
 .vitals-hud.vitals-resting{opacity:0}
 .quick-dialog{border-radius:8px;padding:24px;box-shadow:0 12px 60px #0007}
-.quick-dialog.places-panel{position:fixed;inset:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 12px) auto;margin:0;width:min(430px,calc(100vw - 24px));max-height:none}
+.quick-dialog.places-panel{position:fixed;inset:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 12px) auto auto;margin:0;width:min(430px,calc(100vw - 24px));max-width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 24px);height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);max-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);min-height:0;overflow:hidden;box-sizing:border-box}
+.quick-dialog.places-panel[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.quick-dialog.places-panel .quick-heading{min-width:0}
+.quick-dialog.places-panel #quick-content{min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;align-content:start;grid-auto-rows:max-content;overscroll-behavior:contain;touch-action:pan-y;scrollbar-gutter:stable;padding:2px 6px 2px 2px}
+.quick-dialog.places-panel .region-items button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-height:520px){.quick-dialog.places-panel{padding:12px}.quick-dialog.places-panel #quick-content{margin-top:8px}}
 .quick-dialog button{min-height:44px;font-size:14px}
 .region-group{border:1px solid rgba(221,195,145,.25);border-radius:5px;padding:12px}
 .region-group summary{cursor:pointer;font:21px Marcellus,serif;color:#e7d3a5;padding:5px}

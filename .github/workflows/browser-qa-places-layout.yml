@@ -1,0 +1,36 @@
+name: Browser QA - Places panel layout
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/browser-qa-places-layout.yml"
+      - "tools/browser-qa-places-layout.mjs"
+      - "css/app.css"
+      - "css/ui-a.css"
+      - "src/ui/quick-menu.js"
+      - "index.html"
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      ELEA_PLACES_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Verify bounded places list and reachable last row
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/elea-places-qa.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/index.html >/dev/null && break; sleep 1; done
+          node tools/browser-qa-places-layout.mjs
