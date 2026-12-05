@@ -460,3 +460,5 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [ ] Black Dragon V6 piloto solo privado liberado no código por autorização explícita; verificar CI, deploy, sessão real, assento, voo/pouso e controles mobile. Multiplayer e paridade completa pendentes.
 
 - [ ] V6: corrigir divergência entre solo por URL e escolha de lobby na raiz privada; regressão adicionada, confirmar CI, publicação conjunta e teste autenticado real. Pages sem GLB restrito; multiplayer bloqueado.
+
+- [ ] Feedback V6 solo: altitude contínua, teto 1500 m, pouso rápido com frenagem, mouse e inclinação, mapa montado sem teleporte; verificar CI, publicação, dispositivo e naturalidade de voo. Multiplayer V6 pendente.

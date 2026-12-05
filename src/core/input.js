@@ -7,6 +7,7 @@ export class InputController {
     this.sprintTouch = false;
     this.jumpPulse = false;
     this.attackPulse = false;
+    this.climbTouch=null;this.descendTouch=null;
     this.guardTouch=null;this.guardMouse=false;this.dodgePulse=false;this.recallPulse=false;this.stowPulse=false;
     this.interactPulse = false;this.mountPulse=false;
     this.lookX = 0;
@@ -133,8 +134,8 @@ export class InputController {
       button?.addEventListener("pointerdown", (event) => {
         if (!this.enabled || button.hidden) return;
         event.preventDefault();
-        if (type === "jump") this.jumpPulse = true;
-        if (type === "attack") this.attackPulse = true;
+        if (type === "jump"){this.jumpPulse=true;this.climbTouch=event.pointerId;}
+        if (type === "attack"){this.attackPulse=true;this.descendTouch=event.pointerId;}
         if(type==="dodge")this.dodgePulse=true;
         if(type==="recall")this.recallPulse=true;
         if(type==="stow")this.stowPulse=true;
@@ -144,7 +145,7 @@ export class InputController {
         button.setPointerCapture?.(event.pointerId);
       });
       ["pointerup", "pointercancel", "lostpointercapture"].forEach((eventType) => {
-        button?.addEventListener(eventType, () => button.classList.remove("active"));
+        button?.addEventListener(eventType, event => {if(type==="jump"&&this.climbTouch===event.pointerId)this.climbTouch=null;if(type==="attack"&&this.descendTouch===event.pointerId)this.descendTouch=null;button.classList.remove("active");});
       });
     };
 
@@ -161,7 +162,7 @@ export class InputController {
   }
 
   reset() {
-    this.keys.clear();
+    this.keys.clear();this.climbTouch=this.descendTouch=null;
     this.moveX = this.moveY = this.lookX = this.lookY = 0;
     this.sprintTouch = this.jumpPulse = this.attackPulse = this.interactPulse = false;
     this.guardTouch=null;this.guardMouse=this.dodgePulse=this.recallPulse=this.stowPulse=this.mountPulse=false;
@@ -217,6 +218,8 @@ export class InputController {
       sprint: down("ShiftLeft", "ShiftRight") || this.sprintTouch,
       jump: this.jumpPulse,
       attack: this.attackPulse,
+      climbHeld:down("Space")||this.climbTouch!==null,
+      descendHeld:down("KeyF")||this.descendTouch!==null,
       guard:down("KeyB")||this.guardMouse||this.guardTouch!==null,dodge:this.dodgePulse,recall:this.recallPulse,stow:this.stowPulse,
       interact: this.interactPulse,mount:this.mountPulse
     };

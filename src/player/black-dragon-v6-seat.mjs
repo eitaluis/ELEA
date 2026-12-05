@@ -34,8 +34,8 @@ export function createBlackDragonRiderPose(T,actor){
  let active=false;const offset=new T.Vector3();
  function restore(){for(const {b,p,q,s} of rest){b.position.copy(p);b.quaternion.copy(q);b.scale.copy(s);}}
  return {begin(){if(active)return true;actor.injuryPose?.reset();actor.combatAnimation?.sync(null,0);actor.mixer.stopAllAction();actor.activeAction=null;restore();for(const [n,q] of Object.entries(RIDER_ROTATIONS))bones.get(n).quaternion.fromArray(q).normalize();active=true;return true;},
- follow(surface,yaw){if(!active||!surface||![surface.x,surface.y,surface.z,yaw].every(Number.isFinite))return false;actor.root.rotation.y=yaw;actor.root.updateMatrixWorld(true);hips.getWorldPosition(offset).sub(actor.root.getWorldPosition(new T.Vector3()));actor.root.position.copy(surface).sub(offset);actor.root.position.y+=.19;actor.root.updateMatrixWorld(true);return true;},
- end(){if(!active)return;restore();active=false;actor.activeAction=null;actor._setAnimation("Idle",0);actor.mixer.update(0);},
+ follow(surface,yaw,attitude={}){if(!active||!surface||![surface.x,surface.y,surface.z,yaw].every(Number.isFinite))return false;actor.root.rotation.set(Number(attitude.pitch)||0,yaw,-(Number(attitude.bank)||0),"YXZ");actor.root.updateMatrixWorld(true);hips.getWorldPosition(offset).sub(actor.root.getWorldPosition(new T.Vector3()));actor.root.position.copy(surface).sub(offset);actor.root.position.y+=.19;actor.root.updateMatrixWorld(true);return true;},
+ end(){if(!active)return;actor.root.rotation.set(0,actor.root.rotation.y,0,"XYZ");restore();active=false;actor.activeAction=null;actor._setAnimation("Idle",0);actor.mixer.update(0);},
  get active(){return active;}};
 }
 export function blackDragonPilotClip(state,motion){
