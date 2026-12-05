@@ -420,7 +420,7 @@ function listTestDestinations(){
  if(saphiraLocalQA)return []; // No teleports or guided proxy flight during giant actor QA.
  const destinations=[...(city?.testDestinations||[])];
  if(!isOnline()&&!privateSaphiraAvailable&&city?.flightTestRoute?.technical){const [x,,z]=city.flightTestRoute.points[0];destinations.push({key:9,id:"guided-flight",label:city.flightTestRoute.label||"Voo técnico · Igualda (proxy)",position:[x,city.heightAt(x,z),z]});}
- const seen=new Set();return destinations.filter(d=>Number.isSafeInteger(d.key)&&d.key>=1&&!seen.has(d.key)&&safeTestPoint(city,collisionWorld,d.position)&&(seen.add(d.key),true)).sort((a,b)=>a.key-b.key);
+ const seen=new Set();return destinations.filter(d=>Number.isSafeInteger(d.key)&&d.key>=1&&(!d.soloOnly||!isOnline())&&!seen.has(d.key)&&safeTestPoint(city,collisionWorld,d.position)&&(seen.add(d.key),true)).sort((a,b)=>a.key-b.key);
 }
 function registerTestDestinations(){
  if(!jumpSelect)return;
@@ -493,12 +493,13 @@ function performTestJump(){
  const view=d.lookAt?elevatedTestView([target.x,target.y,target.z],d.lookAt,{distance:cameraDistance,actorHeight:eragon.height,minPitch:CAMERA_MIN_PITCH,minOrbitPitch:CAMERA_MIN_ORBIT_PITCH}):null;
  cameraYaw=view?.yaw??(Number.isFinite(d.yaw)?d.yaw:0);cameraPitch=view?.pitch??.16;eragon.root.rotation.y=cameraYaw;
  // Move the companion with the player without changing health, roster or world state.
- if(nativeSaphiraInstance){const placement=nativeSaphiraPlacement?.(city,target,(point,radius)=>safeTestPoint(city,collisionWorld,point,radius));if(placement)saphira.root.position.set(placement.ground.x,placement.ground.y,placement.ground.z);else showNotice("Saphira permaneceu na clareira anterior.");}
+ if(d.keepCompanion){/* Summit QA is on foot; do not simulate an unvalidated dragon landing. */}
+ else if(nativeSaphiraInstance){const placement=nativeSaphiraPlacement?.(city,target,(point,radius)=>safeTestPoint(city,collisionWorld,point,radius));if(placement)saphira.root.position.set(placement.ground.x,placement.ground.y,placement.ground.z);else showNotice("Saphira permaneceu na clareira anterior.");}
  else if(saphira?.root){let companion=null;for(const [dx,dz] of [[8,8],[8,-8],[-8,8],[-8,-8],[5,0],[0,5]]){const x=target.x+dx,z=target.z+dz;const candidate=safeTestPoint(city,collisionWorld,[x,city.heightAt(x,z),z],.8);if(candidate&&Math.abs(candidate.y-target.y)<3){companion=candidate;break;}}
  if(companion)saphira.root.position.set(companion.x,companion.y,companion.z);else saphira.root.position.set(target.x,target.y,target.z+1.5);}
  updateCamera(.016,true);
  // The normal frame immediately updates region cells, population and shadows before render.
- showNotice("Salto de teste · "+d.label);
+ showNotice("Salto de teste · "+d.label+(d.keepCompanion?" · Saphira permanece no ponto anterior.":""));
  // The regional title stays stable; the world notice identifies the test destination.
 }
 async function prepareWorld() {
