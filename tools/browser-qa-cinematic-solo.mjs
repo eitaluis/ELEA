@@ -77,7 +77,8 @@ try{
     if(mode==="night"){
      await page.waitForFunction(()=>{const d=ELEA_RUNTIME.environmentDiagnostics.snapshot()?.villageLights;return d?.fixtures.some(f=>f.v==="carvahall"&&f.kind==="brazier"&&f.state==="registered")&&d.fixtures.some(f=>f.v==="carvahall"&&f.kind==="lantern"&&f.state==="registered")&&d.fixtures.some(f=>f.v==="carvahall"&&f.kind==="torch"&&f.state==="registered");},null,{timeout:90000});
      profile.villageLights=await page.evaluate(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot().villageLights);
-     assert(profile.villageLights.planned>0);assert(profile.villageLights.resident>=3);
+     assert(profile.villageLights.planned>0);assert(profile.villageLights.resident>=3);assert.equal(profile.villageLights.supportDrawCalls,2);
+     await page.screenshot({path:output+"/carvahall-night-fixtures.png",timeout:120000});
 
      assert(await page.evaluate(()=>ELEA_RUNTIME.interiorDiagnostics.probe("seven-sheaves")));
      await page.waitForFunction(()=>ELEA_RUNTIME.interiorDiagnostics.snapshot().room==="seven-sheaves"&&ELEA_RUNTIME.renderDiagnostics.snapshot().fireFixtures.activeLights>=1,null,{timeout:45000});
@@ -97,6 +98,17 @@ try{
      assert.equal(final.actor.fire.held,false);
      await page.screenshot({path:output+"/seven-sheaves-fire-preview.png",timeout:120000});
      profile.firePilot.interiorLight=true;
+     profile.villageVisits=[];
+     for(const [key,village,kinds] of [[5,"garrow",["torch","lantern"]],[19,"therinsford",["torch","lantern","brazier"]]]){
+      const destination=await page.evaluate(key=>ELEA_RUNTIME.testTravel.destinations().find(d=>d.key===key),key);
+      assert(destination,"Missing village destination "+village);
+      assert(await page.evaluate(key=>ELEA_RUNTIME.testTravel.jump(key),key),"Travel rejected "+village);
+      await page.waitForFunction(p=>{const q=ELEA_RUNTIME.renderDiagnostics.snapshot().player;return Math.hypot(p[0]-q[0],p[2]-q[2])<5;},destination.position,{timeout:90000});
+      await page.waitForFunction(({village,kinds})=>{const d=ELEA_RUNTIME.environmentDiagnostics.snapshot()?.villageLights;return d&&kinds.every(kind=>d.fixtures.some(f=>f.v===village&&f.kind===kind&&f.state==="registered"))&&!d.fixtures.some(f=>f.v!==village&&f.state==="registered");},{village,kinds},{timeout:120000});
+      const details=await page.evaluate(()=>({fixtures:ELEA_RUNTIME.environmentDiagnostics.snapshot().villageLights,render:ELEA_RUNTIME.renderDiagnostics.snapshot()}));
+      assert.equal(details.fixtures.supportDrawCalls,2);profile.villageVisits.push({village,fixtures:details.fixtures,lights:details.render.fireFixtures,triangles:details.render.triangles,drawCalls:details.render.drawCalls});
+      await page.screenshot({path:output+"/"+village+"-night-fixtures.png",timeout:120000});
+     }
     }
    }
    assert.equal(profile.errors.length,0);assert.equal(profile.shaderErrors.length,0);assert.equal(profile.privateRequests.length,0);

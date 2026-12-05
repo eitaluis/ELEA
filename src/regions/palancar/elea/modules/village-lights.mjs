@@ -24,23 +24,36 @@ export function planVillageLights({carvahall,therinsford,farm,roadX,riverX,river
  return {specs,rejected};
 }
 export function createVillageLights(T,root,service,material,plan,{mobile=false}={}){
- const records=plan.specs.map(s=>({...s,state:"waiting",model:null,support:null,collider:s.kind==="torch"?null:{id:s.id+"-collision",minX:s.position[0]-s.radius,maxX:s.position[0]+s.radius,minZ:s.position[2]-s.radius,maxZ:s.position[2]+s.radius,minY:s.position[1],maxY:s.position[1]+(s.kind==="lantern"?2:1.35),active:false}}));
- let disposed=false,elapsed=1,pending=0;
+ const records=plan.specs.map(s=>({...s,state:"waiting",model:null,collider:s.kind==="torch"?null:{id:s.id+"-collision",minX:s.position[0]-s.radius,maxX:s.position[0]+s.radius,minZ:s.position[2]-s.radius,maxZ:s.position[2]+s.radius,minY:s.position[1],maxY:s.position[1]+(s.kind==="lantern"?2:1.35),active:false}}));
+ let disposed=false,elapsed=1,pending=0,supportsDirty=true;
  const postGeo=new T.BoxGeometry(.18,1.38,.18),shelfGeo=new T.BoxGeometry(.52,.12,.52);
- function remove(r){if(r.model){service.unregister(r.id);root.remove(r.model.root);r.model=null;}if(r.support){root.remove(r.support);r.support=null;}if(r.collider)r.collider.active=false;}
+ const capacity=Math.max(1,records.filter(r=>r.kind==="lantern").length);
+ const posts=new T.InstancedMesh(postGeo,material,capacity),shelves=new T.InstancedMesh(shelfGeo,material,capacity),matrix=new T.Matrix4();
+ for(const [mesh,name] of [[posts,"Village lantern timber posts"],[shelves,"Village lantern timber shelves"]]){
+  mesh.name=name;mesh.count=0;mesh.visible=false;mesh.receiveShadow=true;mesh.castShadow=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(mesh);
+ }
+ function syncSupports(){
+  if(!supportsDirty||disposed)return;supportsDirty=false;let count=0;
+  for(const r of records){if(r.kind!=="lantern"||!r.model)continue;const [x,y,z]=r.position;
+   posts.setMatrixAt(count,matrix.makeTranslation(x,y+.69,z));shelves.setMatrixAt(count,matrix.makeTranslation(x,y+1.44,z));count++;
+  }
+  for(const mesh of [posts,shelves]){mesh.count=count;mesh.visible=count>0;mesh.instanceMatrix.needsUpdate=true;if(count){mesh.computeBoundingBox();mesh.computeBoundingSphere();}}
+ }
+ function remove(r){if(r.model){service.unregister(r.id);root.remove(r.model.root);r.model=null;}if(r.kind==="lantern")supportsDirty=true;if(r.collider)r.collider.active=false;}
  function start(r){r.state="loading";pending++;const [x,y,z]=r.position;
   const p=r.kind==="torch"?service.placeOnWall({id:r.id,parent:root,position:r.position,yaw:r.yaw,lit:true}):service.placeOutdoorSource({id:r.id,kind:r.kind,parent:root,position:[x,y+(r.kind==="lantern"?1.50:0),z]});
   Promise.resolve(p).then(model=>{
    if(!model)throw Error("fixture unavailable");
    if(disposed||!r.wanted){service.unregister(r.id);root.remove(model.root);r.state="waiting";return;}
    r.model=model;
-   if(r.kind==="lantern"){const support=new T.Group();support.name=r.id+"-timber-support";support.position.set(x,y,z);const post=new T.Mesh(postGeo,material),shelf=new T.Mesh(shelfGeo,material);post.position.y=.69;shelf.position.y=1.44;post.receiveShadow=shelf.receiveShadow=true;support.add(post,shelf);root.add(support);r.support=support;}
+   if(r.kind==="lantern"){supportsDirty=true;syncSupports();}
    if(r.collider)r.collider.active=true;r.state="registered";r.error=null;
   }).catch(e=>{if(!disposed){remove(r);r.state="failed";r.error=String(e.message||e);}}).finally(()=>{pending--;});
  }
  return {colliders:records.flatMap(r=>r.collider?[r.collider]:[]),update(dt,context){
-  if(disposed||!service)return;elapsed+=Math.max(0,dt||0);if(elapsed<.3)return;elapsed=0;const p=context.player?.root?.position;if(!p)return;const radius=mobile?105:145;
+  if(disposed||!service)return;syncSupports();elapsed+=Math.max(0,dt||0);if(elapsed<.3)return;elapsed=0;const p=context.player?.root?.position;if(!p)return;const radius=mobile?105:145;
   for(const r of records){const d=Math.hypot(p.x-r.position[0],p.z-r.position[2]);r.distance=d;r.wanted=d<radius+20;if(!r.wanted&&r.model){remove(r);r.state="waiting";}}
+  syncSupports();
   for(const r of records.filter(r=>r.distance<radius&&r.state==="waiting").sort((a,b)=>a.distance-b.distance)){if(pending>=3)break;start(r);}
- },snapshot:()=>({planned:records.length,rejected:plan.rejected,byVillage:Object.fromEntries(["carvahall","therinsford","garrow"].map(v=>[v,records.filter(r=>r.v===v).length])),resident:records.filter(r=>r.model).length,pending,fixtures:records.map(({id,v,kind,state,error,position})=>({id,v,kind,state,error,position}))}),dispose(){disposed=true;for(const r of records){r.wanted=false;remove(r);}postGeo.dispose();shelfGeo.dispose();}};
+ },snapshot:()=>({planned:records.length,rejected:plan.rejected,byVillage:Object.fromEntries(["carvahall","therinsford","garrow"].map(v=>[v,records.filter(r=>r.v===v).length])),resident:records.filter(r=>r.model).length,supportInstances:posts.count,supportDrawCalls:posts.count?2:0,pending,fixtures:records.map(({id,v,kind,state,error,position})=>({id,v,kind,state,error,position}))}),dispose(){disposed=true;for(const r of records){r.wanted=false;remove(r);}root.remove(posts);root.remove(shelves);posts.dispose();shelves.dispose();postGeo.dispose();shelfGeo.dispose();}};
 }

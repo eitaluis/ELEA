@@ -446,3 +446,7 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [ ] Confirmar B GLBs/hash, posições reais aceitas, QA visual Carvahall/Therinsford/Garrow, LOD C, paridade e aparelho físico.
 
 - [x] Braseiro B importado com 3 LODs e hashes; âncora real das brasas, teste de binários e de registro em browser adicionados.
+
+- [x] Registro real Carvahall A+B+C verificado em duas entradas WebKit emuladas (e86ea41); job completo ainda falhou após entradas.
+- [x] Suportes de lanternas agrupados em dois meshes instanciados, teste de residência/descarte; QA noturno ampliado aos três povoados.
+- [ ] Confirmar CI, capturas noturnas, memória/frame time pós-instancing, recuperação WebKit e paridade no SHA ativo.

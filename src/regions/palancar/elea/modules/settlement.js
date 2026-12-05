@@ -1,4 +1,4 @@
-import {planVillageLights,createVillageLights} from "./village-lights.mjs?v=village-lights-v1-20261204";
+import {planVillageLights,createVillageLights} from "./village-lights.mjs?v=village-lights-v1-20261204-village-light-batching-20261204";
 import {buildBridgeStructure} from "./therinsford-bridge.js?v=therinsford-bridge-v1-20261204";
 import {buildTherinsford,therinsfordBuildings} from "./therinsford-blockout.js?v=therinsford-stable-v3-20261203-therinsford-homes-v1-20261204";
 import {fetchSpineRelief} from "./spine-relief.js";
