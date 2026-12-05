@@ -456,3 +456,5 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [ ] Black Dragon V6: preparar carregamento nativo privado em solo/online com versão e pin explícitos, atribuição e regressão; upload exato, ativação Render e QA ainda pendentes. Montaria/voo bloqueados até calibração; Pages permanece sem binário.
 
 - [ ] V6: âncora exata do dorso em diagnóstico de rig e perfil global 45/70 m/s, intenção hover/glide/fly e câmera dinâmica implementados; assento/pose de solo, WebGL, protocolo e liberação funcional permanecem pendentes. Não confundir intenção visual com clipes ativos.
+
+- [ ] Black Dragon V6 piloto solo privado liberado no código por autorização explícita; verificar CI, deploy, sessão real, assento, voo/pouso e controles mobile. Multiplayer e paridade completa pendentes.

@@ -1,3 +1,4 @@
+import {createBlackDragonRiderPose} from "./black-dragon-v6-seat.mjs?v=black-dragon-v6-solo-pilot-v1";
 import {advanceStackedVertical} from "../core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {MOBILE_RESOURCES,uniqueGeometryBytes} from "../core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
@@ -97,6 +98,7 @@ export class EragonActor {
         if(this.lowMemory){for(const url of urls)this.combatAnimation.install(await loadCombatClips(this.THREE,url));}
         else this.combatAnimation.install((await Promise.all(urls.map(u=>loadCombatClips(this.THREE,u)))).flat());
       }
+      this.blackDragonRiderPose=createBlackDragonRiderPose(this.THREE,this);
       this._setAnimation("Idle", 0);
       this.loaded = true;
       this.loading = false;

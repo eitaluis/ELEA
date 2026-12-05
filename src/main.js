@@ -43,7 +43,7 @@ import { WorldAudio } from "./core/world-audio.js?v=fauna-recordings-v2-20261204
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
-import { EragonActor } from "./player/eragon.js?v=mobile-renderer-2-integrated-20261203";
+import { EragonActor } from "./player/eragon.js?v=mobile-renderer-2-integrated-20261203-v6-solo-pilot-v1";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=stacked-surfaces-v1-20261202";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=desktop-startup-v1-20261203-fire-contact-pilot1";
@@ -283,13 +283,14 @@ function proxyFlightButtons(active){
 }
 function installMountedFlightPilot(){
  interactions.unregisterSource("proxy-mounted-flight");mountedFlightPilot=null;mountCommand=null;mountAccess=null;
- const native=nativeSaphiraInstance?.capabilities?.mountPilot===true;
+ const v6=nativeSaphiraInstance?.capabilities.version==="BlackDragonV6";
+ const native=nativeSaphiraInstance?.capabilities?.mountPilot===true&&(!v6||privateSolo&&!isOnline());
  if(saphiraLocalQA||interiorPreview||eastLinkQA||!saphira?.root||(!native&&!publicSolo))return;
- const root=saphira.root,groundRadius=native?nativeSaphiraInstance.capabilities.radius:5.8,airRadius=native?Math.max(44,groundRadius):5.8,sideDistance=native?groundRadius+2:7;
+ const root=saphira.root,groundRadius=native?nativeSaphiraInstance.capabilities.radius:5.8,airRadius=native?Math.max(v6?28:44,groundRadius):5.8,sideDistance=native?groundRadius+2:7;
  const occupied=(x,z,r)=>(npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius)||[...(remoteActors?.peers.values()||[])].some(p=>Math.hypot(p.rider.root.position.x-x,p.rider.root.position.z-z)<r+.34||Math.hypot(p.dragon.root.position.x-x,p.dragon.root.position.z-z)<r+6);
  const groundBlockReason=(x,z)=>{if(recall?.clear(x,z,false,groundRadius)!==true)return `terreno, limites ou colisores dentro do raio de segurança (${groundRadius.toFixed(1)} m).`;if(occupied(x,z,groundRadius))return "há personagens ou criaturas na área de pouso.";return null;};
   const clearGround=(x,z)=>groundBlockReason(x,z)===null;
- const reachRadius=native?Math.max(groundRadius,airRadius):groundRadius;
+ const reachRadius=native?Math.max(v6?36:0,groundRadius,airRadius):groundRadius;
  const nearby=()=>withinMountReach(eragon.root.position,root.position,reachRadius,native);
  const exitPoint=()=>{
   const p=root.position,yaw=root.rotation.y,y=city.heightAt(p.x,p.z);
@@ -315,13 +316,13 @@ function installMountedFlightPilot(){
   return null;
  };
  const allowed=()=>reason()===null;
- const seatPoint=new THREE.Vector3();
+ const seatPoint=new THREE.Vector3(),lastSeatLocal=new THREE.Vector3();let hasSeat=false,seatWarning=false;
  mountedFlightPilot=createMountedFlightPilot({
   root,heightAt:city.heightAt,airFloor:(x,z)=>proxyAirFloor({heightAt:city.heightAt,bounds:city.regionBounds,colliders:city.colliders||[]},x,z,airRadius),clearGround,exitPoint,groundBlockReason,proxyOnly:!native,
-  canMount:()=>{if(!native)return true;const ok=nativeSaphiraInstance.preparePilotSeat();if(!ok)showNotice("Saphira: não foi possível localizar o ponto do dorso.");return ok;},
-  onMount:()=>{defense?.reset();recall?.reset();pendingTestJump=null;eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=false;eragon.interactionLocked=true;eragon._setAnimation?.("Idle",0);cameraYaw=root.rotation.y-Math.PI/2;cameraPitch=.20;input.reset();proxyFlightButtons(true);},
-  follow:()=>{if(native){const p=nativeSaphiraInstance.pilotSeatPoint(seatPoint);if(p)eragon.root.position.copy(p);}else eragon.root.position.set(root.position.x,root.position.y+2.2,root.position.z);eragon.root.rotation.y=root.rotation.y-Math.PI/2;},
-  onRelease:p=>{eragon.root.position.set(p.x,p.y,p.z);eragon.interactionLocked=false;eragon.grounded=true;eragon.verticalVelocity=0;eragon.velocity.set(0,0,0);proxyFlightButtons(false);input.reset();updateCamera(.016,true);},notify:showNotice
+  canMount:()=>{if(!native)return true;const ok=nativeSaphiraInstance.preparePilotSeat();if(!ok){showNotice("Saphira: não foi possível localizar o ponto do dorso.");return false;}if(v6&&!eragon.blackDragonRiderPose?.begin()){nativeSaphiraInstance.releasePilotSeat();showNotice("Saphira: rig de Eragon incompatível.");return false;}hasSeat=false;seatWarning=false;return true;},
+  onMount:()=>{defense?.reset();recall?.reset();pendingTestJump=null;eragon.velocity.set(0,0,0);eragon.verticalVelocity=0;eragon.grounded=false;eragon.interactionLocked=true;if(!v6)eragon._setAnimation?.("Idle",0);cameraYaw=root.rotation.y-Math.PI/2;cameraPitch=.20;input.reset();proxyFlightButtons(true);},
+  follow:()=>{if(native){const p=nativeSaphiraInstance.pilotSeatPoint(seatPoint);if(v6){if(p){lastSeatLocal.copy(p);root.worldToLocal(lastSeatLocal);hasSeat=true;seatWarning=false;}else if(hasSeat){seatPoint.copy(lastSeatLocal);root.localToWorld(seatPoint);if(!seatWarning){showNotice("Assento experimental: referência temporária durante transição.");seatWarning=true;}}if(p||hasSeat)eragon.blackDragonRiderPose.follow(seatPoint,root.rotation.y-Math.PI/2);}else if(p)eragon.root.position.copy(p);}else eragon.root.position.set(root.position.x,root.position.y+2.2,root.position.z);eragon.root.rotation.y=root.rotation.y-Math.PI/2;},
+  onRelease:p=>{if(v6){eragon.blackDragonRiderPose?.end();nativeSaphiraInstance.releasePilotSeat();}eragon.root.position.set(p.x,p.y,p.z);eragon.interactionLocked=false;eragon.grounded=true;eragon.verticalVelocity=0;eragon.velocity.set(0,0,0);proxyFlightButtons(false);input.reset();updateCamera(.016,true);},notify:showNotice
  });
  mountAccess=()=>({native,reason:mountedFlightPilot.active?null:reason(),distance:Math.hypot(eragon.root.position.x-root.position.x,eragon.root.position.z-root.position.z),reach:mountReach(reachRadius,native),flightMode:nativeSaphiraInstance?.capabilities.flightMode||null});
  mountCommand=()=>{if(mountedFlightPilot.active)return mountedFlightPilot.exit();const blocked=reason();if(blocked){showNotice(blocked);return false;}return mountedFlightPilot.mount();};
@@ -628,7 +629,7 @@ async function prepareWorld() {
     // Keep the existing proxy only; native authorized placement and explicit QA remain unchanged.
     if(publicSolo&&!eastPreview&&!eastLinkQA&&!interiorPreview&&!saphiraLocalQA)recall?.placeInitialProxy();
     installMountedFlightPilot();
-    if(recall)defense=new CompanionDefense({combat,recall,active:()=>reactiveActive()&&!quickMenu.open()&&companionReady()&&nativeSaphiraInstance?.capabilities.version!=="V24",notify:showNotice});
+    if(recall)defense=new CompanionDefense({combat,recall,active:()=>reactiveActive()&&!quickMenu.open()&&companionReady()&&!["V24","BlackDragonV6"].includes(nativeSaphiraInstance?.capabilities.version),notify:showNotice});
     equipment=bindSceneEquipment({THREE,city,combat,interactions,npcs,notify:showNotice,active:reactiveActive});
     // One warm-up render compiles the scene before the player enters, without running an idle frame loop.
     updateCamera(0.016, true);
@@ -705,9 +706,9 @@ startButton.addEventListener("click", async () => {
     if(!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status(privateV24?"Carregando Saphira V24 · QA solo privado…":serverSaphiraVersion==="V24"?"Carregando Saphira V24…":serverSaphiraVersion==="BlackDragonV6"?"Carregando Saphira Black Dragon V6 · Dennis Haupt…":"Carregando Saphira do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-v24-ground-motion-v1-20261204-localqa-v6-preview-fix-private-v6-seat-survey-v1");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-v24-ground-motion-v1-20261204-localqa-v6-preview-fix-private-v6-seat-survey-v1-solo-pilot");
       bootJournal.mark("native-saphira");
-      const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase,variant:privateV24?"V24":undefined,expectedVersion:privateV24?"V24":serverSaphiraVersion,qa:privateV24});
+      const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase,variant:privateV24?"V24":undefined,expectedVersion:privateV24?"V24":serverSaphiraVersion,qa:privateV24,allowV6Pilot:privateSolo&&!choice.online});
       if(disposed){loaded.dispose();return;}
       nativeSaphiraFactory=loaded;
       nativeSaphiraPlacement=(city,origin,safePoint)=>nativeModule.placeNativeSaphira(city,origin,safePoint,loaded.placementRadius());
@@ -721,7 +722,7 @@ startButton.addEventListener("click", async () => {
           if((npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-candidate.x,a.group.position.z-candidate.z)<radius+a.radius))return null;
           return Number.isFinite(proxyAirFloor({heightAt:city.heightAt,bounds:city.regionBounds,colliders:city.colliders||[]},candidate.x,candidate.z,Math.max(44,radius)))?candidate:null;
         };
-        placement=loaded.stats.version==="H12"?nativeSaphiraPlacement(city,eragon.root.position,mountSafe):null;
+        placement=(loaded.stats.version==="H12"||loaded.stats.version==="BlackDragonV6"&&privateSolo)?nativeSaphiraPlacement(city,eragon.root.position,mountSafe):null;
         if(!placement)placement=nativeSaphiraPlacement(city,eragon.root.position,baseSafe);
         if(!placement)throw Error("Não foi encontrada uma clareira para Saphira adulta.");
       }
@@ -1004,7 +1005,7 @@ function animate() {
   saphira?.update(dt);
   saphiraPreviewController?.update(dt);
   if(!guidedFlight.active&&!mountedFlightPilot?.active)recall?.update(dt);
-  nativeSaphiraInstance?.setRecallState(mountedFlightPilot?.active?mountedFlightPilot.flightState:(recall?.state||"idle"),nativeSaphiraInstance?.capabilities.version==="V24"?recall?.groundSnapshot():null);
+  nativeSaphiraInstance?.setRecallState(mountedFlightPilot?.active?mountedFlightPilot.flightState:(recall?.state||"idle"),nativeSaphiraInstance?.capabilities.version==="BlackDragonV6"&&mountedFlightPilot?.active?{mounted:true,visualState:mountedFlightPilot.visualState,height:saphira.root.position.y-city.heightAt(saphira.root.position.x,saphira.root.position.z)}:nativeSaphiraInstance?.capabilities.version==="V24"?recall?.groundSnapshot():null);
   nativeSaphiraInstance?.update(dt);
   if(nativeSaphiraInstance&&mountedFlightPilot?.active)mountedFlightPilot.refreshRider();
   if (!guidedFlight.active && !mountedFlightPilot?.active && !recall?.inProgress() && saphira?.root && typeof city?.heightAt === "function") {

@@ -50,3 +50,7 @@ Arquivo privado Saphira_BlackDragon_V6_QA.glb na revisão c388b96f11dc098367f771
 
 ### Calibração de assento V6 e Eragon
 GLB local de Eragon original tem blob Git f9631bd99d1b7468efd449b037806cabc5d406ed, idêntico ao asset ativo. Ensaio CPU com malhas skinned (incluindo roupa) e pose Seat_V4_QA: raios X em 700 vértices amostrados indicaram interseções em Idle (265/700 em t≈5,61 s, 11/700 em t≈11,23 s); Fly/Hover/Glide cerca de 3/700 na pose de teste, não certifica ausência de colisão. Necessário definir pose terrestre dedicada e recalibrar contato de pernas/quadril; não elevar arbitrariamente Eragon para mascarar clipping. Âncora de superfície integrada como diagnóstico read-only; mountPilot e guards online V6 permanecem fechados. Os 45/70 m/s e câmera do piloto global não significam voo V6 habilitado. Render reportou deploy 700e74c live; endpoint /health não acessível pela ferramenta web, nenhuma sessão autenticada testada.
+
+
+### Piloto solo privado autorizado
+Usuário pediu liberação imediata para voar mesmo com postura experimental. A V6 habilita montaria direta, clipes Fly/Glide/Hover e recall exclusivamente no solo privado. Multiplayer mantém visual Idle e bloqueio de montaria/voo; Pages mantém representação pública autorizada. Sem alteração dos bytes, direitos ou credenciais. Ver SAPHIRA-MOUNTED-FLIGHT-PILOT.md; contato físico e testes autenticados pendentes.
