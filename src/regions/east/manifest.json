@@ -134,7 +134,17 @@
         ],
         "publicSoloOnly": true,
         "canonicalPlacement": false,
-        "testRun": 47451038632
+        "testRun": 47451038632,
+        "contractEvidence": {
+          "run": 47451038632,
+          "job": 145452585290,
+          "trees": 354,
+          "seam": 0,
+          "cellSeam": 0,
+          "meshError": 0,
+          "maxPathGrade": 0.4412913924942252,
+          "browser": "pending"
+        }
       }
     },
     {
@@ -385,7 +395,17 @@
         57
       ],
       "sameRegionFactory": true,
-      "testRun": 47451038632
+      "testRun": 47451038632,
+      "contractEvidence": {
+        "run": 47451038632,
+        "job": 145452585290,
+        "trees": 354,
+        "seam": 0,
+        "cellSeam": 0,
+        "meshError": 0,
+        "maxPathGrade": 0.4412913924942252,
+        "browser": "pending"
+      }
     }
   }
 }

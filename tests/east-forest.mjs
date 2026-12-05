@@ -1,8 +1,9 @@
 import fs from "node:fs";
+import {runInNewContext} from "node:vm";
 import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,PALANCAR} from "../src/core/region-preview.mjs";
+import {activeRegion,otherRegion,previewURL,regionPreviewAllowed,FOREST,PALANCAR,EAST_LINK_QA} from "../src/core/region-preview.mjs";
 import {heightAt,forestLayout,forestColliders,testSpawns,treeGeometry,needleTexture,rootPaths,trail,extendedHeightAt,approachTestSpawns} from "../src/regions/east/du-weldenvarden-west/scene.js";
 import {sampleTerrainHeight} from "../src/regions/east/terrain-prototype.mjs";
 const trees=forestLayout(),colliders=forestColliders(trees);
@@ -49,7 +50,33 @@ assert(!regionPreviewAllowed({ready:false}));
 assert(testSpawns().every(d=>d.regionLabel==="Du Weldenvarden"&&d.shortLabel));
 const main=fs.readFileSync("src/main.js","utf8"),boot=fs.readFileSync("src/boot.js","utf8"),html=fs.readFileSync("index.html","utf8"),menu=fs.readFileSync("src/ui/quick-menu.js","utf8");
 assert(main.includes("regionOptions:listRegionPreviews,openRegion:requestRegionPreview"));
-assert(main.includes("location.assign(previewURL(location.href,id))"));
+// Exercise the actual navigation handler, not one spelling of location.assign.
+const navStart=main.indexOf("function requestRegionPreview(id)");
+const navEnd=main.indexOf("\nlet cameraYaw",navStart);
+assert(navStart>=0&&navEnd>navStart,"runtime navigation handler not found");
+const navSource=main.slice(navStart,navEnd);
+function checkNavigation({publicSolo=false,privateV24=false,online=false,busy=false,ready=true,current=PALANCAR,id=FOREST,href="https://example.test/ELEA/?mode=solo&hour=10.5&saphira=V24"}={}){
+ let assigned=null,persisted=0,resets=0;
+ const context={URL,previewURL,regionPreviewAllowed,otherRegion,EAST_LINK_QA,publicSolo,privateV24,
+  eastLinkQA:current===EAST_LINK_QA,currentRegion:{id:current},combat:null,isOnline:()=>online,
+  interiorPreview:false,saphiraLocalQA:false,started:ready,animationRunning:true,input:{enabled:true,reset(){resets++;}},
+  vitals:{ratio:()=>1},joining:busy,disposed:false,guidedFlight:{active:false},nativeSaphiraInstance:null,recall:null,
+  eragon:{interactionLocked:false},interactions:{poseState:null},showNotice(){},worldTime:{persist(){persisted++;}},
+  location:{href,assign(value){assert.equal(assigned,null);assigned=new URL(value);}}};
+ const result=runInNewContext(navSource+"\nrequestRegionPreview(targetId)",{...context,targetId:id});
+ return {result,assigned,persisted,resets};
+}
+let nav=checkNavigation();
+assert.equal(nav.result,true);assert.equal(nav.assigned.searchParams.get("region"),FOREST);
+assert.equal(nav.assigned.searchParams.get("mode"),"solo");assert.equal(nav.assigned.searchParams.get("hour"),"10.5");
+assert.equal(nav.assigned.searchParams.has("saphira"),false);assert.equal(nav.persisted,1);assert.equal(nav.resets,1);
+nav=checkNavigation({privateV24:true});assert.equal(nav.assigned.searchParams.get("saphira"),"V24");
+nav=checkNavigation({privateV24:true,current:FOREST,id:PALANCAR});assert.equal(nav.assigned.searchParams.get("saphira"),"V24");assert.equal(activeRegion(nav.assigned.search).id,PALANCAR);
+nav=checkNavigation({publicSolo:true,id:EAST_LINK_QA,href:"https://example.test/ELEA/?publicPreview=1&hour=10.5&saphira=V24"});
+assert.equal(activeRegion(nav.assigned.search).id,EAST_LINK_QA);assert.equal(nav.assigned.searchParams.has("saphira"),false);
+for(const options of [{online:true},{busy:true},{ready:false},{id:EAST_LINK_QA},{current:EAST_LINK_QA,id:FOREST},{id:"unknown"}]){
+ const blocked=checkNavigation(options);assert.equal(blocked.result,false);assert.equal(blocked.assigned,null);assert.equal(blocked.persisted,0);assert.equal(blocked.resets,0);
+}
 assert(menu.includes("regionOptions()")&&menu.includes("openRegion(p.id)")&&menu.includes("list.prepend(b)"));
 assert(boot.includes('activeRegion(location.search).scene'));
 const bootToken=/boot\.js\?v=([\w-]+)/.exec(html)?.[1],mainToken=/main\.js\?v=([\w-]+)/.exec(boot)?.[1];
