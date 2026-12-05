@@ -444,3 +444,5 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 
 - [x] Iluminação vilarejos A+B+C aprovada: plano 20/28/4, serviço existente, streaming e diagnóstico. A/C reaproveitam assets; B importação dedicada solicitada.
 - [ ] Confirmar B GLBs/hash, posições reais aceitas, QA visual Carvahall/Therinsford/Garrow, LOD C, paridade e aparelho físico.
+
+- [x] Braseiro B importado com 3 LODs e hashes; âncora real das brasas, teste de binários e de registro em browser adicionados.

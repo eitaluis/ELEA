@@ -94,7 +94,13 @@ export function createFireFixtures(T,scene,{mobile=false,safe=false,renderer=nul
   if(box.isEmpty()||size.y<.15||size.x>limits[0]||size.y>limits[1]||size.z>limits[2])throw Error("Outdoor fixture outside approved envelope");
   root.position.set(position[0]-(box.min.x+box.max.x)*.5,position[1]-box.min.y,position[2]-(box.min.z+box.max.z)*.5);
   root.name=id;parent.add(root);root.updateWorldMatrix(true,true);
-  const anchor=root.localToWorld(new T.Vector3((box.min.x+box.max.x)*.5,box.min.y+size.y*(kind==="brazier"?.77:.38),(box.min.z+box.max.z)*.5)).toArray();
+  let anchor;
+  if(kind==="brazier"){
+   // Exact verified node in all three approved LODs.
+   const embers=root.getObjectByName("standing_brazier_embers"),bounds=embers&&new T.Box3().setFromObject(embers);
+   if(!bounds||bounds.isEmpty()){parent.remove(root);throw Error("Approved brazier missing ember geometry");}
+   anchor=bounds.getCenter(new T.Vector3()).toArray();
+  }else anchor=root.localToWorld(new T.Vector3((box.min.x+box.max.x)*.5,box.min.y+size.y*.38,(box.min.z+box.max.z)*.5)).toArray();
   if(!register({id,kind,root,flameNodes:[],position:anchor,lit:true,roomId:null})){parent.remove(root);return null;}
   return {id,root,lod,anchor,size:size.toArray()};
  }

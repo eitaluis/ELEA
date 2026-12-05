@@ -75,6 +75,10 @@ try{
     profile.firePilot=await page.evaluate(()=>({pilot:ELEA_RUNTIME.environmentDiagnostics.snapshot().firePilot,fixtures:ELEA_RUNTIME.renderDiagnostics.snapshot().fireFixtures}));
     assert.equal(profile.firePilot.pilot.state,"registered",JSON.stringify(profile.firePilot));assert(profile.firePilot.fixtures.registered>=1);assert(profile.firePilot.fixtures.fixtures.find(f=>f.id==="seven-sheaves-bar-candles")?.lit);await page.waitForFunction(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot()?.firePilot?.torches?.some(t=>t.state==="registered"),null,{timeout:90000});const torchState=await page.evaluate(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot().firePilot.torches);assert(torchState.some(t=>t.state==="registered"&&t.lit));profile.firePilot.torches=torchState;assert.equal(profile.firePilot.pilot.lod,mode==="safe"?2:0);
     if(mode==="night"){
+     await page.waitForFunction(()=>{const d=ELEA_RUNTIME.environmentDiagnostics.snapshot()?.villageLights;return d?.fixtures.some(f=>f.v==="carvahall"&&f.kind==="brazier"&&f.state==="registered")&&d.fixtures.some(f=>f.v==="carvahall"&&f.kind==="lantern"&&f.state==="registered")&&d.fixtures.some(f=>f.v==="carvahall"&&f.kind==="torch"&&f.state==="registered");},null,{timeout:90000});
+     profile.villageLights=await page.evaluate(()=>ELEA_RUNTIME.environmentDiagnostics.snapshot().villageLights);
+     assert(profile.villageLights.planned>0);assert(profile.villageLights.resident>=3);
+
      assert(await page.evaluate(()=>ELEA_RUNTIME.interiorDiagnostics.probe("seven-sheaves")));
      await page.waitForFunction(()=>ELEA_RUNTIME.interiorDiagnostics.snapshot().room==="seven-sheaves"&&ELEA_RUNTIME.renderDiagnostics.snapshot().fireFixtures.activeLights>=1,null,{timeout:45000});
      await page.waitForFunction(()=>{const f=ELEA_RUNTIME.environmentDiagnostics.snapshot()?.firePilot;return f?.portable?.state==="registered"&&f?.torches?.some(t=>t.id==="seven-sheaves-interior-torch"&&t.state==="registered");},null,{timeout:90000});
