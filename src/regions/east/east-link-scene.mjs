@@ -6,8 +6,8 @@ import {createNearbyGroundCover} from "../../core/nearby-ground-cover.mjs?v=east
 import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity} from "./plains-cover.mjs?v=east-horizon-qa-v1";
 import {PLAINS_LENGTH,PLAINS_STEP} from "./northern-plains.mjs?v=plains-exit-qa-v1";
 import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-ristvak-summit-v1-20261204";
-import {extendedHeightAt as forestHeight,interiorHeightAt,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=forest-interior-qa-v2";
-import {FOREST_ORIGIN,FOREST_BOUNDS,FOREST_QA_BOUNDS} from "./du-weldenvarden-west/region-definition.mjs?v=forest-interior-qa-v2";
+import {extendedHeightAt as forestHeight,interiorHeightAt,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=osilon-site-qa-v1";
+import {FOREST_ORIGIN,FOREST_BOUNDS,FOREST_QA_BOUNDS} from "./du-weldenvarden-west/region-definition.mjs?v=osilon-site-qa-v1";
 const inside=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];
 const midpoint=a=>(a[0]+a[1])/2;
 export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler,forestOrigin=FOREST_ORIGIN,forestBounds=FOREST_BOUNDS,lowMemory=false,notify=()=>{},registerFoliage=()=>{}}){
@@ -74,7 +74,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
    try{
     const nextColliders=candidate.colliders.map(c=>link.east.worldCollider(c));
     // Region-local shortcut numbers can overlap (Therinsford already owns 21).
-    const qaKeys=new Map([[21,51],[22,52],[23,53],[41,54],[42,55],[56,56],[57,57],[58,58],[59,59]]);
+    const qaKeys=new Map([[21,51],[22,52],[23,53],[41,54],[42,55],[56,56],[57,57],[58,58],[59,59],[60,60],[61,61],[62,62]]);
     const nextDestinations=candidate.testDestinations.map(d=>({...link.east.worldDestination(d),key:qaKeys.get(d.key)}));
     if(nextDestinations.some(d=>!Number.isSafeInteger(d.key)))throw Error('Unregistered forest QA destination');
     if(nextDestinations.some(d=>keys.has(d.key)))throw Error("Duplicate forest destination");
@@ -89,7 +89,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
     status.flightQA=flightRoute?"guided-proxy-route-available":"no-safe-route-declared";
     // Re-evaluate cells sampled while the forest was still unavailable.
     cover?.dispose();stones?.dispose();
-    status.forestAssets={interiorExtension:candidate.assetStatus?.interiorExtension||null,approachCover:candidate.assetStatus?.approachCover||null,treeParity:candidate.assetStatus?.treeParity||null,version:candidate.version||null,soilTransition:candidate.assetStatus?.replacementAssets?.soilTransition||"not-reported",meadowOwnership:candidate.assetStatus?.replacementAssets?.meadowOwnership||"not-reported",sourceTrunks:candidate.assetStatus?.sourceTreeMeshes?.active===true,trunkFit:candidate.assetStatus?.sourceTreeMeshes?.fit||null,edgeTrees:candidate.assetStatus?.westApproach?.edgeTrees??null};
+    status.forestAssets={osilon:candidate.assetStatus?.osilon||null,interiorExtension:candidate.assetStatus?.interiorExtension||null,approachCover:candidate.assetStatus?.approachCover||null,treeParity:candidate.assetStatus?.treeParity||null,version:candidate.version||null,soilTransition:candidate.assetStatus?.replacementAssets?.soilTransition||"not-reported",meadowOwnership:candidate.assetStatus?.replacementAssets?.meadowOwnership||"not-reported",sourceTrunks:candidate.assetStatus?.sourceTreeMeshes?.active===true,trunkFit:candidate.assetStatus?.sourceTreeMeshes?.fit||null,edgeTrees:candidate.assetStatus?.westApproach?.edgeTrees??null};
     status.forest="ready";status.revision++;notify("Prévia da floresta carregada · passagem técnica disponível.");
    }catch(e){candidate.dispose();throw e;}
   }catch(e){status.forest="failed";status.forestError=String(e);notify("Falha na prévia da floresta. A passagem permanece bloqueada.");console.error(e);}

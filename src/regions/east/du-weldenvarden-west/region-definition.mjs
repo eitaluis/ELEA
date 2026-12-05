@@ -3,7 +3,7 @@
 export const FOREST_ORIGIN=Object.freeze([96000,0,0]);
 export const FOREST_SCENE_REVISION="forest-parity-qa-v1";
 export const FOREST_BOUNDS=Object.freeze([-960,-192,192,192]);
-export const FOREST_QA_BOUNDS=Object.freeze([-960,-192,960,192]);
+export const FOREST_QA_BOUNDS=Object.freeze([-960,-192,1344,192]);
 // Compare actual generated mesh topology, positions and local instance matrices.
 // Ignore world translation and visibility (LOD); never infer parity from counts.
 export function treeMeshSignature(batches){

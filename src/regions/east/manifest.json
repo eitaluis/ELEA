@@ -111,15 +111,15 @@
         "vegetation": "progressive instances of approved tree templates; no new assets"
       },
       "interiorQA": {
-        "status": "technical-blockout-depth-v2-validation-pending",
+        "status": "osilon-site-qa-validation-pending",
         "boundsMeters": [
           192,
           -192,
-          960,
+          1344,
           192
         ],
-        "lengthMeters": 768,
-        "cells": 4,
+        "lengthMeters": 1152,
+        "cells": 6,
         "treeHeightMeters": [
           65,
           83
@@ -132,7 +132,10 @@
           56,
           57,
           58,
-          59
+          59,
+          60,
+          61,
+          62
         ],
         "publicSoloOnly": true,
         "canonicalPlacement": false,
@@ -151,21 +154,38 @@
         "stage2Trees": 357,
         "localMathEvidence": {
           "oldError": 0,
-          "seam": 0,
-          "maxPathGrade": 0.4412913924942252
-        }
+          "maxPathGrade": 0.5715068922387719
+        },
+        "stage3Trees": 308
       }
     },
     {
       "id": "osilon",
       "name": "Osilon",
-      "status": "planned",
-      "sceneEntry": null,
+      "status": "technical-occupancy-preview",
+      "sceneEntry": "src/regions/east/du-weldenvarden-west/scene.js",
       "spawnPoints": [],
-      "testDestinations": [],
+      "testDestinations": [
+        60,
+        61,
+        62
+      ],
       "evidence": [
         "Eragon — Ajihad"
-      ]
+      ],
+      "layoutModule": "src/regions/east/du-weldenvarden-west/osilon-layout.mjs",
+      "localBoundsMeters": [
+        960,
+        -192,
+        1344,
+        192
+      ],
+      "canonicalPlacement": false,
+      "finalVisualsApproved": false,
+      "npcPopulationIntegrated": false,
+      "plots": 4,
+      "publicSoloOnly": true,
+      "dossier": "docs/OSILON-DOSSIER.md"
     },
     {
       "id": "ellesmera",
@@ -392,18 +412,21 @@
       }
     },
     "interiorQA": {
-      "status": "technical-blockout-depth-v2-validation-pending",
+      "status": "osilon-site-qa-validation-pending",
       "boundsMeters": [
         -960,
         -192,
-        960,
+        1344,
         192
       ],
       "testDestinations": [
         56,
         57,
         58,
-        59
+        59,
+        60,
+        61,
+        62
       ],
       "sameRegionFactory": true,
       "testRun": null,
@@ -417,15 +440,15 @@
         "maxPathGrade": 0.4412913924942252,
         "browser": "pending"
       },
-      "lengthMeters": 768,
-      "cells": 4,
+      "lengthMeters": 1152,
+      "cells": 6,
       "stage1Trees": 354,
       "stage2Trees": 357,
       "localMathEvidence": {
         "oldError": 0,
-        "seam": 0,
-        "maxPathGrade": 0.4412913924942252
-      }
+        "maxPathGrade": 0.5715068922387719
+      },
+      "stage3Trees": 308
     }
   }
 }
