@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {inspectionLevels} from "../../../core/interior-inspection.mjs";
+import {createSurfaceNavigator} from "../../../core/stacked-surfaces.js";
+import {CollisionWorld} from "../../../core/collision.js";
+import {roomAt} from "../../../core/interior-camera.js";
+import {createRistvakTraversal} from "../elea/modules/ristvak-traversal.js";
+import {buildRistvakGeometry} from "../elea/modules/ristvak-baen-model.js";
+const t=createRistvakTraversal({x:-1144,z:31208,deck:2484.2},buildRistvakGeometry("near"));
+const coll=new CollisionWorld();coll.setColliders(t.colliders);
+const n=createSurfaceNavigator({heightAt:()=>2484,walkableSurfaces:t.surfaces},coll);
+const options={enabled:true,zones:t.zones,points:[{id:"ristvak-baen",name:"Ristvak’baen · ruína exterior"}],validate:(room,level)=>{const [x,y,z]=level.position,q=n.probe(x,z,y,1.71);return !!q&&roomAt([room],q)?.id===room.id;}};
+assert.deepEqual(inspectionLevels(options).map(v=>v.levelId),["ground","upper"]);
+assert.equal(inspectionLevels({...options,enabled:false}).length,0);
+assert.equal(inspectionLevels({...options,validate:()=>false}).length,0);
+assert.equal(inspectionLevels({...options,zones:[{...t.zones[0],previewLevels:[{id:"bad",position:[NaN,0,0]}]}]}).length,0);
+console.log("Both Ristvak levels and three negative inspection gates passed.");
