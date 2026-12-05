@@ -217,5 +217,77 @@
       "KHR_mesh_quantization",
       "KHR_texture_basisu"
     ]
+  },
+  {
+    "file": "standing-iron-brazier-lod0.glb",
+    "url": "https://tevy.dev/models/standing-iron-brazier/v1/lod0.glb",
+    "source": "https://tevy.dev/models/standing-iron-brazier",
+    "author": "Tevy",
+    "license": "CC0-1.0",
+    "bytes": 146424,
+    "sha256": "19d9a1b135dcf2d318a625aa35bc6bd48eba829c4756ddd2ba5797315fb01fbc",
+    "triangles": 2972,
+    "nodes": [
+      "standing_brazier_embers",
+      "standing_brazier_mesh",
+      "standing_brazier"
+    ],
+    "materials": [
+      "embers",
+      "standing_brazier_0"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "file": "standing-iron-brazier-lod1.glb",
+    "url": "https://tevy.dev/models/standing-iron-brazier/v1/lod1.glb",
+    "source": "https://tevy.dev/models/standing-iron-brazier",
+    "author": "Tevy",
+    "license": "CC0-1.0",
+    "bytes": 54276,
+    "sha256": "5ff04c550f32955f7b6fd055f45c2e896bdc93b68437cd257144fb631fba1bc9",
+    "triangles": 1360,
+    "nodes": [
+      "standing_brazier_embers",
+      "standing_brazier_mesh",
+      "standing_brazier"
+    ],
+    "materials": [
+      "embers",
+      "standing_brazier_1"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
+  },
+  {
+    "file": "standing-iron-brazier-lod2.glb",
+    "url": "https://tevy.dev/models/standing-iron-brazier/v1/lod2.glb",
+    "source": "https://tevy.dev/models/standing-iron-brazier",
+    "author": "Tevy",
+    "license": "CC0-1.0",
+    "bytes": 21832,
+    "sha256": "7ec2ef1ce898c80348bd7decb4b3cf1b72e0eb525d2fd630dbe82c648bf6f8d2",
+    "triangles": 500,
+    "nodes": [
+      "standing_brazier_embers",
+      "standing_brazier_mesh",
+      "standing_brazier"
+    ],
+    "materials": [
+      "embers",
+      "standing_brazier_2"
+    ],
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ]
   }
 ]
