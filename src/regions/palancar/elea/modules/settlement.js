@@ -1,4 +1,4 @@
-import {buildBridgeStructure} from "./therinsford-bridge.js";
+import {buildBridgeStructure} from "./therinsford-bridge.js?v=therinsford-bridge-v1-20261204";
 import {buildTherinsford} from "./therinsford-blockout.js?v=therinsford-stable-v3-20261203";
 import {fetchSpineRelief} from "./spine-relief.js";
 import {southDestinations} from "./south-palancar.js?v=palancar-arrival-v1-20261203";
@@ -8,7 +8,7 @@ import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,heightAt as
 import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palancar.js";
 import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=palancar-arrival-v1-20261203";
 import { createCarvahallMaterials } from "./materials.js";
-import { buildCarvahallLandscape } from "./landscape.js?v=palancar-arrival-residency-v1-20261203";
+import { buildCarvahallLandscape } from "./landscape.js?v=therinsford-bridge-v1-20261204";
 import { buildCarvahallArchitecture } from "./architecture.js?v=mobile-renderer-2-integrated-20261203-fire-placement-v1-fire-contact-pilot1-fire-qa2-homecandles-v1";
 import { addCarvahallNaturalAssets } from "./natural-assets.js?v=forest-cover-parity-v1";
 
