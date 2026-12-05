@@ -1,11 +1,19 @@
 import {createInteriorProps} from "./garrow-props.js";
-// Original approved mill/stable direction, first architecture pass; other buildings remain blockouts. Dimensions and NPC counts are inferred.
+// Original approved residential, mill and stable direction; first architecture pass, visual QA pending. Dimensions and NPC counts are inferred.
 import {therinsfordPlan} from "./therinsford-plan.js";
+// Deterministic lot assignment: six rural, five family, three larger homes.
+export function residenceProfile(lot){
+ const n=Number(lot.id.match(/home-(\d+)$/)?.[1]);
+ if(!Number.isInteger(n))return null;
+ const family=[4,10,12].includes(n)?"C":[2,7,8,11,13].includes(n)?"B":"A";
+ return {family,n,sign:n%2?1:-1,rise:(family==="A"?1.65:family==="B"?1.95:2.25)+.12*(n%3),roof:family==="A"?"thatch":family==="C"?"shingles":n%2?"shingles":"thatch",wall:family==="A"?"stone":"plaster"};
+}
 export function therinsfordBuildings(roadX){
  return therinsfordPlan(roadX).lots.map((lot,i)=>{
  const kind=lot.id.endsWith("-stable")?"stable":lot.id.endsWith("-mill")?"mill":lot.id.endsWith("-smith")?"smith":"home";
  const [x,z]=lot.position,w=lot.w,d=lot.depth,side=lot.offset<60?-1:1,door=kind==="stable"?3.6:kind==="home"?1.5:2;
- const ceiling=kind==="stable"?4.1:kind==="mill"?3.5:kind==="smith"?3.2:2.7;
+ const residence=kind==="home"?residenceProfile(lot):null;
+ const ceiling=kind==="stable"?4.1:kind==="mill"?3.5:kind==="smith"?3.2:residence.family==="C"?3:residence.family==="B"?2.85:2.7;
  const solids=[],furniture=[];
  const add=(id,a,b,ww,dd)=>solids.push({id:lot.id+"-"+id,minX:x+a-ww/2,maxX:x+a+ww/2,minZ:z+b-dd/2,maxZ:z+b+dd/2,active:true});
  const prop=(id,a,b,ww,dd,hh,mat)=>{furniture.push({id,a,b,w:ww,d:dd,h:hh,mat});add(id,a,b,ww,dd);};
@@ -26,12 +34,15 @@ export function therinsfordBuildings(roadX){
    prop("anvil",0,-d/2+1.15,.9,.8,.9,"iron");
    prop("workbench",-side*(w/2-1.4),d/2-.8,1.8,.9,.82,"wood");
  }else{
-   prop("bed",-side*(w/2-1.5),(i%2?1:-1)*(d/2-1.3),1.2,2.05,.52,"plank");
-   prop("table",0,(i%2?-1:1)*(d/2-1.25),1.35,.8,.8,"wood");
-   prop("hearth",-side*(w/2-.85),0,1.15,.95,1,"stone");
-   prop("storage",side*(w/2-.9),(i%2?1:-1)*(d/2-.65),.85,.7,.72,"darkWood");
+   const {family,sign}=residence,large=family==="C",divided=family!=="A";
+   prop("bed",-side*(w/2-1.35),sign*(d/2-1.45),1.2,2.05,.52,"plank");
+   prop("table",side*w*.20,sign*(d/2-1.2),large?1.65:1.35,.8,.8,"wood");
+   prop("hearth",side*(w/2-1.25),-sign*(d/2-1.1),1.15,.95,1,"stone");
+   prop("storage",-side*(w/2-1.0),-sign*(d/2-.75),.85,.7,.72,"darkWood");
+   if(divided)for(const k of [-1,1])prop("partition-"+k,-side*w*.12,k*(d+1.7)/4,.16,(d-1.7)/2,ceiling-.12,"wood");
+   if(large)prop("store-sack",-side*w*.26,-sign*(d/2-.65),.55,.55,.65,"plank");
  }
- return {...lot,x,z,w,d,kind,side,door,ceiling,solids,furniture,entry:[x+side*(w/2+1.2),z]};
+ return {...lot,x,z,w,d,kind,side,door,ceiling,residence,solids,furniture,entry:[x+side*(w/2+1.2),z]};
  });
 }
 export function clearOfBuildings(buildings,x,z,r=.34){return !buildings.some(b=>b.solids.some(c=>c.active&&x>c.minX-r&&x<c.maxX+r&&z>c.minZ-r&&z<c.maxZ+r));}
@@ -60,9 +71,9 @@ export function therinsfordRoutes(roadX){
 // Actual wall apertures, not dark decals. High sills and timber bars preserve
 // the solid collision envelope; the opening is for light/ventilation, not travel.
 export function craftWallPlan(b){
- if(!["mill","stable"].includes(b.kind))return null;
- const n=Math.ceil(b.w/2.5),bay=b.w/n,sill=b.kind==="stable"?2.15:1.45,top=b.kind==="stable"?3.2:2.5;
- const openings=Array.from({length:n},(_,j)=>j).filter(j=>j%2===1).map(j=>({x:-b.w/2+(j+.5)*bay,w:Math.min(1.12,bay-.55),sill,top}));
+ if(!["mill","stable","home"].includes(b.kind))return null;
+ const n=Math.ceil(b.w/2.5),bay=b.w/n,sill=b.kind==="stable"?2.15:b.kind==="home"?1.35:1.45,top=b.kind==="stable"?3.2:b.kind==="home"?2.18:2.5;
+ const openings=b.residence? (b.residence.family==="A"?[-.25]:[-.30,.23]).map(q=>({x:q*b.w,w:b.residence.family==="A"?.72:.98,sill,top})):Array.from({length:n},(_,j)=>j).filter(j=>j%2===1).map(j=>({x:-b.w/2+(j+.5)*bay,w:Math.min(1.12,bay-.55),sill,top}));
  const segments=[];let edge=-b.w/2;
  for(const o of openings){const left=o.x-o.w/2,right=o.x+o.w/2;
   if(left>edge)segments.push({x:(edge+left)/2,w:left-edge,y:b.ceiling/2,h:b.ceiling});
@@ -73,18 +84,20 @@ export function craftWallPlan(b){
  return {openings,segments};
 }
 export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=null){
- const group=new T.Group();group.name="Therinsford — original mill/stable architecture; other buildings technical";root.add(group);group.visible=false;
+ const group=new T.Group();group.name="Therinsford — original residential, mill and stable architecture; forge technical";root.add(group);group.visible=false;
  const geometries=new Set(),buildings=therinsfordBuildings(roadX),colliders=[],interactables=[],interiorZones=[],doors=[],floors=[],placements={};
+ // Locally owned lime-plaster interpretation; shares the existing stone roughness, no new texture.
+ const plaster=M.stone.clone?.()||M.stone;if(plaster!==M.stone)plaster.color.set(0xc4b9a2);
  function place(key,point,fallback=null){const p=placements[key]||(placements[key]={points:[],fallback:[],...(key==="bed"?{longAxis:"z"}:{})});p.points.push(point);if(fallback)p.fallback.push(fallback);}
  function mesh(parent,g,mat,x,y,z){geometries.add(g);const o=new T.Mesh(g,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
  function box(parent,x,y,z,w,h,d,mat){return mesh(parent,new T.BoxGeometry(w,h,d),mat,x,y,z);}
  function baseFor(b){let top=-Infinity;for(let x=-b.w/2;x<=b.w/2+.001;x+=.5)for(let z=-b.d/2;z<=b.d/2+.001;z+=.5)top=Math.max(top,ground(b.x+x,b.z+z));return top+.015;}
  for(const [i,b] of buildings.entries()){
-  const {x,z,w,d,door,side,ceiling:h}=b,y=baseFor(b),p=new T.Group();p.name=b.id+(b.kind==="mill"||b.kind==="stable"?" · original architecture — QA pending":" · temporary");group.add(p);
+  const {x,z,w,d,door,side,ceiling:h}=b,y=baseFor(b),p=new T.Group();p.name=b.id+(b.kind!=="smith"?" · original architecture — QA pending":" · temporary");group.add(p);
   floors.push({x,z,w,d,y});
   box(p,x,y-.18,z,w,.36,d,b.kind==="stable"?M.strawFloor:M.plank);
   colliders.push(...b.solids);
-  const crafted=b.kind==="mill"||b.kind==="stable",wall=b.kind==="mill"?M.stone:M.wood,wallPlan=craftWallPlan(b);
+  const crafted=b.kind==="mill"||b.kind==="stable",wall=b.residence?(b.residence.wall==="stone"?M.stone:plaster):b.kind==="mill"?M.stone:M.wood,wallPlan=craftWallPlan(b);
   box(p,x-side*w/2,y+h/2,z,.24,h,d,wall);
   for(const k of [-1,1]){
    if(!wallPlan)box(p,x,y+h/2,z+k*d/2,w,h,.24,wall);
@@ -104,12 +117,13 @@ export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=nu
   }
   const dh=b.kind==="stable"?3:2.1;
   box(p,x+side*w/2,y+(h+dh)/2,z,.24,h-dh,door,wall);
-  const span=d/2+.35,rise=b.kind==="stable"?4.2:b.kind==="mill"?3.1:(b.kind==="home"?1.3:1.8)+(i%3)*.20,len=Math.hypot(span,rise),roof=crafted?M.shingles:i%3?M.shingles:M.thatch;
+  const span=d/2+.35,rise=b.residence?.rise??(b.kind==="stable"?4.2:b.kind==="mill"?3.1:1.8+(i%3)*.20),len=Math.hypot(span,rise),roof=b.residence?M[b.residence.roof]:crafted?M.shingles:i%3?M.shingles:M.thatch;
   for(const k of [-1,1]){const o=box(p,x,y+h+rise/2,z+k*span/2,w+.75,.16,len,roof);o.rotation.x=k*Math.atan2(rise,span);}
   for(const k of [-1,1]){
    const g=new T.BufferGeometry(),xx=x+k*w/2;g.setAttribute("position",new T.Float32BufferAttribute([xx,y+h,z-d/2,xx,y+h,z+d/2,xx,y+h+rise,z,xx,y+h,z+d/2,xx,y+h,z-d/2,xx,y+h+rise,z],3));g.setAttribute("uv",new T.Float32BufferAttribute([0,0,1,0,.5,1,1,0,0,0,.5,1],2));g.computeVertexNormals();mesh(p,g,wall,0,0,0);
   }
   if(crafted)buildCraftDetails(T,p,M,b,y,h,rise,box,mesh);
+  if(b.residence)buildResidenceDetails(T,p,M,b,y,h,rise,box);
   for(const f of b.furniture){
  const xx=x+f.a,zz=z+f.b;
  if(f.id==="millstone"){buildMillstoneStudy(T,p,M,xx,y,zz,f,box,mesh);continue;}
@@ -126,8 +140,15 @@ export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=nu
   continue;
  }
  if(b.kind==="stable"&&f.id==="tack-rack"){for(let j=0;j<3;j++)box(p,xx,y+.35+j*.58,zz,.38,.13,f.d,M.darkWood);for(const end of [-1,1])box(p,xx,y+.825,zz+end*(f.d/2-.08),f.w,1.65,.16,M.wood);continue;}
+ if(b.residence&&f.id==="hearth"){
+  const t=.18;box(p,xx,y+.09,zz,f.w,.18,f.d,M.stone);
+  box(p,xx+b.side*(f.w/2-t/2),y+.52,zz,t,.86,f.d,M.stone);
+  for(const k of [-1,1])box(p,xx,y+.52,zz+k*(f.d/2-t/2),f.w,.86,t,M.stone);
+  box(p,xx,y+.91,zz,f.w,.18,f.d,M.stoneDark);
+  continue;
+ }
  const fallback=box(p,xx,y+f.h/2,zz,f.w,f.h,f.d,M[f.mat]||M.wood);
- const key=b.kind==="home"?({bed:"bed",table:"table",storage:"dresser"}[f.id]):null;
+ const key=b.kind==="home"?({bed:"bed",table:"table",storage:"dresser","store-sack":"sack"}[f.id]):null;
  if(key)place(key,{x:xx,y,z:zz,limits:[f.w,f.h,f.d],yaw:0},fallback);
  if(b.kind==="mill"&&f.id==="grain-storage")for(const dx of [-.38,.38])place("sack",{x:xx+dx,y:y+f.h,z:zz,limits:[.50,.65,.55],yaw:0});
  if(b.kind==="smith"&&f.id==="workbench")place("hammer",{x:xx,y:y+f.h,z:zz,limits:[.32,.16,.32],yaw:.5});
@@ -151,15 +172,15 @@ export function buildTherinsford(T,root,M,ground,roadX,notify=()=>{},renderer=nu
    const anchor=b.kind==="stable"?[x+f.a+b.side*1.2,y,z]:[x+f.a,y,z+f.b+f.d/2+.75];
    interactables.push({id:b.id+"-inspect",action:"inspect",label,shortLabel:"EXAMINAR",prompt:label+" · E",position:anchor,maxDistance:1.65,onInteract(){notify(b.kind==="mill"?"Mós de Dempton — equipamento em revisão técnica.":b.kind==="stable"?"Baias e área de arreios de Haberth.":label+" — estrutura técnica provisória.");return true;}});
   }
-  interiorZones.push({id:b.id,kind:b.kind,bounds:[x-w/2,z-d/2,x+w/2,z+d/2],floorY:y,ceilingY:y+h,wallInset:.24,cameraBlockers:b.solids.filter(c=>c.id.includes("-stall-")||c.id.endsWith("-tack-rack")),profile:b.id,detailStatus:crafted?"approved-original-architecture-first-pass-qa-pending":"technical-blockout-not-final"});
+  interiorZones.push({id:b.id,kind:b.kind,bounds:[x-w/2,z-d/2,x+w/2,z+d/2],floorY:y,ceilingY:y+h,wallInset:.24,cameraBlockers:b.solids.filter(c=>c.id.includes("-stall-")||c.id.endsWith("-tack-rack")||c.id.includes("-partition-")),profile:b.id,detailStatus:crafted||b.residence?"approved-original-architecture-first-pass-qa-pending":"technical-blockout-not-final"});
  }
  const floorHeight=(x,z)=>{if(z<26760||z>27160)return ground(x,z);const f=floors.find(b=>Math.abs(x-b.x)<=b.w/2&&Math.abs(z-b.z)<=b.d/2);return f?Math.max(ground(x,z),f.y):ground(x,z);};
  const testDestinations=[["mill",19],["stable",20],["smith",21]].map(([id,key])=>{const b=buildings.find(v=>v.id==="therinsford-"+id),[x,z]=b.entry;return {key,id:b.id+"-entrance",label:b.label+" · entrada (blockout)",position:[x,floorHeight(x,z),z],yaw:b.side*Math.PI/2,technical:true};});
  const props=renderer?createInteriorProps(T,group,placements,renderer):null;
- const status={state:"mill-stable-original-architecture-first-pass",craftArchitecture:{mill:"original-stone-and-timber-shell",stable:"original-timber-shell-and-ten-stall-partitions",stableTroughs:buildings.find(b=>b.kind==="stable").furniture.filter(f=>f.id.startsWith("trough-")).length,stableOpenDoors:2,realWindowOpenings:buildings.reduce((n,b)=>n+2*(craftWallPlan(b)?.openings.length||0),0),millMechanism:"static-technical-millstones; hydraulic survey rejected nearby sites; M2/M3 binary validation pending",visualQA:"pending"},buildings:buildings.length,homes:buildings.filter(b=>b.kind==="home").length,finalAssets:0,visible:false,approvedPropInstances:Object.values(placements).reduce((a,p)=>a+p.points.length,0),furniture:props?.status||{}};
+ const status={state:"residential-mill-stable-original-architecture-first-pass",residentialArchitecture:{families:Object.fromEntries(["A","B","C"].map(k=>[k,buildings.filter(b=>b.residence?.family===k).length])),divided:buildings.filter(b=>b.residence&&b.residence.family!=="A").length,visualQA:"pending"},craftArchitecture:{mill:"original-stone-and-timber-shell",stable:"original-timber-shell-and-ten-stall-partitions",stableTroughs:buildings.find(b=>b.kind==="stable").furniture.filter(f=>f.id.startsWith("trough-")).length,stableOpenDoors:2,realWindowOpenings:buildings.reduce((n,b)=>n+2*(craftWallPlan(b)?.openings.length||0),0),millMechanism:"static-technical-millstones; hydraulic survey rejected nearby sites; M2/M3 binary validation pending",visualQA:"pending"},buildings:buildings.length,homes:buildings.filter(b=>b.kind==="home").length,finalAssets:0,visible:false,approvedPropInstances:Object.values(placements).reduce((a,p)=>a+p.points.length,0),furniture:props?.status||{}};
  return {heightAt:floorHeight,colliders,interactables,interiorZones,testDestinations,status,
  update(dt,context){const pos=context.player?.root?.position;group.visible=!!pos&&Math.abs(pos.z-26960)<1200;status.visible=group.visible;props?.update(!!pos&&Math.abs(pos.z-26960)<340&&Math.abs(pos.x-buildings[0].x)<300);for(const d of doors)if(!d.target.enabled){d.pivot.rotation.y=d.side*Math.min(Math.PI/2,Math.abs(d.pivot.rotation.y)+Math.max(0,dt)*2.8);if(Math.abs(d.pivot.rotation.y)>1.42)d.c.active=false;}},
- dispose(){props?.dispose();root.remove(group);for(const g of geometries)g.dispose();group.clear();}
+ dispose(){props?.dispose();root.remove(group);for(const g of geometries)g.dispose();if(plaster!==M.stone)plaster.dispose();group.clear();}
  };
 }
 
@@ -209,6 +230,26 @@ function buildCraftDetails(T,p,M,b,y,h,rise,box,mesh){
   const dz=j*d/8,hh=rise*(1-Math.abs(dz)/(d/2));
   if(hh>.18)box(p,x+k*w/2,y+h+hh/2,z+dz,.08,hh,.13,M.darkWood);
  }
+}
+function buildResidenceDetails(T,p,M,b,y,h,rise,box){
+ const {x,z,w,d,side,door,residence:r}=b;
+ // Framing follows the actual wall footprint; no beams across window holes.
+ for(const k of [-1,1]){
+  box(p,x,y+.19,z+k*d/2,w,.38,.25,M.stone);
+  box(p,x,y+h-.09,z+k*d/2,w,.18,.25,M.darkWood);
+  for(const end of [-1,1])box(p,x+end*(w/2-.09),y+h/2,z+k*d/2,.18,h,.25,M.darkWood);
+  if(r.family!=="A"){
+   box(p,x+w*.04,y+h/2,z+k*d/2,.15,h,.25,M.darkWood);
+   if(r.family==="C")box(p,x,y+.93,z+k*d/2,w,.14,.25,M.darkWood);
+  }
+  box(p,x+side*w/2,y+h/2,z+k*(door/2+.09),.25,h,.18,M.darkWood);
+ }
+ box(p,x+side*w/2,y+2.21,z,.25,.20,door+.36,M.darkWood);
+ // Internal roof ties maintain walkable headroom.
+ for(const dx of [-w*.30,w*.30])box(p,x+dx,y+h-.10,z,.16,.20,d,M.darkWood);
+ const f=b.furniture.find(v=>v.id==="hearth"),xx=x+f.a,zz=z+f.b,top=h+rise+.42;
+ box(p,xx,y+(top+1)/2,zz,.58,top-1,.58,M.stone);
+ box(p,xx,y+top-.08,zz,.76,.16,.76,M.stoneDark);
 }
 function buildMillstoneStudy(T,p,M,x,y,z,f,box,mesh){
  // Honest interim original mechanism study; no moving machinery without
