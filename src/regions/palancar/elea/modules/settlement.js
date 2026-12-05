@@ -1,12 +1,13 @@
+import {planVillageLights,createVillageLights} from "./village-lights.mjs?v=village-lights-v1-20261204";
 import {buildBridgeStructure} from "./therinsford-bridge.js?v=therinsford-bridge-v1-20261204";
-import {buildTherinsford} from "./therinsford-blockout.js?v=therinsford-stable-v3-20261203";
+import {buildTherinsford,therinsfordBuildings} from "./therinsford-blockout.js?v=therinsford-stable-v3-20261203";
 import {fetchSpineRelief} from "./spine-relief.js";
 import {southDestinations} from "./south-palancar.js?v=palancar-arrival-v1-20261203";
 import {upperDestinations,upperFlightRoute} from "./upper-spine.js?v=palancar-topology-cache-v1-20261202";
 import {loadPolyHavenEnvironment} from "./polyhaven.js?v=forest-cover-parity-v1";
-import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,heightAt as terrainHeightAt} from "./topography-ristvak-v1.js";
+import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,riverHalfWidth,heightAt as terrainHeightAt} from "./topography-ristvak-v1.js";
 import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palancar.js";
-import {createGarrowFarm,farmTestDestinations} from "./garrow-farm.js?v=palancar-arrival-v1-20261203";
+import {createGarrowFarm,farmTestDestinations,farmPlan} from "./garrow-farm.js?v=palancar-arrival-v1-20261203";
 import { createCarvahallMaterials } from "./materials.js";
 import { buildCarvahallLandscape } from "./landscape.js?v=therinsford-bridge-v1-20261204";
 import { buildCarvahallArchitecture } from "./architecture.js?v=mobile-renderer-2-integrated-20261203-fire-placement-v1-fire-contact-pilot1-fire-qa2-homecandles-v1";
@@ -46,9 +47,12 @@ export async function buildCarvahallBlockout(THREE, root, notify = () => {}, ren
   const garrow=createGarrowFarm(THREE,root,landscape.heightAt,renderer,notify,{mobile});
   const therinsford=buildTherinsford(THREE,root,materials,landscape.heightAt,roadX,notify,renderer);
   const bridge=buildBridgeStructure(THREE,root,materials,roadX,landscape.heightAt,terrainHeightAt);
+  const baseColliders=[...architecture.colliders,...garrow.colliders,...therinsford.colliders,...bridge.colliders];
+  const lightingPlan=planVillageLights({carvahall:architecture.structures,therinsford:therinsfordBuildings(roadX).map(b=>({...b,floorY:therinsford.interiorZones.find(r=>r.id===b.id)?.floorY??therinsford.heightAt(b.x,b.z)})),farm:farmPlan(),roadX,riverX,riverHalfWidth,heightAt:therinsford.heightAt,colliders:baseColliders});
+  const villageLights=renderer&&fireFixtures?createVillageLights(THREE,root,fireFixtures,materials.darkWood,lightingPlan,{mobile}):null;
 
   return {
-    colliders: [...architecture.colliders,...garrow.colliders,...therinsford.colliders,...bridge.colliders],
+    colliders: [...baseColliders,...(villageLights?.colliders||[])],
     interactables: [...architecture.interactables,...garrow.interactables,...therinsford.interactables],
     combatItems:architecture.combatItems,
     getNpcActionObjects:()=>[...architecture.getNpcActionObjects(),...garrow.getNpcActionObjects()],
@@ -62,16 +66,18 @@ export async function buildCarvahallBlockout(THREE, root, notify = () => {}, ren
       { id: "palancar-valley-rolling-ground", type: "terrain", bounds: [REGION_BOUNDS[0],REGION_BOUNDS[1],REGION_BOUNDS[2],landscape.plains.end], heightAt: therinsford.heightAt }
     ],
     heightAt: therinsford.heightAt,
-    assetStatus: {spineRelief:{status:spine.status,sourceCommit:spine.sourceCommit,reason:spine.reason??null},preparedPackage:{sha:PREPARED_SHA,terrain:prepared.status,foam:foamStatus},...naturalAssets.status,polyHaven:poly.status,polyHavenFiles:poly.metrics,topography:landscape.stats,garrow:garrow.status,therinsford:therinsford.status,therinsfordBridge:bridge.status,villageFurniture:architecture.furnitureStatus,staticArchitecture:architecture.staticBatch,firePilot:architecture.firePilot,get ruralVegetation(){return naturalAssets.status.ruralVegetation;},get regionalForest(){return naturalAssets.status.ruralVegetation?.trees;}},
+    assetStatus: {spineRelief:{status:spine.status,sourceCommit:spine.sourceCommit,reason:spine.reason??null},preparedPackage:{sha:PREPARED_SHA,terrain:prepared.status,foam:foamStatus},...naturalAssets.status,polyHaven:poly.status,polyHavenFiles:poly.metrics,topography:landscape.stats,garrow:garrow.status,therinsford:therinsford.status,therinsfordBridge:bridge.status,villageFurniture:architecture.furnitureStatus,staticArchitecture:architecture.staticBatch,firePilot:architecture.firePilot,get villageLights(){return villageLights?.snapshot()||{planned:lightingPlan.specs.length,rejected:lightingPlan.rejected,notRequested:true};},get ruralVegetation(){return naturalAssets.status.ruralVegetation;},get regionalForest(){return naturalAssets.status.ruralVegetation?.trees;}},
     skyFile: poly.skyFile,
     update(dt, context = {}) {
       landscape.update(dt, context);
       architecture.update(dt, context);
       garrow.update(dt,context);
       therinsford.update(dt,context);
+      villageLights?.update(dt,context);
       naturalAssets.update(context.camera, dt);
     },
     dispose() {
+      villageLights?.dispose();
       bridge.dispose();
       therinsford.dispose();
       garrow.dispose();

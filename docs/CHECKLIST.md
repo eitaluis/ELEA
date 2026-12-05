@@ -441,3 +441,6 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [ ] Tocha portátil Tevy: piloto de inventário compartilhado, verificar contato da mão, luz, interior/exterior, guardar, remover, desktop/mobile e dois clientes online; sem aprovação visual ainda.
 
 - [x] Separar validação de pouso e saída do cavaleiro no piloto global; regressão adicionada. QA real e paridade de deploy pendentes. Ver SAPHIRA-MOUNTED-FLIGHT-PILOT.md.
+
+- [x] Iluminação vilarejos A+B+C aprovada: plano 20/28/4, serviço existente, streaming e diagnóstico. A/C reaproveitam assets; B importação dedicada solicitada.
+- [ ] Confirmar B GLBs/hash, posições reais aceitas, QA visual Carvahall/Therinsford/Garrow, LOD C, paridade e aparelho físico.
