@@ -2,7 +2,7 @@ import {createRegionalEnvironment,blendRegionalCinema} from "./core/regional-env
 import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook,cinematicRegionProfile} from "./core/cinematic-look.mjs?v=forest-light-parity-v1";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
-import {privateGameExpected,privateSoloRequested,privateV24Requested,privateV6SoloPilot,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=saphira-v6-solo-entry-fix-v1";
+import {privateGameExpected,privateSoloRequested,privateV24Requested,privateV6SoloPilot,loadCurrentPrivateSaphira,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=saphira-entry-version-v2";
 import {bootJournal} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
 import {uniqueGeometryBytes} from "./core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "./core/mobile-render-profile.mjs?v=mobile-renderer-2-integrated-20261203";
@@ -706,9 +706,9 @@ startButton.addEventListener("click", async () => {
     if(!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       lobby.status(privateV24?"Carregando Saphira V24 · QA solo privado…":serverSaphiraVersion==="V24"?"Carregando Saphira V24…":serverSaphiraVersion==="BlackDragonV7"?"Carregando Saphira V7 · movimentos BGE · Dennis Haupt…":serverSaphiraVersion==="BlackDragonV6"?"Carregando Saphira Black Dragon V6 · Dennis Haupt…":"Carregando Saphira do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-bge-v7-v1");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-bge-v7-entry-version-v2");
       bootJournal.mark("native-saphira");
-      const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase,variant:privateV24?"V24":undefined,expectedVersion:privateV24?"V24":serverSaphiraVersion,qa:privateV24,allowV6Pilot:privateV6SoloPilot(location.href,choice)});
+      const loaded=await loadCurrentPrivateSaphira({probe:()=>probeServer(65000),explicitVersion:privateV24?"V24":null,onVersion:version=>{serverSaphiraVersion=version;lobby.status("Carregando Saphira · "+version+"…");},load:version=>nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase,variant:privateV24?"V24":undefined,expectedVersion:version,qa:privateV24,allowV6Pilot:privateV6SoloPilot(location.href,choice)})});
       if(disposed){loaded.dispose();return;}
       nativeSaphiraFactory=loaded;
       nativeSaphiraPlacement=(city,origin,safePoint)=>nativeModule.placeNativeSaphira(city,origin,safePoint,loaded.placementRadius());

@@ -56,11 +56,13 @@ export function createPrivateSaphira({invites,config,fetcher=fetch,manifest}){
     if(size!==meta.size||createHash("sha256").update(bytes).digest("hex")!==meta.sha256||bytes.readUInt32LE(0)!==0x46546c67||bytes.readUInt32LE(4)!==2||bytes.readUInt32LE(8)!==size)throw new RoomError(503,"Versão do modelo privado incompatível.");
     return bytes;
   }
-  return {version,candidateV24:!!config.candidateRef,authorize,async load({invite,quality,variant}={}){
+  return {version,candidateV24:!!config.candidateRef,authorize,async load({invite,quality,variant,expectedVersion}={}){
     authorize(invite);
     if(quality!=="desktop"&&quality!=="mobile")throw new RoomError(400,"Qualidade inválida.");
     if(variant!==undefined&&variant!=="V24")throw new RoomError(400,"Variante inválida.");
     const candidate=variant==="V24"||version==="V24";if(candidate&&!config.candidateRef)throw new RoomError(404,"V24 de teste não configurada.");
+    // Authorization precedes negotiation. A stale client never receives the wrong binary.
+    if(expectedVersion!==undefined&&expectedVersion!==(candidate?"V24":version))throw new RoomError(409,"Saphira foi atualizada durante a entrada. Consulte a versão atual e tente novamente.");
     const key=candidate?"V24":version==="BlackDragonV7"||version==="BlackDragonV6"?version:quality,meta=candidate?SAPHIRA_V24[quality]:manifest[quality],ref=candidate?config.candidateRef:version==="BlackDragonV7"?config.v7Ref:version==="BlackDragonV6"?config.blackDragonRef:config.ref;
     if(!cache.has(key))cache.set(key,download(meta,ref).catch(e=>{cache.delete(key);throw e instanceof RoomError?e:new RoomError(503,"Modelo privado indisponível.");}));
     return await cache.get(key);

@@ -464,3 +464,5 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [ ] Feedback V6 solo: altitude contínua, teto 1500 m, pouso rápido com frenagem, mouse e inclinação, mapa montado sem teleporte; verificar CI, publicação, dispositivo e naturalidade de voo. Multiplayer V6 pendente.
 
 - [ ] V7 BGE: binário verificado, integração privada com V6 reversível, marcha/corrida montadas experimentais e catálogo 21 clipes QA; verificar CI, Render/Pages, sessão autenticada, contato e clipes restantes. Multiplayer montado e paridade pública pendentes.
+
+- [ ] Entrada privada V7: corrigida negociação de versão entre boot e login; CI/publicação e reprodução autenticada pendentes. Não ignorar checksum ou permitir fallback silencioso.

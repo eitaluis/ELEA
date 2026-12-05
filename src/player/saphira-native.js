@@ -35,9 +35,9 @@ function releaseShared(root){
 }
 export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVersion,qa=variant==="V24",allowV6Pilot=false,fetcher=fetch,assetBase=document.baseURI}){
  const response=await fetcher(new URL("./api/private-assets/saphira",assetBase),{
-  method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invite,quality:mobile?"mobile":"desktop",...(variant?{variant}:{})}),cache:"no-store",signal:AbortSignal.timeout(60000)
+  method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invite,quality:mobile?"mobile":"desktop",...(variant?{variant}:{}),...(expectedVersion?{expectedVersion}:{})}),cache:"no-store",signal:AbortSignal.timeout(60000)
  });
- if(!response.ok){let message="Saphira indisponível no servidor privado.";try{message=(await response.json()).error||message;}catch{}throw Error(message);}
+ if(!response.ok){let message="Saphira indisponível no servidor privado.";try{message=(await response.json()).error||message;}catch{}const error=Error(message);error.status=response.status;throw error;}
  const bytes=await response.arrayBuffer();
  const isV18=bytes.byteLength===V18_NATIVE.size;
  const isV24=bytes.byteLength===V24_NATIVE.size;if((variant==="V24"||expectedVersion==="V24")&&!isV24)throw Error("Tamanho V24 incompatível.");

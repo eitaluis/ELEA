@@ -35,3 +35,17 @@ export function privateV6SoloPilot(href,choice){
  const u=new URL(href);
  return privateGameExpected(href)&&u.searchParams.get("eastLinkQA")!=="1"&&u.searchParams.get("saphira")!=="V24"&&choice?.character==="eragon"&&choice.online===false;
 }
+
+
+// Refresh the version at the actual entry, not only at world boot. Retry once
+// on a deployment conflict, never on authorization, malformed bytes or network errors.
+export async function loadCurrentPrivateSaphira({probe,load,explicitVersion=null,onVersion=()=>{}}){
+ for(let attempt=0;attempt<2;attempt++){
+  const status=await probe();
+  if(status?.protocol!==1||status.privateSaphira!==true||typeof status.saphiraVersion!=="string"||!status.saphiraVersion)throw Error("Servidor privado de Saphira indisponível. Tente entrar novamente.");
+  const version=explicitVersion||status.saphiraVersion;
+  onVersion(version);
+  try{return await load(version);}
+  catch(error){if(error?.status!==409||attempt!==0)throw error;}
+ }
+}
