@@ -1,0 +1,222 @@
+[
+  {
+    "path": "assets/audio/nature/hen-01.ogg",
+    "species": "hen",
+    "source": "https://freesound.org/s/456803/",
+    "author": "Breviceps",
+    "license": "CC0-1.0",
+    "sourceSha256": "3650a85d4b99fc26e0a7f811a5c37a236d9079600dad3237d37f5f6ed06e5ae3",
+    "sourceIntervalSeconds": [
+      1.1,
+      1.78
+    ],
+    "processing": "16000 Hz mono; high-pass 80 Hz; 45 ms fades; RMS target -23 dBFS, peak cap 0.77; Vorbis q3; gain 0.551",
+    "durationSeconds": 0.68,
+    "channels": 1,
+    "sampleRate": 16000,
+    "bytes": 5980,
+    "sha256": "22b2194ff4a81120df7de13d87acfcffd1f60e0f7951a8762074b359921dcebf",
+    "gitBlobSha1": "b68091dd13f93e6903bd51b6895d90e041677575",
+    "peak": 0.2143,
+    "rmsDbFS": -22.93,
+    "status": "decoded and measured; spectral/envelope crop selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/hen-02.ogg",
+    "species": "hen",
+    "source": "https://freesound.org/s/456803/",
+    "author": "Breviceps",
+    "license": "CC0-1.0",
+    "sourceSha256": "3650a85d4b99fc26e0a7f811a5c37a236d9079600dad3237d37f5f6ed06e5ae3",
+    "sourceIntervalSeconds": [
+      2.71,
+      3.33
+    ],
+    "processing": "16000 Hz mono; high-pass 80 Hz; 45 ms fades; RMS target -23 dBFS, peak cap 0.77; Vorbis q3; gain 1.984",
+    "durationSeconds": 0.62,
+    "channels": 1,
+    "sampleRate": 16000,
+    "bytes": 6123,
+    "sha256": "59f9e79afee01ca61ce75c23c0798d58a68d6119e5cd4c5a17455839facdda86",
+    "gitBlobSha1": "3635b3b47dad912a9a735f520f4792a23ae80cb3",
+    "peak": 0.3387,
+    "rmsDbFS": -22.98,
+    "status": "decoded and measured; spectral/envelope crop selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/hen-03.ogg",
+    "species": "hen",
+    "source": "https://freesound.org/s/456803/",
+    "author": "Breviceps",
+    "license": "CC0-1.0",
+    "sourceSha256": "3650a85d4b99fc26e0a7f811a5c37a236d9079600dad3237d37f5f6ed06e5ae3",
+    "sourceIntervalSeconds": [
+      4.5,
+      5.28
+    ],
+    "processing": "16000 Hz mono; high-pass 80 Hz; 45 ms fades; RMS target -23 dBFS, peak cap 0.77; Vorbis q3; gain 0.483",
+    "durationSeconds": 0.78,
+    "channels": 1,
+    "sampleRate": 16000,
+    "bytes": 6223,
+    "sha256": "3b4e1d003d4d240b8b93caa61ee2f042da1291ad8b6f5dd5edbfad4601ad27a9",
+    "gitBlobSha1": "e03836f24578e894302b8703dcfc509bac7ed038",
+    "peak": 0.2193,
+    "rmsDbFS": -22.96,
+    "status": "decoded and measured; spectral/envelope crop selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/hen-04.ogg",
+    "species": "hen",
+    "source": "https://freesound.org/s/456803/",
+    "author": "Breviceps",
+    "license": "CC0-1.0",
+    "sourceSha256": "3650a85d4b99fc26e0a7f811a5c37a236d9079600dad3237d37f5f6ed06e5ae3",
+    "sourceIntervalSeconds": [
+      6.35,
+      7.85
+    ],
+    "processing": "16000 Hz mono; high-pass 80 Hz; 45 ms fades; RMS target -23 dBFS, peak cap 0.77; Vorbis q3; gain 0.603",
+    "durationSeconds": 1.5,
+    "channels": 1,
+    "sampleRate": 16000,
+    "bytes": 9566,
+    "sha256": "8284f7a99a4c22098082c6f7e608b1cbc72482c33f423af393fb3d0b5804c8e7",
+    "gitBlobSha1": "25f66843c8706a409d6907cc8b3f83603acc0b25",
+    "peak": 0.3317,
+    "rmsDbFS": -22.97,
+    "status": "decoded and measured; spectral/envelope crop selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/hen-05.ogg",
+    "species": "hen",
+    "source": "https://freesound.org/s/456803/",
+    "author": "Breviceps",
+    "license": "CC0-1.0",
+    "sourceSha256": "3650a85d4b99fc26e0a7f811a5c37a236d9079600dad3237d37f5f6ed06e5ae3",
+    "sourceIntervalSeconds": [
+      12.28,
+      12.75
+    ],
+    "processing": "16000 Hz mono; high-pass 80 Hz; 45 ms fades; RMS target -23 dBFS, peak cap 0.77; Vorbis q3; gain 2.183",
+    "durationSeconds": 0.47,
+    "channels": 1,
+    "sampleRate": 16000,
+    "bytes": 5470,
+    "sha256": "5f3b7043ecc9fe2455a9b7d340bcae34c7afe122b38b245f5e5837484e7d1e18",
+    "gitBlobSha1": "3e099b6a87e4161af48d740d7ae09a76b7707785",
+    "peak": 0.3063,
+    "rmsDbFS": -23.0,
+    "status": "decoded and measured; spectral/envelope crop selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/owl-01.ogg",
+    "species": "owl",
+    "source": "https://freesound.org/s/465697/",
+    "author": "Breviceps",
+    "license": "CC0-1.0",
+    "sourceSha256": "e11488296a582ad64cd42b526b5fdb11b45ac57afcee2d5a4b89a16318b03709",
+    "sourceIntervalSeconds": [
+      0.12,
+      1.35
+    ],
+    "processing": "32000 Hz mono; high-pass 65 Hz; 45 ms fades; RMS target -23 dBFS, peak cap 0.77; Vorbis q3; gain 7.213",
+    "durationSeconds": 1.23,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 12606,
+    "sha256": "3fec1f452f9d559fa9bd4580ce0e60b7aacc9f98c47dde8265246817d503582b",
+    "gitBlobSha1": "be69331b2ccd6b91babefd481e216d75df34153a",
+    "peak": 0.2135,
+    "rmsDbFS": -22.98,
+    "status": "decoded and measured; spectral/envelope crop selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/owl-02.ogg",
+    "species": "owl",
+    "source": "https://freesound.org/s/465697/",
+    "author": "Breviceps",
+    "license": "CC0-1.0",
+    "sourceSha256": "e11488296a582ad64cd42b526b5fdb11b45ac57afcee2d5a4b89a16318b03709",
+    "sourceIntervalSeconds": [
+      1.93,
+      4.2
+    ],
+    "processing": "32000 Hz mono; high-pass 65 Hz; 45 ms fades; RMS target -23 dBFS, peak cap 0.77; Vorbis q3; gain 8.241",
+    "durationSeconds": 2.27,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 20561,
+    "sha256": "45605d6ff71bd02a525e77600fe5a1dd3570d8220bcbe8267737ca9fa39071e2",
+    "gitBlobSha1": "6125aa5559f3745a921ba7dcc2917aa0dfe89c6a",
+    "peak": 0.286,
+    "rmsDbFS": -22.98,
+    "status": "decoded and measured; spectral/envelope crop selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/cow-01.ogg",
+    "species": "cow",
+    "source": "https://freesound.org/s/233130/",
+    "author": "JarredGibb",
+    "license": "CC0-1.0",
+    "sourceSha256": "bc80c8bd7918fea0c56200f142cfe342b212653895b0b18860d724d380ae91bc",
+    "sourceIntervalSeconds": [
+      0.65,
+      2.85
+    ],
+    "processing": "32000 Hz mono; high-pass 45 Hz; 45 ms fades; RMS target -23 dBFS, peak cap 0.77; Vorbis q3; gain 0.241",
+    "durationSeconds": 2.2,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 21917,
+    "sha256": "cb3046e516c0af23dd3134127bf6666e3de0530529f5ff7286b799454d77690c",
+    "gitBlobSha1": "89c3a96b6971736b98ac59a375e143cb911e40e0",
+    "peak": 0.2894,
+    "rmsDbFS": -23.06,
+    "status": "decoded and measured; spectral/envelope crop selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/horse-01.ogg",
+    "species": "horse",
+    "source": "https://freesound.org/s/826753/",
+    "author": "Salsero_classic",
+    "license": "CC0-1.0",
+    "sourceSha256": "3037829d76c4ab5b98f1221656cb24fd32367fbf6e6063dfb9ce7579616270e6",
+    "sourceIntervalSeconds": [
+      0,
+      1.94
+    ],
+    "processing": "32000 Hz mono; high-pass 65 Hz; 45 ms fades; RMS target -23 dBFS, peak cap 0.77; Vorbis q3; gain 1.545",
+    "durationSeconds": 1.94,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 17860,
+    "sha256": "49e160b969fd231c90c7c7b3741d40a629200f406ff8ee4572741c645b594028",
+    "gitBlobSha1": "6f327ea879afb25081f2ed4c7b8cffa45921e046",
+    "peak": 0.332,
+    "rmsDbFS": -23.18,
+    "status": "decoded and measured; spectral/envelope crop selection; listening QA pending"
+  },
+  {
+    "path": "assets/audio/nature/rooster-01.ogg",
+    "species": "rooster",
+    "source": "https://freesound.org/s/435508/",
+    "author": "BenjaminNelan",
+    "license": "CC0-1.0",
+    "sourceSha256": "b673d85559c03fab04dddfa5bdda0ab93059236984da90a5c0053c7d34122be0",
+    "sourceIntervalSeconds": [
+      0.12,
+      1.85
+    ],
+    "processing": "32000 Hz mono; high-pass 90 Hz; 45 ms fades; RMS target -23 dBFS, peak cap 0.77; Vorbis q3; gain 0.582",
+    "durationSeconds": 1.73,
+    "channels": 1,
+    "sampleRate": 32000,
+    "bytes": 17375,
+    "sha256": "8448dd8afb3e34c9158f713eb6347286388736c6313ef245b431a66561f611a8",
+    "gitBlobSha1": "6e38defa7f83fa9f7783415bee182502689cc25b",
+    "peak": 0.3441,
+    "rmsDbFS": -23.11,
+    "status": "decoded and measured; spectral/envelope crop selection; listening QA pending"
+  }
+]
