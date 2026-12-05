@@ -1,4 +1,4 @@
-import {haberthHorseCandidates} from "./modules/therinsford-blockout.js";
+import {haberthHorseCandidates} from "./modules/therinsford-blockout.js?v=therinsford-homes-v1-20261204";
 import { FARM, fieldMask, ruralSpots } from "./modules/rural-layout.js?v=palancar-topology-cache-v1-20261202";
 import { roadX, riverX, riverHalfWidth, slopeAt, REGION_BOUNDS, PADS } from "./modules/topography-ristvak-v1.js";
 import { forestSpots } from "./modules/forest-layout.js?v=palancar-topology-cache-v1-20261202";
