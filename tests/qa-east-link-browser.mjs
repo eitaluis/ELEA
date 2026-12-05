@@ -86,7 +86,7 @@ try{
  await page.keyboard.down("Shift");await page.keyboard.down("s");
  try{await page.waitForFunction(()=>ELEA_RUNTIME.renderDiagnostics.snapshot().player[0]<96960,null,{timeout:150000});}finally{await page.keyboard.up("s");await page.keyboard.up("Shift");}
  const siteJoined=await snapshot();assert.equal(siteJoined.status.sector,"forest");assert(!siteJoined.render.frameError&&!siteJoined.render.contextLost);assert(await page.evaluate(()=>window.__eastLinkRuntime===ELEA_RUNTIME));
- await capture(61,"13-osilon-clearing");await capture(62,"14-osilon-reservations");assert.equal((await snapshot()).status.forestAssets.osilon.plots,4);
+ await capture(61,"13-osilon-clearing");await capture(62,"14-osilon-reservations");assert.equal((await snapshot()).status.forestAssets.osilon.plots,4);assert.equal((await snapshot()).status.forestAssets.osilon.materialStudies,2);assert.equal((await snapshot()).status.forestAssets.osilon.externalDonorModels,0);console.log("OSILON_MATERIAL_QA "+JSON.stringify((await snapshot()).status.forestAssets.osilon));
  evidence.interior={extension,walkedBackAcrossSeam:true,walkedBackAcrossDepthSeam:true,sameRuntime:true};console.log("EAST_INTERIOR_BROWSER_QA "+JSON.stringify(evidence.interior));
  await page.setViewportSize({width:640,height:360});
  assert((await snapshot()).keys.includes(9),"Guided proxy flight not registered");

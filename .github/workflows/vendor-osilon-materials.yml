@@ -1,0 +1,30 @@
+name: Prepare approved Osilon CC0 materials
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/vendor-osilon-materials.py'
+      - '.github/workflows/vendor-osilon-materials.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: osilon-material-import
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --break-system-packages Pillow
+      - run: python3 tools/vendor-osilon-materials.py
+      - name: Stage validated binary assets without touching main
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/regions/east/osilon/
+          git diff --cached --quiet && exit 0
+          git commit -m 'assets: stage approved Osilon CC0 material maps'
+          git push origin HEAD:refs/heads/osilon-cc0-${GITHUB_RUN_ID}
+          echo "STAGED_BRANCH=osilon-cc0-${GITHUB_RUN_ID}"

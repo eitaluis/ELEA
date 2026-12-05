@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "approval": "Pacote A — approved in project conversation; technical donor study, not final design",
+  "assets": [],
+  "pending": [
+    {
+      "id": "moss_wood",
+      "source": "https://polyhaven.com/a/moss_wood",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "roof_planks",
+      "source": "https://polyhaven.com/a/roof_planks",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "bark_brown_01",
+      "source": "https://polyhaven.com/a/bark_brown_01",
+      "license": "CC0-1.0"
+    }
+  ],
+  "existing": [
+    {
+      "id": "tree_bark_03",
+      "manifest": "../du-weldenvarden/v2/manifest.json",
+      "license": "CC0-1.0"
+    }
+  ],
+  "restricted": [
+    {
+      "id": "treehouse-01",
+      "source": "https://lowpolycrate.com/assets/treehouse-01",
+      "license": "LowPolyCrate Standard v1.1",
+      "reason": "no public raw-file redistribution; acquisition requires account; private path pending review"
+    },
+    {
+      "id": "modular-fantasy-house",
+      "source": "https://sketchfab.com/3d-models/modular-fantasy-house-819edb312ab04e2881f0292065995543",
+      "license": "Free Standard",
+      "reason": "no public standalone redistribution; authenticated acquisition pending"
+    },
+    {
+      "id": "fantasy-tree",
+      "author": "Šimon Ustal",
+      "source": "https://sketchfab.com/3d-models/fantasy-tree-ec156d5983c141b19cc566b0b5d650a6",
+      "license": "CC BY (exact version to verify with download)",
+      "reason": "official authenticated download unavailable in current session; retain attribution, no substitute"
+    }
+  ]
+}

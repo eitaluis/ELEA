@@ -162,7 +162,7 @@
     {
       "id": "osilon",
       "name": "Osilon",
-      "status": "technical-occupancy-preview",
+      "status": "technical-material-scale-study",
       "sceneEntry": "src/regions/east/du-weldenvarden-west/scene.js",
       "spawnPoints": [],
       "testDestinations": [
@@ -185,7 +185,11 @@
       "npcPopulationIntegrated": false,
       "plots": 4,
       "publicSoloOnly": true,
-      "dossier": "docs/OSILON-DOSSIER.md"
+      "dossier": "docs/OSILON-DOSSIER.md",
+      "assetManifest": "assets/regions/east/osilon/manifest.json",
+      "approvedPackage": "A",
+      "materialStudies": 2,
+      "externalDonorModels": 0
     },
     {
       "id": "ellesmera",

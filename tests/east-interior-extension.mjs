@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import {heightAt,interiorHeightAt,getInteriorData,forestLayout,forestColliders,interiorTestSpawns,trail,rootPaths} from "../src/regions/east/du-weldenvarden-west/scene.js";
 import {createInteriorData,buildInteriorSurfaces,INTERIOR_BOUNDS,FIRST_INTERIOR_BOUNDS,SECOND_INTERIOR_BOUNDS} from "../src/regions/east/du-weldenvarden-west/interior-extension.mjs";
-import {osilonPlotColliders,buildOsilonQA} from "../src/regions/east/du-weldenvarden-west/osilon-layout.mjs";
+import {osilonPlotColliders,buildOsilonQA,buildOsilonMaterialStudy} from "../src/regions/east/du-weldenvarden-west/osilon-layout.mjs";
 import {CollisionWorld} from "../src/core/collision.js";
 import {safeTestPoint} from "../src/core/test-travel.js";
 import {FOREST_QA_BOUNDS} from "../src/regions/east/du-weldenvarden-west/region-definition.mjs";
@@ -29,6 +29,7 @@ for(let x=140;x<1338;x+=1){
 assert(grade<.65);
 for(const path of data.osilon.paths)for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1]));for(let j=0;j<=n;j++){const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n;assert(safeTestPoint(city,physics,[x,interiorHeightAt(x,z),z]),"Osilon path blocked");}}
 const plotRoot=new T.Group(),plotGroup=buildOsilonQA(T,plotRoot,data.osilon,interiorHeightAt);assert.equal(plotGroup.children.length,4);for(const m of plotGroup.children)m.geometry.dispose();plotGroup.children[0].material.dispose();
+const studyRoot=new T.Group(),qaMaterial=new T.MeshStandardMaterial(),study=buildOsilonMaterialStudy(T,studyRoot,data.osilon,interiorHeightAt,{wall:qaMaterial,roof:qaMaterial,trim:qaMaterial});assert.equal(study.children.length,2);for(let i=0;i<study.children.length;i++){const box=new T.Box3().setFromObject(study.children[i]),p=data.osilon.plots[i];assert(box.min.x>=p.x-p.width/2&&box.max.x<=p.x+p.width/2&&box.min.z>=p.z-p.depth/2&&box.max.z<=p.z+p.depth/2);assert(box.max.y<=interiorHeightAt(p.x,p.z)+p.height);study.children[i].traverse(m=>{if(m.geometry){assert(m.geometry.attributes.uv.count>0);assert(m.geometry.attributes.position.array.every(Number.isFinite));m.geometry.dispose();}});}qaMaterial.dispose();
 const root=new T.Group(),material=new T.MeshStandardMaterial(),surfaces=buildInteriorSurfaces(T,root,material,data,()=>[.5,.5,.5]);
 assert.equal(surfaces.length,6);
 let meshError=0,cellSeam=0;
