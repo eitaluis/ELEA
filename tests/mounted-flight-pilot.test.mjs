@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach,MOUNTED_FLIGHT_SPEED,mountedFlightVisual,mountedCameraDistance,MOUNTED_VERTICAL} from "../src/core/mounted-flight-pilot.js";
+import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach,MOUNTED_FLIGHT_SPEED,mountedFlightVisual,mountedCameraDistance,MOUNTED_VERTICAL,BGE_GROUND_SPEED} from "../src/core/mounted-flight-pilot.js";
 const bounds=[-100,-100,100,100],heightAt=(x,z)=>x>45&&x<60?30:0;
 const floor=(x,z)=>proxyAirFloor({heightAt,bounds,colliders:[]},x,z);
 assert.equal(floor(0,0),20);assert.equal(floor(98,0),null);assert.equal(floor(47,0),50);
@@ -71,4 +71,15 @@ let notices=[];const rejected=createMountedFlightPilot({root:{position:{...drago
  for(let i=0;i<20;i++)p.update(.05,{});assert.ok(Math.abs(p.attitude.bank)<.01);
  assert.ok(p.exit());let maxDescent=0;for(let i=0;i<2400&&!p.grounded;i++){p.update(.05,{});maxDescent=Math.max(maxDescent,-p.snapshot().vertical);}
  assert.ok(p.grounded);assert.ok(maxDescent>25);assert.equal(r.position.y,0);
+}
+
+{
+ const root={position:{x:0,y:0,z:0},rotation:{y:0}};
+ let blocked=false;const pilot=createMountedFlightPilot({root,heightAt:()=>0,airFloor:()=>20,clearGround:()=>!blocked,exitPoint:()=>({x:0,y:0,z:8}),groundLocomotion:true});
+ assert.ok(pilot.mount());for(let i=0;i<20;i++)pilot.update(.05,{axisY:1});
+ assert.ok(Math.abs(root.position.x-BGE_GROUND_SPEED.walk)<1e-8);assert.equal(pilot.visualState,"walk");
+ for(let i=0;i<20;i++)pilot.update(.05,{axisY:1,sprint:true});
+ assert.ok(Math.abs(root.position.x-BGE_GROUND_SPEED.walk-BGE_GROUND_SPEED.run)<1e-8);assert.equal(pilot.visualState,"run");
+ blocked=true;const x=root.position.x;pilot.update(.05,{axisY:1});assert.equal(root.position.x,x);assert.equal(pilot.visualState,"idle");
+ blocked=false;pilot.update(.05,{jump:true,axisY:1});assert.equal(pilot.snapshot().phase,"takeoff");assert.equal(pilot.visualState,"hover");
 }

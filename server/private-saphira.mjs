@@ -1,4 +1,4 @@
-import {V18_NATIVE,V24_NATIVE,BLACK_DRAGON_V6_NATIVE,nativeVariant} from "../src/player/saphira-native-contract.mjs";
+import {V18_NATIVE,V24_NATIVE,BLACK_DRAGON_V6_NATIVE,BLACK_DRAGON_V7_NATIVE,nativeVariant} from "../src/player/saphira-native-contract.mjs";
 import {createHash,timingSafeEqual} from "node:crypto";
 import {RoomError,validInvite,validateInvites} from "./room.mjs";
 
@@ -13,6 +13,8 @@ const V24_META=Object.freeze({file:V24_NATIVE.file,size:V24_NATIVE.size,sha256:V
 export const SAPHIRA_V24=Object.freeze({desktop:V24_META,mobile:V24_META});
 const V6_META=Object.freeze({file:BLACK_DRAGON_V6_NATIVE.file,size:BLACK_DRAGON_V6_NATIVE.size,sha256:BLACK_DRAGON_V6_NATIVE.sha256});
 export const SAPHIRA_BLACK_DRAGON_V6=Object.freeze({desktop:V6_META,mobile:V6_META});
+const V7_META=Object.freeze({file:BLACK_DRAGON_V7_NATIVE.file,size:BLACK_DRAGON_V7_NATIVE.size,sha256:BLACK_DRAGON_V7_NATIVE.sha256});
+export const SAPHIRA_BLACK_DRAGON_V7=Object.freeze({desktop:V7_META,mobile:V7_META});
 const digest=s=>createHash("sha256").update(s).digest();
 export function privateAssetConfig(env=process.env){
   if(env.ELEA_SAPHIRA_PRIVATE_ENABLED!=="1")return null;
@@ -24,14 +26,15 @@ export function privateAssetConfig(env=process.env){
   // A missing V24 pin cannot satisfy an explicitly configured V24 deployment.
   const blackDragonRef=/^[0-9a-f]{40}$/i.test(env.ELEA_SAPHIRA_BLACK_DRAGON_V6_REF||"")?env.ELEA_SAPHIRA_BLACK_DRAGON_V6_REF:null;
   // A dedicated activation flag is ignored by older deployed revisions; preserve their existing variant settings.
-  const version=env.ELEA_SAPHIRA_BLACK_DRAGON_V6_ENABLED==="1"||configuredVersion==="BlackDragonV6"?"BlackDragonV6":candidateRef?"V24":configuredVersion;
-  if(version==="V24"&&!candidateRef||version==="BlackDragonV6"&&!blackDragonRef)return null;
-  return {repo,ref,token,version,candidateRef,blackDragonRef,slots:[...new Set(slots.split(",").map(Number))]};
+  const v7Ref=/^[0-9a-f]{40}$/i.test(env.ELEA_SAPHIRA_BLACK_DRAGON_V7_REF||"")?env.ELEA_SAPHIRA_BLACK_DRAGON_V7_REF:null;
+  const version=env.ELEA_SAPHIRA_BLACK_DRAGON_V7_ENABLED==="1"||configuredVersion==="BlackDragonV7"?"BlackDragonV7":env.ELEA_SAPHIRA_BLACK_DRAGON_V6_ENABLED==="1"||configuredVersion==="BlackDragonV6"?"BlackDragonV6":candidateRef?"V24":configuredVersion;
+  if(version==="V24"&&!candidateRef||version==="BlackDragonV6"&&!blackDragonRef||version==="BlackDragonV7"&&!v7Ref)return null;
+  return {repo,ref,token,version,candidateRef,blackDragonRef,v7Ref,slots:[...new Set(slots.split(",").map(Number))]};
 }
 export function createPrivateSaphira({invites,config,fetcher=fetch,manifest}){
   if(!config)return null;
-  const version=nativeVariant(config.version);if(!version||version==="V24"&&!config.candidateRef||version==="BlackDragonV6"&&!/^[0-9a-f]{40}$/i.test(config.blackDragonRef||""))return null;
-  manifest=manifest||(version==="BlackDragonV6"?SAPHIRA_BLACK_DRAGON_V6:version==="V24"?SAPHIRA_V24:version==="V18"?SAPHIRA_V18:SAPHIRA_H12);
+  const version=nativeVariant(config.version);if(!version||version==="V24"&&!config.candidateRef||version==="BlackDragonV6"&&!/^[0-9a-f]{40}$/i.test(config.blackDragonRef||"")||version==="BlackDragonV7"&&!/^[0-9a-f]{40}$/i.test(config.v7Ref||""))return null;
+  manifest=manifest||(version==="BlackDragonV7"?SAPHIRA_BLACK_DRAGON_V7:version==="BlackDragonV6"?SAPHIRA_BLACK_DRAGON_V6:version==="V24"?SAPHIRA_V24:version==="V18"?SAPHIRA_V18:SAPHIRA_H12);
   const hashes=validateInvites(invites).map(digest),allowed=new Set(config.slots),cache=new Map();
   function authorize(invite){
     if(!validInvite(invite))throw new RoomError(403,"Convite não autorizado.");
@@ -58,7 +61,7 @@ export function createPrivateSaphira({invites,config,fetcher=fetch,manifest}){
     if(quality!=="desktop"&&quality!=="mobile")throw new RoomError(400,"Qualidade inválida.");
     if(variant!==undefined&&variant!=="V24")throw new RoomError(400,"Variante inválida.");
     const candidate=variant==="V24"||version==="V24";if(candidate&&!config.candidateRef)throw new RoomError(404,"V24 de teste não configurada.");
-    const key=candidate?"V24":version==="BlackDragonV6"?"BlackDragonV6":quality,meta=candidate?SAPHIRA_V24[quality]:manifest[quality],ref=candidate?config.candidateRef:version==="BlackDragonV6"?config.blackDragonRef:config.ref;
+    const key=candidate?"V24":version==="BlackDragonV7"||version==="BlackDragonV6"?version:quality,meta=candidate?SAPHIRA_V24[quality]:manifest[quality],ref=candidate?config.candidateRef:version==="BlackDragonV7"?config.v7Ref:version==="BlackDragonV6"?config.blackDragonRef:config.ref;
     if(!cache.has(key))cache.set(key,download(meta,ref).catch(e=>{cache.delete(key);throw e instanceof RoomError?e:new RoomError(503,"Modelo privado indisponível.");}));
     return await cache.get(key);
   }};

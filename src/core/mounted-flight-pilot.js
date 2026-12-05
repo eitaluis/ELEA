@@ -4,6 +4,8 @@ const approach=(v,t,d)=>v+clamp(t-v,-d,d);
 // Approved gameplay targets in m/s; not canonical dragon speed measurements.
 // Experimental higher flight ceiling; world footprint boundaries and clearance still apply.
 export const MOUNTED_VERTICAL=Object.freeze({ceiling:1500,climb:30,descend:36,landing:32,acceleration:16,tap:35});
+// Ground gait is a conservative test pace matching the measured BGE foot excursion, not final dragon speed.
+export const BGE_GROUND_SPEED=Object.freeze({walk:.6,run:1.2});
 export const MOUNTED_FLIGHT_SPEED=Object.freeze({cruise:45,sprint:70,acceleration:14,braking:20});
 export function mountedFlightVisual(phase,speed,steady=false){
  if(phase==="idle"||phase==="grounded")return "idle";
@@ -41,8 +43,8 @@ export function proxyAirFloor({heightAt,bounds,colliders=[]},x,z,radius=5.8){
  }
  return peak+20;
 }
-export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exitPoint,groundBlockReason=()=>null,canMount=()=>true,onMount=()=>{},onRelease=()=>{},follow=()=>{},notify=()=>{},proxyOnly=true}){
- let phase="idle",speed=0,vertical=0,targetY=0,lastBlock=null,steady=false,bank=0,pitch=0;
+export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exitPoint,groundBlockReason=()=>null,canMount=()=>true,onMount=()=>{},onRelease=()=>{},follow=()=>{},notify=()=>{},proxyOnly=true,groundLocomotion=false}){
+ let phase="idle",speed=0,vertical=0,targetY=0,lastBlock=null,steady=false,bank=0,pitch=0,groundVisual="idle";
  const p=root.position;
  function mount(){
   if(phase!=="idle")return false;
@@ -53,7 +55,7 @@ export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exi
   if(!canMount())return false;
   phase="grounded";speed=vertical=0;steady=false;targetY=y;onMount();follow();notify(proxyOnly?"Montaria técnica · proxy. Espaço/Subir para decolar.":"Saphira · montaria experimental. Espaço/Subir para decolar.");return true;
  }
- function takeoff(){const floor=airFloor(p.x,p.z);if(!Number.isFinite(floor))return false;phase="takeoff";targetY=Math.max(p.y,floor+2);speed=vertical=0;steady=false;return true;}
+ function takeoff(){groundVisual="idle";const floor=airFloor(p.x,p.z);if(!Number.isFinite(floor))return false;phase="takeoff";targetY=Math.max(p.y,floor+2);speed=vertical=0;steady=false;return true;}
  function exit(){
   if(phase==="idle")return false;
   if(phase==="grounded"){const out=clearGround(p.x,p.z)&&exitPoint();if(!out){notify("Sem espaço seguro para desmontar.");return false;}phase="idle";speed=vertical=0;onRelease(out);notify("Desmontagem técnica concluída.");return true;}
@@ -73,10 +75,10 @@ export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exi
   if(phase!=="airborne"){bank=approach(bank,0,dt*1.5);pitch=approach(pitch,0,dt*1.5);}
   const y=heightAt(p.x,p.z);
   if(!Number.isFinite(y)){speed=vertical=0;return;}
-  if(phase==="grounded"){p.y=y;if(controls.jump||controls.climbHeld){if(!clearGround(p.x,p.z)||!takeoff())notify("Decolagem bloqueada: aguarde a área ficar livre.");}follow();return;}
+  if(phase==="grounded"){p.y=y;speed=0;groundVisual="idle";if(controls.jump||controls.climbHeld){if(!clearGround(p.x,p.z)||!takeoff())notify("Decolagem bloqueada: aguarde a área ficar livre.");}else if(groundLocomotion&&clearGround(p.x,p.z)){const throttle=clamp(Number(controls.axisY)||0,0,1);if(throttle>.08){const mouse=clamp((Number(controls.steerX)||0)/Math.max(1,dt*750),-1,1),turn=clamp((Number(controls.axisX)||0)+mouse,-1,1),heading=root.rotation.y-turn*dt*.55;const desired=throttle*(controls.sprint?BGE_GROUND_SPEED.run:BGE_GROUND_SPEED.walk),nx=p.x+Math.cos(heading)*desired*dt,nz=p.z-Math.sin(heading)*desired*dt,ny=heightAt(nx,nz);if(Number.isFinite(ny)&&Math.abs(ny-y)<=.15&&clearGround(nx,nz)){p.x=nx;p.y=ny;p.z=nz;root.rotation.y=Math.atan2(Math.sin(heading),Math.cos(heading));speed=desired;groundVisual=controls.sprint?"run":"walk";}}}follow();return;}
   if(phase==="landing"){
    if(!clearGround(p.x,p.z)){lastBlock=groundBlockReason(p.x,p.z)||"área de contato indisponível.";takeoff();notify("Pouso interrompido: "+lastBlock);follow();return;}
-   if(altitude(y,dt,12,MOUNTED_VERTICAL.landing)){phase="grounded";targetY=y;notify(exitPoint()?"Saphira em solo · E para desmontar.":"Saphira em solo · permaneça montado: sem saída segura.");}follow();return;
+   if(altitude(y,dt,12,MOUNTED_VERTICAL.landing)){phase="grounded";groundVisual="idle";targetY=y;notify(exitPoint()?"Saphira em solo · E para desmontar.":"Saphira em solo · permaneça montado: sem saída segura.");}follow();return;
   }
   const floor=airFloor(p.x,p.z);if(!Number.isFinite(floor)){speed=vertical=0;follow();return;}
   if(phase==="takeoff"){if(altitude(Math.max(targetY,floor+2),dt)){phase="airborne";targetY=p.y;notify("Voo técnico · W/A/S/D, Espaço sobe, F desce, E pousa.");}follow();return;}
@@ -103,5 +105,5 @@ export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exi
   if(p.y>=there-.03){p.x=nx;p.z=nz;steady=throttle>=.95&&!controls.sprint&&Math.abs(turn)<.08&&!controls.jump&&!controls.attack&&!verticalIntent&&Math.abs(vertical)<.5&&Math.abs(speed-desired)<.25;}else speed=0;
   follow();
  }
- return {mount,exit,update,get active(){return phase!=="idle";},get grounded(){return phase==="grounded";},get flightState(){return phase==="airborne"?"fly":phase==="landing"?"land":phase==="takeoff"?"takeoff":"idle";},refreshRider(){if(phase!=="idle")follow();},get visualState(){return mountedFlightVisual(phase,speed,steady);},get attitude(){return {bank:phase==="airborne"?bank:0,pitch:phase==="airborne"?pitch:0};},snapshot:()=>({phase,speed,vertical,targetY,bank,pitch,ceiling:MOUNTED_VERTICAL.ceiling,visualState:mountedFlightVisual(phase,speed,steady),technical:true,proxyOnly,lastLandingBlock:lastBlock})};
+ return {mount,exit,update,get active(){return phase!=="idle";},get grounded(){return phase==="grounded";},get flightState(){return phase==="airborne"?"fly":phase==="landing"?"land":phase==="takeoff"?"takeoff":"idle";},refreshRider(){if(phase!=="idle")follow();},get visualState(){return phase==="grounded"?groundVisual:mountedFlightVisual(phase,speed,steady);},get attitude(){return {bank:phase==="airborne"?bank:0,pitch:phase==="airborne"?pitch:0};},snapshot:()=>({phase,speed,vertical,targetY,bank,pitch,ceiling:MOUNTED_VERTICAL.ceiling,visualState:phase==="grounded"?groundVisual:mountedFlightVisual(phase,speed,steady),groundLocomotion,technical:true,proxyOnly,lastLandingBlock:lastBlock})};
 }
