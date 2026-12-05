@@ -6,8 +6,8 @@ import {createNearbyGroundCover} from "../../core/nearby-ground-cover.mjs?v=east
 import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity} from "./plains-cover.mjs?v=east-horizon-qa-v1";
 import {PLAINS_LENGTH,PLAINS_STEP} from "./northern-plains.mjs?v=plains-exit-qa-v1";
 import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204";
-import {extendedHeightAt as forestHeight,interiorHeightAt,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=forest-interior-qa-v1";
-import {FOREST_ORIGIN,FOREST_BOUNDS,FOREST_QA_BOUNDS} from "./du-weldenvarden-west/region-definition.mjs?v=forest-interior-qa-v1";
+import {extendedHeightAt as forestHeight,interiorHeightAt,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=forest-interior-qa-v2";
+import {FOREST_ORIGIN,FOREST_BOUNDS,FOREST_QA_BOUNDS} from "./du-weldenvarden-west/region-definition.mjs?v=forest-interior-qa-v2";
 const inside=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];
 const midpoint=a=>(a[0]+a[1])/2;
 export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler,forestOrigin=FOREST_ORIGIN,forestBounds=FOREST_BOUNDS,lowMemory=false,notify=()=>{},registerFoliage=()=>{}}){
@@ -74,7 +74,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
    try{
     const nextColliders=candidate.colliders.map(c=>link.east.worldCollider(c));
     // Region-local shortcut numbers can overlap (Therinsford already owns 21).
-    const qaKeys=new Map([[21,51],[22,52],[23,53],[41,54],[42,55],[56,56],[57,57]]);
+    const qaKeys=new Map([[21,51],[22,52],[23,53],[41,54],[42,55],[56,56],[57,57],[58,58],[59,59]]);
     const nextDestinations=candidate.testDestinations.map(d=>({...link.east.worldDestination(d),key:qaKeys.get(d.key)}));
     if(nextDestinations.some(d=>!Number.isSafeInteger(d.key)))throw Error('Unregistered forest QA destination');
     if(nextDestinations.some(d=>keys.has(d.key)))throw Error("Duplicate forest destination");

@@ -111,15 +111,15 @@
         "vegetation": "progressive instances of approved tree templates; no new assets"
       },
       "interiorQA": {
-        "status": "technical-blockout-integrated-validation-pending",
+        "status": "technical-blockout-depth-v2-validation-pending",
         "boundsMeters": [
           192,
           -192,
-          576,
+          960,
           192
         ],
-        "lengthMeters": 384,
-        "cells": 2,
+        "lengthMeters": 768,
+        "cells": 4,
         "treeHeightMeters": [
           65,
           83
@@ -130,12 +130,14 @@
         ],
         "testDestinations": [
           56,
-          57
+          57,
+          58,
+          59
         ],
         "publicSoloOnly": true,
         "canonicalPlacement": false,
-        "testRun": 47451038632,
-        "contractEvidence": {
+        "testRun": null,
+        "previousContractEvidence": {
           "run": 47451038632,
           "job": 145452585290,
           "trees": 354,
@@ -144,6 +146,13 @@
           "meshError": 0,
           "maxPathGrade": 0.4412913924942252,
           "browser": "pending"
+        },
+        "stage1Trees": 354,
+        "stage2Trees": 357,
+        "localMathEvidence": {
+          "oldError": 0,
+          "seam": 0,
+          "maxPathGrade": 0.4412913924942252
         }
       }
     },
@@ -383,20 +392,22 @@
       }
     },
     "interiorQA": {
-      "status": "integrated",
+      "status": "technical-blockout-depth-v2-validation-pending",
       "boundsMeters": [
         -960,
         -192,
-        576,
+        960,
         192
       ],
       "testDestinations": [
         56,
-        57
+        57,
+        58,
+        59
       ],
       "sameRegionFactory": true,
-      "testRun": 47451038632,
-      "contractEvidence": {
+      "testRun": null,
+      "previousContractEvidence": {
         "run": 47451038632,
         "job": 145452585290,
         "trees": 354,
@@ -405,6 +416,15 @@
         "meshError": 0,
         "maxPathGrade": 0.4412913924942252,
         "browser": "pending"
+      },
+      "lengthMeters": 768,
+      "cells": 4,
+      "stage1Trees": 354,
+      "stage2Trees": 357,
+      "localMathEvidence": {
+        "oldError": 0,
+        "seam": 0,
+        "maxPathGrade": 0.4412913924942252
       }
     }
   }
