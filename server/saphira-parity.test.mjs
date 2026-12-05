@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {privateSoloEntryURL,privateGameRedirect,privateGameExpected,privateSoloRequested,publicSoloPreview,publicSaphiraRequested,companionAccess,PRIVATE_ORIGIN} from "../src/core/private-game-entry.mjs";
+import {privateSoloEntryURL,privateGameRedirect,privateGameExpected,privateSoloRequested,privateV6SoloPilot,entryChoice,publicSoloPreview,publicSaphiraRequested,companionAccess,PRIVATE_ORIGIN} from "../src/core/private-game-entry.mjs";
 import {previewURL,FOREST} from "../src/core/region-preview.mjs";
 test("Pages defaults to public solo without redirect",()=>{
  const base="https://eitaluis.github.io/ELEA/";
@@ -52,4 +52,16 @@ test("explicit V24 link is opt-in and never carries authorization",()=>{
  assert.equal(privateSoloEntryURL(PRIVATE_ORIGIN+"/","V24"),null);
  assert.equal(privateSoloEntryURL(base,"V18"),PRIVATE_ORIGIN+"/?mode=solo");
  assert.equal(privateGameRedirect(base),null);
+});
+
+test("V6 experimental pilot accepts both authorized private solo entry paths but never online/public/QA",()=>{
+ const solo={character:"eragon",online:false},online={character:"eragon",online:true};
+ assert.equal(privateV6SoloPilot(PRIVATE_ORIGIN+"/",solo),true);
+ assert.equal(privateV6SoloPilot(PRIVATE_ORIGIN+"/?mode=solo",entryChoice(PRIVATE_ORIGIN+"/?mode=solo",online)),true);
+ assert.equal(privateV6SoloPilot(PRIVATE_ORIGIN+"/?region=du-weldenvarden-west",solo),true);
+ assert.equal(privateV6SoloPilot(PRIVATE_ORIGIN+"/",online),false);
+ assert.equal(privateV6SoloPilot(PRIVATE_ORIGIN+"/",{character:"arya",online:false}),false);
+ assert.equal(privateV6SoloPilot(PRIVATE_ORIGIN+"/",{character:"eragon"}),false);
+ for(const q of ["?publicPreview=1","?interiorPreview=1","?saphiraPreview=1","?eastLinkQA=1","?mode=solo&saphira=V24"])assert.equal(privateV6SoloPilot(PRIVATE_ORIGIN+"/"+q,solo),false);
+ assert.equal(privateV6SoloPilot("https://eitaluis.github.io/ELEA/?mode=solo",solo),false);
 });

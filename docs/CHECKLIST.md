@@ -458,3 +458,5 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [ ] V6: âncora exata do dorso em diagnóstico de rig e perfil global 45/70 m/s, intenção hover/glide/fly e câmera dinâmica implementados; assento/pose de solo, WebGL, protocolo e liberação funcional permanecem pendentes. Não confundir intenção visual com clipes ativos.
 
 - [ ] Black Dragon V6 piloto solo privado liberado no código por autorização explícita; verificar CI, deploy, sessão real, assento, voo/pouso e controles mobile. Multiplayer e paridade completa pendentes.
+
+- [ ] V6: corrigir divergência entre solo por URL e escolha de lobby na raiz privada; regressão adicionada, confirmar CI, publicação conjunta e teste autenticado real. Pages sem GLB restrito; multiplayer bloqueado.

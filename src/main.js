@@ -2,7 +2,7 @@ import {createRegionalEnvironment,blendRegionalCinema} from "./core/regional-env
 import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import {createCinematicLook,cinematicRegionProfile} from "./core/cinematic-look.mjs?v=forest-light-parity-v1";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
-import {privateGameExpected,privateSoloRequested,privateV24Requested,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=saphira-v24-private-presence-v1-20261204";
+import {privateGameExpected,privateSoloRequested,privateV24Requested,privateV6SoloPilot,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=saphira-v6-solo-entry-fix-v1";
 import {bootJournal} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
 import {uniqueGeometryBytes} from "./core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "./core/mobile-render-profile.mjs?v=mobile-renderer-2-integrated-20261203";
@@ -284,7 +284,7 @@ function proxyFlightButtons(active){
 function installMountedFlightPilot(){
  interactions.unregisterSource("proxy-mounted-flight");mountedFlightPilot=null;mountCommand=null;mountAccess=null;
  const v6=nativeSaphiraInstance?.capabilities.version==="BlackDragonV6";
- const native=nativeSaphiraInstance?.capabilities?.mountPilot===true&&(!v6||privateSolo&&!isOnline());
+ const native=nativeSaphiraInstance?.capabilities?.mountPilot===true&&(!v6||!isOnline());
  if(saphiraLocalQA||interiorPreview||eastLinkQA||!saphira?.root||(!native&&!publicSolo))return;
  const root=saphira.root,groundRadius=native?nativeSaphiraInstance.capabilities.radius:5.8,airRadius=native?Math.max(v6?28:44,groundRadius):5.8,sideDistance=native?groundRadius+2:7;
  const occupied=(x,z,r)=>(npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius)||[...(remoteActors?.peers.values()||[])].some(p=>Math.hypot(p.rider.root.position.x-x,p.rider.root.position.z-z)<r+.34||Math.hypot(p.dragon.root.position.x-x,p.dragon.root.position.z-z)<r+6);
@@ -708,7 +708,7 @@ startButton.addEventListener("click", async () => {
       lobby.status(privateV24?"Carregando Saphira V24 · QA solo privado…":serverSaphiraVersion==="V24"?"Carregando Saphira V24…":serverSaphiraVersion==="BlackDragonV6"?"Carregando Saphira Black Dragon V6 · Dennis Haupt…":"Carregando Saphira do servidor…");
       nativeModule=await import("./player/saphira-native.js?v=saphira-v24-ground-motion-v1-20261204-localqa-v6-preview-fix-private-v6-seat-survey-v1-solo-pilot");
       bootJournal.mark("native-saphira");
-      const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase,variant:privateV24?"V24":undefined,expectedVersion:privateV24?"V24":serverSaphiraVersion,qa:privateV24,allowV6Pilot:privateSolo&&!choice.online});
+      const loaded=await nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase,variant:privateV24?"V24":undefined,expectedVersion:privateV24?"V24":serverSaphiraVersion,qa:privateV24,allowV6Pilot:privateV6SoloPilot(location.href,choice)});
       if(disposed){loaded.dispose();return;}
       nativeSaphiraFactory=loaded;
       nativeSaphiraPlacement=(city,origin,safePoint)=>nativeModule.placeNativeSaphira(city,origin,safePoint,loaded.placementRadius());
@@ -722,7 +722,7 @@ startButton.addEventListener("click", async () => {
           if((npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-candidate.x,a.group.position.z-candidate.z)<radius+a.radius))return null;
           return Number.isFinite(proxyAirFloor({heightAt:city.heightAt,bounds:city.regionBounds,colliders:city.colliders||[]},candidate.x,candidate.z,Math.max(44,radius)))?candidate:null;
         };
-        placement=(loaded.stats.version==="H12"||loaded.stats.version==="BlackDragonV6"&&privateSolo)?nativeSaphiraPlacement(city,eragon.root.position,mountSafe):null;
+        placement=(loaded.stats.version==="H12"||loaded.stats.version==="BlackDragonV6"&&privateV6SoloPilot(location.href,choice))?nativeSaphiraPlacement(city,eragon.root.position,mountSafe):null;
         if(!placement)placement=nativeSaphiraPlacement(city,eragon.root.position,baseSafe);
         if(!placement)throw Error("Não foi encontrada uma clareira para Saphira adulta.");
       }

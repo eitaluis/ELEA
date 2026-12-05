@@ -28,3 +28,10 @@ export function privateSoloEntryURL(href,variant){
 
 // Explicit private solo QA action choice; the V24 visual itself may be the authorized server default.
 export function privateV24Requested(href){return privateSoloRequested(href)&&new URL(href).searchParams.get("saphira")==="V24";}
+
+// Both normal private entry paths can start an authorized solo Eragon session.
+// Never infer authorization from this predicate; the native loader still requires verified private bytes.
+export function privateV6SoloPilot(href,choice){
+ const u=new URL(href);
+ return privateGameExpected(href)&&u.searchParams.get("eastLinkQA")!=="1"&&u.searchParams.get("saphira")!=="V24"&&choice?.character==="eragon"&&choice.online===false;
+}
