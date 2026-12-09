@@ -31,10 +31,10 @@ export function createBlackDragonRiderPose(T,actor){
  const bones=new Map(),rest=[];let duplicate=false;
  actor.model?.traverse(b=>{if(!b.isBone)return;if(bones.has(b.name))duplicate=true;bones.set(b.name,b);rest.push({b,p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()});});
  const hips=bones.get("Hips");if(duplicate||!hips||!Object.keys(RIDER_ROTATIONS).every(k=>bones.has(k)))return null;
- let active=false;const offset=new T.Vector3();
+ let active=false;const offset=new T.Vector3(),seatUp=new T.Vector3();
  function restore(){for(const {b,p,q,s} of rest){b.position.copy(p);b.quaternion.copy(q);b.scale.copy(s);}}
  return {begin(){if(active)return true;actor.injuryPose?.reset();actor.combatAnimation?.sync(null,0);actor.mixer.stopAllAction();actor.activeAction=null;restore();for(const [n,q] of Object.entries(RIDER_ROTATIONS))bones.get(n).quaternion.fromArray(q).normalize();active=true;return true;},
- follow(surface,yaw,attitude={}){if(!active||!surface||![surface.x,surface.y,surface.z,yaw].every(Number.isFinite))return false;actor.root.rotation.set(Number(attitude.pitch)||0,yaw,-(Number(attitude.bank)||0),"YXZ");actor.root.updateMatrixWorld(true);hips.getWorldPosition(offset).sub(actor.root.getWorldPosition(new T.Vector3()));actor.root.position.copy(surface).sub(offset);actor.root.position.y+=.19;actor.root.updateMatrixWorld(true);return true;},
+ follow(surface,yaw,attitude={}){if(!active||!surface||![surface.x,surface.y,surface.z,yaw].every(Number.isFinite))return false;actor.root.rotation.set(Number(attitude.pitch)||0,yaw,-(Number(attitude.bank)||0),"YXZ");actor.root.updateMatrixWorld(true);hips.getWorldPosition(offset).sub(actor.root.getWorldPosition(new T.Vector3()));actor.root.position.copy(surface).sub(offset);seatUp.set(0,.19,0).applyQuaternion(actor.root.quaternion);actor.root.position.add(seatUp);actor.root.updateMatrixWorld(true);return true;},
  end(){if(!active)return;actor.root.rotation.set(0,actor.root.rotation.y,0,"XYZ");restore();active=false;actor.activeAction=null;actor._setAnimation("Idle",0);actor.mixer.update(0);},
  get active(){return active;}};
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach,MOUNTED_FLIGHT_SPEED,mountedFlightVisual,mountedCameraDistance,MOUNTED_VERTICAL,BGE_GROUND_SPEED} from "../src/core/mounted-flight-pilot.js";
+import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach,MOUNTED_FLIGHT_SPEED,mountedFlightVisual,mountedCameraDistance,MOUNTED_VERTICAL,BGE_GROUND_SPEED,SOLO_FLIGHT_SPEED,SOLO_VERTICAL,soloWingRate} from "../src/core/mounted-flight-pilot.js";
 const bounds=[-100,-100,100,100],heightAt=(x,z)=>x>45&&x<60?30:0;
 const floor=(x,z)=>proxyAirFloor({heightAt,bounds,colliders:[]},x,z);
 assert.equal(floor(0,0),20);assert.equal(floor(98,0),null);assert.equal(floor(47,0),50);
@@ -82,4 +82,17 @@ let notices=[];const rejected=createMountedFlightPilot({root:{position:{...drago
  assert.ok(Math.abs(root.position.x-BGE_GROUND_SPEED.walk-BGE_GROUND_SPEED.run)<1e-8);assert.equal(pilot.visualState,"run");
  blocked=true;const x=root.position.x;pilot.update(.05,{axisY:1});assert.equal(root.position.x,x);assert.equal(pilot.visualState,"idle");
  blocked=false;pilot.update(.05,{jump:true,axisY:1});assert.equal(pilot.snapshot().phase,"takeoff");assert.equal(pilot.visualState,"hover");
+}
+
+{
+ const root={position:{x:0,y:0,z:0},rotation:{y:0}},p=createMountedFlightPilot({root,heightAt:()=>0,airFloor:()=>20,clearGround:()=>true,exitPoint:()=>({x:0,y:0,z:8}),fastSolo:true});
+ assert.ok(p.mount());p.update(.2,{jump:true});for(let i=0;i<200&&!p.grounded&&p.snapshot().phase!=="airborne";i++)p.update(.2,{});
+ assert.equal(p.snapshot().phase,"airborne");const visuals=new Set();
+ for(let i=0;i<60;i++){p.update(.2,{axisY:1});visuals.add(p.visualState);}
+ assert.equal(p.snapshot().speed,SOLO_FLIGHT_SPEED.cruise);assert.ok(visuals.has("fly")&&visuals.has("glide"));assert.ok(root.position.x>500);
+ for(let i=0;i<40;i++)p.update(.2,{axisY:1,sprint:true});assert.equal(p.snapshot().speed,SOLO_FLIGHT_SPEED.sprint);assert.ok(p.snapshot().wingRate>1.7);
+ assert.ok(p.exit());assert.equal(p.snapshot().phase,"braking");let previous=p.snapshot().speed;
+ for(let i=0;i<30&&p.snapshot().phase==="braking";i++){p.update(.2,{});assert.ok(p.snapshot().speed<=previous);previous=p.snapshot().speed;}
+ assert.equal(p.snapshot().phase,"landing");for(let i=0;i<300&&!p.grounded;i++)p.update(.2,{});assert.ok(p.grounded);assert.ok(p.exit());
+ assert.equal(soloWingRate("hover",0,0,"takeoff"),1.65);assert.equal(soloWingRate("glide"),1);
 }

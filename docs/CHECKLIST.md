@@ -466,3 +466,5 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [ ] V7 BGE: binário verificado, integração privada com V6 reversível, marcha/corrida montadas experimentais e catálogo 21 clipes QA; verificar CI, Render/Pages, sessão autenticada, contato e clipes restantes. Multiplayer montado e paridade pública pendentes.
 
 - [ ] Entrada privada V7: corrigida negociação de versão entre boot e login; CI/publicação e reprodução autenticada pendentes. Não ignorar checksum ou permitir fallback silencioso.
+
+- [ ] V7: revisão de cadência, aceleração, frenagem, câmera, tempo de simulação e assento orientado ao dorso; verificar CI, release e teste autenticado. Escalada/desmontagem com contato real, nova pose aerodinâmica, BGE restantes e montaria online não concluídas.
