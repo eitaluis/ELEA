@@ -20,7 +20,7 @@ export function climbQASample(progress){
  const n=CLIMB_QA_ROWS.length-1,x=clamp(progress)*n,i=Math.min(n-1,Math.floor(x)),u=ease(x-i),a=CLIMB_QA_ROWS[i],b=CLIMB_QA_ROWS[i+1],mix=(x,y)=>x+(y-x)*u;
  return {hips:a.slice(0,3).map((v,k)=>mix(v,b[k])),contacts:a.slice(3).map((v,k)=>v.map((q,j)=>mix(q,b[k+3][j])))};
 }
-export const SEQUENCE_QA_STAGES=Object.freeze([["lowering",2.5],["climbing",3.8],["settling",1.2],["rising",2.5]]);
+export const SEQUENCE_QA_STAGES=Object.freeze([["approaching",1.0],["lowering",2.5],["gripping",.9],["climbing",3.8],["settling",1.2],["rising",2.5]]);
 export function createSequenceRehearsal({direction,apply,safe=()=>true,finish=()=>{}}){
  const stages=direction==="down"?[...SEQUENCE_QA_STAGES].reverse():SEQUENCE_QA_STAGES;
  if(!["up","down"].includes(direction)||typeof apply!=="function")throw Error("Invalid sequence");
@@ -28,5 +28,5 @@ export function createSequenceRehearsal({direction,apply,safe=()=>true,finish=()
  return {update(dt){if(done)return "done";if(!safe())return "abort";let remaining=Math.max(0,Math.min(.2,Number(dt)||0));
   while(i<stages.length){const [name,duration]=stages[i],advance=Math.min(remaining,duration-t);t+=advance;remaining-=advance;const p=ease(t/duration),u=direction==="down"?1-p:p;
    if(!apply(name,u))return "abort";if(t<duration-1e-8)return "pending";i++;t=0;if(remaining<=1e-8&&i<stages.length)return "pending";
-  }done=true;finish();return "done";},snapshot:()=>({phase:done?"done":stages[i][0],direction,qaOnly:true,releaseAllowed:false})};
+  }done=true;finish();return "done";},snapshot:()=>({phase:done?"done":stages[i][0],direction,progress:done?1:Math.min(1,t/stages[i][1]),qaOnly:true,releaseAllowed:false})};
 }

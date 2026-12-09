@@ -1,4 +1,4 @@
-import {createBlackDragonRiderPose} from "./black-dragon-v6-seat.mjs?v=black-dragon-v6-solo-pilot-v4";
+import {createBlackDragonRiderPose} from "./black-dragon-v6-seat.mjs?v=black-dragon-v6-solo-pilot-v5";
 import {advanceStackedVertical} from "../core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {MOBILE_RESOURCES,uniqueGeometryBytes} from "../core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";

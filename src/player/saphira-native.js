@@ -13,7 +13,7 @@ import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=black-dragon-v7-local-qa-v1";
 import {createH12SeatPilot} from "./h12-seat-pilot.mjs?v=saphira-direct-mount-v3-20261203";
-import {createBlackDragonSeatPilot,blackDragonPilotClip,V6_SURFACE_SEAT} from "./black-dragon-v6-seat.mjs?v=black-dragon-v6-solo-pilot-v4";
+import {createBlackDragonSeatPilot,blackDragonPilotClip,V6_SURFACE_SEAT} from "./black-dragon-v6-seat.mjs?v=black-dragon-v6-solo-pilot-v5";
 const CLIP="Ground_Compact_H11_Test";
 
 function releaseShared(root){
