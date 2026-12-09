@@ -83,7 +83,7 @@ export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exi
  }
  function step(dt,controls={}){
   if(phase==="idle")return;dt=clamp(Number(dt)||0,0,.05);steady=false;
-  if(phase!=="airborne"){bank=approach(bank,0,dt*1.5);pitch=approach(pitch,0,dt*1.5);}
+  if(phase!=="airborne"){bank=approach(bank,0,dt*1.5);if(phase!=="takeoff"||!fastSolo)pitch=approach(pitch,0,dt*1.5);}
   const y=heightAt(p.x,p.z);
   if(!Number.isFinite(y)){speed=vertical=0;return;}
   if(phase==="grounded"){p.y=y;speed=0;groundVisual="idle";if(controls.jump||controls.climbHeld){if(!clearGround(p.x,p.z)||!takeoff())notify("Decolagem bloqueada: aguarde a área ficar livre.");}else if(groundLocomotion&&clearGround(p.x,p.z)){const throttle=clamp(Number(controls.axisY)||0,0,1);if(throttle>.08){const mouse=clamp((Number(controls.steerX)||0)/Math.max(1,dt*750),-1,1),turn=clamp((Number(controls.axisX)||0)+mouse,-1,1),heading=root.rotation.y-turn*dt*.55;const desired=throttle*(controls.sprint?BGE_GROUND_SPEED.run:BGE_GROUND_SPEED.walk),nx=p.x+Math.cos(heading)*desired*dt,nz=p.z-Math.sin(heading)*desired*dt,ny=heightAt(nx,nz);if(Number.isFinite(ny)&&Math.abs(ny-y)<=.15&&clearGround(nx,nz)){p.x=nx;p.y=ny;p.z=nz;root.rotation.y=Math.atan2(Math.sin(heading),Math.cos(heading));speed=desired;groundVisual=controls.sprint?"run":"walk";}}}follow();return;}
@@ -99,7 +99,15 @@ export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exi
    if(altitude(y,dt,12,vert.landing)){phase="grounded";groundVisual="idle";targetY=y;notify(exitPoint()?"Saphira em solo · E para desmontar.":"Saphira em solo · permaneça montado: sem saída segura.");}follow();return;
   }
   const floor=airFloor(p.x,p.z);if(!Number.isFinite(floor)){speed=vertical=0;follow();return;}
-  if(phase==="takeoff"){if(altitude(Math.max(targetY,floor+2),dt)){phase="airborne";airTime=0;targetY=p.y;notify("Voo técnico · W/A/S/D, Espaço sobe, F desce, E pousa.");}follow();return;}
+  if(phase==="takeoff"){
+   // Keep the rise continuous when the player holds climb/forward. Only enter
+   // horizontal flight once the full air footprint is clear.
+   const continuing=fastSolo&&(controls.climbHeld||Number(controls.axisY)>.08);
+   if(continuing&&p.y>=floor+.5){phase="airborne";airTime=0;targetY=controls.climbHeld?p.y+vert.climb*1.1:Math.max(p.y,floor+2);notify("Voo técnico · W/A/S/D, Espaço sobe, F desce, E pousa.");follow();return;}
+   const reached=altitude(continuing?Math.max(targetY,floor+Math.min(12,vert.climb*.3)):Math.max(targetY,floor+2),dt);
+   if(fastSolo&&p.y-y>10)pitch=approach(pitch,.16,dt*1.5);
+   if(reached){phase="airborne";airTime=0;targetY=p.y;notify("Voo técnico · W/A/S/D, Espaço sobe, F desce, E pousa.");}follow();return;
+  }
   airTime+=dt;
   const up=!!controls.climbHeld,down=!!controls.descendHeld;
   const verticalIntent=Number(up)-Number(down);
@@ -125,5 +133,5 @@ export function createMountedFlightPilot({root,heightAt,airFloor,clearGround,exi
   follow();
  }
  function update(dt,controls={}){const total=clamp(Number(dt)||0,0,fastSolo?.20:.05);if(!total)return;const count=Math.ceil(total/.05),slice=total/count;for(let i=0;i<count;i++)step(slice,{...controls,steerX:(Number(controls.steerX)||0)/count,jump:i===0&&controls.jump,attack:i===0&&controls.attack});}
- return {mount,exit,update,get active(){return phase!=="idle";},get grounded(){return phase==="grounded";},get flightState(){return phase==="airborne"||phase==="braking"?"fly":phase==="landing"?"land":phase==="takeoff"?"takeoff":"idle";},refreshRider(){if(phase!=="idle")follow();},get visualState(){return visual();},get attitude(){return {bank:phase==="airborne"?bank:0,pitch:phase==="airborne"?pitch:0};},snapshot:()=>({phase,speed,vertical,targetY,bank,pitch,ceiling:vert.ceiling,visualState:visual(),fastSolo,wingRate:fastSolo?soloWingRate(visual(),speed,vertical,phase):1,groundLocomotion,technical:true,proxyOnly,lastLandingBlock:lastBlock})};
+ return {mount,exit,update,get active(){return phase!=="idle";},get grounded(){return phase==="grounded";},get flightState(){return phase==="airborne"||phase==="braking"?"fly":phase==="landing"?"land":phase==="takeoff"?"takeoff":"idle";},refreshRider(){if(phase!=="idle")follow();},get visualState(){return visual();},get attitude(){return {bank:phase==="airborne"?bank:0,pitch:phase==="airborne"||fastSolo&&phase==="takeoff"?pitch:0};},snapshot:()=>({phase,speed,vertical,targetY,bank,pitch,ceiling:vert.ceiling,visualState:visual(),fastSolo,wingRate:fastSolo?soloWingRate(visual(),speed,vertical,phase):1,groundLocomotion,technical:true,proxyOnly,lastLandingBlock:lastBlock})};
 }

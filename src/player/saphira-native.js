@@ -1,4 +1,5 @@
 import {V18_NATIVE,V24_NATIVE,BLACK_DRAGON_V6_NATIVE,BLACK_DRAGON_V7_NATIVE} from "./saphira-native-contract.mjs?v=black-dragon-v7-private-v1";
+import {createBlackDragonAssistQA} from "./black-dragon-assist-qa.mjs?v=black-dragon-assist-qa-v1";
 import {createV24Assist} from "./saphira-v24-assist.mjs?v=saphira-v24-native-qa-20261204";
 import {createCalibratedAssistPreview} from "./h12-mount-ik.js?v=h12-deep-preview-v2-20261203";
 import {inspectMountRig,createMountAssistPreview} from "./saphira-mount-assist.js?v=mount-assist-fit-v2-20261202";
@@ -33,7 +34,7 @@ function releaseShared(root){
  for(const image of images)image.close?.();
  root.removeFromParent();
 }
-export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVersion,qa=variant==="V24",allowV6Pilot=false,fetcher=fetch,assetBase=document.baseURI}){
+export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVersion,qa=variant==="V24",allowV6Pilot=false,allowAssistQA=false,fetcher=fetch,assetBase=document.baseURI}){
  const response=await fetcher(new URL("./api/private-assets/saphira",assetBase),{
   method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invite,quality:mobile?"mobile":"desktop",...(variant?{variant}:{}),...(expectedVersion?{expectedVersion}:{})}),cache:"no-store",signal:AbortSignal.timeout(60000)
  });
@@ -57,7 +58,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
  base.traverse(o=>{if(o.isBone)boneCount++;if(o.isMesh){meshCount++;o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;}});
  if(!clip||boneCount!==(candidate?.joints||350)||!meshCount||(blackDragon&&!Object.values(candidate.clips).every(name=>gltf.animations.some(a=>a.name===name)))){releaseShared(base);throw Error("Rig de Saphira incompatível.");}
  const rootNames=[];base.traverse(o=>{if(!o.parent||o.parent===base||o.isBone&&!o.parent?.isBone)rootNames.push(o.name);});
- const v6Pilot=blackDragon&&allowV6Pilot===true,v7Gait=isV7&&v6Pilot;
+ const v6Pilot=blackDragon&&allowV6Pilot===true,v7Gait=isV7&&v6Pilot,v7AssistQA=isV7&&v6Pilot&&allowAssistQA===true;
  const flight=isH12?nativeFlightClip(gltf.animations,rootNames):v6Pilot?gltf.animations.find(a=>a.name===candidate.clips.fly):null;
  const v6Glide=v6Pilot?gltf.animations.find(a=>a.name===candidate.clips.glide):null,v6Hover=v6Pilot?gltf.animations.find(a=>a.name===candidate.clips.hover):null;
  const poseFlight=isH12&&!flight?nativeFlightPoseClip(gltf.animations):null;
@@ -85,6 +86,16 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
   const recallConfig=nativeRecallConfig(flightMode==="pose"?Math.max(44,radius):radius);
   if(v6Pilot)Object.assign(recallConfig,{radius:Math.max(26,radius),nearDistance:radius+14,rings:[radius+9,radius+16,radius+26,radius+40,radius+65,radius+100,radius+150],walkLimit:0});
   if(isV24)Object.assign(recallConfig,{groundOnly:true,walkLimit:35,walkSpeed:1.6,nearDistance:radius+8.25,rings:[radius+8,radius+12,radius+18,radius+26]});
+  function startBlackDragonAssist(){
+   if(!v7AssistQA||action!=="idle"||mountPreview?.active())return {ok:false,reason:"requires-idle-V7-assist-QA"};
+   const clip=gltf.animations.find(a=>a.name===candidate.clips.assist);
+   if(!clip||Math.abs(clip.duration-2.5)>.001)return {ok:false,reason:"assist-clip-mismatch"};
+   mountPreview?.dispose();mixer.stopAllAction();
+   const assist=mixer.clipAction(clip);assist.reset().play();assist.paused=true;assist.setLoop(THREE.LoopOnce,1);assist.clampWhenFinished=true;
+   action="mount-assist";
+   mountPreview=createBlackDragonAssistQA({sample(t){assist.time=t;mixer.update(0);},restore(){assist.stop();idleAction.reset().play();activeAction=idleAction;action="idle";mixer.update(0);}});
+   return mountPreview.report;
+  }
   function startV24Assist(side){
    if(!qa||!["left","right"].includes(side)||action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle-or-invalid-side"};
    mountPreview?.dispose();mixer.stopAllAction();
@@ -93,14 +104,14 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
    return mountPreview.report;
   }
   function selectV6(key,immediate=false,rate=1){const next=v6Actions?.[key];if(!next)return false;if(next===activeAction&&!immediate){if(key!=="ground")next.setEffectiveTimeScale(rate);return true;}const previous=activeAction;if(immediate)mixer.stopAllAction();next.reset().setEffectiveWeight(1).setEffectiveTimeScale(rate).play();if(key==="ground"){next.time=V6_SURFACE_SEAT.groundTime;next.paused=true;}if(!immediate&&previous!==next)previous.crossFadeTo(next,.25,false);activeAction=next;action=key;mixer.update(0);return true;}
-  const instance={root,capabilities:{version,mount:false,mountPilot:isH12||v6Pilot,groundGait:v7Gait,mountAssist:isH12||isV24&&qa,walk:!!walk||v7Gait,flight:!!flight,recall:isH12||v6Pilot||isV24&&qa,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,recallConfig},
+  const instance={root,capabilities:{version,mount:false,mountPilot:isH12||v6Pilot,groundGait:v7Gait,mountAssist:isH12||isV24&&qa||v7AssistQA,walk:!!walk||v7Gait,flight:!!flight,recall:isH12||v6Pilot||isV24&&qa,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,recallConfig},
    setRecallState(state,motion=null){if(mountPreview?.active())return false;if(v6Pilot){root.rotation.set(motion?.mounted?Number(motion.bank)||0:0,0,motion?.mounted?Number(motion.pitch)||0:0,"ZYX");const requested=v7Gait&&motion?.mounted&&state==="idle"&&["walk","run"].includes(motion.visualState)?motion.visualState:blackDragonPilotClip(state,motion);return selectV6(requested,false,["fly","hover"].includes(requested)?Math.max(1,Math.min(2,Number(motion?.wingRate)||1)):1);}const speed=Math.max(0,Number(motion?.speed)||0),moving=motion===null||speed>.03;const requested=walkAction&&qa&&state==="walk"&&moving?"walk":flightAction?recallVisualMode(state,flightMode):"idle",next=requested==="walk"?walkAction:requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}if(requested==="walk"&&motion!==null)next.setEffectiveTimeScale(Math.max(.1,Math.min(1.25,speed/recallConfig.walkSpeed)));return true;},
    preparePilotSeat(){if((!isH12&&!v6Pilot)||mountPreview?.active()||action!=="idle")return false;try{if(v6Pilot){seatPilot=seatPilot||createBlackDragonSeatPilot(THREE,root,visual);if(!seatPilot)return false;selectV6("ground",true);if(seatPilot.point())return true;selectV6("idle",true);return false;}seatPilot=seatPilot||createH12SeatPilot(THREE,root,visual);return !!seatPilot?.point();}catch(e){seatPilot=null;if(v6Pilot)selectV6("idle",true);return false;}},
    releasePilotSeat(){if(v6Pilot){root.rotation.set(0,0,0);selectV6("idle",true);}seatPilot=null;},
    pilotSeatPoint(target){return seatPilot?.point(target)||null;},
    inspectMountRig(){if(blackDragon){try{return createBlackDragonSeatPilot(THREE,root,visual)?.report()||{ok:false,anchorVerified:false,reason:"V6-triangle-identity-mismatch",releaseAllowed:false};}catch(error){return {ok:false,anchorVerified:false,reason:String(error.message||error),releaseAllowed:false};}}return !isH12?{ok:false,reason:version+"-rider-not-calibrated"}:inspectMountRig(THREE,root,visual);},
    previewMountAssist(profile){if(!isH12)return {ok:false,reason:version+"-use-calibrated-candidate"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();const p=createMountAssistPreview(THREE,root,visual,profile);if(!p.report.ok){p.dispose();return p.report;}mountPreview=p;return p.report;},
-   previewCalibratedMountAssist(side,deep=false){if(isV24)return startV24Assist(side);if(!isH12)return {ok:false,reason:version+"-mount-not-calibrated"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();mountPreview=null;const p=createCalibratedAssistPreview(THREE,root,visual,side,deep);if(!p.report.ok)return p.report;mountPreview=p;return p.report;},
+   previewCalibratedMountAssist(side,deep=false){if(v7AssistQA)return startBlackDragonAssist();if(isV24)return startV24Assist(side);if(!isH12)return {ok:false,reason:version+"-mount-not-calibrated"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();mountPreview=null;const p=createCalibratedAssistPreview(THREE,root,visual,side,deep);if(!p.report.ok)return p.report;mountPreview=p;return p.report;},
    raiseMountAssist(){return mountPreview?.raise()||false;},
    cancelMountAssist(){mountPreview?.dispose();mountPreview=null;},
    mountAssistActive(){return mountPreview?.active()||false;},

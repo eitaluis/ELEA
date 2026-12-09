@@ -96,3 +96,11 @@ let notices=[];const rejected=createMountedFlightPilot({root:{position:{...drago
  assert.equal(p.snapshot().phase,"landing");for(let i=0;i<300&&!p.grounded;i++)p.update(.2,{});assert.ok(p.grounded);assert.ok(p.exit());
  assert.equal(soloWingRate("hover",0,0,"takeoff"),1.65);assert.equal(soloWingRate("glide"),1);
 }
+
+{
+ const root={position:{x:0,y:0,z:0},rotation:{y:0}},pilot=createMountedFlightPilot({root,heightAt:()=>0,airFloor:()=>20,clearGround:()=>true,exitPoint:()=>({x:0,y:0,z:8}),fastSolo:true});
+ assert.ok(pilot.mount());pilot.update(.05,{jump:true});
+ for(let i=0;i<300&&pilot.snapshot().phase==="takeoff";i++){pilot.update(.05,{climbHeld:true,axisY:1});assert.equal(root.position.x,0);}
+ assert.equal(pilot.snapshot().phase,"airborne");assert.ok(root.position.y>=20.5);assert.ok(pilot.snapshot().vertical>1);
+ const y=root.position.y;pilot.update(.05,{climbHeld:true,axisY:1});assert.ok(root.position.y>y);assert.ok(root.position.x>0);
+}

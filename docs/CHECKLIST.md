@@ -468,3 +468,5 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [ ] Entrada privada V7: corrigida negociação de versão entre boot e login; CI/publicação e reprodução autenticada pendentes. Não ignorar checksum ou permitir fallback silencioso.
 
 - [ ] V7: revisão de cadência, aceleração, frenagem, câmera, tempo de simulação e assento orientado ao dorso; verificar CI, release e teste autenticado. Escalada/desmontagem com contato real, nova pose aerodinâmica, BGE restantes e montaria online não concluídas.
+
+- [ ] V7 assistência QA com clipe real abaixar/segurar/levantar e decolagem contínua; validar release e sessão. Escalada IK em 13 alturas ainda apresenta possível clipping (9–14/101 amostras); não habilitar escalada/desmontagem até corrigir contato contínuo.
