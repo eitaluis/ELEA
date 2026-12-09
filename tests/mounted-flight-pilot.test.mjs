@@ -104,3 +104,11 @@ let notices=[];const rejected=createMountedFlightPilot({root:{position:{...drago
  assert.equal(pilot.snapshot().phase,"airborne");assert.ok(root.position.y>=20.5);assert.ok(pilot.snapshot().vertical>1);
  const y=root.position.y;pilot.update(.05,{climbHeld:true,axisY:1});assert.ok(root.position.y>y);assert.ok(root.position.x>0);
 }
+
+{
+ const root={position:{x:0,y:0,z:0},rotation:{y:0}},calls=[];let n=0;const transition=()=>({update(){return ++n>=3?"done":"pending"},snapshot:()=>({phase:"test"}),abort:()=>({x:0,y:0,z:8})});
+ const pilot=createMountedFlightPilot({root,heightAt:()=>0,airFloor:()=>20,clearGround:()=>true,exitPoint:()=>({x:0,y:0,z:8}),makeMountTransition:()=>{n=0;return transition();},makeDismountTransition:()=>{n=0;return transition();},follow:()=>calls.push("follow"),onRelease:()=>calls.push("release")});
+ assert.ok(pilot.mount());assert.equal(pilot.snapshot().phase,"mounting");pilot.refreshRider();assert.equal(calls.length,0);assert.equal(pilot.exit(),false);
+ for(let i=0;i<3;i++)pilot.update(.05,{jump:true});assert.ok(pilot.grounded);assert.deepEqual(calls,["follow"]);
+ assert.ok(pilot.exit());assert.equal(pilot.snapshot().phase,"dismounting");for(let i=0;i<3;i++)pilot.update(.05,{});assert.equal(pilot.active,false);assert.equal(calls.at(-1),"release");
+}

@@ -470,3 +470,5 @@ Ver [INVENTARIO.md](INVENTARIO.md).
 - [ ] V7: revisão de cadência, aceleração, frenagem, câmera, tempo de simulação e assento orientado ao dorso; verificar CI, release e teste autenticado. Escalada/desmontagem com contato real, nova pose aerodinâmica, BGE restantes e montaria online não concluídas.
 
 - [ ] V7 assistência QA com clipe real abaixar/segurar/levantar e decolagem contínua; validar release e sessão. Escalada IK em 13 alturas ainda apresenta possível clipping (9–14/101 amostras); não habilitar escalada/desmontagem até corrigir contato contínuo.
+
+- [ ] V7 ensaio de sequência integral explicitamente QA, seletor privado 21 clipes, postura aérea conservadora; verificar CI, publicação e inspeção real. Não promover escalada com contato não certificado, ataques, multiplayer ou QA mobile ainda falho.

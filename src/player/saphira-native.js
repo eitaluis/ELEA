@@ -13,7 +13,7 @@ import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=black-dragon-v7-local-qa-v1";
 import {createH12SeatPilot} from "./h12-seat-pilot.mjs?v=saphira-direct-mount-v3-20261203";
-import {createBlackDragonSeatPilot,blackDragonPilotClip,V6_SURFACE_SEAT} from "./black-dragon-v6-seat.mjs?v=black-dragon-v6-solo-pilot-v3";
+import {createBlackDragonSeatPilot,blackDragonPilotClip,V6_SURFACE_SEAT} from "./black-dragon-v6-seat.mjs?v=black-dragon-v6-solo-pilot-v4";
 const CLIP="Ground_Compact_H11_Test";
 
 function releaseShared(root){
@@ -34,7 +34,7 @@ function releaseShared(root){
  for(const image of images)image.close?.();
  root.removeFromParent();
 }
-export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVersion,qa=variant==="V24",allowV6Pilot=false,allowAssistQA=false,fetcher=fetch,assetBase=document.baseURI}){
+export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVersion,qa=variant==="V24",allowV6Pilot=false,allowAssistQA=false,allowSequenceQA=false,allowMotionQA=false,fetcher=fetch,assetBase=document.baseURI}){
  const response=await fetcher(new URL("./api/private-assets/saphira",assetBase),{
   method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invite,quality:mobile?"mobile":"desktop",...(variant?{variant}:{}),...(expectedVersion?{expectedVersion}:{})}),cache:"no-store",signal:AbortSignal.timeout(60000)
  });
@@ -58,7 +58,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
  base.traverse(o=>{if(o.isBone)boneCount++;if(o.isMesh){meshCount++;o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;}});
  if(!clip||boneCount!==(candidate?.joints||350)||!meshCount||(blackDragon&&!Object.values(candidate.clips).every(name=>gltf.animations.some(a=>a.name===name)))){releaseShared(base);throw Error("Rig de Saphira incompatível.");}
  const rootNames=[];base.traverse(o=>{if(!o.parent||o.parent===base||o.isBone&&!o.parent?.isBone)rootNames.push(o.name);});
- const v6Pilot=blackDragon&&allowV6Pilot===true,v7Gait=isV7&&v6Pilot,v7AssistQA=isV7&&v6Pilot&&allowAssistQA===true;
+ const v6Pilot=blackDragon&&allowV6Pilot===true,v7Gait=isV7&&v6Pilot,v7AssistQA=isV7&&v6Pilot&&allowAssistQA===true,sequenceQA=isV7&&v6Pilot&&allowSequenceQA===true,motionQA=isV7&&v6Pilot&&allowMotionQA===true;
  const flight=isH12?nativeFlightClip(gltf.animations,rootNames):v6Pilot?gltf.animations.find(a=>a.name===candidate.clips.fly):null;
  const v6Glide=v6Pilot?gltf.animations.find(a=>a.name===candidate.clips.glide):null,v6Hover=v6Pilot?gltf.animations.find(a=>a.name===candidate.clips.hover):null;
  const poseFlight=isH12&&!flight?nativeFlightPoseClip(gltf.animations):null;
@@ -78,7 +78,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
   const idleAction=mixer.clipAction(livingIdle),flightAction=(flight||poseFlight)?mixer.clipAction(flight||poseFlight):null;
   const walkAction=walk?mixer.clipAction(walk):null;
   const v6Actions=v6Pilot?{idle:idleAction,fly:flightAction,glide:mixer.clipAction(v6Glide),hover:mixer.clipAction(v6Hover),ground:mixer.clipAction(livingIdle.clone()),...(v7Gait?{walk:mixer.clipAction(gltf.animations.find(a=>a.name===candidate.clips.walk)),run:mixer.clipAction(gltf.animations.find(a=>a.name===candidate.clips.run))}:{})}:null;
-  let activeAction=idleAction,action="idle",mountPreview=null,seatPilot=null;idleAction.play();mixer.update(0);root.updateMatrixWorld(true);
+  let activeAction=idleAction,action="idle",mountPreview=null,seatPilot=null,pilotAssist=null,previewAction=null,poseApplied=[],airPose=false;idleAction.play();mixer.update(0);root.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(root,true);
   if(!Number.isFinite(box.min.y)){mixer.stopAllAction();root.remove(visual);throw Error("Limites de Saphira inválidos.");}
   if(!isV24)visual.position.y-=box.min.y;
@@ -86,6 +86,13 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
   const recallConfig=nativeRecallConfig(flightMode==="pose"?Math.max(44,radius):radius);
   if(v6Pilot)Object.assign(recallConfig,{radius:Math.max(26,radius),nearDistance:radius+14,rings:[radius+9,radius+16,radius+26,radius+40,radius+65,radius+100,radius+150],walkLimit:0});
   if(isV24)Object.assign(recallConfig,{groundOnly:true,walkLimit:35,walkSpeed:1.6,nearDistance:radius+8.25,rings:[radius+8,radius+12,radius+18,radius+26]});
+  const neckBones=["ACT_neck_4","ACT_neck_3","ACT_neck_2","ACT_neck_1","head"].map(n=>visual.getObjectByName(n)),neckAngles=[-2.4,-2,-1.4,-.8,4];
+  function restoreAirPose(){for(const [b,q] of poseApplied)b.quaternion.copy(q);poseApplied=[];}
+  function applyAirPose(){if(!airPose||neckBones.some(b=>!b?.isBone))return;visual.updateWorldMatrix(true,true);const axis=new THREE.Vector3(1,0,0).applyQuaternion(visual.getWorldQuaternion(new THREE.Quaternion()));for(let i=0;i<neckBones.length;i++){const b=neckBones[i];poseApplied.push([b,b.quaternion.clone()]);const localAxis=axis.clone().applyQuaternion(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert());b.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(localAxis,neckAngles[i]*Math.PI/180)).normalize();b.updateWorldMatrix(true,true);}}
+  function samplePilotAssist(t){if(!sequenceQA||!seatPilot)return false;restoreAirPose();airPose=false;if(!pilotAssist){const c=gltf.animations.find(a=>a.name===candidate.clips.assist);if(!c||Math.abs(c.duration-2.5)>.001)return false;mixer.stopAllAction();pilotAssist=mixer.clipAction(c).reset().play();pilotAssist.paused=true;pilotAssist.setLoop(THREE.LoopOnce,1);pilotAssist.clampWhenFinished=true;}pilotAssist.time=Math.max(0,Math.min(2.5,t));action="mount-assist";mixer.update(0);return true;}
+  function finishPilotAssist(){if(!sequenceQA)return false;pilotAssist?.stop();pilotAssist=null;selectV6("ground",true);return true;}
+  function startMotionStudy(key){if(!motionQA||!Object.hasOwn(candidate.clips,key)||mountPreview?.active()||pilotAssist||seatPilot)return false;const c=gltf.animations.find(a=>a.name===candidate.clips[key]);if(!c)return false;restoreAirPose();airPose=false;mixer.stopAllAction();previewAction=mixer.clipAction(c).reset().play();action="motion-qa";mixer.update(0);return true;}
+  function stopMotionStudy(){if(!previewAction)return false;previewAction.stop();previewAction=null;selectV6("idle",true);return true;}
   function startBlackDragonAssist(){
    if(!v7AssistQA||action!=="idle"||mountPreview?.active())return {ok:false,reason:"requires-idle-V7-assist-QA"};
    const clip=gltf.animations.find(a=>a.name===candidate.clips.assist);
@@ -104,19 +111,20 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
    return mountPreview.report;
   }
   function selectV6(key,immediate=false,rate=1){const next=v6Actions?.[key];if(!next)return false;if(next===activeAction&&!immediate){if(key!=="ground")next.setEffectiveTimeScale(rate);return true;}const previous=activeAction;if(immediate)mixer.stopAllAction();next.reset().setEffectiveWeight(1).setEffectiveTimeScale(rate).play();if(key==="ground"){next.time=V6_SURFACE_SEAT.groundTime;next.paused=true;}if(!immediate&&previous!==next)previous.crossFadeTo(next,.25,false);activeAction=next;action=key;mixer.update(0);return true;}
-  const instance={root,capabilities:{version,mount:false,mountPilot:isH12||v6Pilot,groundGait:v7Gait,mountAssist:isH12||isV24&&qa||v7AssistQA,walk:!!walk||v7Gait,flight:!!flight,recall:isH12||v6Pilot||isV24&&qa,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,recallConfig},
-   setRecallState(state,motion=null){if(mountPreview?.active())return false;if(v6Pilot){root.rotation.set(motion?.mounted?Number(motion.bank)||0:0,0,motion?.mounted?Number(motion.pitch)||0:0,"ZYX");const requested=v7Gait&&motion?.mounted&&state==="idle"&&["walk","run"].includes(motion.visualState)?motion.visualState:blackDragonPilotClip(state,motion);return selectV6(requested,false,["fly","hover"].includes(requested)?Math.max(1,Math.min(2,Number(motion?.wingRate)||1)):1);}const speed=Math.max(0,Number(motion?.speed)||0),moving=motion===null||speed>.03;const requested=walkAction&&qa&&state==="walk"&&moving?"walk":flightAction?recallVisualMode(state,flightMode):"idle",next=requested==="walk"?walkAction:requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}if(requested==="walk"&&motion!==null)next.setEffectiveTimeScale(Math.max(.1,Math.min(1.25,speed/recallConfig.walkSpeed)));return true;},
+  const instance={root,capabilities:{version,mount:false,mountPilot:isH12||v6Pilot,sequenceQA,motionQA,groundGait:v7Gait,mountAssist:isH12||isV24&&qa||v7AssistQA,walk:!!walk||v7Gait,flight:!!flight,recall:isH12||v6Pilot||isV24&&qa,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,recallConfig},
+   setRecallState(state,motion=null){restoreAirPose();airPose=false;if(mountPreview?.active()||pilotAssist||previewAction||motion?.transition)return false;if(v6Pilot){root.rotation.set(motion?.mounted?Number(motion.bank)||0:0,0,motion?.mounted?Number(motion.pitch)||0:0,"ZYX");const requested=v7Gait&&motion?.mounted&&state==="idle"&&["walk","run"].includes(motion.visualState)?motion.visualState:blackDragonPilotClip(state,motion);airPose=isV7&&motion?.mounted&&["fly","hover","glide"].includes(requested)&&motion.height>=8;return selectV6(requested,false,["fly","hover"].includes(requested)?Math.max(1,Math.min(2,Number(motion?.wingRate)||1)):1);}const speed=Math.max(0,Number(motion?.speed)||0),moving=motion===null||speed>.03;const requested=walkAction&&qa&&state==="walk"&&moving?"walk":flightAction?recallVisualMode(state,flightMode):"idle",next=requested==="walk"?walkAction:requested==="fly"?flightAction:idleAction;if(!next)return false;if(next!==activeAction){next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();activeAction.crossFadeTo(next,.35,false);activeAction=next;action=requested;}if(requested==="walk"&&motion!==null)next.setEffectiveTimeScale(Math.max(.1,Math.min(1.25,speed/recallConfig.walkSpeed)));return true;},
    preparePilotSeat(){if((!isH12&&!v6Pilot)||mountPreview?.active()||action!=="idle")return false;try{if(v6Pilot){seatPilot=seatPilot||createBlackDragonSeatPilot(THREE,root,visual);if(!seatPilot)return false;selectV6("ground",true);if(seatPilot.point())return true;selectV6("idle",true);return false;}seatPilot=seatPilot||createH12SeatPilot(THREE,root,visual);return !!seatPilot?.point();}catch(e){seatPilot=null;if(v6Pilot)selectV6("idle",true);return false;}},
-   releasePilotSeat(){if(v6Pilot){root.rotation.set(0,0,0);selectV6("idle",true);}seatPilot=null;},
+   releasePilotSeat(){restoreAirPose();airPose=false;pilotAssist?.stop();pilotAssist=null;if(v6Pilot){root.rotation.set(0,0,0);selectV6("idle",true);}seatPilot=null;},
    pilotSeatPoint(target){return seatPilot?.point(target)||null;},
+   samplePilotAssist,finishPilotAssist,sequencePoint(a){if(!sequenceQA||!Array.isArray(a)||a.length!==3||!a.every(Number.isFinite))return null;return visual.localToWorld(new THREE.Vector3(...a));},startMotionStudy,stopMotionStudy,motionStudyActive:()=>!!previewAction,
    inspectMountRig(){if(blackDragon){try{return createBlackDragonSeatPilot(THREE,root,visual)?.report()||{ok:false,anchorVerified:false,reason:"V6-triangle-identity-mismatch",releaseAllowed:false};}catch(error){return {ok:false,anchorVerified:false,reason:String(error.message||error),releaseAllowed:false};}}return !isH12?{ok:false,reason:version+"-rider-not-calibrated"}:inspectMountRig(THREE,root,visual);},
    previewMountAssist(profile){if(!isH12)return {ok:false,reason:version+"-use-calibrated-candidate"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();const p=createMountAssistPreview(THREE,root,visual,profile);if(!p.report.ok){p.dispose();return p.report;}mountPreview=p;return p.report;},
    previewCalibratedMountAssist(side,deep=false){if(v7AssistQA)return startBlackDragonAssist();if(isV24)return startV24Assist(side);if(!isH12)return {ok:false,reason:version+"-mount-not-calibrated"};if(action!=="idle"||mountPreview?.active())return {ok:false,reason:"not-idle"};mountPreview?.dispose();mountPreview=null;const p=createCalibratedAssistPreview(THREE,root,visual,side,deep);if(!p.report.ok)return p.report;mountPreview=p;return p.report;},
    raiseMountAssist(){return mountPreview?.raise()||false;},
    cancelMountAssist(){mountPreview?.dispose();mountPreview=null;},
-   mountAssistActive(){return mountPreview?.active()||false;},
+   mountAssistActive(){return !!previewAction||mountPreview?.active()||false;},
    snapshot(){return {version,animation:action,idleClip:livingIdle.name,flight:!!flight,walk:!!walk||v7Gait,groundGait:v7Gait,motionStudies:isV7?Object.values(candidate.clips).filter(n=>n.startsWith("BGE_")):[],recall:isH12||v6Pilot||isV24&&qa,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,mountAssist:mountPreview?.snapshot()||null};},
-   update(dt){if(mountPreview?.active()){mountPreview.update(dt);return;}if(mountPreview){mountPreview.dispose();mountPreview=null;}mixer.update(dt);},dispose(){
+   update(dt){if(mountPreview?.active()){mountPreview.update(dt);return;}if(mountPreview){mountPreview.dispose();mountPreview=null;}mixer.update(dt);applyAirPose();},dispose(){
    if(!instances.delete(instance))return;
    mountPreview?.dispose();mountPreview=null;
    mixer.stopAllAction();mixer.uncacheRoot(visual);
@@ -160,5 +168,5 @@ export function attachNativeSaphira(actor,factory,placement){
  actor.root.add(instance.root);actor.root.name="Saphira · "+factory.stats.version;
  actor.root.position.set(placement.ground.x,placement.ground.y,placement.ground.z);
  actor.stats=factory.stats;actor.clips=factory.clips;
- return {capabilities:instance.capabilities,preparePilotSeat:()=>instance.preparePilotSeat(),pilotSeatPoint:target=>instance.pilotSeatPoint(target),releasePilotSeat:()=>instance.releasePilotSeat(),inspectMountRig:()=>instance.inspectMountRig(),previewMountAssist:p=>instance.previewMountAssist(p),previewCalibratedMountAssist:(side,deep=false)=>instance.previewCalibratedMountAssist(side,deep),raiseMountAssist:()=>instance.raiseMountAssist(),cancelMountAssist:()=>instance.cancelMountAssist(),mountAssistActive:()=>instance.mountAssistActive(),setRecallState:(state,motion)=>instance.setRecallState(state,motion),snapshot:()=>instance.snapshot(),update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
+ return {capabilities:instance.capabilities,preparePilotSeat:()=>instance.preparePilotSeat(),pilotSeatPoint:target=>instance.pilotSeatPoint(target),samplePilotAssist:t=>instance.samplePilotAssist(t),finishPilotAssist:()=>instance.finishPilotAssist(),sequencePoint:a=>instance.sequencePoint(a),startMotionStudy:key=>instance.startMotionStudy(key),stopMotionStudy:()=>instance.stopMotionStudy(),motionStudyActive:()=>instance.motionStudyActive(),releasePilotSeat:()=>instance.releasePilotSeat(),inspectMountRig:()=>instance.inspectMountRig(),previewMountAssist:p=>instance.previewMountAssist(p),previewCalibratedMountAssist:(side,deep=false)=>instance.previewCalibratedMountAssist(side,deep),raiseMountAssist:()=>instance.raiseMountAssist(),cancelMountAssist:()=>instance.cancelMountAssist(),mountAssistActive:()=>instance.mountAssistActive(),setRecallState:(state,motion)=>instance.setRecallState(state,motion),snapshot:()=>instance.snapshot(),update:dt=>instance.update(dt),dispose(){instance.dispose();for(const [o,v] of originals)o.visible=v;actor.stats=stats;actor.clips=clips;}};
 }
