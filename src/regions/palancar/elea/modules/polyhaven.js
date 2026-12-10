@@ -7,9 +7,10 @@ export function choose(data,key,res,formats){for(const r of [res,"1k"])for(const
 export async function metadata(id){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000);try{const r=await fetch("https://api.polyhaven.com/files/"+encodeURIComponent(id),{signal:ctrl.signal,referrerPolicy:"no-referrer-when-downgrade",cache:"force-cache"});if(!r.ok)throw Error("HTTP "+r.status);return await r.json();}finally{clearTimeout(timer);}}
 export function bounded(p,ms=18000){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("asset timeout")),ms);})]).finally(()=>clearTimeout(timer));}
 function disposeModel(model){const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(n=>{if(n.isMesh){gs.add(n.geometry);for(const m of Array.isArray(n.material)?n.material:[n.material]){ms.add(m);for(const v of Object.values(m||{}))if(v?.isTexture)ts.add(v);}}});gs.forEach(g=>g?.dispose());ms.forEach(m=>m?.dispose());ts.forEach(t=>t.dispose());}
-export async function loadPolyHavenEnvironment(T,root,renderer,quality,onProgress=()=>{}){
+export function prefetchPolyHavenMetadata(){return new Map(Object.entries(APPROVED_POLYHAVEN).map(([key,id])=>[key,metadata(id).then(value=>({value}),error=>({error}))]));}
+export async function loadPolyHavenEnvironment(T,root,renderer,quality,onProgress=()=>{},prefetched=null){
  const status={},surfaceMaterials={},textures=[],geos=[],instances=[],models=[],metrics={},rockTemplates=[];let skyFile=null;const res=quality==="mobile"?"1k":"2k";
- async function job(key,id){status[key]="loading";try{const files=await metadata(id);
+ async function job(key,id){status[key]="loading";try{const cached=prefetched?.get(key);const result=cached?await cached:null;if(result?.error)throw result.error;const files=result?result.value:await metadata(id);
  if(key==="sky"){const f=choose(files,"hdri",res,["hdr"]);skyFile={url:f.url,size:f.size,md5:f.md5,id};metrics[key]=skyFile;status[key]="metadata-resolved-awaiting-runtime";}
  else if(key==="rocks"){const f=choose(files,"gltf","1k",["gltf"]),manager=new T.LoadingManager(),base=new URL(".",f.url).href;
  const table=new Map(Object.entries(f.include||{}).filter(([,v])=>v?.url).map(([k,v])=>[k.replace(/^\.\//,""),allowed(v).url]));
@@ -24,7 +25,7 @@ export async function loadPolyHavenEnvironment(T,root,renderer,quality,onProgres
  metrics[key]={size:f.size,md5:f.md5,url:f.url};let expired=false,tex;const raw=new T.TextureLoader().loadAsync(f.url).then(t=>{if(expired){t.dispose();throw Error("late texture discarded");}return t;});try{tex=await bounded(raw);}catch(e){expired=true;throw e;}
  tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy?.()||1);tex.needsUpdate=true;textures.push(tex);surfaceMaterials[key]={map:tex};status[key]="loaded-albedo";
  // Cliff PBR channels are prioritized within the terrain shader's texture-unit budget.
- if(key==="cliff"){
+ if(key==="cliff"&&quality!=="mobile"){
   const channels=await Promise.allSettled([["nor_gl","normalMap"],["rough","roughnessMap"]].map(async ([channel,slot])=>{
    const f=choose(files,channel,res,["jpg","png"]);let late=false,t;
    const load=new T.TextureLoader().loadAsync(f.url).then(v=>{if(late){v.dispose();throw Error("late texture discarded");}return v;});

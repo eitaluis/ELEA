@@ -57,11 +57,8 @@ function setRepeat(texture, THREE, x, y, maxAnisotropy = 4) {
 }
 
 async function loadPbrMaterial(THREE, ktx2, baseUrl, repeatX, repeatY, resolution, maxAnisotropy) {
-  const [color, normal, orm] = await Promise.all([
-    ktx2.loadAsync(baseUrl + "color-" + resolution + ".ktx2"),
-    ktx2.loadAsync(baseUrl + "normal-" + resolution + ".ktx2"),
-    ktx2.loadAsync(baseUrl + "orm-" + resolution + ".ktx2")
-  ]);
+  const load=async name=>{let expired=false,timer;const pending=ktx2.loadAsync(baseUrl+name+"-"+resolution+".ktx2").then(t=>{if(expired){t.dispose();throw Error("late texture discarded");}return t;});return Promise.race([pending,new Promise((_,reject)=>{timer=setTimeout(()=>{expired=true;reject(Error("Material timeout: "+name));},18000);})]).finally(()=>clearTimeout(timer));};
+  const maps=await Promise.allSettled(["color","normal","orm"].map(load));const failed=maps.find(v=>v.status==="rejected");if(failed){for(const v of maps)if(v.status==="fulfilled")v.value.dispose();throw failed.reason;}const [color,normal,orm]=maps.map(v=>v.value);
   color.colorSpace = THREE.SRGBColorSpace;
   for (const texture of [color, normal, orm]) setRepeat(texture, THREE, repeatX, repeatY, maxAnisotropy);
   return new THREE.MeshStandardMaterial({
@@ -77,7 +74,8 @@ async function loadPbrMaterial(THREE, ktx2, baseUrl, repeatX, repeatY, resolutio
 
 async function loadModelLevels(loader, urls, serial=true) {
   const load=async url=>{
-    const gltf=await loader.loadAsync(url);
+    let expired=false,timer;const pending=loader.loadAsync(url).then(gltf=>{if(expired){const resources=new Set();gltf.scene.traverse(node=>{if(node.isMesh){resources.add(node.geometry);for(const mat of [].concat(node.material||[])){resources.add(mat);for(const v of Object.values(mat))if(v?.isTexture)resources.add(v);}}});for(const resource of resources)resource?.dispose?.();throw Error("late model discarded");}return gltf;});
+    const gltf=await Promise.race([pending,new Promise((_,reject)=>{timer=setTimeout(()=>{expired=true;reject(Error("Vegetation model timeout: "+url));},24000);})]).finally(()=>clearTimeout(timer));
     gltf.scene.updateMatrixWorld(true);
     return {scene:gltf.scene};
   };

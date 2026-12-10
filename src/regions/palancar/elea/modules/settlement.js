@@ -4,33 +4,35 @@ import {buildTherinsford,therinsfordBuildings} from "./therinsford-blockout.js?v
 import {fetchSpineRelief} from "./spine-relief.js";
 import {southDestinations} from "./south-palancar.js?v=palancar-arrival-v1-20261203";
 import {upperDestinations,upperFlightRoute} from "./upper-spine.js?v=palancar-topology-cache-v1-20261202";
-import {loadPolyHavenEnvironment} from "./polyhaven.js?v=forest-cover-parity-v1";
+import {loadPolyHavenEnvironment,prefetchPolyHavenMetadata} from "./polyhaven.js?v=forest-cover-parity-v1-boot-critical-path-v14-20261210";
 import {REGION_BOUNDS,setPreparedTerrain,setSpineRelief,roadX,riverX,riverHalfWidth,heightAt as terrainHeightAt} from "./topography-ristvak-v1.js";
 import {fetchPreparedTerrain,PREPARED_BASE,PREPARED_SHA} from "./prepared-palancar.js";
 import {createGarrowFarm,farmTestDestinations,farmPlan} from "./garrow-farm.js?v=palancar-arrival-v1-20261203";
 import { createCarvahallMaterials } from "./materials.js";
 import { buildCarvahallLandscape } from "./landscape.js?v=therinsford-bridge-v1-20261204";
 import { buildCarvahallArchitecture } from "./architecture.js?v=mobile-renderer-2-integrated-20261203-fire-placement-v1-fire-contact-pilot1-fire-qa2-homecandles-v1";
-import { addCarvahallNaturalAssets } from "./natural-assets.js?v=forest-cover-parity-v1-mobile-view-stream-v13-20261210";
+import { addCarvahallNaturalAssets } from "./natural-assets.js?v=forest-cover-parity-v1-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210";
 
 export async function buildCarvahallBlockout(THREE, root, notify = () => {}, renderer = null, onProgress = () => {}, worldScene = root.parent, {lowMemory,fireFixtures,firePreview=false} = {}) {
   const materials = createCarvahallMaterials(THREE);
   onProgress("CARREGANDO RELEVO DO VALE",.02);
-  const [prepared,spine]=renderer?await Promise.all([fetchPreparedTerrain(),fetchSpineRelief()]):[{values:null,status:"not-requested-no-renderer"},{data:null,status:"not-requested-no-renderer"}];
-  setPreparedTerrain(prepared.values);setSpineRelief(spine.data);
+  const polyMetadata=renderer?prefetchPolyHavenMetadata():null;
+  const terrainPromise=renderer?Promise.all([fetchPreparedTerrain(),fetchSpineRelief()]):Promise.resolve([{values:null,status:"not-requested-no-renderer"},{data:null,status:"not-requested-no-renderer"}]);
   // Foam texture is an optional color mask; it never affects collision.
   let foamTexture=null,foamStatus="not-requested";
-  if(renderer){
+  const foamPromise=(async()=>{if(renderer){
    let late=false,timer;
    try{const pending=new THREE.TextureLoader().loadAsync(PREPARED_BASE+"Foam001-mask.png").then(texture=>{if(late){texture.dispose();throw Error("late foam");}return texture;});
     foamTexture=await Promise.race([pending,new Promise((_,reject)=>{timer=setTimeout(()=>{late=true;reject(Error("foam timeout"));},10000);})]);
     foamTexture.colorSpace=THREE.NoColorSpace;foamTexture.wrapS=foamTexture.wrapT=THREE.RepeatWrapping;foamTexture.needsUpdate=true;foamStatus="prepared-mask-loaded";
    }catch(e){foamStatus="procedural-fallback: "+String(e.message||e);}finally{clearTimeout(timer);}
   }
+  })();
+  const [prepared,spine]=await terrainPromise;setPreparedTerrain(prepared.values);setSpineRelief(spine.data);await foamPromise;
   const mobile=lowMemory??(typeof navigator!=="undefined"&&(navigator.maxTouchPoints>0||(typeof window!=="undefined"&&window.matchMedia("(max-width: 760px)").matches)));
   onProgress("CONSTRUINDO TERRENO E RIOS",.07);
   const landscape = buildCarvahallLandscape(THREE, root, materials,foamTexture,renderer,{mobile});
-  const loadNatural=()=>addCarvahallNaturalAssets(THREE,root,renderer,landscape.heightAt,onProgress,worldScene,{lowMemory:mobile}),loadPoly=()=>loadPolyHavenEnvironment(THREE,root,renderer,mobile?"mobile":"desktop",onProgress);
+  const loadNatural=()=>addCarvahallNaturalAssets(THREE,root,renderer,landscape.heightAt,onProgress,worldScene,{lowMemory:mobile}),loadPoly=()=>loadPolyHavenEnvironment(THREE,root,renderer,mobile?"mobile":"desktop",onProgress,polyMetadata);
   const [naturalAssets,poly]=renderer?(mobile?[await loadNatural(),await loadPoly()]:await Promise.all([loadNatural(),loadPoly()])):[{status:{},update(){},dispose(){}},{status:{},surfaceMaterials:{},metrics:{},skyFile:null,dispose(){}}];
   const granite=naturalAssets.graniteMaterial,frost=naturalAssets.frostMaterial;
   landscape.setSurfaceMaterials({...poly.surfaceMaterials,...(!poly.surfaceMaterials.cliff?.map&&granite?{cliff:{map:granite.map,normalMap:granite.normalMap,roughnessMap:granite.roughnessMap,orm:true,tile:2}}:{}),...(poly.surfaceMaterials.cliff?.map&&granite?{granite:{map:granite.map}}:{}),...(frost?{frost:{map:frost.map}}:{})});
