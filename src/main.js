@@ -4,7 +4,7 @@ import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfa
 import {createCinematicLook,cinematicRegionProfile} from "./core/cinematic-look.mjs?v=forest-light-parity-v1";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {privateGameExpected,privateSoloRequested,privateV24Requested,privateV6SoloPilot,loadCurrentPrivateSaphira,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=saphira-entry-version-v2";
-import {bootJournal} from "./core/boot-journal.mjs?v=mobile-entry-guard-v12-20261203";
+import {bootJournal} from "./core/boot-journal.mjs?v=mobile-view-stream-v13-20261210";
 import {uniqueGeometryBytes} from "./core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "./core/mobile-render-profile.mjs?v=mobile-renderer-2-integrated-20261203";
 import {frameCheckpoint} from "./core/mobile-frame-budget.mjs?v=mobile-frame-v9";
@@ -1102,7 +1102,7 @@ function animate() {
   if(mobileQuality){
     entryFrames++;
     if(entryFrames===4){
-      bootJournal.mark("first-playable-frame",{revision:"mobile-entry-guard-v12",frame:entryFrames,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
+      bootJournal.mark("first-playable-frame",{revision:"mobile-view-stream-v13",frame:entryFrames,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
       loading.classList.add("is-hidden");quickMenu.show();syncOrientation();
       if(!new URLSearchParams(location.search).has("noaudio"))window.addEventListener("pointerdown",unlockMobileAudio,{once:true,capture:true});
     }
@@ -1243,7 +1243,7 @@ window.ELEA_RUNTIME = {
       const rows=[];const actor=npcs.actors.find(a=>a.definition.id==="morn");
       if(!actor?.visual)return {ok:false,reason:"Morn not loaded"};
       for(let i=0;i<Math.ceil(seconds*30);i++){
-        npcs.update(1/30,{player:eragon,saphira,camera,combat:localCombat?.ended?null:localCombat,night:true});
+        npcs.update(1/30,{player:eragon,saphira,camera,combat:combat?.ended?null:combat,night:true});
         if(i%30===0||actor.fireDiagnostic?.phase==="done")rows.push({step:i,position:actor.group.position.toArray(),routeIndex:actor.routeIndex,fire:actor.fireDiagnostic?{...actor.fireDiagnostic}:null});
         if(actor.fireDiagnostic?.phase==="done")break;
       }

@@ -1,6 +1,6 @@
 import {MEADOW_GROUND_BASE,meadowResolution} from "../../../../core/landscape-meadow.mjs?v=forest-parity-qa-v1";
 import {createStreamingBudget} from "../../../../core/mobile-frame-budget.mjs?v=mobile-frame-v9";
-import {selectResidentCells} from "../../../../core/spatial-residency.mjs?v=mobile-residency-v8";
+import {selectResidentCells,selectCameraCells,cameraCellVisible} from "../../../../core/spatial-residency.mjs?v=mobile-view-stream-v13-20261210";
 import {createRegionalForest} from "./regional-forest.js?v=mobile-frame-v9-20261203";
 import {regionalForestBiome} from "./forest-biome.js";
 import {REGION_BOUNDS,slopeAt as regionalSlopeAt} from "./topography-ristvak-v1.js";
@@ -186,17 +186,18 @@ function makeForestCells(T,root,levels,spots,distances,maxDistance=620,cellSize=
  for(const p of spots){const k=Math.floor(p.x/cellSize)+":"+Math.floor(p.z/cellSize);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(p);}
  if(mobile){
   const descriptors=new Map([...buckets].map(([key,list])=>{const [x,z]=key.split(":").map(Number);return [key,{list,minX:x*cellSize,maxX:(x+1)*cellSize,minZ:z*cellSize,maxZ:(z+1)*cellSize}];}));
-  const resident=new Map(),position=new T.Vector3();
+  const resident=new Map(),position=new T.Vector3(),direction=new T.Vector3(),ahead=new T.Vector3();
   let elapsed=1;
   const drop=key=>{const cell=resident.get(key);if(!cell)return;for(const mesh of cell.meshes){root.remove(mesh);mesh.dispose?.();}resident.delete(key);};
   return {meshes:[],cellCount:descriptors.size,update(camera,dt=0){
    if(!camera)return;elapsed+=dt;if(elapsed<.15)return;elapsed=0;
    camera.getWorldPosition(position);root.worldToLocal(position);
    // Grass uses the existing distance; tree horizon cells are progressively materialized.
-   const plan=selectResidentCells(descriptors,position,maxDistance,new Set(resident.keys()),{budget:1,hysteresis:cellSize});
+   camera.getWorldDirection(direction);ahead.copy(camera.getWorldPosition(new T.Vector3())).add(direction);root.worldToLocal(ahead);direction.copy(ahead).sub(position);
+   const plan=selectCameraCells(descriptors,position,direction,Math.min(maxDistance,camera.far+cellSize),new Set(resident.keys()),{budget:1,hysteresis:cellSize,maxResident:maxDistance<100?12:20,near:Math.min(24,cellSize)});
    for(const key of plan.drop)drop(key);
    for(const key of plan.add)if(!budget||budget.take())resident.set(key,makeInstancedLodField(T,root,levels,descriptors.get(key).list,distances,maxDistance,shadows,true,lodCuts));
-   for(const cell of resident.values())cell.update(camera,.22);
+   for(const [key,cell] of resident){const c=descriptors.get(key);const visible=cameraCellVisible(c,position,direction,{near:Math.min(12,cellSize),halfAngle:65});for(const mesh of cell.meshes)mesh.visible=visible;if(visible)cell.update(camera,.22);}
   },dispose(){for(const key of [...resident.keys()])drop(key);},snapshot(){return {totalCells:descriptors.size,residentCells:resident.size};}};
  }
  const cells=[...buckets.values()].map(list=>makeInstancedLodField(T,root,levels,list,distances,maxDistance,shadows,true,lodCuts));
