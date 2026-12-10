@@ -1,10 +1,11 @@
 import {canLoadEncounter} from "./encounter-motion.mjs?v=west-private-v1";
 import {compileEncounterPath,renderEncounterSnapshot} from "./encounter-behavior.mjs?v=west-behavior-v2";
+import {withResourceDeadline} from "../core/optional-resource-deadline.mjs?v=mobile-npc-entry-v15-20261210";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {MOBILE_RESOURCES} from "../core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {limitModelTextures,nearbySpecies,distantResidentSpecies} from "../core/mobile-memory.mjs?v=mobile-residency-v3";
 import {verifyRig} from "../core/rig-compatibility.js?v=eragon-rig-equivalence-v1-20261202";
-import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201";
+import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201-mobile-npc-entry-v15-20261210";
 import {COMBAT_CLIP_URLS,WORK_CLIP_URLS} from "../core/combat-animation-catalog.js?v=reactive-clips-20261201";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
 import { FAUNA_PROFILES, makeLife, harm, consume, injurySpeed, assessFear } from "./survival.js?v=birds-v1";
@@ -33,6 +34,7 @@ export class NpcRuntime {
     this.T = THREE;
     this.population = population || { actors: [] };
     this.lowMemory = options.lowMemory === true;
+    this.onVisualProgress=options.onVisualProgress||(()=>{});this.humanClipStatus={};
     this.mobileFaunaLoaded=new Set();this.mobileFaunaFailed=new Set();this.mobileVisualBusy=false;this.mobileVisualClock=0;this.mobileStreaming=false;this.textureBudgets={};this.mobileEvictions=0;
     this.colliders = options.colliders || [];
     this.getActionObjects = options.getActionObjects || (()=>[]);
@@ -171,21 +173,40 @@ export class NpcRuntime {
     this.mobileLoader=loader;
     this.mobileStreaming=true;
     this.mobileVisualBusy=true;
-    this.transportReady=this._loadTransportClips(loader).catch(error=>{this.transportStats.errors.mobile=String(error?.message||error);}).finally(()=>{this.mobileVisualBusy=false;});
+    this.transportReady=(async()=>{await this._loadHumanActionClips();if(!this.disposed)await this._loadTransportClips(loader);})().catch(error=>{this.transportStats.errors.mobile=String(error?.message||error);}).finally(()=>{this.mobileVisualBusy=false;});
     // The fauna loader is driven by proximity during gameplay, not by startup.
+  }
+
+  async _loadHumanActionClips(){
+    for(const [key,rig] of this.rigCompatibility){
+      if(this.disposed)break;
+      if(!rig.ok)continue;
+      this.humanClipStatus[key]="loading";
+      try{
+        const clips=(await this._loadBatch([COMBAT_CLIP_URLS[key],WORK_CLIP_URLS[key]],u=>loadCombatClips(this.T,u,{timeoutMs:12000}))).flat();
+        if(this.disposed)break;
+        this.combatClips.set(key,clips);
+        for(const actor of this.actors)if(!actor.animal&&!actor.encounter&&actor.group.userData.modelKey===key)actor.combatAnimation?.install(clips);
+        this.humanClipStatus[key]=clips.length?"installed":"unavailable";
+      }catch(e){this.humanClipStatus[key]="unavailable: "+String(e.message||e);}
+      await new Promise(resolve=>setTimeout(resolve,180));
+    }
   }
 
   async _loadVisuals() {
     const loader = new GLTFLoader();
     const entries = Object.entries(MODEL_URLS);
     const loaded = await this._loadBatch(entries,async ([key, url]) => {
-      const gltf = await loader.loadAsync(url);
+      this.onVisualProgress(key,"model");
+      const gltf = await withResourceDeadline(()=>loader.loadAsync(url),{ms:25000,label:"NPC "+key,onLate:v=>this._disposeModel(v)});
+      this.onVisualProgress(key,"rig");
       if(this.disposed){this._disposeModel(gltf);return key;}
       if(this.lowMemory)this.textureBudgets[key]=limitModelTextures(gltf.scene,MOBILE_RESOURCES.actorTexture);
       const rig=await verifyRig(gltf,key);this.rigCompatibility.set(key,rig);
       // Retain only the shared visual/animations; GLTFParser caches hold the original GLB buffers.
       this.modelLibrary.set(key,{scene:gltf.scene,animations:gltf.animations});
-      if(rig.ok)this.combatClips.set(key,(await this._loadBatch([COMBAT_CLIP_URLS[key],WORK_CLIP_URLS[key]],u=>loadCombatClips(this.T,u))).flat());
+      if(rig.ok&&!this.lowMemory){this.onVisualProgress(key,"action-clips");this.combatClips.set(key,(await this._loadBatch([COMBAT_CLIP_URLS[key],WORK_CLIP_URLS[key]],u=>loadCombatClips(this.T,u,{timeoutMs:12000}))).flat());}
+      if(rig.ok&&this.lowMemory)this.humanClipStatus[key]="deferred";
       return key;
     });
 
@@ -194,6 +215,7 @@ export class NpcRuntime {
         ? actor.definition.visualKey
         : "workerMale";
       const source = this.modelLibrary.get(key);
+      this.onVisualProgress(actor.definition.id,"attach");
       this._attachVisual(actor, key, source);
     }
     this.stats.status = "integrated-candidate-models-not-visually-approved";
@@ -752,7 +774,7 @@ export class NpcRuntime {
     return {
       ...this.stats,
       rigCompatibility:Object.fromEntries(this.rigCompatibility),
-      memory:{lowMemory:this.lowMemory,textureBudgets:{...this.textureBudgets},residentModels:this.modelLibrary.size,evictedSpecies:this.mobileEvictions,streaming:this.mobileStreaming,busy:this.mobileVisualBusy,loadedSpecies:[...this.mobileFaunaLoaded],failedSpecies:[...this.mobileFaunaFailed]},
+      memory:{humanActionClips:{...this.humanClipStatus},lowMemory:this.lowMemory,textureBudgets:{...this.textureBudgets},residentModels:this.modelLibrary.size,evictedSpecies:this.mobileEvictions,streaming:this.mobileStreaming,busy:this.mobileVisualBusy,loadedSpecies:[...this.mobileFaunaLoaded],failedSpecies:[...this.mobileFaunaFailed]},
       transport:{...this.transportStats,errors:{...this.transportStats.errors}},
       fauna:{total:this.actors.filter(a=>a.animal).length,loaded:this.faunaLoaded,errors:{...this.faunaErrors},foodConsumed:this.foodConsumed},
       birds:{total:this.actors.filter(a=>a.definition.bird).length,loaded:this.actors.filter(a=>a.definition.bird&&a.visual).length,airborne:this.actors.filter(a=>a.definition.bird&&a.flightState&&["takeoff","flight","return","land","fall"].includes(a.flightState.mode)).length,detailErrors:{...this.birdDetailErrors}},

@@ -64,10 +64,11 @@ export class CombatAnimationDriver {
   snapshot(){return {installed:[...this.clips.keys()],missing:[...this.missing],playing:this.active?.getClip().name||null};}
 }
 // Gzip bundles contain only retargeted AnimationClip JSON, not a second model.
-export async function loadCombatClips(THREE,url){
+export async function loadCombatClips(THREE,url,{timeoutMs=12000}={}){
   if(!url)return [];
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
-    const r=await fetch(url);if(!r.ok)throw Error("HTTP "+r.status);
+    const r=await fetch(url,{signal:controller.signal});if(!r.ok)throw Error("HTTP "+r.status);
     const bytes=new Uint8Array(await r.arrayBuffer());
     let payload;
     if(bytes[0]===31&&bytes[1]===139){
@@ -77,4 +78,5 @@ export async function loadCombatClips(THREE,url){
     if(!Array.isArray(payload.clips))throw Error("Invalid clip bundle");
     return payload.clips.map(c=>THREE.AnimationClip.parse(c));
   }catch(error){console.warn("ELEA: combat clips unavailable",url,error);return [];}
+  finally{clearTimeout(timer);}
   }

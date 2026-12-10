@@ -4,7 +4,7 @@ import {createSurfaceNavigator} from "./core/stacked-surfaces.js?v=stacked-surfa
 import {createCinematicLook,cinematicRegionProfile} from "./core/cinematic-look.mjs?v=forest-light-parity-v1";
 import {createEleaRenderer,safeGraphicsSearch,offerSafeGraphicsRetry,useSafeGraphics} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {privateGameExpected,privateSoloRequested,privateV24Requested,privateV6SoloPilot,loadCurrentPrivateSaphira,companionAccess,publicSoloPreview,entryChoice} from "./core/private-game-entry.mjs?v=saphira-entry-version-v2";
-import {bootJournal} from "./core/boot-journal.mjs?v=mobile-view-stream-v13-20261210";
+import {bootJournal} from "./core/boot-journal.mjs?v=mobile-view-stream-v13-20261210-mobile-npc-entry-v15-20261210";
 import {uniqueGeometryBytes} from "./core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "./core/mobile-render-profile.mjs?v=mobile-renderer-2-integrated-20261203";
 import {frameCheckpoint} from "./core/mobile-frame-budget.mjs?v=mobile-frame-v9";
@@ -47,7 +47,7 @@ import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=mobile-renderer-2-integrated-20261203-v6-solo-pilot-v5";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=stacked-surfaces-v1-20261202";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=desktop-startup-v1-20261203-fire-contact-pilot1";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=desktop-startup-v1-20261203-fire-contact-pilot1-mobile-npc-entry-v15-20261210";
 
 const currentRegion=activeRegion(location.search);
 const eastPreview=currentRegion.id===FOREST;
@@ -577,7 +577,7 @@ async function prepareWorld() {
     if(mobileQuality)bootJournal.mark("player-models");
     const actorMobileResult = mobileQuality ? await loadActors() : null;
     if(actorMobileResult?.error)throw actorMobileResult.error;
-    setLoading(94,"PERSONAGENS E ILUMINAÇÃO","Preparando sua jornada","Finalizando os habitantes e a luz do mundo.");
+    setLoading(94,"CARREGANDO HABITANTES","Preparando sua jornada","Carregando os modelos básicos dos NPCs.");
     const loadNpcs = async () => {
     if(mobileQuality)bootJournal.mark("npc-models");
     if (city.npcPopulation?.actors?.length) {
@@ -585,6 +585,7 @@ async function prepareWorld() {
         colliders: city.colliders || [],
         getActionObjects: city.getNpcActionObjects,
         lowMemory: mobileQuality,
+        onVisualProgress:(key,stage)=>{if(mobileQuality){bootJournal.mark("npc-models",{key,stage});setLoading(94,"HABITANTES: "+key,"Preparando sua jornada",stage==="rig"?"Verificando rig":stage==="attach"?"Posicionando habitantes":"Carregando modelo básico");}},
         heightAt: city.heightAt,
         visibleDistance: city.npcPopulation.settings?.visibleDistance,
         simulationDistance: city.npcPopulation.settings?.simulationDistance
@@ -599,6 +600,7 @@ async function prepareWorld() {
       actorResult=actorMobileResult;
       await loadNpcs();
       bootJournal.mark("environment-hdr");
+      setLoading(95,"PREPARANDO ILUMINAÇÃO","Preparando sua jornada","Configurando céu e iluminação regional.");
       skyStatus=await loadSky();
     }else{
       [actorResult,,skyStatus]=await Promise.all([actorsPromise,loadNpcs(),loadSky()]);
@@ -607,11 +609,14 @@ async function prepareWorld() {
     const [eragonStats, companion] = actorResult.result;
     saphira = companion;
     bootJournal.mark("render-setup");
+    setLoading(95,"CONFIGURANDO RENDERIZAÇÃO","Preparando sua jornada","Preparando luz, câmera e controles.");
     regionalEnvironment.captureInterior();
     cinematicLook.configure(city.environmentProfile?.cinematic);
     regionalEnvironment.capture();
     trackingShadows.configure();
+    bootJournal.mark("render-sky");
     const dynamicSky=await dayNight.configure(city.root,city.environmentProfile);
+    bootJournal.mark("render-effects");
     livingLight.configure(city.root,currentRegion.id,{cloudBase:city.spawnPoints?.[0]?.position?.[1]??0,...city.environmentProfile?.cinematic},dynamicSky?{status:"dynamic-sky"}:skyStatus);
     const regionalCinema=city.environmentProfile?.cinematic||{};
     const fogBase=city.spawnPoints?.[0]?.position?.[1]??0;
@@ -1102,7 +1107,7 @@ function animate() {
   if(mobileQuality){
     entryFrames++;
     if(entryFrames===4){
-      bootJournal.mark("first-playable-frame",{revision:"mobile-view-stream-v13",frame:entryFrames,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
+      bootJournal.mark("first-playable-frame",{revision:"mobile-npc-entry-v15",frame:entryFrames,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
       loading.classList.add("is-hidden");quickMenu.show();syncOrientation();
       if(!new URLSearchParams(location.search).has("noaudio"))window.addEventListener("pointerdown",unlockMobileAudio,{once:true,capture:true});
     }

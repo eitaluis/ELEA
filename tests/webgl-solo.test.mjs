@@ -45,3 +45,6 @@ test("mobile first render uses a limited view and expands gradually within polic
 
 import {cameraCellVisible,selectCameraCells} from "../src/core/spatial-residency.mjs";
 test("camera streaming keeps near ring, rejects rear cells and bounds residency",()=>{const cells=new Map([["near",{minX:-5,maxX:5,minZ:-5,maxZ:5}],["front",{minX:-5,maxX:5,minZ:80,maxZ:90}],["rear",{minX:-5,maxX:5,minZ:-90,maxZ:-80}]]);const p={x:0,z:0},d={x:0,z:1};assert(cameraCellVisible(cells.get("near"),p,d));assert(!cameraCellVisible(cells.get("rear"),p,d));assert.deepEqual(selectCameraCells(cells,p,d,100,new Set(["rear"]),{maxResident:2,budget:2}),{drop:["rear"],add:["near","front"]});});
+
+import {withResourceDeadline} from "../src/core/optional-resource-deadline.mjs";
+test("startup deadline rejects stalled models and disposes late completions",async()=>{let resolve,disposed=0;const pending=new Promise(r=>{resolve=r});await assert.rejects(withResourceDeadline(()=>pending,{ms:5,label:"NPC test",onLate:()=>disposed++}),/NPC test: timeout/);resolve({});await new Promise(r=>setTimeout(r,0));assert.equal(disposed,1);assert.equal(await withResourceDeadline(()=>Promise.resolve(42),{ms:100}),42);});
