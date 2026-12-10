@@ -11,7 +11,7 @@ import {createGarrowFarm,farmTestDestinations,farmPlan} from "./garrow-farm.js?v
 import { createCarvahallMaterials } from "./materials.js";
 import { buildCarvahallLandscape } from "./landscape.js?v=therinsford-bridge-v1-20261204";
 import { buildCarvahallArchitecture } from "./architecture.js?v=mobile-renderer-2-integrated-20261203-fire-placement-v1-fire-contact-pilot1-fire-qa2-homecandles-v1";
-import { addCarvahallNaturalAssets } from "./natural-assets.js?v=forest-cover-parity-v1";
+import { addCarvahallNaturalAssets } from "./natural-assets.js?v=forest-cover-parity-v1-mobile-view-stream-v13-20261210";
 
 export async function buildCarvahallBlockout(THREE, root, notify = () => {}, renderer = null, onProgress = () => {}, worldScene = root.parent, {lowMemory,fireFixtures,firePreview=false} = {}) {
   const materials = createCarvahallMaterials(THREE);

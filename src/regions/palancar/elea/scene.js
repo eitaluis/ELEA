@@ -3,7 +3,7 @@ import {roadX,riverX,REGION_BOUNDS} from "./modules/topography-ristvak-v1.js";
 import {buildUtgardReview} from "./modules/utgard-review.js?v=utgard-view-v2-20261202-ristvak-summit-v1-20261204";
 import { CARVAHALL_AUTUMN } from "./modules/autumn.js?v=forest-cover-parity-v1";
 import { CARVAHALL_AUDIO_PROFILE } from "./audio-profile.js?v=palancar-topology-cache-v1-20261202";
-import { buildCarvahallBlockout } from "./modules/settlement.js?v=therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204";
+import { buildCarvahallBlockout } from "./modules/settlement.js?v=therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-mobile-view-stream-v13-20261210";
 import { CARVAHALL_NPC_POPULATION } from "./npc-population.js?v=therinsford-stable-v3-20261203-fire-contact-pilot1-therinsford-homes-v1-20261204";
 
 export async function createEleaScene(context) {

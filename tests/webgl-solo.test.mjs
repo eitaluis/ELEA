@@ -42,3 +42,6 @@ test("mobile optional prewarm has a cumulative estimated byte and object cap",()
 
 import {entryViewLimit,entryFogLimits} from "../src/core/mobile-entry-guard.mjs";
 test("mobile first render uses a limited view and expands gradually within policy",()=>{assert.equal(entryViewLimit(0,900),85);assert.equal(entryViewLimit(4,900),120);assert.equal(entryViewLimit(60,900),250);assert.equal(entryViewLimit(120,900),350);assert.equal(entryViewLimit(120,200),200);assert.equal(entryFogLimits(100,200,850).far,94);assert(Math.abs(entryFogLimits(100,200,850).near-42.3)<1e-9);});
+
+import {cameraCellVisible,selectCameraCells} from "../src/core/spatial-residency.mjs";
+test("camera streaming keeps near ring, rejects rear cells and bounds residency",()=>{const cells=new Map([["near",{minX:-5,maxX:5,minZ:-5,maxZ:5}],["front",{minX:-5,maxX:5,minZ:80,maxZ:90}],["rear",{minX:-5,maxX:5,minZ:-90,maxZ:-80}]]);const p={x:0,z:0},d={x:0,z:1};assert(cameraCellVisible(cells.get("near"),p,d));assert(!cameraCellVisible(cells.get("rear"),p,d));assert.deepEqual(selectCameraCells(cells,p,d,100,new Set(["rear"]),{maxResident:2,budget:2}),{drop:["rear"],add:["near","front"]});});
