@@ -30,3 +30,18 @@ export function createSequenceRehearsal({direction,apply,safe=()=>true,finish=()
    if(!apply(name,u))return "abort";if(t<duration-1e-8)return "pending";i++;t=0;if(remaining<=1e-8&&i<stages.length)return "pending";
   }done=true;finish();return "done";},snapshot:()=>({phase:done?"done":stages[i][0],direction,progress:done?1:Math.min(1,t/stages[i][1]),qaOnly:true,releaseAllowed:false})};
 }
+
+// Camera targets for the opt-in V7 rehearsal; adjacent stages share endpoints.
+// The ground-flight camera's distance is passed in to avoid a second calibration.
+const QA_CAMERA_RAIL=Object.freeze({
+ approaching:[10,10],lowering:[10,10],gripping:[10,10],climbing:[10,14],
+ settling:[14,14],rising:[14,null]
+});
+export function sequenceQACamera(sequence,groundedDistance=30){
+ const {phase,direction,progress}=sequence||{};
+ if(direction!=="up"&&direction!=="down")return null;
+ if(!Object.hasOwn(QA_CAMERA_RAIL,phase))return null;
+ const t=ease(Number.isFinite(progress)?progress:0),u=direction==="down"?1-t:t;
+ const [start,end]=QA_CAMERA_RAIL[phase],limit=Math.max(14,Number.isFinite(groundedDistance)?groundedDistance:30);
+ return {distance:start+((end??limit)-start)*u,yawOffset:phase==="rising"?Math.PI*.5*u:0};
+}

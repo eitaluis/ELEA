@@ -33,7 +33,7 @@ requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=mobile-view-stream-v13-20261210-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-mobile-npc-entry-v15-20261210");
+      await import("./main.js?v=mobile-view-stream-v13-20261210-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-mobile-npc-entry-v15-20261210-saphira-qa-camera-v3-20261211");
     } catch (error) {
       bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";
