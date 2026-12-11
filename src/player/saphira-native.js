@@ -128,7 +128,7 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
    raiseMountAssist(){return mountPreview?.raise()||false;},
    cancelMountAssist(){mountPreview?.dispose();mountPreview=null;},
    mountAssistActive(){return !!previewAction||mountPreview?.active()||false;},
-   snapshot(){return {version,animation:action,idleClip:livingIdle.name,flight:!!flight,walk:!!walk||v7Gait,groundGait:v7Gait,motionStudies:isV7?Object.values(candidate.clips).filter(n=>n.startsWith("BGE_")):[],recall:isH12||v6Pilot||isV24&&qa,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,mountAssist:mountPreview?.snapshot()||null};},
+   snapshot(){return {version,animation:action,audioWingPhase:isV7&&["fly","hover"].includes(action)?activeAction.time/activeAction.getClip().duration:null,idleClip:livingIdle.name,flight:!!flight,walk:!!walk||v7Gait,groundGait:v7Gait,motionStudies:isV7?Object.values(candidate.clips).filter(n=>n.startsWith("BGE_")):[],recall:isH12||v6Pilot||isV24&&qa,flightMode:flightMode||(isH12?"compact-pilot":null),flightClip:(flight||poseFlight)?.name||null,radius,mountAssist:mountPreview?.snapshot()||null};},
    update(dt){if(mountPreview?.active()){mountPreview.update(dt);return;}if(mountPreview){mountPreview.dispose();mountPreview=null;}mixer.update(dt);applyAirPose();},dispose(){
    if(!instances.delete(instance))return;
    mountPreview?.dispose();mountPreview=null;

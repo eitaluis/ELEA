@@ -1,0 +1,27 @@
+.mount-speed-fx {
+ position:fixed; inset:0; z-index:1; overflow:hidden;
+ pointer-events:none; --mount-speed-alpha:0; color:#e4fbff;
+}
+.mount-speed-fx[hidden]{display:none}
+.mount-speed-fx__rail {
+ position:absolute; left:0; top:0; width:25vw; height:100%;
+ overflow:hidden; stroke:currentColor; stroke-linecap:round;
+ transform-origin:right center; pointer-events:none; opacity:var(--mount-speed-alpha);
+ /* Fade the inward ends before reaching the guaranteed clear center. */
+ -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 26%,transparent 100%);
+ mask-image:linear-gradient(90deg,#000 0%,#000 26%,transparent 100%);
+}
+.mount-speed-fx__rail--right{left:auto;right:0;transform:scaleX(-1);transform-origin:center center}
+.mount-speed-fx:not(.mount-speed-fx--mobile) .mount-speed-fx__rail:not(.mount-speed-fx__rail--right){
+ animation:elea-wind-out-left .62s ease-in-out infinite alternate;
+}
+.mount-speed-fx:not(.mount-speed-fx--mobile) .mount-speed-fx__rail--right{
+ animation:elea-wind-out-right .71s ease-in-out infinite alternate;
+}
+.mount-speed-fx--mobile .mount-speed-fx__rail{width:22vw}
+@keyframes elea-wind-out-left{from{transform:scaleX(.96)}to{transform:scaleX(1.055)}}
+@keyframes elea-wind-out-right{from{transform:scaleX(-.96)}to{transform:scaleX(-1.045)}}
+@media(prefers-reduced-motion:reduce){.mount-speed-fx{display:none!important}}
+@media print{.mount-speed-fx{display:none!important}}
+
+#app:has(dialog[open]) > .mount-speed-fx{visibility:hidden}

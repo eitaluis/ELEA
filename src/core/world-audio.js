@@ -1,4 +1,5 @@
 // Shared spatial audio: approved CC0 Foley recordings with procedural fallback for missing categories.
+import {RegionalFlightAudio} from "./regional-flight-audio.mjs?v=regional-flight-audio-qa1";
 const clamp=(value,lo,hi)=>Math.max(lo,Math.min(hi,value));
 const point=value=>Array.isArray(value)?{x:+value[0]||0,y:+value[1]||0,z:+value[2]||0}:value;
 const AUDIO_PROTOTYPE="recorded-biome-and-spatial-fauna";
@@ -41,9 +42,10 @@ const bank={
 };
 
 export class WorldAudio {
-  constructor(THREE,{mobile=false}={}){
+  constructor(THREE,{mobile=false,regionalStudy=false}={}){
     this.THREE=THREE;
     this.mobile=mobile;
+    this.regionalFlightAudio=regionalStudy?new RegionalFlightAudio():null;
     this.context=null;
     this.master=null;
     this.buses={};
@@ -175,11 +177,11 @@ export class WorldAudio {
     const target=this.playing&&!this.muted?this.volume:0;
     this.master.gain.setTargetAtTime(target,this.context.currentTime,.075);
   }
-  setPlaying(value){if(this.playing!==!!value)this.dragonPrior=null;this.playing=!!value;this._applyMaster();}
+  setPlaying(value){if(this.playing!==!!value)this.dragonPrior=null;this.playing=!!value;this.regionalFlightAudio?.setPlaying(this.playing,this.context);this._applyMaster();}
   setMuted(value){this.muted=!!value;this._applyMaster();}
   setVolume(value){this.volume=clamp(Number(value)||0,0,1);this._applyMaster();}
   setProfile(profile){this.profile=profile||null;this.resetTracking();}
-  resetTracking(){this.dragonPrior=null;this.tracks.clear();this.animalClock.clear();this.workPhases.clear();this.nextAcousticSample=0;this.acousticState={canopy:0,exposure:0,zone:"open"};}
+  resetTracking(){this.dragonPrior=null;this.regionalFlightAudio?.motionReset();this.tracks.clear();this.animalClock.clear();this.workPhases.clear();this.nextAcousticSample=0;this.acousticState={canopy:0,exposure:0,zone:"open"};}
   async _loadBank(){
     const ids=[...new Set(Object.values(bank).flat())];
     let cursor=0;
@@ -475,7 +477,11 @@ export class WorldAudio {
     if(active){
       const step=previous?.actorId===dragon.actorId?Math.hypot(q.x-previous.x,q.y-previous.y,q.z-previous.z):0;
       // Ignore teleports and first frame after entering/recalling a scene.
-      if(previous?.actorId===dragon.actorId&&dt>0&&step<=Math.max(.4,dt*90))speed=step/dt;
+      const measuredDt=this.regionalFlightAudio&&dragon.mounted?clamp(dragon.frameSeconds||dt,dt,.20):dt;
+      if(previous?.actorId===dragon.actorId&&measuredDt>0&&step<=Math.max(.4,measuredDt*(this.regionalFlightAudio&&dragon.mounted?190:90))){
+        speed=step/measuredDt;
+        if(this.regionalFlightAudio&&dragon.mounted&&Number.isFinite(dragon.speed))speed=Math.max(speed,clamp(dragon.speed,0,165));
+      }
       this.dragonPrior={actorId:dragon.actorId,x:q.x,y:q.y,z:q.z};
       const distance=Math.hypot(q.x-listener.x,q.y-listener.y,q.z-listener.z);
       level=.13*clamp((speed-2)/28,0,1)*clamp(1-distance/100,0,1);
@@ -550,7 +556,7 @@ export class WorldAudio {
     if(this.emit(animal?"footstep.animal":"footstep.human",{position:key==="eragon"?null:p,surface:animal?"hoof":surface,volume:v,species,actorId:key}))prior.lastStep=this.elapsed;
   }
 
-  update(dt,{camera=null,player=null,npcs=null,interior=null,guidedFlight=false,daylight=1,fireSources=[],weather=null,dragon=null}={}){
+  update(dt,{camera=null,player=null,npcs=null,interior=null,guidedFlight=false,daylight=1,fireSources=[],weather=null,dragon=null,musicZone=null}={}){
     if(!this.playing||!this.context||this.context.state!=="running")return;
     this.elapsed+=clamp(dt,0,.05);
     this._listener(camera);
@@ -597,6 +603,9 @@ export class WorldAudio {
     this._mixBed("water",waterKind,waterLevel,time);
     this._updateFire(fireSources,p,indoors?room:null);
     this._updateDragonAirflow(clamp(dt,0,.05),dragon,p,time);
+    const authored=this.regionalFlightAudio;
+    authored?.updateMusic(this.context,this.master,musicZone,{indoors,airborne:dragon?.airborne===true,muted:this.muted});
+    authored?.updateDragon(this.context,this.buses.creatures,this.noise,dragon?.native===true?dragon:null,{speed:this.dragonAudio.speed,positionNode:(node,q)=>this._positionNode(node,q),pannerFactory:(q,range)=>this._panner(q,range),recorded:this.recordedBeds.has("dragon.airflow"),muted:this.muted});
     if(!guidedFlight)this._track("eragon",p,{grounded:player.grounded,moving:!player.interactionLocked,action:player.activeAction,surface:resolveSurface(p,room)});
     else this.tracks.delete("eragon");
     let sheepCount=0,sx=0,sy=0,sz=0;
@@ -621,10 +630,11 @@ export class WorldAudio {
     }
   }
 
-  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,sampleBankReady:this.samplesReady(),sampleRate:this.context?.sampleRate??null,decodedSampleBytes:[...this.samples.values()].reduce((n,v)=>n+v.length*v.numberOfChannels*4,0),animalCallVariants:Object.fromEntries(Object.keys(animalProfiles).map(species=>{const key="animal.call:"+species;return [species,(bank[key]||[]).filter(id=>this.samples.has(id)).length+Number(this.samples.has(key))];})),recordedAmbience:[...this.recordedBeds.keys()],acousticZone:{...this.acousticState},ambientLevels:{...this.ambientLevels},weatherLevels:{...this.weatherLevels},weatherRecordings:weatherBeds.filter(id=>this.recordedBeds.has(id)),thunder:{recordings:Object.keys(thunderBank).filter(id=>this.samples.has(id)),lastEvent:this.lastThunderEvent,played:this.thunderEvents,active:!!this.thunderVoice},workCues:{...this.workCues},workVariants:Object.fromEntries(Object.entries(bank).filter(([key])=>key.startsWith("work.")).map(([key,ids])=>[key,ids.filter(id=>this.samples.has(id)).length])),fireSource:this.fireSource,dragonAudio:{...this.dragonAudio,airflowLoaded:this.recordedBeds.has("dragon.airflow"),cueSamples:[...dragonCues].filter(key=>this.samples.has(key)||(bank[key]||[]).some(id=>this.samples.has(id)))},sampleEvents:this.sampleEvents,sampleFailures:[...this.sampleFailures],profile:!!this.profile};}
+  snapshot(){return {status:AUDIO_PROTOTYPE,unlocked:this.context?.state==="running",playing:this.playing,muted:this.muted,volume:this.volume,activeVoices:this.active.size,trackedActors:this.tracks.size,events:this.events,eventTypes:{...this.eventTypes},loadedSamples:this.samples.size,sampleBankReady:this.samplesReady(),sampleRate:this.context?.sampleRate??null,decodedSampleBytes:[...this.samples.values()].reduce((n,v)=>n+v.length*v.numberOfChannels*4,0),animalCallVariants:Object.fromEntries(Object.keys(animalProfiles).map(species=>{const key="animal.call:"+species;return [species,(bank[key]||[]).filter(id=>this.samples.has(id)).length+Number(this.samples.has(key))];})),recordedAmbience:[...this.recordedBeds.keys()],acousticZone:{...this.acousticState},ambientLevels:{...this.ambientLevels},weatherLevels:{...this.weatherLevels},weatherRecordings:weatherBeds.filter(id=>this.recordedBeds.has(id)),thunder:{recordings:Object.keys(thunderBank).filter(id=>this.samples.has(id)),lastEvent:this.lastThunderEvent,played:this.thunderEvents,active:!!this.thunderVoice},workCues:{...this.workCues},workVariants:Object.fromEntries(Object.entries(bank).filter(([key])=>key.startsWith("work.")).map(([key,ids])=>[key,ids.filter(id=>this.samples.has(id)).length])),fireSource:this.fireSource,regionalFlightAudio:this.regionalFlightAudio?.snapshot()??null,dragonAudio:{...this.dragonAudio,airflowLoaded:this.recordedBeds.has("dragon.airflow"),cueSamples:[...dragonCues].filter(key=>this.samples.has(key)||(bank[key]||[]).some(id=>this.samples.has(id)))},sampleEvents:this.sampleEvents,sampleFailures:[...this.sampleFailures],profile:!!this.profile};}
 
   dispose(){
     this.setPlaying(false);
+    this.regionalFlightAudio?.dispose(this.context);
     for(const bed of Object.values(this.beds)){try{bed.source.stop();}catch{}bed.source.disconnect();bed.gain.disconnect();bed.panner?.disconnect();}
     for(const voice of this.active){for(const node of voice.nodes)try{node.stop?.();node.disconnect();}catch{}voice.gain.disconnect();voice.panner?.disconnect();}
     for(const bed of this.recordedBeds.values()){try{bed.source.stop();}catch{}bed.source.disconnect();bed.gain.disconnect();bed.panner?.disconnect();bed.filter?.disconnect();}

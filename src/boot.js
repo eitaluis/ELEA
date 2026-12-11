@@ -1,8 +1,8 @@
 import {bindLoadingPresentation} from "./ui/loading-presentation.mjs?v=elea-ui-a-v1-20261203";
-import {privateSoloEntryURL} from "./core/private-game-entry.mjs?v=saphira-v24-private-presence-v1-20261204";
+import {privateSoloEntryURL,privateEastMountedRequested} from "./core/private-game-entry.mjs?v=east-mounted-solo-v1-saphira-v24-private-presence-v1-20261204";
 import {offerSafeGraphicsRetry} from "./core/webgl-startup.mjs?v=mobile-safe-boot-v4-20261202";
 import {bootJournal,interruptedEntry} from "./core/boot-journal.mjs?v=mobile-responsiveness-v16-20261211";
-import {activeRegion} from "./core/region-preview.mjs?v=boot-decorative-rock-v17-20261211-therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-east-walk-trace-v1-forest-depth-v2-ristvak-summit-v1-20261204-osilon-site-qa-v1-osilon-pack-a-qa-v1-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-elea-mobile-v19-20261211b";
+import {activeRegion} from "./core/region-preview.mjs?v=east-mounted-solo-v1-boot-decorative-rock-v17-20261211-therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-east-walk-trace-v1-forest-depth-v2-ristvak-summit-v1-20261204-osilon-site-qa-v1-osilon-pack-a-qa-v1-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-elea-mobile-v19-20261211b";
 // Lightweight entrypoint: let the HTML/CSS paint before loading the 3D runtime.
 const loadingTitle = document.getElementById("loading-title");
 const loadingMessage = document.getElementById("loading-message");
@@ -16,7 +16,8 @@ if (loadingMessage) loadingMessage.textContent = "A interface está pronta. Inic
 if (loadingStatus) loadingStatus.textContent = "INICIANDO MOTOR 3D";
 if (loadingProgress) loadingProgress.style.width = "4%";
 if (startButton) startButton.disabled = true;
-bindLoadingPresentation({region:activeRegion(location.search).label});
+const region=activeRegion(location.search,{mountedEastQA:privateEastMountedRequested(location.href)});
+bindLoadingPresentation({region:region.label});
 
 const privateSoloLink=privateSoloEntryURL(location.href);
 if(privateSoloLink&&startButton){
@@ -27,13 +28,13 @@ if(privateSoloLink&&startButton){
 }
 function beginBoot(){
 // Regional preload starts after the import map has been registered.
-const regionPreload=document.createElement("link");regionPreload.rel="modulepreload";regionPreload.crossOrigin="anonymous";regionPreload.href=activeRegion(location.search).scene.replace(/^\.\//,"./src/");document.head.append(regionPreload);
+const regionPreload=document.createElement("link");regionPreload.rel="modulepreload";regionPreload.crossOrigin="anonymous";regionPreload.href=region.scene.replace(/^\.\//,"./src/");document.head.append(regionPreload);
 // Two animation frames give the browser an opportunity to paint the loading UI first.
 requestAnimationFrame(() => {
   requestAnimationFrame(async () => {
     try {
       bootJournal.mark("import-runtime");
-      await import("./main.js?v=mobile-view-stream-v13-20261210-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-mobile-npc-entry-v15-20261210-saphira-qa-camera-v3-20261211-mobile-responsiveness-v16-20261211-decorative-rock-v17-single-mount-touch-v1-mobile-hud-v1-ground-camera-v1-eragon-carter-ground-v1-elea-mobile-v19-20261211b-carter-ground-v2");
+      await import("./main.js?v=mobile-view-stream-v13-20261210-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-mobile-npc-entry-v15-20261210-saphira-qa-camera-v3-20261211-mobile-responsiveness-v16-20261211-decorative-rock-v17-single-mount-touch-v1-mobile-hud-v1-ground-camera-v1-eragon-carter-ground-v1-elea-mobile-v19-20261211b-carter-ground-v2-private-expedition-20261211a");
     } catch (error) {
       bootJournal.mark("import-error",{code:error?.code||null,message:String(error?.message||error).slice(0,250)});
       if (loadingTitle) loadingTitle.textContent = "Não foi possível abrir ELEA";

@@ -11,6 +11,19 @@ export function privateGameExpected(href){
  const u=new URL(href);return !publicSoloPreview(href)&&u.origin===PRIVATE_ORIGIN&&!["interiorPreview","saphiraPreview"].some(k=>u.searchParams.get(k)==="1");
 }
 export function privateSoloRequested(href){const u=new URL(href);return privateGameExpected(href)&&u.searchParams.get("mode")==="solo";}
+// Joint terrain is QA only; it grants neither asset access nor network admission.
+function privateExpeditionEligible(href,q){
+ return privateSoloRequested(href)&&q.get("region")!=="du-weldenvarden-west"&&q.get("saphira")!=="V24"&&
+   !["eastLinkQA","mountAssistQA","mountSequenceQA","motionQA"].some(key=>q.get(key)==="1");
+}
+export function privateIntegratedFlightRequested(href){
+ const q=new URL(href).searchParams;
+ return privateExpeditionEligible(href,q)&&q.get("flightPilot")==="1";
+}
+export function privateEastMountedRequested(href){
+ const q=new URL(href).searchParams;
+ return privateExpeditionEligible(href,q)&&(q.get("eastMountedQA")==="1"||q.get("flightPilot")==="1");
+}
 export function companionAccess({eastPreview=false,interiorPreview=false,saphiraLocalQA=false,serverStatus=null,publicSolo=false,privateSolo=false}={}){
  const ready=!publicSolo&&!interiorPreview&&!saphiraLocalQA&&serverStatus?.protocol===1;
  const regionalOnline=!eastPreview||serverStatus?.multiplayerRegions?.includes("du-weldenvarden-west")===true;
