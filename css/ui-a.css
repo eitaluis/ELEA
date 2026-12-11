@@ -76,3 +76,22 @@
 
 /* Shared approved UI A: hierarchy and topographic map. */
 .map-directory-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:12px;align-items:start}.map-visual,.map-directory{min-width:0;display:grid;gap:7px}.map-directory .map-search{box-sizing:border-box;width:100%;min-height:44px;padding:9px 10px;background:#132024;border:1px solid var(--ui-line);border-radius:6px;color:#e7dfcf;font:inherit}.map-directory-list{max-height:54dvh;overflow:auto;overscroll-behavior:contain;display:grid;gap:6px}.map-directory-list .region-group{margin:0}.map-index-items{display:grid;gap:4px;padding:4px}.map-index-item{display:grid!important;gap:3px;text-align:left;min-height:44px;white-space:normal}.map-index-item small,.map-selection small{display:block;font-size:11px;color:#c2b89f}.map-index-item[aria-pressed=true]{border-color:#ceb383;background:#ceb38320}.map-selection{display:grid;gap:5px;padding:8px;border:1px solid var(--ui-line);border-radius:6px}.map-index-count,.map-note{font-size:11px!important}.map-visual .regional-map-canvas{width:100%;height:auto;aspect-ratio:800/520;max-height:none;object-fit:fill;display:block}.map-panel .region-group summary{min-height:36px;cursor:pointer}@media(max-width:700px) and (orientation:portrait){.map-directory-layout{grid-template-columns:1fr}.map-directory-list{max-height:34dvh}}@media(max-height:550px) and (orientation:landscape){.map-directory-layout{grid-template-columns:minmax(0,1.35fr) minmax(190px,1fr);gap:8px}.map-directory-list{max-height:46dvh}.map-visual .regional-map-canvas{width:min(100%,calc(43dvh * 800 / 520));justify-self:center}.map-note{display:none}}
+
+/* Mobile-only layout. Preserve shared UI-A colors, type, and actions. */
+@media (pointer:coarse) {
+  .loading-screen {padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .loading-screen .loading-card {max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));overscroll-behavior:contain;scroll-padding:10px;touch-action:pan-y}
+  .loading-card #multiplayer-lobby input {font-size:16px}
+  .loading-card #start-button {min-height:44px;touch-action:manipulation}
+}
+@media (orientation:landscape) {
+  body.input-mobile .region-heading {max-width:34vw;overflow-wrap:anywhere}
+  body.input-mobile .quick-menu .quick-actions {gap:4px;flex-wrap:nowrap;width:max-content;max-width:60vw;margin-left:auto;overflow-x:auto;touch-action:pan-x;overscroll-behavior-x:contain}
+  body.input-mobile .quick-menu .quick-actions button {padding-inline:clamp(5px,1.1vw,10px);white-space:nowrap;min-height:44px;touch-action:manipulation}
+  body.input-mobile .quick-actions kbd {display:none}
+  body.input-mobile .move-pad {width:clamp(84px,26dvh,118px);height:clamp(84px,26dvh,118px)}
+  body.input-mobile .vitals-hud {width:clamp(112px,20vw,168px)}
+  body.input-mobile .touch-actions {grid-template-columns:repeat(3,minmax(52px,auto));gap:5px}
+  body.input-mobile .touch-actions button {min-width:52px;min-height:44px}
+  body.input-mobile #look-zone {inset:0 0 0 27%}
+}

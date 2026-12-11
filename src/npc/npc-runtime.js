@@ -70,7 +70,23 @@ export class NpcRuntime {
       finalModelsIntegrated: false,
       visualApproval: false
     };
-    this.ready = this._loadVisuals();
+    this.deferResidentModels = this.lowMemory && options.deferResidentModels === true;
+    this.residentModels = this.deferResidentModels ? "pending" : "loading";
+    this.residentPromise = null;
+    this.ready = this.deferResidentModels ? Promise.resolve() : this.startResidentVisuals();
+  }
+
+  startResidentVisuals(origin) {
+    if(this.residentPromise||this.disposed)return this.residentPromise;
+    this.residentModels="loading";
+    this.residentPromise=this._loadVisuals(origin).then(result=>{
+      if(!this.disposed)this.residentModels=result.errors.length?"partial":"ready";
+      return result;
+    },error=>{
+      if(!this.disposed)this.residentModels="failed";
+      throw error;
+    });
+    return this.residentPromise;
   }
 
   _label(definition) {
@@ -193,36 +209,65 @@ export class NpcRuntime {
     }
   }
 
-  async _loadVisuals() {
+  async _loadVisuals(origin) {
     const loader = new GLTFLoader();
-    const entries = Object.entries(MODEL_URLS);
+    const entries = Object.entries(MODEL_URLS),errors=[];
+    const residents=this.actors.filter(a=>!a.animal&&!a.encounter);
+    if(this.deferResidentModels&&origin){
+      const localOrigin=this.root.worldToLocal(origin.clone());
+      const distanceByKey=new Map();
+      for(const actor of residents){
+        const key=MODEL_URLS[actor.definition.visualKey]?actor.definition.visualKey:"workerMale";
+        const d=actor.group.position.distanceToSquared(localOrigin);
+        distanceByKey.set(key,Math.min(distanceByKey.get(key)??Infinity,d));
+      }
+      entries.sort(([a],[b])=>(distanceByKey.get(a)??Infinity)-(distanceByKey.get(b)??Infinity));
+    }
+    const attach=(actor,key)=>{
+      this.onVisualProgress(actor.definition.id,"attach");
+      this._attachVisual(actor,key,this.modelLibrary.get(key));
+    };
     const loaded = await this._loadBatch(entries,async ([key, url]) => {
       this.onVisualProgress(key,"model");
-      const gltf = await withResourceDeadline(()=>loader.loadAsync(url),{ms:25000,label:"NPC "+key,onLate:v=>this._disposeModel(v)});
+      let gltf;
+      try{gltf=await withResourceDeadline(()=>loader.loadAsync(url),{ms:25000,label:"NPC "+key,onLate:v=>this._disposeModel(v)});}
+      catch(error){
+        if(!this.deferResidentModels)throw error;
+        errors.push({key,message:String(error.message||error)});
+        this.onVisualProgress(key,"unavailable");
+        return null;
+      }
       this.onVisualProgress(key,"rig");
       if(this.disposed){this._disposeModel(gltf);return key;}
       if(this.lowMemory)this.textureBudgets[key]=limitModelTextures(gltf.scene,MOBILE_RESOURCES.actorTexture);
-      const rig=await verifyRig(gltf,key);this.rigCompatibility.set(key,rig);
+      const rig=await verifyRig(gltf,key);
+      if(this.disposed){this._disposeModel(gltf);return key;}
+      this.rigCompatibility.set(key,rig);
       // Retain only the shared visual/animations; GLTFParser caches hold the original GLB buffers.
       this.modelLibrary.set(key,{scene:gltf.scene,animations:gltf.animations});
       if(rig.ok&&!this.lowMemory){this.onVisualProgress(key,"action-clips");this.combatClips.set(key,(await this._loadBatch([COMBAT_CLIP_URLS[key],WORK_CLIP_URLS[key]],u=>loadCombatClips(this.T,u,{timeoutMs:12000}))).flat());}
       if(rig.ok&&this.lowMemory)this.humanClipStatus[key]="deferred";
+      if(this.deferResidentModels)for(const actor of residents){
+        const visualKey=MODEL_URLS[actor.definition.visualKey]?actor.definition.visualKey:"workerMale";
+        if(visualKey===key)attach(actor,key);
+      }
       return key;
     });
 
-    for (const actor of this.actors.filter(a => !a.animal&&!a.encounter)) {
+    if(this.disposed)return {loadedVariants:[],actorCount:0,errors};
+    for (const actor of residents) {
+      if(this.deferResidentModels&&actor.visual)continue;
       const key = this.modelLibrary.has(actor.definition.visualKey)
         ? actor.definition.visualKey
         : "workerMale";
       const source = this.modelLibrary.get(key);
-      this.onVisualProgress(actor.definition.id,"attach");
-      this._attachVisual(actor, key, source);
+      if(source)attach(actor,key);
     }
     this.stats.status = "integrated-candidate-models-not-visually-approved";
-    this.stats.modelsIntegrated = true;
+    this.stats.modelsIntegrated = errors.length===0;
     this.stats.visualApproval = false;
     this.deferredLoader=loader;
-    return { loadedVariants: loaded, actorCount: this.actors.length };
+    return { loadedVariants: loaded.filter(Boolean), actorCount: this.actors.length, errors };
   }
 
   async _loadTransportClips(loader){
@@ -667,7 +712,7 @@ export class NpcRuntime {
     const currentAction=actor.combatAnimation?.active?.getClip().name;
     if(currentAction&&(!["work-harvest","work-plant"].includes(currentAction)||actor.life.threat||actor.definition.transportTask||!ca))actor.combatAnimation.sync(null,0);
     if(this._fearTick(actor,dt,threats,perceived)){releaseStation(actor,'fear');cancelNpcFire(actor,'fear');this._cancelTransport(actor,'fear');return;}
-    if(!actor.animal&&tickNpcFire(this,actor,dt,night))return;
+    if(actor.visual&&!actor.animal&&tickNpcFire(this,actor,dt,night))return;
     if(!actor.animal&&this._tickTransport(actor,dt))return;
     const node = actor.route[actor.routeIndex];
     const target = node.position || [0, 0, 0];
@@ -716,7 +761,7 @@ export class NpcRuntime {
     actor.mixer?.update(dt);
     p.y = this.heightAt(p.x, p.z) + (node.terrain === true ? 0.04 : 0.14);
     const atStation=!actor.animal&&!actor.moving&&actor.route[actor.routeIndex]===node&&node.station&&Math.abs(Math.atan2(Math.sin(actor.group.rotation.y-(node.yaw||0)),Math.cos(actor.group.rotation.y-(node.yaw||0))))<.08;
-    if(atStation){const record=this.getActionObjects().find(o=>o.id===node.station);tickStation(this.T,actor,record,dt);}
+    if(atStation&&actor.visual){const record=this.getActionObjects().find(o=>o.id===node.station);tickStation(this.T,actor,record,dt);}
     else releaseStation(actor,'route');
   }
 
@@ -757,9 +802,10 @@ export class NpcRuntime {
       actor.visible = !!actor.visual && !actor.life.consumed && distance <= this.visibleDistance;
       if(!actor.visible)actor.directStimulus=0;
       actor.group.visible = actor.visible;
-      if (!actor.visible){releaseStation(actor,'out-of-range');cancelNpcFire(actor,'out-of-range');this._cancelTransport(actor,'out-of-range');continue;}
+      const residentPending=this.deferResidentModels&&!actor.animal&&!actor.visual&&!actor.life.consumed&&distance<=this.visibleDistance;
+      if (!actor.visible&&!residentPending){releaseStation(actor,'out-of-range');cancelNpcFire(actor,'out-of-range');this._cancelTransport(actor,'out-of-range');continue;}
       this._birdLOD(actor,distance);
-      visible++;
+      if(actor.visible)visible++;
       if (actor.blockedTime > 0) blocked++;
       if (distance <= this.simulationDistance || this.farClock >= 0.16) {
         this._tickActor(actor, distance > this.simulationDistance ? Math.min(this.farClock, 0.16) : dt, threats,context.combat||null,context.night===true);
@@ -774,7 +820,7 @@ export class NpcRuntime {
     return {
       ...this.stats,
       rigCompatibility:Object.fromEntries(this.rigCompatibility),
-      memory:{humanActionClips:{...this.humanClipStatus},lowMemory:this.lowMemory,textureBudgets:{...this.textureBudgets},residentModels:this.modelLibrary.size,evictedSpecies:this.mobileEvictions,streaming:this.mobileStreaming,busy:this.mobileVisualBusy,loadedSpecies:[...this.mobileFaunaLoaded],failedSpecies:[...this.mobileFaunaFailed]},
+      memory:{residentModels:this.residentModels,humanActionClips:{...this.humanClipStatus},lowMemory:this.lowMemory,textureBudgets:{...this.textureBudgets},residentModels:this.modelLibrary.size,evictedSpecies:this.mobileEvictions,streaming:this.mobileStreaming,busy:this.mobileVisualBusy,loadedSpecies:[...this.mobileFaunaLoaded],failedSpecies:[...this.mobileFaunaFailed]},
       transport:{...this.transportStats,errors:{...this.transportStats.errors}},
       fauna:{total:this.actors.filter(a=>a.animal).length,loaded:this.faunaLoaded,errors:{...this.faunaErrors},foodConsumed:this.foodConsumed},
       birds:{total:this.actors.filter(a=>a.definition.bird).length,loaded:this.actors.filter(a=>a.definition.bird&&a.visual).length,airborne:this.actors.filter(a=>a.definition.bird&&a.flightState&&["takeoff","flight","return","land","fall"].includes(a.flightState.mode)).length,detailErrors:{...this.birdDetailErrors}},

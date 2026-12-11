@@ -17,7 +17,7 @@
   <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="./css/app.css?v=inventory-panel-v1-20261202-places-scroll-v1-20261204">
-  <link rel="stylesheet" href="./css/ui-a.css?v=elea-ui-a-v1-20261203-map-directory-v1-20261203">
+  <link rel="stylesheet" href="./css/ui-a.css?v=elea-ui-a-v1-20261203-map-directory-v1-20261203-mobile-responsiveness-v16">
   <script type="importmap">
     {
       "imports": {
@@ -95,11 +95,11 @@
       <div class="loading-card">
         <div class="loading-identity"><div class="loading-logo" aria-hidden="true">E</div><div><div class="loading-brand">ELEA</div><small>ALAGAËSIA</small></div></div>
         <div class="eyebrow" id="loading-region">Vale Palancar</div>
-        <h2 id="loading-title">Carregando os personagens</h2>
-        <p id="loading-message">Carregando o modelo 3D de Eragon e a população de Carvahall. Saphira ainda está em desenvolvimento visual.</p>
+        <h2 id="loading-title">Preparando ELEA</h2>
+        <p id="loading-message">Preparando o cenário e os controles de exploração.</p>
         <div class="loading-progress-heading"><div id="loading-status" class="loading-status" role="status">INICIALIZANDO CENA</div><span id="loading-percent" aria-label="Progresso estimado">4%</span></div>
         <div class="loading-track" role="progressbar" aria-label="Progresso estimado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4"><span id="loading-progress"></span></div>
-        <ol class="loading-steps" aria-label="Etapas de preparação"><li data-step="0">Motor e conexão</li><li data-step="1">Terreno e rios</li><li data-step="2">Vegetação e materiais</li><li data-step="3">Personagens e iluminação</li></ol>
+        <ol class="loading-steps" aria-label="Etapas de preparação"><li data-step="0">Motor e conexão</li><li data-step="1">Terreno e rios</li><li data-step="2">Vegetação e materiais</li><li data-step="3">Entrada no mundo</li></ol>
         <button id="start-button" type="button" disabled>ENTRAR NO MUNDO</button>
         <div class="loading-foot"><span id="loading-mode">Solo · exploração</span><a href="./diagnostic.html" target="_blank" rel="noopener">Diagnóstico</a></div>
       </div>
@@ -107,6 +107,6 @@
 
     <div id="error-message" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="./src/boot.js?v=mobile-view-stream-v13-20261210-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-mobile-npc-entry-v15-20261210-saphira-qa-camera-v3-20261211"></script>
+  <script type="module" src="./src/boot.js?v=mobile-view-stream-v13-20261210-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-mobile-npc-entry-v15-20261210-saphira-qa-camera-v3-20261211-mobile-responsiveness-v16-20261211"></script>
 </body>
 </html>

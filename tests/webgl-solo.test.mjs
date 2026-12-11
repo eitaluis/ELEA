@@ -14,7 +14,7 @@ test("mobile defaults to safe while desktop keeps normal; explicit QA override w
 
 test("Pages stays solo and invite-free even with online query or stale lobby selection",()=>{const base="https://eitaluis.github.io/ELEA/";const selection={character:"arya",online:true,invite:"test-only"};for(const q of ["","?gpu=safe","?mode=online","?publicPreview=1"]){assert.equal(privateGameRedirect(base+q),null);assert.deepEqual(entryChoice(base+q,selection),{character:"eragon",online:false,invite:""});}assert(!publicSaphiraRequested(base));assert(!publicSaphiraRequested(base+"?publicPreview=1"));assert.deepEqual(companionAccess({publicSolo:true,publicSaphira:true,serverStatus:{protocol:1,privateSaphira:true}}),{online:false,privateSaphira:false});assert.deepEqual(entryChoice(PRIVATE_ORIGIN+"/?mode=solo",selection),{character:"eragon",online:false,invite:"test-only"});assert.equal(entryChoice(PRIVATE_ORIGIN+"/",selection).online,true);});
 
-import {mobileEntryPhase,deferredEntryReady} from "../src/core/mobile-entry.mjs";
+import {mobileEntryPhase,deferredEntryReady,mobileFramePacer} from "../src/core/mobile-entry.mjs";
 test("mobile separates initial GPU render, locality streaming and simulation",()=>{assert.deepEqual([0,1,2,3,4].map(mobileEntryPhase),["initial-render","locality-stream","locality-render","simulation","simulation"]);assert(!deferredEntryReady(11,2));assert(!deferredEntryReady(20,1));assert(deferredEntryReady(12,1.5));});
 
 import {planWarmup,terrainRowWindows} from "../src/core/mobile-gpu-warmup.mjs";
@@ -32,7 +32,7 @@ import {createStreamingBudget,frameCheckpoint} from "../src/core/mobile-frame-bu
 test("mobile vegetation shares one allocation slot across all fields",()=>{const b=createStreamingBudget(.35);b.begin(0);assert(b.take());assert(!b.take());b.begin(.2);assert(!b.take());b.begin(.16);assert(b.take());assert(!b.take());assert(frameCheckpoint(4));assert(frameCheckpoint(120));assert(!frameCheckpoint(121));});
 
 import {MOBILE_RENDER_PROFILE,createMobileRenderPolicy} from "../src/core/mobile-render-profile.mjs";
-test("mobile render policy reacts to sustained over-budget work and respects lower limits",()=>{const p=createMobileRenderPolicy();for(let i=0;i<11;i++)p.sample({triangles:3000000,calls:1200,cpuMs:100});assert.equal(p.snapshot().far,900);p.sample({triangles:3000000,calls:1200,cpuMs:100});assert.equal(p.snapshot().far,720);for(let i=0;i<200;i++)p.sample({triangles:3000000,calls:1200,cpuMs:100});assert.equal(p.snapshot().far,350);assert.equal(p.snapshot().ratio,.4);assert.equal(p.snapshot().targetTriangles,300000);for(let i=0;i<100;i++)p.sample({triangles:100,calls:1,cpuMs:1});assert.equal(p.snapshot().far,350);});
+test("mobile render policy reacts to sustained over-budget work and respects lower limits",()=>{const p=createMobileRenderPolicy();for(let i=0;i<11;i++)p.sample({triangles:3000000,calls:1200,cpuMs:100});assert.equal(p.snapshot().far,900);p.sample({triangles:3000000,calls:1200,cpuMs:100});assert.equal(p.snapshot().far,720);for(let i=0;i<200;i++)p.sample({triangles:3000000,calls:1200,cpuMs:100});assert.equal(p.snapshot().far,350);assert.equal(p.snapshot().ratio,MOBILE_RENDER_PROFILE.minPixelRatio);assert.equal(p.snapshot().targetTriangles,300000);for(let i=0;i<100;i++)p.sample({triangles:100,calls:1,cpuMs:1});assert.equal(p.snapshot().far,350);});
 
 import {terrainResidencyPlan} from "../src/core/mobile-render-resources.mjs";
 test("terrain residency allocates closest cells and evicts distant buffers",()=>{const cells=[{min:0,max:100,mesh:null},{min:200,max:300,mesh:null},{min:2000,max:2100,mesh:{}}];const q=terrainResidencyPlan(cells,60,{range:1100,evict:1450,budget:1});assert.deepEqual(q.add,[cells[0]]);assert.deepEqual(q.drop,[cells[2]]);});
@@ -48,3 +48,23 @@ test("camera streaming keeps near ring, rejects rear cells and bounds residency"
 
 import {withResourceDeadline} from "../src/core/optional-resource-deadline.mjs";
 test("startup deadline rejects stalled models and disposes late completions",async()=>{let resolve,disposed=0;const pending=new Promise(r=>{resolve=r});await assert.rejects(withResourceDeadline(()=>pending,{ms:5,label:"NPC test",onLate:()=>disposed++}),/NPC test: timeout/);resolve({});await new Promise(r=>setTimeout(r,0));assert.equal(disposed,1);assert.equal(await withResourceDeadline(()=>Promise.resolve(42),{ms:100}),42);});
+
+
+test("mobile pacing holds 30 submits each second at 60Hz and resumes without catch-up",()=>{
+ const p=mobileFramePacer(30);
+ for(const hz of [60,90,120]){
+  p.reset();let submitted=0;
+  for(let i=0;i<hz;i++)if(p.run(i*1000/hz))submitted++;
+  assert.equal(submitted,30);
+ }
+ assert(p.run(9000));assert(!p.run(9001));
+ p.reset();assert(p.run(9002));
+});
+test("mobile geometry pressure lowers range, not resolution, while sustained fast frames sharpen",()=>{
+ const p=createMobileRenderPolicy();
+ for(let i=0;i<60;i++)p.sample({triangles:2000000,calls:1000,cpuMs:35,frameMs:54});
+ assert.equal(p.snapshot().ratio,MOBILE_RENDER_PROFILE.minPixelRatio);
+ for(let i=0;i<120;i++)p.sample({triangles:2000000,calls:1000,cpuMs:10,frameMs:33});
+ assert.equal(p.snapshot().far,MOBILE_RENDER_PROFILE.minFar);
+ assert(p.snapshot().ratio>MOBILE_RENDER_PROFILE.pixelRatio);
+});
