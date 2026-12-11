@@ -974,7 +974,7 @@ function animate() {
       if(controls.mount)mountCommand?.();
     }else if(mountButton){mountButton.hidden=!mountCommand;mountButton.textContent="MONTAR";}
     interactions.update(eragon.root.position,{actor:eragon,actors:{eragon,saphira},resources:vitals});
-    if(controls.interact)window.dispatchEvent(new CustomEvent("elea:interact",{detail:{actor:eragon,position:eragon.root.position.clone()}}));
+    if(mountedFlightPilot.active&&controls.interact)window.dispatchEvent(new CustomEvent("elea:interact",{detail:{actor:eragon,position:eragon.root.position.clone()}}));
   }else if (started && !quickMenu.open()) {
     performTestJump();
     if(!guidedFlight.active){
