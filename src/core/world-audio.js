@@ -1,5 +1,5 @@
 // Shared spatial audio: approved CC0 Foley recordings with procedural fallback for missing categories.
-import {RegionalFlightAudio} from "./regional-flight-audio.mjs?v=regional-flight-audio-qa1";
+import {RegionalFlightAudio} from "./regional-flight-audio.mjs?v=regional-flight-foley-only-20261211b";
 const clamp=(value,lo,hi)=>Math.max(lo,Math.min(hi,value));
 const point=value=>Array.isArray(value)?{x:+value[0]||0,y:+value[1]||0,z:+value[2]||0}:value;
 const AUDIO_PROTOTYPE="recorded-biome-and-spatial-fauna";
@@ -556,7 +556,7 @@ export class WorldAudio {
     if(this.emit(animal?"footstep.animal":"footstep.human",{position:key==="eragon"?null:p,surface:animal?"hoof":surface,volume:v,species,actorId:key}))prior.lastStep=this.elapsed;
   }
 
-  update(dt,{camera=null,player=null,npcs=null,interior=null,guidedFlight=false,daylight=1,fireSources=[],weather=null,dragon=null,musicZone=null}={}){
+  update(dt,{camera=null,player=null,npcs=null,interior=null,guidedFlight=false,daylight=1,fireSources=[],weather=null,dragon=null}={}){
     if(!this.playing||!this.context||this.context.state!=="running")return;
     this.elapsed+=clamp(dt,0,.05);
     this._listener(camera);
@@ -604,7 +604,6 @@ export class WorldAudio {
     this._updateFire(fireSources,p,indoors?room:null);
     this._updateDragonAirflow(clamp(dt,0,.05),dragon,p,time);
     const authored=this.regionalFlightAudio;
-    authored?.updateMusic(this.context,this.master,musicZone,{indoors,airborne:dragon?.airborne===true,muted:this.muted});
     authored?.updateDragon(this.context,this.buses.creatures,this.noise,dragon?.native===true?dragon:null,{speed:this.dragonAudio.speed,positionNode:(node,q)=>this._positionNode(node,q),pannerFactory:(q,range)=>this._panner(q,range),recorded:this.recordedBeds.has("dragon.airflow"),muted:this.muted});
     if(!guidedFlight)this._track("eragon",p,{grounded:player.grounded,moving:!player.interactionLocked,action:player.activeAction,surface:resolveSurface(p,room)});
     else this.tracks.delete("eragon");

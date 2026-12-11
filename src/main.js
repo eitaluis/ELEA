@@ -42,8 +42,7 @@ import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreview
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=saphira-flight-control-v2-mobile-ground-camera-v1-carter-ground-v2";
-import { WorldAudio } from "./core/world-audio.js?v=fauna-recordings-v2-20261204-regional-flight-audio-qa1";
-import { regionalMusicZone } from "./core/regional-flight-audio.mjs?v=regional-flight-audio-qa1";
+import { WorldAudio } from "./core/world-audio.js?v=fauna-recordings-v2-20261204-regional-flight-foley-only-20261211b";
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
@@ -1171,8 +1170,7 @@ function animate() {
     ?{native:true,actorId:"saphira",mounted:!!mountedMotion,phase:audioPhase,
       airborne:["takeoff","airborne","braking","landing"].includes(audioPhase),animation:dragonAudioMotion.animation,cycle:dragonAudioMotion.version==="BlackDragonV7"?dragonAudioMotion.audioWingPhase:null,
       speed:mountedMotion?.speed,frameSeconds:mountedMotion?.fastSolo?Math.min(elapsedReal,.20):dt,position:saphira.root.position}:baselineDragonAudio;
-  const musicZone=regionalAudioStudy?regionalMusicZone(currentRegion.id,city?.sectorAt?.(eragon.root.position.x,eragon.root.position.z)):null;
-  audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active,daylight:timeState.daylight,fireSources:fireFixtures.audioSources(),weather:weatherState,dragon:dragonAudioSource,musicZone});
+  audio.update(dt,{camera,player:eragon,npcs,interior:activeInterior,guidedFlight:guidedFlight.active,daylight:timeState.daylight,fireSources:fireFixtures.audioSources(),weather:weatherState,dragon:dragonAudioSource});
   if(city?.environmentTransition){
     const blend=city.environmentTransition();
     if(blend.target!==regionalLightSource||indoors!==regionalLightIndoor){regionalLightSource=blend.target;regionalLightIndoor=indoors;regionalLightTarget=cinematicRegionProfile(THREE,blend.target,effectSearch,indoors);}

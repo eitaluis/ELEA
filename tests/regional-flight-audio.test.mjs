@@ -1,15 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {regionalMusicZone,wingCrossing,buildDragonFoley,buildRegionalMusic} from '../src/core/regional-flight-audio.mjs';
+import {wingCrossing,buildDragonFoley,RegionalFlightAudio} from '../src/core/regional-flight-audio.mjs';
 
-test('regional score only follows recognized regions or mounted route sectors',()=>{
- assert.equal(regionalMusicZone('palancar'),'palancar');
- assert.equal(regionalMusicZone('du-weldenvarden-west'),'forest');
- assert.equal(regionalMusicZone('east-link-qa','forest'),'forest');
- assert.equal(regionalMusicZone('east-link-qa','palancar'),'palancar');
- assert.equal(regionalMusicZone('east-link-qa','corridor'),null);
- assert.equal(regionalMusicZone('palancar','unavailable'),null);
- assert.equal(regionalMusicZone('future-region'),null);
+test('flight foley exposes no regional music playback',()=>{
+ const audio=new RegionalFlightAudio();
+ assert.equal(audio.updateMusic,undefined);
+ assert.equal(audio.snapshot().musicVoices,undefined);
 });
 
 test('wing markers cross only once as a native animation advances',()=>{
@@ -29,5 +25,4 @@ test('original takes are bounded, finite and deterministic',()=>{
   assert.ok(a.samples.some(s=>Math.abs(s)>.66));
   assert.ok(Math.abs(a.samples.at(-1))<.001);
  }
- assert.equal(buildRegionalMusic('unknown'),null);
 });
