@@ -1,0 +1,22 @@
+/* Layout only: original action buttons, state owners, input events, and UI-A palette. */
+#quick-menu .mobile-hud-toggle{display:none}
+body.input-mobile #quick-menu:not([hidden]) .mobile-hud-toggle{display:inline-block}
+body.input-mobile #quick-menu .quick-actions>button:not(.mobile-hud-toggle),
+body.input-mobile #quick-menu .local-shortcuts{display:none!important}
+body.input-mobile #quick-menu .quick-actions{margin-left:auto;pointer-events:none}
+body.input-mobile #quick-menu .mobile-hud-toggle{min-width:58px;min-height:44px;pointer-events:auto}
+body.input-mobile #quick-dialog.mobile-menu-panel{width:min(380px,calc(100vw - 24px))}
+body.input-mobile .mobile-menu-items{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body.input-mobile .mobile-menu-items button{min-height:44px}
+body.input-mobile .mobile-menu-items .mobile-menu-tools{grid-column:1/-1}
+body.input-mobile #mobile-controls .touch-actions{pointer-events:none;grid-template-columns:repeat(2,minmax(52px,auto));gap:6px}
+body.input-mobile #mobile-controls .touch-actions button{min-height:44px;pointer-events:auto}
+body.input-mobile:not([data-mobile-tools]):not([data-mobile-combat]):not([data-mobile-mounted]) :is(#run-hold,#jump-tap,#attack-tap,#guard-hold,#dodge-tap,#stow-tap,#recall-tap){display:none!important}
+body.input-mobile:not([data-mobile-tools]):not([data-mobile-mounted]):not([data-mobile-mount-near]) #mount-tap{display:none!important}
+body.input-mobile[data-mobile-combat]:not([data-mobile-tools]):not([data-mobile-mounted]) :is(#run-hold,#jump-tap,#recall-tap,#stow-tap){display:none!important}
+body.input-mobile[data-mobile-mounted] :is(#guard-hold,#dodge-tap,#stow-tap,#recall-tap){display:none!important}
+body.input-mobile[data-mobile-mount-near]:not([data-mobile-tools]):not([data-mobile-combat]):not([data-mobile-mounted]) #mount-tap,
+body.input-mobile #interact-tap{grid-column:1/-1}
+body.input-mobile[data-mobile-mounted] #mount-tap{grid-column:1/-1;order:-1}
+
+body.input-mobile[data-mobile-menu-locked] #quick-menu .mobile-hud-toggle{display:none!important}

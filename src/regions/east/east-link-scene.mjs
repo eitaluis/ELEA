@@ -5,7 +5,7 @@ import {createEastLink,createEastLinkStream} from "./east-link.mjs?v=forest-grov
 import {createNearbyGroundCover} from "../../core/nearby-ground-cover.mjs?v=east-cover-qa-v1";
 import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity} from "./plains-cover.mjs?v=east-horizon-qa-v1";
 import {PLAINS_LENGTH,PLAINS_STEP} from "./northern-plains.mjs?v=plains-exit-qa-v1";
-import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=boot-decorative-rock-v17-20261211-therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-ristvak-summit-v1-20261204-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210";
+import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=boot-decorative-rock-v17-20261211-therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-ristvak-summit-v1-20261204-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-elea-mobile-v19-20261211a";
 import {extendedHeightAt as forestHeight,interiorHeightAt,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=osilon-site-qa-v1-osilon-pack-a-qa-v1";
 import {FOREST_ORIGIN,FOREST_BOUNDS,FOREST_QA_BOUNDS} from "./du-weldenvarden-west/region-definition.mjs?v=osilon-site-qa-v1";
 const inside=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];

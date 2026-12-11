@@ -9,13 +9,14 @@ try{
  await page.goto("http://127.0.0.1:8765/",{waitUntil:"domcontentloaded"});
  await page.evaluate(async()=>{
   document.querySelector("#loading")?.classList.add("is-hidden");
+  document.body.classList.toggle("input-mobile",matchMedia("(pointer:coarse)").matches);
   const {bindQuickMenu}=await import("/src/ui/quick-menu.js");
   const entries=Array.from({length:80},(_,i)=>({key:i+1,id:"qa-"+i,label:"Destino "+(i+1)+" — nome longo para teste de quebra de linha",regionLabel:"Região QA "+(Math.floor(i/10)+1)}));
   window.__placesQA={last:null};
   window.__placesQA.menu=bindQuickMenu({input:{reset(){},mobile:matchMedia("(pointer:coarse)").matches},inventory:{},canOpen:()=>true,destinations:()=>entries,travel:key=>{window.__placesQA.last=key;return true;}});
   window.__placesQA.menu.show();
  });
- const open=async()=>{if(mobile)await page.locator('[data-quick="places"]').tap();else await page.keyboard.press("KeyO");await page.locator("#quick-dialog[open].places-panel").waitFor();};
+ const open=async()=>{if(mobile){await page.locator('[data-quick="mobile-menu"]').tap();await page.locator("#quick-dialog").getByRole("button",{name:"Locais",exact:true}).tap();}else await page.keyboard.press("KeyO");await page.locator("#quick-dialog[open].places-panel").waitFor();};
  const measure=()=>page.evaluate(()=>{const d=document.querySelector("#quick-dialog"),c=document.querySelector("#quick-content"),h=d.querySelector(".quick-heading"),last=c.querySelector(".region-items button:last-child");const rect=e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height};};return {viewport:{width:innerWidth,height:innerHeight},dialog:rect(d),header:rect(h),close:rect(document.querySelector("#quick-close")),content:rect(c),scrollHeight:c.scrollHeight,clientHeight:c.clientHeight,scrollTop:c.scrollTop,dialogScroll:d.scrollTop,overflow:getComputedStyle(c).overflowY,count:c.querySelectorAll(".region-items button").length};});
  for(const viewport of mobile?[{width:844,height:390},{width:667,height:320}]:[{width:1280,height:720},{width:1024,height:480},{width:800,height:300}]){
   await page.setViewportSize(viewport);

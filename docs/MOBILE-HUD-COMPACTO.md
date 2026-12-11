@@ -1,0 +1,6 @@
+# HUD compacto em celular — V18
+- Escopo: layout/input visível sem novas mecânicas, arte, regiões, animações, modelos ou permissões de sessão. Botões e estilo são os já usados pelo ELEA; isso não representa uma interpretação nova do livro.
+- A pé: direcional fixo, **Menu** (Mapa, Locais, Inventário e Controles) e ação contextual quando existe alvo. **Mostrar correr, pular e ações extras** restaura as ações atualmente permitidas ao jogador. Abrir a caixa usa o mesmo comportamento de pausa e restauração de foco da UI existente.
+- Os botões de defesa/esquiva/ataque aparecem durante as situações em que o runtime detecta combate, respeitando a disponibilidade individual. Na montaria ficam acelerar, subir, descer e o botão grande de pouso/saída, preservando as fases e seus rótulos. Acesso ao mapa em solo montado e as restrições online permanecem.
+- Os hitboxes touch mantêm altura mínima de 44 px. HUD não modifica o arrasto da câmera nem recria os controles: as mesmas IDs, callbacks, captura de ponteiro e estado do runtime alimentam o layout. Desktop mantém os atalhos e painéis existentes.
+- Utilitário: testes DOM/Chrome de dois tamanhos paisagem, não QA gráfico do mundo nem teste de iPhone físico. Integração com outras mudanças e jogo 3D devem ser verificados antes de publicação.

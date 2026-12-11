@@ -7,7 +7,8 @@ import {createInteriorProps} from "./garrow-props.js?v=mobile-renderer-2-integra
 export function buildCarvahallArchitecture(THREE, root, materials, notify, heightAt = () => 0, renderer = null, {fireFixtures,firePreview=false,mobile=false} = {}) {
   const groundAt = (x, z) => Number(heightAt(x, z)) || 0;
   const groundPoint = (x, z) => new THREE.Vector3(x, groundAt(x, z), z);
-  const geometries = [],staticBoxes=[];
+  const geometries = [],staticBoxes=[],immutableWindowGroups=new Set();
+  const mobileWindowQA=mobile&&typeof location!=="undefined"&&new URLSearchParams(location.search).get("mobileWindowQA")!=="0";
   const materialsOwned = [];
   const colliders = [];
   const interactables = [];
@@ -99,6 +100,11 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
     box(id + "-frame-right", 0.5, 0, 0, 0.12, 0.82, 0.18, materials.darkWood, group);
     box(id + "-mullion-v", 0, 0, 0.055, 0.055, 0.76, 0.08, materials.darkWood, group);
     box(id + "-mullion-h", 0, 0, 0.055, 0.98, 0.055, 0.08, materials.darkWood, group);
+    // Register only permanent opaque trim; no glass, hinges, lights or interaction meshes.
+    if(mobileWindowQA&&parent===root&&!INTERIOR_PREVIEW){
+      immutableWindowGroups.add(group);
+      staticBoxes.push(...group.children.filter(o=>o.material===materials.darkWood));
+    }
     return group;
   }
 
@@ -792,7 +798,7 @@ export function buildCarvahallArchitecture(THREE, root, materials, notify, heigh
   logs.castShadow = true; logs.receiveShadow = true;
   root.add(logs);
 
-  const staticBatch=mobile?makeStaticBoxBatches(THREE,root,staticBoxes):null;
+  const staticBatch=mobile?makeStaticBoxBatches(THREE,root,staticBoxes,{immutableParents:immutableWindowGroups}):null;
   const interiorProps=renderer?createInteriorProps(THREE,root,approvedFurniture,renderer,{mobile}):null;
   const decorUpdate = {
     update(dt, context = {}) {

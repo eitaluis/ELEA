@@ -1,3 +1,4 @@
+import {cellsForPlacement} from "./mobile-spatial-instances.mjs?v=elea-spatial-candidate-v1";
 import {createCliffSurface,buildCliffShell,floatGeometry} from "./igualda-cliff-composition.js?v=palancar-topology-cache-v1-20261202";
 import {PREPARED_BASE} from "./prepared-palancar.js";
 import {heightAt,riverX,riverHalfWidth,riverY,FALLS,slopeAt,roadX,UPPER_SITES,spineReliefActive} from "./topography-ristvak-v1.js";
@@ -67,6 +68,7 @@ export function groundedPlacement(p,size,scale,key,terrain=heightAt){
 }
 export async function loadApprovedLandscape(T,root,loader,mobile){
  const status={},models=[],instances=[],geometries=[],placements=assetPlacements();
+ const mobileSpatial=mobile&&typeof location!=="undefined"&&new URLSearchParams(location.search).get("mobileSpatialQA")!=="0";
  let faceSurface=null;
  // Low LOD for large silhouettes on both profiles, higher only on small local assets.
  const loadOne=async ([key,entry])=>{
@@ -88,17 +90,21 @@ export async function loadApprovedLandscape(T,root,loader,mobile){
    }
    const spots=placements[key].map(p=>groundedPlacement(p,size,key==="mountainside"?p.scale*Math.min(2.8,38/Math.max(size.x,size.z)):p.scale,key)).filter(Boolean),dummy=new T.Object3D();let triangles=0,parts=0;
    if(!spots.length)throw Error("No safely grounded placements");
+   const cells=cellsForPlacement(key,spots,{enabled:mobileSpatial});
    source.traverse(node=>{if(!node.isMesh||!node.geometry||node.isSkinnedMesh)return;parts++;
     const g=floatGeometry(T,node);g.translate(-center.x,-box.min.y,-center.z);owned.push(g);
-    const mesh=new T.InstancedMesh(g,node.material,spots.length);mesh.name=(key==="mountainside"?"Poly Haven ":"Tevy ")+entry.slug+" · "+key;
     triangles+=Math.floor((g.index?.count??g.attributes.position.count)/3);
-    mesh.receiveShadow=true;mesh.castShadow=key==="boulder"||key==="log"||key==="outcrop";
-    for(let i=0;i<spots.length;i++){const p=spots[i];dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.yaw,0);dummy.scale.setScalar(p.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}
-    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();batches.push(mesh);
+    for(const [cellIndex,cell] of cells.entries()){
+     const mesh=new T.InstancedMesh(g,node.material,cell.length);
+     mesh.name=(key==="mountainside"?"Poly Haven ":"Tevy ")+entry.slug+" · "+key+(cells.length>1?" · cell "+cellIndex:"");
+     mesh.receiveShadow=true;mesh.castShadow=key==="boulder"||key==="log"||key==="outcrop";
+     for(let i=0;i<cell.length;i++){const p=cell[i];dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.yaw,0);dummy.scale.setScalar(p.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}
+     mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();batches.push(mesh);
+    }
    });
    if(!parts||!triangles||triangles>(key==="mountainside"?65000:60000))throw Error("Invalid or unexpectedly heavy GLB");
    root.add(...batches);instances.push(...batches);geometries.push(...owned);models.push(source);
-   status[key]={...status[key],state:"loaded-runtime-validated-bounds",url,instances:spots.length,rejectedUnsupported:placements[key].length-spots.length,grounding:"actual GLB footprint and terrain sampler",trianglesPerModel:triangles,dimensions:size.toArray()};
+   status[key]={...status[key],state:"loaded-runtime-validated-bounds",url,instances:spots.length,rejectedUnsupported:placements[key].length-spots.length,grounding:"actual GLB footprint and terrain sampler",trianglesPerModel:triangles,dimensions:size.toArray(),renderCells:cells.length};
   }catch(e){root.remove(...batches);batches.forEach(m=>m.dispose?.());owned.forEach(g=>g.dispose());if(source)releaseModel(source);status[key]={state:"not-loaded",url,reason:String(e.message||e)};console.warn("Approved landscape",key,e);}
  };
  const entries=Object.entries(APPROVED_MODELS);if(mobile){for(const entry of entries)await loadOne(entry);}else await Promise.all(entries.map(loadOne));

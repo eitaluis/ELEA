@@ -1,3 +1,4 @@
+import {loadCarterGround,stepCarterGround} from "../core/eragon-carter-ground.mjs?v=20261211a";
 import {createBlackDragonRiderPose} from "./black-dragon-v6-seat.mjs?v=black-dragon-v6-solo-pilot-v5";
 import {advanceStackedVertical} from "../core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -39,6 +40,7 @@ export class EragonActor {
     this.activeAction = null;
     this.loadPromise = null;
     this.injury=injuryProfile(1);this.injuryPose=null;
+    this.carterGround=null;this.disposed=false;
   }
 
   async load(onProgress = null) {
@@ -99,8 +101,22 @@ export class EragonActor {
         else this.combatAnimation.install((await Promise.all(urls.map(u=>loadCombatClips(this.THREE,u)))).flat());
       }
       this.blackDragonRiderPose=createBlackDragonRiderPose(this.THREE,this);
+      const restGroundHips=model.getObjectByName("Hips")?.position.clone();
       this._setAnimation("Idle", 0);
       this.loaded = true;
+      if(this.rigCompatibility.ok&&restGroundHips){
+        loadCarterGround(this.THREE,model,restGroundHips).then(clips=>{
+          if(this.disposed)return;
+          for(const clip of clips){
+            const action=this.mixer.clipAction(clip);
+            if(clip.name==="carter-jump"||clip.name==="carter-land"){
+              action.setLoop(this.THREE.LoopOnce,1);action.clampWhenFinished=true;
+            }
+            this.actions.set(clip.name,action);
+          }
+          this.carterGround={air:false,landing:0,name:null};
+        }).catch(error=>console.warn("ELEA: movimentos do Carter indisponíveis; usando animações locais",error));
+      }
       this.loading = false;
       if (typeof onProgress === "function") onProgress("MODELO 3D DE ERAGON PRONTO", 1);
       return {
@@ -165,7 +181,10 @@ export class EragonActor {
   update(deltaSeconds, controls = {}, cameraYaw = 0, groundHeightAt = null, navigation = null) {
     this.navigationHandled=false;
     this.injuryPose?.clear();
-    if (!this.loaded || this.interactionLocked) return;
+    if (!this.loaded || this.interactionLocked) {
+      if(this.carterGround){this.carterGround.air=false;this.carterGround.landing=0;}
+      return;
+    }
     if(this.injury.dead){controls={axisX:0,axisY:0,sprint:false,jump:false};this.velocity.set(0,0,0);}
     const dt = Math.min(Math.max(deltaSeconds, 0), 0.05);
     const readGroundHeight = () => {
@@ -243,7 +262,14 @@ export class EragonActor {
     }
     const armedIdle=this.grounded&&!this.pose&&horizontalSpeed<=.1&&this.combatActor?.equipment?.id==="zarroc"?{key:"armed-idle",serial:"armed-idle",duration:null,loop:true}:null;
     const combatPlaying=this.combatAnimation?.sync(this.combatActor,this.combatTime||0,armedIdle);
+    if(this.carterGround)this.carterGround=stepCarterGround(this.carterGround,{
+      grounded:this.grounded,rising:this.verticalVelocity>0,blocked:combatPlaying||!!this.pose||this.injury.dead,
+      speed:horizontalSpeed,sprint:controls.sprint,dt
+    });
     if(combatPlaying){ /* semantic action owns mixer */ }
+    else if (this.carterGround?.name) {
+      this._setAnimation(this.carterGround.name);
+    }
     else if (this.pose) {
       this._setAnimation("Idle");
     } else if (horizontalSpeed > 0.1) {
@@ -251,12 +277,21 @@ export class EragonActor {
     } else {
       this._setAnimation("Idle");
     }
-    if(!combatPlaying)this.activeAction?.setEffectiveTimeScale(horizontalSpeed>.1?this.injury.cadence:1);
+    if(!combatPlaying&&this.activeAction){
+      const name=this.carterGround?.name;
+      // Match actual travelled speed without changing terrain/controls/acceleration.
+      const visualStride=name==="carter-walk"?1.34:name==="carter-run"?3.12:0;
+      const jumpScale=name==="carter-jump"?1.12:1;
+      const cadence=visualStride?Math.min(1.4,Math.max(.38,horizontalSpeed/visualStride))
+        :name?jumpScale:horizontalSpeed>.1?this.injury.cadence:1;
+      this.activeAction.setEffectiveTimeScale(cadence);
+    }
     this.mixer?.update(dt);
     if(!combatPlaying&&this.grounded&&!this.pose&&!this.injury.dead)this.injuryPose?.apply(this.injury.bend,dt);else this.injuryPose?.reset();
   }
 
   dispose() {
+    this.disposed=true;
     this.injuryPose?.reset();
     this.scene.remove(this.root);
     this.mixer?.stopAllAction();

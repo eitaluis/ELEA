@@ -9,6 +9,7 @@ import {buildLivingIdle} from "./saphira-idle.mjs?v=saphira-living-idle-20261202
 // H12 is an approved candidate for integration, not a final actor or collision rig.
 import {nativeFlightClip,nativeFlightPoseClip,nativeRecallConfig,recallVisualMode} from "./saphira-motion.js?v=saphira-flight-assist-pilot-v1-20261203";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {makePrivateMobileImages} from "../core/private-mobile-image-import.mjs?v=saphira-v7-limited-decode-qa1";
 import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {validateLocalGlb,findPreviewPlacement} from "./saphira-local-preview.js?v=black-dragon-v7-local-qa-v1";
@@ -51,8 +52,12 @@ export async function loadNativeSaphira(THREE,{invite,mobile,variant,expectedVer
  if(candidate){const hash=await crypto.subtle.digest("SHA-256",bytes);const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");if(hex!==candidate.sha256||description.skins[0].joints.length!==candidate.joints)throw Error("Modelo "+candidate.version+" incompatível.");}
  const version=candidate?.version||"H12";
  if(expectedVersion&&version!==expectedVersion)throw Error("Versão de Saphira diferente do servidor. Recarregue o jogo.");
- const gltf=await new GLTFLoader().parseAsync(bytes,""),base=gltf.scene;
- const textureBudget=mobile?limitModelTextures(base,1024):null;
+ const loader=new GLTFLoader();
+ const staged=mobile&&isV7&&new URLSearchParams(globalThis.location?.search).get("mobilePrivateImageQA")!=="0"?makePrivateMobileImages({THREE,cap:1024}):null;
+ if(staged)loader.register(parser=>{parser.textureLoader=staged.loader;return {name:"ELEA_PRIVATE_V7_MOBILE_IMAGE_IMPORT"};});
+ const gltf=await loader.parseAsync(bytes,""),base=gltf.scene;
+ if(staged&&(staged.stats.failed||staged.stats.decoded!==2)){releaseShared(base);throw Error("Texturas da Saphira não carregaram. O modelo original foi preservado.");}
+ const textureBudget=mobile?{...limitModelTextures(base,1024),...(staged?{privateImageImport:{...staged.stats}}:{})}:null;
  const clip=gltf.animations.find(a=>a.name===(candidate?.idle||CLIP));
  let boneCount=0,meshCount=0,disposed=false;
  base.traverse(o=>{if(o.isBone)boneCount++;if(o.isMesh){meshCount++;o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;}});

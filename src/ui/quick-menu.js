@@ -1,3 +1,4 @@
+import {appendMobileMenu} from "./mobile-hud.mjs?v=mobile-hud-v1";
 import {inventoryActions} from "../core/rider-inventory-catalog.mjs?v=inventory-shared-v1-20261203-torch-v1";
 import {createRegionalMap,destinationLabel} from "./regional-map.mjs?v=map-directory-v1-20261203-map-atlas-v2-20261203-map-atlas-frames-v3-20261203-map-solo-qa-v4-20261203-east-walk-trace-v1";
 import {shortcutLabel} from "../core/test-travel.js?v=palancar-south-0965e35";
@@ -15,7 +16,9 @@ export function bindQuickMenu({input,inventory,canOpen,destinations,travel,regio
     dialog.classList.toggle("places-panel",active==="places");
     dialog.classList.toggle("inventory-panel",active==="inventory");
     dialog.classList.toggle("controls-panel",active==="controls");
-    if(active==="map"){title.textContent="Mapa e locais";map.mount(content);}
+    dialog.classList.toggle("mobile-menu-panel",active==="mobile-menu");
+    if(active==="mobile-menu"){title.textContent="Menu";appendMobileMenu({document,content,canOpen,open:which=>open(which,trigger),close});}
+    else if(active==="map"){title.textContent="Mapa e locais";map.mount(content);}
     else if(active==="inventory"){
       const s=inventory.snapshot();
       const isWeapon=x=>["sword","bow","knife"].includes(x.slot);

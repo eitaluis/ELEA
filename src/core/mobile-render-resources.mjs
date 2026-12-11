@@ -10,10 +10,10 @@ export function uniqueGeometryBytes(root){
  return {bytes,meshes};
 }
 // Only explicitly registered immutable boxes. Exact dimensions, transforms and UVs.
-export function makeStaticBoxBatches(T,root,boxes,{cellSize=24}={}){
+export function makeStaticBoxBatches(T,root,boxes,{cellSize=24,immutableParents=new Set()}={}){
  root.updateMatrixWorld(true);const inverse=new T.Matrix4().copy(root.matrixWorld).invert(),buckets=new Map(),meshes=[];
  for(const o of boxes){
-  if(!o.isMesh||!o.visible||o.parent!==root||o.geometry?.type!=="BoxGeometry"||Array.isArray(o.material)||o.material.transparent||o.material.onBeforeCompile!==T.Material.prototype.onBeforeCompile)continue;
+  if(!o.isMesh||!o.visible||!(o.parent===root||(o.parent?.parent===root&&immutableParents.has(o.parent)&&o.parent.visible))||o.geometry?.type!=="BoxGeometry"||Array.isArray(o.material)||o.material.transparent||o.material.onBeforeCompile!==T.Material.prototype.onBeforeCompile)continue;
   const p=o.geometry.parameters;if(!p||p.widthSegments!==1||p.heightSegments!==1||p.depthSegments!==1)continue;
   const matrix=new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld);const position=new T.Vector3().setFromMatrixPosition(matrix);
   const key=[o.material.uuid,Math.floor(position.x/cellSize),Math.floor(position.z/cellSize),o.castShadow,o.receiveShadow].join(":");
@@ -24,7 +24,7 @@ export function makeStaticBoxBatches(T,root,boxes,{cellSize=24}={}){
   if(list.length<2)continue;
   const first=list[0].o,mesh=new T.InstancedMesh(geometry,first.material,list.length);
   mesh.name="ELEA static architecture batch";mesh.castShadow=first.castShadow;mesh.receiveShadow=first.receiveShadow;
-  list.forEach(({o,matrix,p},i)=>{scale.makeScale(p.width,p.height,p.depth);mesh.setMatrixAt(i,matrix.multiply(scale));root.remove(o);originals++;});
+  list.forEach(({o,matrix,p},i)=>{scale.makeScale(p.width,p.height,p.depth);mesh.setMatrixAt(i,matrix.multiply(scale));o.removeFromParent();originals++;});
   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();root.add(mesh);meshes.push(mesh);
  }
  return {snapshot:()=>({originals,batches:meshes.length,savedCalls:originals-meshes.length}),dispose(){for(const mesh of meshes){root.remove(mesh);mesh.dispose();}geometry.dispose();}};

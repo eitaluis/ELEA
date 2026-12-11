@@ -22,7 +22,8 @@ try{
    await page.waitForFunction(()=>window.ELEA_RUNTIME?.renderDiagnostics.snapshot().entryFrames>=4,null,{timeout:180000});
    await page.locator("#move-pad").tap({timeout:30000});
    await page.waitForFunction(()=>window.ELEA_RUNTIME?.renderDiagnostics.snapshot().entryFrames>=60,null,{timeout:90000});
-   await page.locator('button[data-quick="map"]').tap({timeout:30000});
+   await page.locator('button[data-quick="mobile-menu"]').tap({timeout:30000});
+   await page.locator("#quick-dialog").getByRole("button",{name:"Mapa",exact:true}).tap({timeout:30000});
    await page.locator(".regional-map-canvas[data-map-revision='atlas-v4']").waitFor({timeout:30000});
    await page.getByRole("button",{name:"Atlas",exact:true}).tap();
    if(await page.locator(".regional-map-canvas").getAttribute("data-map-view")!=="atlas")throw Error("Mobile atlas not rendered");

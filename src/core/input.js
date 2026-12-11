@@ -12,6 +12,8 @@ export class InputController {
     this.interactPulse = false;this.mountPulse=false;
     this.lookX = 0;
     this.lookY = 0;
+    this.touchLookX=0;this.touchLookY=0;
+    this.groundLookMode=true;this.lookFinger=null;
     this.mobile = window.matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints > 0 && window.matchMedia("(any-hover: none)").matches);
     this.movePointer = null;
     this.lookPointer = null;
@@ -103,8 +105,47 @@ export class InputController {
 
     ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => pad?.addEventListener(type, event => { if (event.pointerId === this.movePointer) resetPad(); }));
 
+    // On foot, prefer an independent native touch ID for camera. A secondary
+    // touch can lose Pointer Events ownership on mobile while the stick is held.
+    // The original Pointer Events path remains entirely intact when mounted.
+    const nativeGround=()=>this.mobile&&this.groundLookMode&&
+      (typeof window.TouchEvent==="function"||"ontouchstart" in window);
+    const inGroundLookHalf=x=>!this.mobile||!this.groundLookMode||x>=window.innerWidth*.5;
+    const addGroundTouch=(dx,dy)=>{this.touchLookX+=dx;this.touchLookY+=dy;};
+    look?.addEventListener("touchstart",event=>{
+      if(!this.enabled||!nativeGround()||this.lookFinger)return;
+      for(let i=0;i<event.changedTouches.length;i++){
+        const finger=event.changedTouches[i];
+        if(!inGroundLookHalf(finger.clientX)||(finger.target&&finger.target!==look&&!look.contains(finger.target)))continue;
+        this.lookFinger={id:finger.identifier,x:finger.clientX,y:finger.clientY};
+        if(event.cancelable)event.preventDefault();
+        break;
+      }
+    },{passive:false});
+    window.addEventListener("touchmove",event=>{
+      const active=this.lookFinger;
+      if(!this.enabled||!nativeGround()||!active)return;
+      for(let i=0;i<event.changedTouches.length;i++){
+        const finger=event.changedTouches[i];
+        if(finger.identifier!==active.id)continue;
+        addGroundTouch(finger.clientX-active.x,finger.clientY-active.y);
+        active.x=finger.clientX;active.y=finger.clientY;
+        if(event.cancelable)event.preventDefault();
+        break;
+      }
+    },{passive:false});
+    const finishTouchLook=event=>{
+      if(!this.lookFinger)return;
+      for(let i=0;i<event.changedTouches.length;i++){
+        const finger=event.changedTouches[i];
+        if(finger.identifier===this.lookFinger.id){this.lookFinger=null;break;}
+      }
+    };
+    for(const event of ["touchend","touchcancel"])window.addEventListener(event,finishTouchLook,{passive:true});
+
     look?.addEventListener("pointerdown", (event) => {
-      if (!this.enabled || this.lookPointer !== null) return;
+      if (!this.enabled || this.lookPointer !== null ||
+          (event.pointerType==="touch"&&nativeGround()) || !inGroundLookHalf(event.clientX)) return;
       event.preventDefault();
       this.lookPointer = event.pointerId;
       this.lastLookX = event.clientX;
@@ -115,8 +156,9 @@ export class InputController {
     look?.addEventListener("pointermove", (event) => {
       if (event.pointerId !== this.lookPointer) return;
       event.preventDefault();
-      this.lookX += event.clientX - this.lastLookX;
-      this.lookY += event.clientY - this.lastLookY;
+      const dx=event.clientX-this.lastLookX,dy=event.clientY-this.lastLookY;
+      if(this.mobile&&this.groundLookMode&&event.pointerType==="touch")addGroundTouch(dx,dy);
+      else {this.lookX+=dx;this.lookY+=dy;}
       this.lastLookX = event.clientX;
       this.lastLookY = event.clientY;
     });
@@ -168,6 +210,7 @@ export class InputController {
     this.guardTouch=null;this.guardMouse=this.dodgePulse=this.recallPulse=this.stowPulse=this.mountPulse=false;
     document.getElementById("guard-hold")?.setAttribute("aria-pressed","false");
     this.movePointer = this.lookPointer = null;
+    this.lookFinger=null;this.touchLookX=this.touchLookY=0;
     const thumb = document.getElementById("move-thumb");
     if (thumb) thumb.style.transform = "translate(0,0)";
     document.getElementById("run-hold")?.setAttribute("aria-pressed", "false");
@@ -181,6 +224,23 @@ export class InputController {
 
   requestPointerLock(canvas) {
     if (!this.mobile && canvas?.requestPointerLock) canvas.requestPointerLock();
+  }
+
+  setGroundLookMode(ground) {
+    if(this.groundLookMode===ground)return;
+    this.groundLookMode=ground;
+    // A drag from the other mode never steers the new owner. This does not
+    // reset the joystick or change either mounted/ground movement authority.
+    this.lookFinger=null;this.lookPointer=null;
+    this.lookX=this.lookY=this.touchLookX=this.touchLookY=0;
+  }
+
+  consumeGroundLook() {
+    const mouse=this.consumeLook();
+    const gesture={yaw:-(mouse.x*.0026+this.touchLookX*.006),
+      pitch:mouse.y*.0021+this.touchLookY*.004};
+    this.touchLookX=this.touchLookY=0;
+    return gesture;
   }
 
   consumeLook() {
