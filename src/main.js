@@ -210,9 +210,14 @@ const vitalsHud = new VitalsHud(document.getElementById("vitals-hud"),document.g
 const interactions = new InteractionSystem({
   promptElement: document.getElementById("interaction-prompt"),
   onAvailabilityChange: (available, target) => {
-    input.setInteractionAvailable(available);
+    // The dedicated touch control already presents the flight pilot's stage
+    // (mount, land, or leave). Keep the prompt and desktop interaction alive.
+    const dedicatedMountTarget = input.mobile && (target?.id === "flight-pilot-mount-near" ||
+      target?.id === "flight-pilot-land" || target?.id === "flight-pilot-dismount");
+    const showTouchInteraction = available && !dedicatedMountTarget;
+    input.setInteractionAvailable(showTouchInteraction);
     const button = document.getElementById("interact-tap");
-    if (button) button.textContent = available ? (target?.shortLabel || "INTERAGIR") : "INTERAGIR";
+    if (button) button.textContent = showTouchInteraction ? (target?.shortLabel || "INTERAGIR") : "INTERAGIR";
   }
 });
 const collisionWorld = new CollisionWorld();
