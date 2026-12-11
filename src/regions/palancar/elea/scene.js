@@ -3,7 +3,7 @@ import {roadX,riverX,REGION_BOUNDS} from "./modules/topography-ristvak-v1.js";
 import {buildUtgardReview} from "./modules/utgard-review.js?v=utgard-view-v2-20261202-ristvak-summit-v1-20261204";
 import { CARVAHALL_AUTUMN } from "./modules/autumn.js?v=forest-cover-parity-v1";
 import { CARVAHALL_AUDIO_PROFILE } from "./audio-profile.js?v=palancar-topology-cache-v1-20261202";
-import { buildCarvahallBlockout } from "./modules/settlement.js?v=therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210";
+import { buildCarvahallBlockout } from "./modules/settlement.js?v=therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-mobile-view-stream-v13-20261210-boot-decorative-rock-v17-20261211";
 import { CARVAHALL_NPC_POPULATION } from "./npc-population.js?v=therinsford-stable-v3-20261203-fire-contact-pilot1-therinsford-homes-v1-20261204";
 
 export async function createEleaScene(context) {
@@ -14,7 +14,7 @@ export async function createEleaScene(context) {
   const root = new THREE.Group();
   root.name = "Carvahall · vila modular original";
   worldRoot.add(root);
-  const local = await buildCarvahallBlockout(THREE, root, context.notify || (() => {}), context.renderer || null, context.onProgress || (() => {}), worldRoot, {lowMemory:context.lowMemory,fireFixtures:context.fireFixtures,firePreview:context.firePreview});
+  const local = await buildCarvahallBlockout(THREE, root, context.notify || (() => {}), context.renderer || null, context.onProgress || (() => {}), worldRoot, {lowMemory:context.lowMemory,fireFixtures:context.fireFixtures,firePreview:context.firePreview,deferRocks:context.deferDecorativeAssets,skipSky:context.skipHdrMetadata});
 
   const utgard=buildUtgardReview(THREE,root,local.heightAt,local.walkableSurfaces[0].bounds,context.renderer||null,!!context.interiorPreview);
   local.assetStatus.utgard=utgard.status;
@@ -40,6 +40,7 @@ export async function createEleaScene(context) {
     mapFeatures:[{kind:"water",points:[...Array.from({length:241},(_,i)=>{const z=-2200+(REGION_BOUNDS[3]+2200)*i/240;return [riverX(z),z];}),...plains.riverPoints.slice(1)]},{kind:"road",points:[...Array.from({length:241},(_,i)=>{const z=-130+(REGION_BOUNDS[3]+130)*i/240;return [roadX(z),z];}),...plains.roadPoints.slice(1)]}],
     assetStatus: local.assetStatus,
     sharedLandscapeAssets:local.sharedLandscapeAssets,
+    startDeferredDecorativeAssets:local.startDeferredDecorativeAssets,
     plains:local.plains,
     // Explicit offline diagnostics only; no destination or landing registration.
     surveySummitLanding:radius=>scanRistvakLanding(local.heightAt,local.walkableSurfaces[0].bounds,utgard.status.survey,{radius,searchRadius:320,grid:8,drop:180}),

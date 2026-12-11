@@ -68,3 +68,32 @@ test("mobile geometry pressure lowers range, not resolution, while sustained fas
  assert.equal(p.snapshot().far,MOBILE_RENDER_PROFILE.minFar);
  assert(p.snapshot().ratio>MOBILE_RENDER_PROFILE.pixelRatio);
 });
+
+import {loadPolyHavenEnvironment,prefetchPolyHavenMetadata,APPROVED_POLYHAVEN,bankRockBuckets} from "../src/regions/palancar/elea/modules/polyhaven.js";
+test("safe solo defers optional rock metadata and model, while other surfaces settle before entry",async()=>{
+ const nativeFetch=globalThis.fetch,calls=[];
+ globalThis.fetch=async url=>{const id=url.split("/").at(-1);calls.push(id);return{ok:true,json:async()=>({})};};
+ try{
+  const opts={skipSky:true,deferRocks:true},root={remove(){}};
+  const metadata=prefetchPolyHavenMetadata(opts);
+  const result=await loadPolyHavenEnvironment({},root,{},"mobile",()=>{},metadata,opts);
+  assert.equal(result.status.sky,"not-requested-safe-graphics");
+  assert.equal(result.status.rocks,"deferred-decorative");
+  assert.deepEqual(calls,[APPROVED_POLYHAVEN.soil,APPROVED_POLYHAVEN.forest,APPROVED_POLYHAVEN.bank,APPROVED_POLYHAVEN.cliff]);
+  assert.equal(result.rocksLoaded,false);
+  assert.equal(await result.startDeferredRocks(),false);
+  assert.equal(await result.startDeferredRocks(),false);
+  assert.equal(calls.at(-1),APPROVED_POLYHAVEN.rocks);
+  assert.equal(calls.length,5);
+  assert.match(result.status.rocks,/fallback/);
+  result.dispose();
+ }finally{globalThis.fetch=nativeFetch;}
+});
+
+test("mobile subdivides riverbank batches without modifying or dropping rock placements",()=>{
+ const spots=[{x:-43,z:-1},{x:0,z:0},{x:32,z:35},{x:0,z:36},{x:2,z:120}];
+ assert.deepEqual(bankRockBuckets(spots,false),[spots]);
+ const buckets=bankRockBuckets(spots,true);
+ assert.deepEqual(buckets,[[spots[0]],[spots[1],spots[2]],[spots[3]],[spots[4]]]);
+ assert.deepEqual(buckets.flat(),spots);
+});

@@ -36,7 +36,7 @@ import { RiderInventory } from "./core/rider-inventory.js?v=inventory-shared-v1-
 import {mapDirectoryMetadata} from "./regions/map-directory.mjs?v=map-directory-v1-20261203-map-atlas-v2-20261203-map-atlas-frames-v3-20261203";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=ristvak-inspection-v1-20261204-east-walk-trace-v1-flight-map-v1-bge-v7";
 import {inspectionLevels} from "./core/interior-inspection.mjs?v=ristvak-inspection-v1-20261204";
-import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-east-walk-trace-v1-forest-depth-v2-ristvak-summit-v1-20261204-osilon-site-qa-v1-osilon-pack-a-qa-v1-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210";
+import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=boot-decorative-rock-v17-20261211-therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-east-walk-trace-v1-forest-depth-v2-ristvak-summit-v1-20261204-osilon-site-qa-v1-osilon-pack-a-qa-v1-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=saphira-flight-control-v2";
@@ -169,7 +169,7 @@ const firePreview=publicSolo&&!publicSaphira&&new URLSearchParams(location.searc
 const nativeGameRequired=privateGameExpected(location.href);
 const privateSolo=privateSoloRequested(location.href),privateV24=privateV24Requested(location.href);
 const deferResidentModels=mobileQuality&&(publicSolo||privateSolo)&&!interiorPreview&&!saphiraLocalQA;
-let residentHydration=null,residentHydrationComplete=!deferResidentModels;
+let residentHydration=null,residentHydrationComplete=!deferResidentModels,decorativeStarted=false;
 const assetBase=document.baseURI;
 const probeServer=(timeout=2500)=>fetch(new URL("./health",assetBase),{cache:"no-store",signal:AbortSignal.timeout(timeout)})
   .then(async response=>{if(!response.ok)return null;const data=await response.json();return data.protocol===1?data:null;}).catch(()=>null);
@@ -560,6 +560,8 @@ async function prepareWorld() {
       fireFixtures,
       firePreview,
       lowMemory:mobileQuality,
+      deferDecorativeAssets:deferResidentModels&&!eastPreview&&!eastLinkQA,
+      skipHdrMetadata:mobileDevice&&graphics.safe&&!eastPreview&&!eastLinkQA,
       extendForestQA:publicSolo&&(eastPreview||eastLinkQA),
       interiorPreview,
       player: eragon,
@@ -1142,6 +1144,10 @@ function animate() {
       deferredNpcStarted=true;
       bootJournal.mark("entry-deferred-npcs");
       npcs?.startDeferredVisuals();
+    }
+    if(deferResidentModels&&!decorativeStarted&&residentHydrationComplete&&entryElapsed>=6&&(audio.samplesReady()||entryElapsed>=8)&&city?.startDeferredDecorativeAssets){
+      decorativeStarted=true;
+      void city.startDeferredDecorativeAssets().catch(error=>console.warn("Decoração complementar:",error));
     }
     if(entryFrames===60||entryFrames%120===0)mobileResourceSnapshot=uniqueGeometryBytes(scene);
     if(entryFrames===60)bootJournal.mark("entry-stable-frames",{frames:renderedFrames,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures});
