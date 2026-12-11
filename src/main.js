@@ -37,7 +37,7 @@ import { RiderInventory } from "./core/rider-inventory.js?v=inventory-shared-v1-
 import {mapDirectoryMetadata} from "./regions/map-directory.mjs?v=map-directory-v1-20261203-map-atlas-v2-20261203-map-atlas-frames-v3-20261203";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=ristvak-inspection-v1-20261204-east-walk-trace-v1-flight-map-v1-bge-v7-mobile-hud-v1";
 import {inspectionLevels} from "./core/interior-inspection.mjs?v=ristvak-inspection-v1-20261204";
-import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=boot-decorative-rock-v17-20261211-therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-east-walk-trace-v1-forest-depth-v2-ristvak-summit-v1-20261204-osilon-site-qa-v1-osilon-pack-a-qa-v1-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-elea-mobile-v19-20261211a";
+import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=boot-decorative-rock-v17-20261211-therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-east-walk-trace-v1-forest-depth-v2-ristvak-summit-v1-20261204-osilon-site-qa-v1-osilon-pack-a-qa-v1-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-elea-mobile-v19-20261211b";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=saphira-flight-control-v2-mobile-ground-camera-v1";
@@ -45,7 +45,7 @@ import { WorldAudio } from "./core/world-audio.js?v=fauna-recordings-v2-20261204
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
-import { EragonActor } from "./player/eragon.js?v=mobile-renderer-2-integrated-20261203-v6-solo-pilot-v5-elea-mobile-v19-20261211a";
+import { EragonActor } from "./player/eragon.js?v=mobile-renderer-2-integrated-20261203-v6-solo-pilot-v5-elea-mobile-v19-20261211b";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=stacked-surfaces-v1-20261202";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=desktop-startup-v1-20261203-fire-contact-pilot1-mobile-responsiveness-v16";
@@ -785,7 +785,7 @@ startButton.addEventListener("click", async () => {
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       if(mobileQuality)setLoading(100,"PREPARANDO SAPHIRA","Carregando Saphira","Conferindo seu convite e carregando o dragão. A próxima etapa é abrir o mundo.");
       lobby.status(privateV24?"Carregando Saphira V24 · QA solo privado…":serverSaphiraVersion==="V24"?"Carregando Saphira V24…":serverSaphiraVersion==="BlackDragonV7"?"Carregando Saphira V7 · movimentos BGE · Dennis Haupt…":serverSaphiraVersion==="BlackDragonV6"?"Carregando Saphira Black Dragon V6 · Dennis Haupt…":"Carregando Saphira do servidor…");
-      nativeModule=await import("./player/saphira-native.js?v=saphira-bge-v7-sequence-qa-v2-elea-mobile-v19-20261211a");
+      nativeModule=await import("./player/saphira-native.js?v=saphira-bge-v7-sequence-qa-v2-elea-mobile-v19-20261211b");
       bootJournal.mark("native-saphira");
       const loaded=await loadCurrentPrivateSaphira({probe:()=>probeServer(65000),explicitVersion:privateV24?"V24":null,onVersion:version=>{serverSaphiraVersion=version;lobby.status("Carregando Saphira · "+version+"…");},load:version=>nativeModule.loadNativeSaphira(THREE,{invite:choice.invite,mobile:mobileQuality,assetBase,variant:privateV24?"V24":undefined,expectedVersion:version,qa:privateV24,allowV6Pilot:privateV6SoloPilot(location.href,choice),allowAssistQA:privateV6SoloPilot(location.href,choice)&&new URLSearchParams(location.search).get("mountAssistQA")==="1",allowSequenceQA:privateV6SoloPilot(location.href,choice)&&new URLSearchParams(location.search).get("mountSequenceQA")==="1",allowMotionQA:privateV6SoloPilot(location.href,choice)&&new URLSearchParams(location.search).get("motionQA")==="1"})});
       if(disposed){loaded.dispose();return;}

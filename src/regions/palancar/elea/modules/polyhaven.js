@@ -23,11 +23,11 @@ export function prefetchPolyHavenMetadata({skipSky=false,deferRocks=false}={}){r
 export async function loadPolyHavenEnvironment(T,root,renderer,quality,onProgress=()=>{},prefetched=null,{skipSky=false,deferRocks=false}={}){
  const status={},surfaceMaterials={},textures=[],geos=[],instances=[],models=[],metrics={},rockTemplates=[],detailBatches=[];let skyFile=null,disposed=false,rockLoad=null;const res=quality==="mobile"?"1k":"2k";
  const useRockDetail=quality==="mobile"&&typeof location!=="undefined"&&new URLSearchParams(location.search).get("mobileRockLODQA")!=="0";
- const cameraLocal=new T.Vector3();let lastBandUpdate=0;
+ let cameraLocal=null,lastBandUpdate=0;
  function update(camera,dt){
   if(!detailBatches.length||!camera?.isPerspectiveCamera)return;
   lastBandUpdate+=Math.max(0,dt||0);if(lastBandUpdate<.12)return;lastBandUpdate=0;
-  camera.getWorldPosition(cameraLocal);root.worldToLocal(cameraLocal);
+  cameraLocal??=new T.Vector3();camera.getWorldPosition(cameraLocal);root.worldToLocal(cameraLocal);
   const focalPx=Math.max(390,Number(globalThis.innerHeight)||0)*camera.zoom/(2*Math.tan(camera.fov*Math.PI/360));
   let farCount=0;
   for(const entry of detailBatches){

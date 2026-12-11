@@ -11,7 +11,7 @@ import {forestStatistics,FOREST_RANGE} from "./forest-layout.js?v=palancar-topol
 import {meadowSpots} from "./ground-cover.js?v=palancar-topology-cache-v1-20261202";
 import {PREPARED_BASE} from "./prepared-palancar.js";
 import {forestSpots} from "./forest-layout.js?v=palancar-topology-cache-v1-20261202";
-import {loadApprovedLandscape} from "./approved-landscape-assets.js?v=palancar-topology-cache-v1-20261202-elea-mobile-v19-20261211a";
+import {loadApprovedLandscape} from "./approved-landscape-assets.js?v=palancar-topology-cache-v1-20261202-elea-mobile-v19-20261211b";
 import {riverX,riverHalfWidth,roadX,heightAt as regionalHeight,slopeAt} from "./topography-ristvak-v1.js";
 import {createRuralField} from "./rural-layout.js?v=mobile-frame-v9-20261203";
 import {applyDryMeadowPalette,applyDryGrassLevels,makeInstancedLodField,meadowGrassURLs,createMeadowField} from "../../../../core/landscape-cover-assets.mjs?v=forest-cover-parity-v1";
