@@ -275,6 +275,7 @@ export class InputController {
       right: axisX > 0.08,
       axisX,
       axisY,
+      touchForward:Math.max(0,-this.moveY),
       sprint: down("ShiftLeft", "ShiftRight") || this.sprintTouch,
       jump: this.jumpPulse,
       attack: this.attackPulse,

@@ -40,12 +40,12 @@ import {inspectionLevels} from "./core/interior-inspection.mjs?v=ristvak-inspect
 import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=boot-decorative-rock-v17-20261211-therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-east-walk-trace-v1-forest-depth-v2-ristvak-summit-v1-20261204-osilon-site-qa-v1-osilon-pack-a-qa-v1-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-elea-mobile-v19-20261211b";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
-import { InputController } from "./core/input.js?v=saphira-flight-control-v2-mobile-ground-camera-v1";
+import { InputController } from "./core/input.js?v=saphira-flight-control-v2-mobile-ground-camera-v1-carter-ground-v2";
 import { WorldAudio } from "./core/world-audio.js?v=fauna-recordings-v2-20261204";
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
-import { EragonActor } from "./player/eragon.js?v=mobile-renderer-2-integrated-20261203-v6-solo-pilot-v5-elea-mobile-v19-20261211b";
+import { EragonActor } from "./player/eragon.js?v=mobile-renderer-2-integrated-20261203-v6-solo-pilot-v5-elea-mobile-v19-20261211b-carter-ground-v2";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=stacked-surfaces-v1-20261202";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=desktop-startup-v1-20261203-fire-contact-pilot1-mobile-responsiveness-v16";
@@ -1066,6 +1066,7 @@ function animate() {
     if(isOnline()&&controls.stow&&(inventory.owned||inventory.torchEquipped)&&inventory.canManage())void Promise.resolve(inventory.torchEquipped?inventory.setTorchEquipped(false):inventory.setEquipped(!inventory.equipped)).catch(error=>showNotice(error.message));
     if(controls.recall)recallSaphira();
     eragon.combatActor=localCombat?.ended&&ca?.mode!=="dead"?null:ca||null;eragon.combatTime=localCombat?.time||0;
+    eragon.setSprintArmed(inventory.equipped||!!ca?.equipment);
     if(ca&&!localCombat.ended&&(ca.pending||ca.motion||localCombat.animationLocked(ca))){controls.axisX=0;controls.axisY=0;controls.sprint=false;controls.jump=false;eragon.velocity.set(0,0,0);}
     const roomBeforeMove=roomAt(city?.interiorZones,eragon.root.position);
     eragon.setHealthRatio(selectedRider==="eragon"?vitals.ratio("eragon"):1);
@@ -1312,6 +1313,7 @@ window.ELEA_RUNTIME = {
   inventory:{snapshot:()=>inventory.snapshot(),attachmentDiagnostics:()=>inventory.attachmentDiagnostics()},
   equipmentDiagnostics:{snapshot:()=>equipment?.snapshot()||[]},
   companionDiagnostics:{snapshot:()=>({...(recall?.snapshot()||{}),defense:defense?.snapshot()||null})},
+  locomotionDiagnostics:{snapshot:()=>({pack:eragon.carterPackStatus,clip:eragon.activeAction?.getClip().name||null,armed:eragon.sprintArmed})},
   combatDiagnostics:{snapshot:()=>({enabled:reactiveActive(),state:combat?.snapshot()||null,eragonRig:eragon.rigCompatibility||null,eragonClips:eragon.combatAnimation?.snapshot()||null})},
   flightDiagnostics:{snapshot:()=>({...guidedFlight.snapshot(),access:mountAccess?.()||{reason:"No mounted pilot installed",version:nativeSaphiraInstance?.capabilities.version||null},mounted:mountedFlightPilot?.snapshot()||null,mountedProxy:!nativeSaphiraInstance?mountedFlightPilot?.snapshot()||null:null})},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position,lookAt})=>({key,id,label,position:[...position],...(lookAt?{lookAt:[...lookAt]}:{})})),jump:requestTestJump},

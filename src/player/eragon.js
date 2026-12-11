@@ -1,4 +1,4 @@
-import {loadCarterGround,stepCarterGround} from "../core/eragon-carter-ground.mjs?v=20261211a";
+import {analogSprintBlend,CarterGait,decodeCarterGround,fetchCarterGround,stepCarterGround} from "../core/eragon-carter-ground.mjs?v=20261211b";
 import {createBlackDragonRiderPose} from "./black-dragon-v6-seat.mjs?v=black-dragon-v6-solo-pilot-v5";
 import {advanceStackedVertical} from "../core/stacked-surfaces.js?v=stacked-surfaces-v1-20261202";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -40,7 +40,7 @@ export class EragonActor {
     this.activeAction = null;
     this.loadPromise = null;
     this.injury=injuryProfile(1);this.injuryPose=null;
-    this.carterGround=null;this.disposed=false;
+    this.carterGround=null;this.carterGait=null;this.carterPackStatus="loading";this.disposed=false;
   }
 
   async load(onProgress = null) {
@@ -48,6 +48,7 @@ export class EragonActor {
     this.loading = true;
     this.loadPromise = (async () => {
       if (typeof onProgress === "function") onProgress("CARREGANDO MODELO 3D DE ERAGON", 0.15);
+      const groundPack=fetchCarterGround().catch(error=>({error}));
       const loader = new GLTFLoader();
       let gltf;
       try{gltf=await loader.loadAsync(ERAGON_MODEL_URL);}catch(error){throw Error("Eragon GLB: "+String(error?.message||error),{cause:error});}
@@ -102,12 +103,14 @@ export class EragonActor {
       }
       this.blackDragonRiderPose=createBlackDragonRiderPose(this.THREE,this);
       const restGroundHips=model.getObjectByName("Hips")?.position.clone();
-      this._setAnimation("Idle", 0);
-      this.loaded = true;
-      if(this.rigCompatibility.ok&&restGroundHips){
-        loadCarterGround(this.THREE,model,restGroundHips).then(clips=>{
-          if(this.disposed)return;
-          for(const clip of clips){
+      // Request during GLB load and finish initializing before the first
+      // movement frame. A bounded fetch failure remains a playable fallback.
+      try{
+        if(!this.rigCompatibility.ok||!restGroundHips)throw Error("incompatible Eragon skeleton");
+        const data=await groundPack;
+        if(data.error)throw data.error;
+        if(!this.disposed){
+          for(const clip of decodeCarterGround(this.THREE,model,data,restGroundHips)){
             const action=this.mixer.clipAction(clip);
             if(clip.name==="carter-jump"||clip.name==="carter-land"){
               action.setLoop(this.THREE.LoopOnce,1);action.clampWhenFinished=true;
@@ -115,8 +118,15 @@ export class EragonActor {
             this.actions.set(clip.name,action);
           }
           this.carterGround={air:false,landing:0,name:null};
-        }).catch(error=>console.warn("ELEA: movimentos do Carter indisponíveis; usando animações locais",error));
+          this.carterGait=new CarterGait(this.actions);
+          this.carterPackStatus="carter-v2";
+        }
+      }catch(error){
+        this.carterPackStatus="native-fallback";
+        console.warn("ELEA: movimentos do Carter indisponíveis; usando animações locais",error);
       }
+      this._setAnimation(this.carterGait?"carter-idle":"Idle",0);
+      this.loaded = true;
       this.loading = false;
       if (typeof onProgress === "function") onProgress("MODELO 3D DE ERAGON PRONTO", 1);
       return {
@@ -138,7 +148,7 @@ export class EragonActor {
   _setAnimation(name, fadeSeconds = 0.18) {
     if (!this.mixer) return;
     const next = this.actions.get(String(name || "").toLowerCase());
-    if (!next || next === this.activeAction) return;
+    if(!next||next===this.activeAction)return;
     if (this.activeAction) this.activeAction.fadeOut(fadeSeconds);
     next.reset();
     next.enabled = true;
@@ -156,7 +166,7 @@ export class EragonActor {
     // This export contains Idle/Walk/Run only. Sitting and lying poses remain
     // tracked by the global interaction system but need dedicated clips later.
     this.pose = pose === "sit" ? "sit" : pose === "lieDown" ? "lieDown" : null;
-    if (this.pose) this._setAnimation("Idle");
+    if(this.pose){this.carterGait?.release(this.activeAction);this._setAnimation("Idle");}
   }
 
   attack() {
@@ -183,6 +193,7 @@ export class EragonActor {
     this.injuryPose?.clear();
     if (!this.loaded || this.interactionLocked) {
       if(this.carterGround){this.carterGround.air=false;this.carterGround.landing=0;}
+      this.carterGait?.release(this.activeAction);
       return;
     }
     if(this.injury.dead){controls={axisX:0,axisY:0,sprint:false,jump:false};this.velocity.set(0,0,0);}
@@ -217,7 +228,8 @@ export class EragonActor {
     }
 
     const moving = magnitude > 0.025;
-    const speed = (controls.sprint ? this.runSpeed : this.walkSpeed)*this.injury.speed;
+    const touchSprint=this.carterGait&&this.injury.speed>=.999?analogSprintBlend(controls.touchForward):0;
+    const speed=(controls.sprint?this.runSpeed:this.walkSpeed+(this.runSpeed-this.walkSpeed)*touchSprint)*this.injury.speed;
     const blend = 1 - Math.exp(-(moving ? 8.2 : 5.4) * dt);
     this.velocity.x += ((moving ? dirX * speed * magnitude : 0) - this.velocity.x) * blend;
     this.velocity.z += ((moving ? dirZ * speed * magnitude : 0) - this.velocity.z) * blend;
@@ -262,29 +274,25 @@ export class EragonActor {
     }
     const armedIdle=this.grounded&&!this.pose&&horizontalSpeed<=.1&&this.combatActor?.equipment?.id==="zarroc"?{key:"armed-idle",serial:"armed-idle",duration:null,loop:true}:null;
     const combatPlaying=this.combatAnimation?.sync(this.combatActor,this.combatTime||0,armedIdle);
+    const sprint=!!controls.sprint||touchSprint>.02;
     if(this.carterGround)this.carterGround=stepCarterGround(this.carterGround,{
       grounded:this.grounded,rising:this.verticalVelocity>0,blocked:combatPlaying||!!this.pose||this.injury.dead,
-      speed:horizontalSpeed,sprint:controls.sprint,dt
+      speed:horizontalSpeed,sprint,dt
     });
-    if(combatPlaying){ /* semantic action owns mixer */ }
-    else if (this.carterGround?.name) {
-      this._setAnimation(this.carterGround.name);
-    }
-    else if (this.pose) {
-      this._setAnimation("Idle");
-    } else if (horizontalSpeed > 0.1) {
-      this._setAnimation(controls.sprint ? "Run" : "Walk");
-    } else {
-      this._setAnimation("Idle");
-    }
-    if(!combatPlaying&&this.activeAction){
-      const name=this.carterGround?.name;
-      // Match actual travelled speed without changing terrain/controls/acceleration.
-      const visualStride=name==="carter-walk"?1.34:name==="carter-run"?3.12:0;
-      const jumpScale=name==="carter-jump"?1.12:1;
-      const cadence=visualStride?Math.min(1.4,Math.max(.38,horizontalSpeed/visualStride))
-        :name?jumpScale:horizontalSpeed>.1?this.injury.cadence:1;
-      this.activeAction.setEffectiveTimeScale(cadence);
+    const name=this.carterGround?.name,oneShot=name==="carter-jump"||name==="carter-land";
+    if(combatPlaying){
+      this.carterGait?.release();
+    }else if(this.carterGait&&!this.pose&&!this.injury.dead&&!oneShot){
+      this.activeAction=this.carterGait.update(dt,horizontalSpeed,this.height,this.sprintArmed,this.activeAction);
+    }else{
+      this.carterGait?.release(this.activeAction);
+      if(oneShot){
+        this._setAnimation(name);
+        this.activeAction?.setEffectiveTimeScale(name==="carter-jump"?1.12:1);
+      }else{
+        this._setAnimation(this.pose||horizontalSpeed<=.1?"Idle":sprint?"Run":"Walk");
+        this.activeAction?.setEffectiveTimeScale(horizontalSpeed>.1?this.injury.cadence:1);
+      }
     }
     this.mixer?.update(dt);
     if(!combatPlaying&&this.grounded&&!this.pose&&!this.injury.dead)this.injuryPose?.apply(this.injury.bend,dt);else this.injuryPose?.reset();
@@ -292,6 +300,7 @@ export class EragonActor {
 
   dispose() {
     this.disposed=true;
+    this.carterGait?.release();
     this.injuryPose?.reset();
     this.scene.remove(this.root);
     this.mixer?.stopAllAction();
