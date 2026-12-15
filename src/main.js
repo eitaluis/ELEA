@@ -1,3 +1,4 @@
+import {createDrogonEncounterFX} from "./core/drogon-encounter.mjs?v=drogon-abilities-1";
 import {setMobileHudFlags} from "./ui/mobile-hud.mjs?v=mobile-hud-v1";
 import {createSequenceRehearsal,climbQASample,sequenceQACamera} from "./core/black-dragon-sequence-qa.mjs?v=v7-rehearsal-camera-v3";
 import {createRegionalEnvironment,blendRegionalCinema} from "./core/regional-environment.mjs?v=forest-light-parity-v1-cinematic-baseline-v17-20261203";
@@ -41,7 +42,7 @@ import {inspectionLevels} from "./core/interior-inspection.mjs?v=ristvak-inspect
 import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=east-mounted-solo-v1-boot-decorative-rock-v17-20261211-therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-east-walk-trace-v1-forest-depth-v2-ristvak-summit-v1-20261204-osilon-site-qa-v1-osilon-pack-a-qa-v1-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-elea-mobile-v19-20261211b-forest-cache-sync-20261211c";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
-import { InputController } from "./core/input.js?v=saphira-flight-control-v2-mobile-ground-camera-v1-carter-ground-v2";
+import { InputController } from "./core/input.js?v=drogon-abilities-1-saphira-flight-control-v2-mobile-ground-camera-v1-carter-ground-v2";
 import { WorldAudio } from "./core/world-audio.js?v=fauna-recordings-v2-20261204-regional-flight-foley-only-20261211b";
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
@@ -61,7 +62,7 @@ const REGION_SCENE_URL=currentRegion.scene;
 document.getElementById("active-location").textContent=currentRegion.label;
 
 const canvas = document.getElementById("world");
-let mountedFlightFX=null;
+let mountedFlightFX=null,drogonFX=null;
 const loading = document.getElementById("loading");
 const loadingTitle = document.getElementById("loading-title");
 const loadingMessage = document.getElementById("loading-message");
@@ -794,7 +795,7 @@ startButton.addEventListener("click", async () => {
     let placement=null,nativeModule=null;
     if(privateSoloCompanionAvailable&&!choice.online&&choice.character==="eragon"&&choice.invite){
       try{
-        const candidate=await import("./player/drogon-private.js?v=owner-solo-v1");
+        const candidate=await import("./player/drogon-private.js?v=drogon-abilities-1-owner-solo-v1");
         const floorSafe=(p,r)=>{
           const out=safeTestPoint(city,collisionWorld,p,r);if(!out||r<30)return out;
           const clear=recall?.clear(out.x,out.z,false,r)===true;
@@ -914,6 +915,7 @@ function stepMountedFrame(dt,elapsedReal=dt){
   const look=mountedLookFrame({freeOrbit:motion.freeOrbit,look:input.consumeLook(),axisState:input.getState(),cameraYaw,cameraPitch});
   cameraYaw=look.yaw;cameraPitch=look.pitch;
   mountedFlightPilot.update(motion.fastSolo?Math.min(elapsedReal,.20):dt,look.controls);
+    if(nativeSaphiraInstance?.capabilities?.abilities){if(look.controls.dragonFire)nativeSaphiraInstance.requestAbility("fire");if(look.controls.dragonBite)nativeSaphiraInstance.requestAbility("bite");}
   return look.controls;
 }
 
@@ -986,6 +988,14 @@ function updateCamera(dt, snap = false) {
   }
 }
 
+function unlockDrogonAudio(event){
+ if(!started||disposed||!nativeSaphiraInstance?.capabilities?.abilities||event.repeat||event.target?.matches?.("input,select,textarea,[contenteditable=true]")||document.querySelector("dialog[open]")||new URLSearchParams(location.search).has("noaudio"))return;
+ if(!["KeyE","KeyR","KeyW","Space","KeyZ","KeyX"].includes(event.code))return;
+ if(audio.context?.state==="running")return;
+ // Safe-profile desktop may never have a pointer event after joining; the first actual control is also a valid user gesture.
+ void audio.unlock({deferSamples:mobileQuality}).catch(error=>console.warn("Drogon audio unavailable:",error));
+}
+window.addEventListener("keydown",unlockDrogonAudio);
 function unlockMobileAudio(){if(disposed||!started)return;bootJournal.mark("entry-audio-unlock");void audio.unlock({deferSamples:true}).then(()=>{if(deferredEntryStarted)return Promise.resolve(residentHydration).then(()=>{if(!disposed)return audio.startSamples();});}).catch(error=>console.warn("Mobile audio:",error));}
 
 function startAnimation() {
@@ -1167,6 +1177,10 @@ function animate() {
      ...mountedFlightPilot.attitude,height:saphira.root.position.y-city.heightAt(saphira.root.position.x,saphira.root.position.z)}
     :nativeVersion==="V24"?recall?.groundSnapshot():null);
   nativeSaphiraInstance?.update(mountedMotion?.fastSolo?Math.min(elapsedReal,.20):dt);
+  if(nativeSaphiraInstance?.capabilities?.abilities){
+   drogonFX??=createDrogonEncounterFX({T:THREE,scene,audio,lowMemory:mobileQuality||input.mobile,world:()=>city,combat:()=>combat});
+   drogonFX.tick(mountedMotion?.fastSolo?Math.min(elapsedReal,.12):dt,nativeSaphiraInstance,mountedMotion);
+  }
   if(nativeSaphiraInstance&&mountedFlightPilot?.active)mountedFlightPilot.refreshRider();
   if (!guidedFlight.active && !mountedFlightPilot?.active && !recall?.inProgress() && saphira?.root && typeof city?.heightAt === "function") {
     const y=city.heightAt(saphira.root.position.x,saphira.root.position.z);if(!eastLinkQA||Number.isFinite(y))saphira.root.position.y=y;
@@ -1378,7 +1392,7 @@ window.ELEA_RUNTIME = {
   companionDiagnostics:{snapshot:()=>({...(recall?.snapshot()||{}),defense:defense?.snapshot()||null})},
   locomotionDiagnostics:{snapshot:()=>({pack:eragon.carterPackStatus,clip:eragon.activeAction?.getClip().name||null,armed:eragon.sprintArmed})},
   combatDiagnostics:{snapshot:()=>({enabled:reactiveActive(),state:combat?.snapshot()||null,eragonRig:eragon.rigCompatibility||null,eragonClips:eragon.combatAnimation?.snapshot()||null})},
-  flightDiagnostics:{snapshot:()=>({...guidedFlight.snapshot(),access:mountAccess?.()||{reason:"No mounted pilot installed",version:nativeSaphiraInstance?.capabilities.version||null},mounted:mountedFlightPilot?.snapshot()||null,view:mountedFlightPilot?.active?{yaw:cameraYaw,pitch:cameraPitch,heading:saphira.root.rotation.y}:null,mountedProxy:!nativeSaphiraInstance?mountedFlightPilot?.snapshot()||null:null})},
+  flightDiagnostics:{snapshot:()=>({...guidedFlight.snapshot(),access:mountAccess?.()||{reason:"No mounted pilot installed",version:nativeSaphiraInstance?.capabilities.version||null},mounted:mountedFlightPilot?.snapshot()||null,drogonAbilities:drogonFX?.snapshot()||null,view:mountedFlightPilot?.active?{yaw:cameraYaw,pitch:cameraPitch,heading:saphira.root.rotation.y}:null,mountedProxy:!nativeSaphiraInstance?mountedFlightPilot?.snapshot()||null:null})},
   testTravel:{destinations:()=>listTestDestinations().map(({key,id,label,position,lookAt})=>({key,id,label,position:[...position],...(lookAt?{lookAt:[...lookAt]}:{})})),jump:requestTestJump},
   getActors: () => ({ eragon: eragon.root, saphira: saphira?.root || null, npcs: npcs?.root || null }),
   saphiraPreview:{snapshot:()=>saphiraPreviewController?.snapshot()||{active:false,localOnly:true},setClip:key=>saphiraPreviewController?.setClip(key)===true},
@@ -1440,7 +1454,7 @@ window.ELEA_RUNTIME = {
   dispose: () => {
     disposed=true;motionLabPanel?.remove();motionLabPanel=null;stopOnline();lobby.dispose();
     stopAnimation();
-    mountedFlightFX?.dispose();mountedFlightFX=null;quickMenu.dispose();equipment?.dispose();equipment=null;inventory.dispose();combat=null;recall=null;defense=null;
+    mountedFlightFX?.dispose();mountedFlightFX=null;drogonFX?.dispose();drogonFX=null;quickMenu.dispose();equipment?.dispose();equipment=null;inventory.dispose();combat=null;recall=null;defense=null;
     pendingTestJump=null;guidedFlight.cancel();
     window.removeEventListener('keydown',handleTestKey);
     jumpSelect?.removeEventListener('change',handleTestSelect);
@@ -1470,6 +1484,7 @@ window.ELEA_RUNTIME = {
     window.removeEventListener('resize',onResize);
     document.removeEventListener('visibilitychange',syncOrientation);
     window.removeEventListener('pointerdown',unlockMobileAudio,true);
+    window.removeEventListener('keydown',unlockDrogonAudio);
     started = false;
     input.enabled = false;
     input.reset();

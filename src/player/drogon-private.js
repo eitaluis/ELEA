@@ -2,6 +2,7 @@
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {findPreviewPlacement} from "./saphira-local-preview.js";
+import {createDrogonAbilityClock,DROGON_ABILITIES} from "../core/drogon-abilities.mjs?v=drogon-abilities-1";
 import {nativeRecallConfig} from "./saphira-motion.js";
 const files={model:"55c576eeabcf1d38c01aa8981833c514a62bcbf43e474f4cf93011004f351a81",animations:"826815acaf64cb5b63ddf49a5bf91d4f1e36e410da7a8f5c63e318b1e396f387"};
 async function fetchExact(part,invite,signal){
@@ -23,20 +24,21 @@ export async function loadPrivateDrogon(T,{actor,city,origin,safePoint,invite}){
  const originals=actor.root.children.map(n=>[n,n.visible]),previous=actor.root.position.clone();
  root.name="Drogon adulto";visual.scale.setScalar(.85);visual.rotation.y=Math.PI/2;root.add(visual);
  const find=s=>base.animations.find(c=>c.name.endsWith(s)),side=n=>aux.animations.find(c=>c.name===n);
- const clips={idle:find("_Battle_Stand"),walk:find("_Battle_Walk"),takeoff:find("_Battle_Up"),fly:side("Sanct_Cruise"),glide:side("Sanct_Soar"),hover:side("Sanct_Hover"),land:find("_Battle_Down02")};
+ const clips={idle:find("_Battle_Stand"),walk:find("_Battle_Walk"),takeoff:find("_Battle_Up"),fly:side("Sanct_Cruise"),glide:side("Sanct_Soar"),hover:side("Sanct_Hover"),land:find("_Battle_Down02"),fire:side("Sanct_Breathe"),fireAir:side("Sanct_BreatheAir"),bite:side("Sanct_PickUp"),fast:side("Sanct_Speed"),left:side("Sanct_BankL"),right:side("Sanct_BankR"),rise:side("Sanct_Rise"),drop:side("Sanct_Drop"),dive:side("Sanct_Dive")};
  if(Object.values(clips).some(c=>!c?.tracks?.length))throw Error("Clipe de revisão faltando.");
- const meshes=[],names=new Set();let spine;
- visual.traverse(n=>{names.add(n.name);if(n.isSkinnedMesh){meshes.push(n);n.frustumCulled=false;}if(n.name.replace(/[^a-z0-9]/gi,"").toLowerCase()==="bip002spine3011")spine=n;});
- if(!spine?.isBone)throw Error("Osso dorsal não encontrado.");
- for(const key of ["fly","glide","hover"])for(const track of clips[key].tracks){
+ const meshes=[],names=new Set();let spine,jaw,jawEnd,head;
+ visual.traverse(n=>{names.add(n.name);if(n.name==="B_Face_Jaw_00_0160")jaw=n;if(n.name==="B_Face_Jaw_00_end_0276")jawEnd=n;if(n.name==="Bip001-Head_0159")head=n;if(n.isSkinnedMesh){meshes.push(n);n.frustumCulled=false;}if(n.name.replace(/[^a-z0-9]/gi,"").toLowerCase()==="bip002spine3011")spine=n;});
+ if(!spine?.isBone||!jaw||!jawEnd||!head)throw Error("Osso dorsal não encontrado.");
+ for(const key of ["fly","glide","hover","fire","fireAir","bite","fast","left","right","rise","drop","dive"])for(const track of clips[key].tracks){
   const name=T.PropertyBinding.parseTrackName(track.name).nodeName;
   if(!names.has(name))throw Error("Hierarquia auxiliar incompatível: "+name);
  }
  const mixer=new T.AnimationMixer(visual),acts=Object.fromEntries(Object.entries(clips).map(([key,c])=>[key,mixer.clipAction(c)]));
- let action,alt=0,mounted=false;
- function play(key,t=0){
-  if(key!==action){const old=acts[action],next=acts[key];next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(old)old.crossFadeTo(next,.22,false);action=key;}
-  if(key==="takeoff"||key==="land"){const a=acts[key];a.paused=true;a.time=clips[key].duration*T.MathUtils.clamp(t,0,.998);}
+ let action,alt=0,mounted=false,phase="idle",lastAbility=null,beat=0,beatKey=null,beatIndex=0,actionAge=0;const abilities=createDrogonAbilityClock();
+ function play(key,t=0,rate=1){
+  if(key!==action){const old=acts[action],next=acts[key];next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(old)old.crossFadeTo(next,.29,false);action=key;actionAge=0;}
+  acts[key].setEffectiveTimeScale(rate);
+  if(["takeoff","land","fire","fireAir","bite"].includes(key)){const a=acts[key];a.paused=true;a.time=clips[key].duration*T.MathUtils.clamp(t,0,.998);}
  }
  function updateSkin(){root.updateWorldMatrix(true,false);root.updateMatrixWorld(true);for(const m of meshes)m.skeleton.update();}
  play("idle");mixer.update(0);updateSkin();
@@ -59,22 +61,66 @@ export async function loadPrivateDrogon(T,{actor,city,origin,safePoint,invite}){
  if(!placement)throw Error("Sem clareira para o modelo adulto.");
  for(const [n] of originals)n.visible=false;
  actor.root.add(root);actor.root.position.set(placement.ground.x,placement.ground.y,placement.ground.z);
+ // Locate the exposed front lip on the real skinned mesh in the bind preview.
+ // The jaw pivot is far behind the snout and is not an emission socket.
+ const faceMeshes=meshes.filter(m=>[m.name,m.material?.name,m.geometry?.name].some(n=>/head/i.test(n||"")));
+ const muzzlePool=[],headPoint=head.getWorldPosition(new T.Vector3());
+ for(const mesh of (faceMeshes.length?faceMeshes:meshes))
+  for(let index=0;index<mesh.geometry.attributes.position.count;index++){
+   mesh.getVertexPosition(index,v);mesh.localToWorld(v);
+   if(Math.abs(v.z-headPoint.z)>.54||v.x<headPoint.x+1.1)continue;
+   muzzlePool.push({mesh,index,x:v.x,y:v.y,z:v.z});
+  }
+ if(!muzzlePool.length)throw Error("Contato do focinho não encontrado.");
+ const front=Math.max(...muzzlePool.map(n=>n.x));
+ const frontBand=muzzlePool.filter(n=>n.x>=front-.49).sort((a,b)=>a.y-b.y);
+ const lower=frontBand[Math.floor((frontBand.length-1)*.14)],upper=frontBand[Math.floor((frontBand.length-1)*.79)];
+ const axis=new T.Vector3(),mouth=new T.Vector3(),blend=new T.Vector3();
+ function mouthPose(airborne){
+  updateSkin();const bodyYaw=actor.root.rotation.y, direction=axis.set(Math.cos(bodyYaw),airborne?-.35:-.13,-Math.sin(bodyYaw)).normalize();
+  upper.mesh.getVertexPosition(upper.index,mouth);upper.mesh.localToWorld(mouth);
+  lower.mesh.getVertexPosition(lower.index,blend);lower.mesh.localToWorld(blend);
+  mouth.lerp(blend,.55).addScaledVector(direction,.30);
+  return {origin:mouth,direction};
+ }
  const seat=(out=new T.Vector3())=>{updateSkin();support.mesh.getVertexPosition(support.index,out);return support.mesh.localToWorld(out);};
  return {placement,instance:{
-  capabilities:{version,radius,mountPilot:true,groundGait:true,recall:true,recallConfig:nativeRecallConfig(radius),flightMode:"private-authored-motions"},
-  preparePilotSeat(){mounted=seat().toArray().every(Number.isFinite);return mounted;},pilotSeatPoint:out=>mounted?seat(out):null,releasePilotSeat(){mounted=false;root.rotation.set(0,0,0);play("idle");},mountAssistActive:()=>false,
+  capabilities:{version,radius,mountPilot:true,groundGait:true,abilities:true,recall:true,recallConfig:nativeRecallConfig(radius),flightMode:"private-authored-motions"},
+  preparePilotSeat(){mounted=seat().toArray().every(Number.isFinite);return mounted;},pilotSeatPoint:out=>mounted?seat(out):null,releasePilotSeat(){mounted=false;abilities.stop();lastAbility=null;root.rotation.set(0,0,0);play("idle");},mountAssistActive:()=>false,
   setRecallState(state,m){
-   alt=Number(m?.height)||0;root.rotation.set(m?.mounted?(m.bank||0):0,0,m?.mounted?(m.pitch||0):0,"ZYX");
+   phase=m?.phase||"idle";alt=Number(m?.height)||0;root.rotation.set(m?.mounted?(m.bank||0):0,0,m?.mounted?(m.pitch||0):0,"ZYX");
+   if(!["airborne","grounded"].includes(phase))abilities.stop();
+   const current=abilities.snapshot().casting;
+   if(current&&m?.mounted){const key=current.kind==="fire"?(current.airborne?"fireAir":"fire"):"bite";play(key,current.time/DROGON_ABILITIES[current.kind].lock);return true;}
    if(!m?.mounted)play(state==="fly"?"fly":state==="hold"?"hover":"idle");
-   else if(m.phase==="grounded")play(["walk","run"].includes(m.visualState)?"walk":"idle");
+   else if(m.phase==="grounded")play(["walk","run"].includes(m.visualState)?"walk":"idle",0,m.visualState==="run"?1.72:1);
    else if(m.phase==="landing"){if(alt<2)play("idle");else play("land",1-T.MathUtils.smoothstep(alt,0,34));}
    else if(m.phase==="takeoff"||alt<18)play("takeoff",T.MathUtils.smoothstep(alt,0,30));
+   else if(m.phase==="braking")play(m.speed>3?"fly":"hover");
+   else if(m.speed>30&&m.vertical<-13)play("dive");
+   else if(m.speed>12&&m.bank<-.20)play("left");
+   else if(m.speed>12&&m.bank>.20)play("right");
+   else if(m.speed<8&&m.vertical>8)play("rise");
+   else if(m.speed<8&&m.vertical<-8)play("drop");
+   else if(m.speed>=103)play("fast");
    else play(["glide","hover","fly"].includes(m.visualState)?m.visualState:"fly");
    return true;
   },
-  update(dt){mixer.update(dt);},
-  inspectMountRig:()=>({version,vertex:support.index,bone:spine.name,private:true,releaseAllowed:false}),
-  snapshot:()=>({version,animation:action,clip:clips[action].name,alt,mounted,private:true,sha:files.model}),
+  requestAbility(kind){return mounted&&["airborne","grounded"].includes(phase)&&abilities.request(kind,phase==="airborne");},
+  abilityFrame(dt){return lastAbility=abilities.update(dt);},
+  mouthPose,
+  update(dt){
+   mixer.update(dt);actionAge+=dt;
+   if(beatKey!==action){beatKey=action;beatIndex=0;}
+   const pulse={fly:2,fast:2,left:2,right:2,rise:2,hover:2}[action];
+   if(!mounted||!pulse)return;
+   // Cue is an added licensed Foley recording; the source model never contained audio.
+   const index=Math.floor((actionAge+clips[action].duration/pulse*.11)/(clips[action].duration/pulse));
+   if(index>beatIndex){beat+=index-beatIndex;beatIndex=index;}
+  },
+  wingbeat:()=>beat,
+  inspectMountRig:()=>({version,vertex:support.index,bone:spine.name,muzzle:[lower.index,upper.index],private:true,releaseAllowed:false}),
+  snapshot:()=>({version,animation:action,clip:clips[action].name,abilities:{...abilities.snapshot(),active:lastAbility?.active||false},alt,mounted,private:true,clipInventory:{model:base.animations.length,pack:aux.animations.length,active:Object.keys(clips).length},sha:files.model}),
   dispose(){mixer.stopAllAction();mixer.uncacheRoot(visual);root.removeFromParent();const dispose=new Set();visual.traverse(n=>{if(n.geometry)dispose.add(n.geometry);if(n.skeleton)dispose.add(n.skeleton);for(const m of [].concat(n.material??[])){dispose.add(m);for(const v of Object.values(m))if(v?.isTexture)dispose.add(v);}});for(const x of dispose)x.dispose();for(const [n,b] of originals)n.visible=b;actor.root.position.copy(previous);}
  }};
 }

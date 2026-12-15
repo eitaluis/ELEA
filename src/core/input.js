@@ -9,7 +9,7 @@ export class InputController {
     this.attackPulse = false;
     this.climbTouch=null;this.descendTouch=null;
     this.guardTouch=null;this.guardMouse=false;this.dodgePulse=false;this.recallPulse=false;this.stowPulse=false;
-    this.interactPulse = false;this.mountPulse=false;
+    this.interactPulse = false;this.mountPulse=false;this.fireDragonPulse=this.biteDragonPulse=false;
     this.lookX = 0;
     this.lookY = 0;
     this.touchLookX=0;this.touchLookY=0;
@@ -34,6 +34,8 @@ export class InputController {
         if(event.code==="KeyG")this.stowPulse=true;
         if (event.code === "KeyE") this.interactPulse = true;
         if(event.code==="KeyR")this.mountPulse=true;
+        if(event.code==="KeyX")this.fireDragonPulse=true;
+        if(event.code==="KeyZ")this.biteDragonPulse=true;
       }
       this.keys.add(event.code);
     }, { passive: false });
@@ -183,6 +185,8 @@ export class InputController {
         if(type==="stow")this.stowPulse=true;
         if (type === "interact") this.interactPulse = true;
         if(type==="mount")this.mountPulse=true;
+        if(type==="dragon-fire")this.fireDragonPulse=true;
+        if(type==="dragon-bite")this.biteDragonPulse=true;
         button.classList.add("active");
         button.setPointerCapture?.(event.pointerId);
       });
@@ -195,6 +199,8 @@ export class InputController {
     pulse(attack, "attack");
     pulse(interact, "interact");
     pulse(document.getElementById("mount-tap"),"mount");
+    pulse(document.getElementById("drogon-fire-tap"),"dragon-fire");
+    pulse(document.getElementById("drogon-bite-tap"),"dragon-bite");
     pulse(document.getElementById("dodge-tap"),"dodge");
     pulse(document.getElementById("recall-tap"),"recall");
     pulse(document.getElementById("stow-tap"),"stow");
@@ -207,7 +213,7 @@ export class InputController {
     this.keys.clear();this.climbTouch=this.descendTouch=null;
     this.moveX = this.moveY = this.lookX = this.lookY = 0;
     this.sprintTouch = this.jumpPulse = this.attackPulse = this.interactPulse = false;
-    this.guardTouch=null;this.guardMouse=this.dodgePulse=this.recallPulse=this.stowPulse=this.mountPulse=false;
+    this.guardTouch=null;this.guardMouse=this.dodgePulse=this.recallPulse=this.stowPulse=this.mountPulse=this.fireDragonPulse=this.biteDragonPulse=false;
     document.getElementById("guard-hold")?.setAttribute("aria-pressed","false");
     this.movePointer = this.lookPointer = null;
     this.lookFinger=null;this.touchLookX=this.touchLookY=0;
@@ -255,7 +261,7 @@ export class InputController {
       this.jumpPulse = false;
       this.attackPulse = false;
       this.interactPulse = false;
-      this.guardTouch=null;this.guardMouse=this.dodgePulse=this.recallPulse=this.stowPulse=this.mountPulse=false;
+      this.guardTouch=null;this.guardMouse=this.dodgePulse=this.recallPulse=this.stowPulse=this.mountPulse=this.fireDragonPulse=this.biteDragonPulse=false;
       return {
         forward: false, backward: false, left: false, right: false,
         axisX: 0, axisY: 0, sprint: false, jump: false, attack: false, interact: false,guard:false,dodge:false,recall:false,stow:false,mount:false
@@ -282,13 +288,13 @@ export class InputController {
       climbHeld:down("Space")||this.climbTouch!==null,
       descendHeld:down("KeyF")||this.descendTouch!==null,
       guard:down("KeyB")||this.guardMouse||this.guardTouch!==null,dodge:this.dodgePulse,recall:this.recallPulse,stow:this.stowPulse,
-      interact: this.interactPulse,mount:this.mountPulse
+      interact: this.interactPulse,mount:this.mountPulse,dragonFire:this.fireDragonPulse,dragonBite:this.biteDragonPulse
     };
 
     this.jumpPulse = false;
     this.attackPulse = false;
     this.interactPulse = false;
-    this.dodgePulse=this.recallPulse=this.stowPulse=this.mountPulse=false;
+    this.dodgePulse=this.recallPulse=this.stowPulse=this.mountPulse=this.fireDragonPulse=this.biteDragonPulse=false;
     return state;
   }
 }

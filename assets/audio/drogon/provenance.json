@@ -1,0 +1,73 @@
+{
+  "assets": {
+    "drogon-wingbeat.ogg": {
+      "name": "Dragon Wing Flap.wav",
+      "author": "domBanks",
+      "page": "https://freesound.org/people/domBanks/sounds/362405/",
+      "preview": "https://cdn.freesound.org/previews/362/362405_6621312-hq.mp3",
+      "window_seconds": [
+        1.245,
+        2.145
+      ],
+      "fade_seconds": [
+        0.018,
+        0.14
+      ],
+      "target_peak_dbfs": -4.0,
+      "input_window_pcm_peak_dbfs": -6.27,
+      "decoded_pcm_peak_dbfs": -4.19,
+      "decoded_duration_seconds": 0.896,
+      "bytes": 11113,
+      "sha256": "06a69eaf7f43a288239935eb976c9079e01ea2f483e981f1af74c07140b5af5b",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "transcode": "Official public HQ playback; excerpt; mono 32 kHz; fade-in/out; peak normalize; Vorbis q4."
+    },
+    "drogon-fire.ogg": {
+      "name": "Dragon Breathing Fire (Stereo)",
+      "author": "marlarhouse",
+      "page": "https://freesound.org/people/marlarhouse/sounds/770004/",
+      "preview": "https://cdn.freesound.org/previews/770/770004_5481980-hq.mp3",
+      "window_seconds": [
+        3.15,
+        5.9
+      ],
+      "fade_seconds": [
+        0.045,
+        0.18
+      ],
+      "target_peak_dbfs": -3.0,
+      "input_window_pcm_peak_dbfs": 1.56,
+      "decoded_pcm_peak_dbfs": -3.19,
+      "decoded_duration_seconds": 2.75,
+      "bytes": 25087,
+      "sha256": "4d42286988dc873cb6e693c93d72493d07ca79dfbb69e7875b3a772ac1abae00",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "transcode": "Official public HQ playback; excerpt; mono 32 kHz; fade-in/out; peak normalize; Vorbis q4."
+    },
+    "drogon-bite.ogg": {
+      "name": "Jaw or teeth bite at air",
+      "author": "Wigglesworth",
+      "page": "https://freesound.org/people/Wigglesworth/sounds/830093/",
+      "preview": "https://cdn.freesound.org/previews/830/830093_6775466-hq.mp3",
+      "window_seconds": [
+        8.14,
+        8.47
+      ],
+      "fade_seconds": [
+        0.008,
+        0.044
+      ],
+      "target_peak_dbfs": -4.0,
+      "input_window_pcm_peak_dbfs": -3.67,
+      "decoded_pcm_peak_dbfs": -4.26,
+      "decoded_duration_seconds": 0.326,
+      "bytes": 6148,
+      "sha256": "0b8a2e4433cdf37e708a356bbd2979122c362bcde6edbda204e8fc81b536671e",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "transcode": "Official public HQ playback; excerpt; mono 32 kHz; fade-in/out; peak normalize; Vorbis q4."
+    }
+  }
+}
