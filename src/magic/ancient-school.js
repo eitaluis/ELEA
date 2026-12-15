@@ -1,8 +1,10 @@
+import {createCinematicSpells} from "./cinematic-spells.js?v=spell-cinema-1";
 import {makeStations,tickStations,STATION_KINDS} from "./ancient-spells.mjs?v=school-1";
 const names={brazier:"Braseiro",prism:"Prisma",stone:"Pedra",basin:"Bacia",wheel:"Roda",plaque:"Placa de argila",weight:"Contrapeso"};
-export function createAncientSchool(T,{scene,actor,region,findPosition,canReach,blocks,low=false}){
+export function createAncientSchool(T,{scene,actor,region,findPosition,canReach,blocks,low=false,cinematic=false}){
  const root=new T.Group();root.name="Clareira de prática · Língua Antiga";
  scene.add(root);
+ const fx=cinematic?createCinematicSpells(T,{root,actor,low}):null;
  const state=makeStations(),station=[],clock={t:0};
  const v=new T.Vector3(),from=new T.Vector3(),turn=new T.Vector3();
  const mat=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.73,metalness:.08,...extra});
@@ -79,7 +81,7 @@ export function createAncientSchool(T,{scene,actor,region,findPosition,canReach,
  }
  function flash(color,point,kind){burst={p:point.clone(),time:.67,total:.67,kind};points.material.color.setHex(color);points.visible=true;}
  function cast(c){
-  const p=c.target?.target||actor.root.position.clone().add(new T.Vector3(0,1,0));flash(c.spell.color,p,c.spell.id);
+  const p=c.target?.target||actor.root.position.clone().add(new T.Vector3(0,1,0));if(fx)fx.cast(c.spell.id,p,actor.root.rotation.y);else flash(c.spell.color,p,c.spell.id);
  }
  function step(dt,display,selection){
   ensure();clock.t+=dt;tickStations(state,dt);
@@ -88,21 +90,22 @@ export function createAncientSchool(T,{scene,actor,region,findPosition,canReach,
   for(const e of station){e.g.visible=root.visible&&visible(e);if(!e.g.visible)continue;
    const {id,pool:p,data:d}=e,t=clock.t;
    e.banner.visible=Math.hypot(e.g.position.x-foot.x,e.g.position.z-foot.z)<10;
-   if(id==="brazier")p.forEach((o,i)=>{o.visible=d.active;o.scale.y=.36+Math.sin(t*10+i*2)*.14;o.position.y=.78+(.49+Math.sin(t*12+i))*.12;});
-   if(id==="prism")p.forEach((o,i)=>{o.visible=d.active;o.rotation.y=Math.sin(t*2+i)*.28;});
-   if(id==="stone"){p[0].position.y=T.MathUtils.lerp(p[0].position.y,d.active?1.38+Math.sin(t*1.8)*.13:.46,Math.min(1,dt*5));if(d.active)p[0].rotation.y+=dt*.55;p[1].visible=d.active;}
-   if(id==="basin")p.forEach((o,i)=>{o.visible=d.active;const a=i*Math.PI/3+t*2;o.position.set(Math.cos(a)*.23,.65+(1+Math.sin(t*5+i))*.47,Math.sin(a)*.23);});
+   if(id==="brazier")p.forEach((o,i)=>{o.visible=d.active&&!fx;o.scale.y=.36+Math.sin(t*10+i*2)*.14;o.position.y=.78+(.49+Math.sin(t*12+i))*.12;});
+   if(id==="prism")p.forEach((o,i)=>{o.visible=d.active&&(!fx||i<3);o.rotation.y=Math.sin(t*2+i)*.28;});
+   if(id==="stone"){p[0].position.y=T.MathUtils.lerp(p[0].position.y,d.active?1.38+Math.sin(t*1.8)*.13:.46,Math.min(1,dt*5));if(d.active)p[0].rotation.y+=dt*.55;p[1].visible=d.active&&!fx;}
+   if(id==="basin")p.forEach((o,i)=>{o.visible=d.active&&!fx;const a=i*Math.PI/3+t*2;o.position.set(Math.cos(a)*.23,.65+(1+Math.sin(t*5+i))*.47,Math.sin(a)*.23);});
    if(id==="wheel"&&!d.active)p[0].rotation.z-=dt*2.3;
    if(id==="plaque"){p[0].visible=!d.active;for(let i=1;i<p.length;i++){p[i].visible=d.active;if(d.active){const f=Math.min(1,(22-d.time)*1.2);p[i].position.set((i-3.5)*.19*f,.83-.54*f,.17*Math.cos(i)*f);p[i].rotation.set(i*.62,i*1.1,i*.31);}}}
    if(id==="weight")p[0].position.x=T.MathUtils.lerp(p[0].position.x,-.52+.33*d.hits,Math.min(1,dt*7));
   }
   const target=selection?.items.length?choose(selection):null;
   aim.visible=!!target;if(target)aim.position.set(target.g.position.x,target.g.position.y+.245,target.g.position.z);
-  orb.visible=glow.visible=display.light>0;if(orbLight)orbLight.visible=orb.visible;
-  if(orb.visible){orb.position.copy(foot).add(v.set(Math.cos(clock.t*1.6)*.64,1.85+Math.sin(clock.t*2)*.13,Math.sin(clock.t*1.6)*.64));glow.position.copy(orb.position);glow.rotation.y=clock.t;if(orbLight)orbLight.position.copy(orb.position);}
-  ward.visible=display.ward>0;
+  orb.visible=glow.visible=display.light>0&&!fx;if(orbLight)orbLight.visible=display.light>0;
+  if(display.light>0){orb.position.copy(foot).add(v.set(Math.cos(clock.t*1.6)*.64,1.85+Math.sin(clock.t*2)*.13,Math.sin(clock.t*1.6)*.64));glow.position.copy(orb.position);glow.rotation.y=clock.t;if(orbLight)orbLight.position.copy(orb.position);}
+  ward.visible=display.ward>0&&!fx;
   if(ward.visible){ward.position.copy(foot).add(v.set(0,1.07,0));ward.rotation.set(.1,actor.root.rotation.y+.28,clock.t*.48);}
-  const hand=pose&&actor.model?.getObjectByName("RightHand");muzzle.visible=!!hand;if(muzzle.visible){hand.getWorldPosition(muzzle.position);muzzle.scale.setScalar(pose.hit?.22:.14);muzzle.material=pose.spell.id==="brisingr"?ember:glimmer;}
+  const hand=pose&&actor.model?.getObjectByName("RightHand");muzzle.visible=!!hand&&!fx;if(muzzle.visible){hand.getWorldPosition(muzzle.position);muzzle.scale.setScalar(pose.hit?.22:.14);muzzle.material=pose.spell.id==="brisingr"?ember:glimmer;}
+  if(fx)fx.step(dt,clock.t,display,pose,station);
   if(burst){burst.time-=dt;if(burst.time<=0){burst=null;points.visible=false;}else{
    const u=1-burst.time/burst.total;points.material.opacity=(1-u)*.83;
    for(let i=0;i<count;i++){const r=i%7*0.10+.05,a=i*2.399963;
@@ -112,6 +115,6 @@ export function createAncientSchool(T,{scene,actor,region,findPosition,canReach,
    particles.attributes.position.needsUpdate=true;
   }}
  }
- function dispose(){const g=new Set([particles,...Object.values(geo)]),materials=new Set([rock,iron,bronze,timber,lime,glimmer,ember,water,etch,points.material]);root.traverse(o=>{if(o.geometry)g.add(o.geometry);if(o.material)materials.add(o.material);});for(const x of g)x.dispose();for(const x of materials)x.dispose();for(const x of discs)x.dispose();root.removeFromParent();}
- return {root,region,ensure,step,choose,cast,present:c=>{pose=c;},shieldImpact:()=>flash(0xffdd80,actor.root.position.clone().add(new T.Vector3(0,1,0)),"ward"),snapshot:()=>station.map(s=>({id:s.id,label:names[s.id],p:s.g.position.toArray(),active:s.data.active,hits:s.data.hits})),dispose};
+ function dispose(){fx?.dispose();const g=new Set([particles,...Object.values(geo)]),materials=new Set([rock,iron,bronze,timber,lime,glimmer,ember,water,etch,points.material]);root.traverse(o=>{if(o.geometry)g.add(o.geometry);if(o.material)materials.add(o.material);});for(const x of g)x.dispose();for(const x of materials)x.dispose();for(const x of discs)x.dispose();root.removeFromParent();}
+ return {root,region,ensure,step,choose,cast,present:c=>{pose=c;},shieldImpact:()=>{const p=actor.root.position.clone().add(new T.Vector3(0,1,0));if(fx)fx.cast("ward",p,actor.root.rotation.y);else flash(0xffdd80,p,"ward");},visualSnapshot:()=>fx?.snapshot()||null,snapshot:()=>station.map(s=>({id:s.id,label:names[s.id],p:s.g.position.toArray(),active:s.data.active,hits:s.data.hits})),dispose};
 }

@@ -1,7 +1,7 @@
 import {createCastEngine} from "./ancient-spells.mjs?v=school-1";
-import {createAncientSchool} from "./ancient-school.js?v=school-1";
+import {createAncientSchool} from "./ancient-school.js?v=spell-cinema-1";
 import {createCastingPose} from "./casting-pose.js?v=school-1";
-import {createGrimoire} from "./grimoire.js?v=school-1";
+import {createGrimoire} from "./grimoire.js?v=spell-cinema-1";
 const inView=(a,b,colliders)=>{
  for(const c of colliders||[]){
   if(!c||c.active===false||![c.minX,c.maxX,c.minZ,c.maxZ].every(Number.isFinite))continue;
@@ -14,7 +14,7 @@ const inView=(a,b,colliders)=>{
  }
  return true;
 };
-export function attachAncientMagic(T,{app,hud,scene,city,actor,resources,input,region,allowed,ready,canReach,safe,notify,low}){
+export function attachAncientMagic(T,{app,hud,scene,city,actor,resources,input,region,allowed,ready,canReach,safe,notify,low,cinematic=false}){
  const base=actor.root.position.clone(),yaw=actor.root.rotation.y,place=[];
  // At the ordinary Carvahall arrival keep the village road itself walkable.
  const shoulder=Math.abs(base.x)<1.25&&base.z>48&&base.z<71?5.65:0;
@@ -31,11 +31,11 @@ export function attachAncientMagic(T,{app,hud,scene,city,actor,resources,input,r
   }return null;
  }
  const pose=createCastingPose(T,actor);
- const school=createAncientSchool(T,{scene,region,actor,findPosition,canReach,blocks:(a,b)=>!inView(a,b,city.colliders),low});
+ const school=createAncientSchool(T,{scene,region,actor,findPosition,canReach,blocks:(a,b)=>!inView(a,b,city.colliders),low,cinematic});
  let currentPose=null,available=false,inFrame=false;
  const engine=createCastEngine({resources,choose:(s,x)=>school.choose(s,x),eligible:()=>allowed()&&!ui.active()&&pose.snapshot().ready,
   present:c=>{currentPose=c;school.present(c);},resolve:c=>{school.cast(c);notify(c.spell.name+" · "+c.spell.label);},notify});
- const ui=createGrimoire({app,hud,openAllowed:allowed,onSelect:()=>{},onCast:id=>engine.begin(id),
+ const ui=createGrimoire({app,hud,openAllowed:allowed,numberKeys:cinematic,onSelect:()=>{},onCast:id=>engine.begin(id),
   onOpen:()=>{engine.cancel("");input.reset();document.exitPointerLock?.();},onClose:()=>input.reset()});
  function before(dt,controls=null){
   pose.clear();inFrame=true;available=ready();
@@ -52,6 +52,6 @@ export function attachAncientMagic(T,{app,hud,scene,city,actor,resources,input,r
   ui.update(available,target?.banner?({brazier:"braseiro",prism:"prisma",stone:"pedra",basin:"bacia",wheel:"roda",plaque:"placa",weight:"contrapeso"})[target.id]:null,engine.casting());
  }
  const prior=resources.damageModifier;resources.damageModifier=(key,value)=>engine.absorb(key,prior?.(key,value)??value,school.shieldImpact);
- return {before,after,isOpen:ui.active,snapshot:()=>({...engine.snapshot(),selected:ui.selected().id,pose:pose.snapshot(),targets:school.snapshot()}),
+ return {before,after,useNumber:ui.useNumber,isOpen:ui.active,snapshot:()=>({...engine.snapshot(),selected:ui.selected().id,pose:pose.snapshot(),targets:school.snapshot(),visuals:school.visualSnapshot()}),
   dispose(){pose.clear();school.dispose();ui.dispose();resources.damageModifier=prior;}};
 }

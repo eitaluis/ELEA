@@ -37,7 +37,7 @@ export async function loadPrivateDrogon(T,{actor,city,origin,safePoint,invite}){
  let roarPending=false,roarWait=0,roarAge=0,roarCount=0,roarCooldown=0;
  let action,alt=0,mounted=false,phase="idle",lastAbility=null,beat=0,beatKey=null,beatIndex=0,actionAge=0;const abilities=createDrogonAbilityClock();
  function play(key,t=0,rate=1){
-  if(key!==action){const old=acts[action],next=acts[key];next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(old)old.crossFadeTo(next,.29,false);action=key;actionAge=0;}
+  if(key!==action){const old=acts[action],next=acts[key];next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(old){const transition=key==="glide"||action==="glide"? .40:action==="takeoff"?.38:.29;old.crossFadeTo(next,transition,false);}action=key;actionAge=0;}
   acts[key].setEffectiveTimeScale(rate);
   if(["takeoff","land","fire","fireAir","bite","roar"].includes(key)){const a=acts[key];a.paused=true;a.time=clips[key].duration*T.MathUtils.clamp(t,0,.998);}
  }
@@ -102,8 +102,9 @@ export async function loadPrivateDrogon(T,{actor,city,origin,safePoint,invite}){
    if(!m?.mounted)play(state==="fly"?"fly":state==="hold"?"hover":"idle");
    else if(m.phase==="grounded")play(["walk","run"].includes(m.visualState)?"walk":"idle",0,m.visualState==="run"?1.72:1);
    else if(m.phase==="landing"){if(alt<2)play("idle");else play("land",1-T.MathUtils.smoothstep(alt,0,34));}
-   else if(m.phase==="takeoff"||alt<18)play("takeoff",T.MathUtils.smoothstep(alt,0,30));
+   else if(m.phase==="takeoff")play("takeoff",T.MathUtils.smoothstep(alt,0,30));
    else if(m.phase==="braking")play(m.speed>3?"fly":"hover");
+   else if(m.phase==="airborne"&&m.speed<2&&Math.abs(m.vertical)<4)play("hover");
    else if(m.speed>30&&m.vertical<-13)play("dive");
    else if(m.speed>12&&m.bank<-.20)play("left");
    else if(m.speed>12&&m.bank>.20)play("right");

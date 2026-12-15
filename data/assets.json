@@ -1,5 +1,33 @@
 {
   "schemaVersion": "1.3.0",
+  "ancientMagicVfx": {
+    "status": "isolated owner expedition visual candidate",
+    "textures": [
+      {
+        "source": "https://kenney.nl/assets/particle-pack",
+        "author": "Kenney Vleugels",
+        "license": "CC0-1.0",
+        "files": [
+          "kenney-circle-03.png",
+          "kenney-magic-01.png",
+          "kenney-slash-02.png",
+          "kenney-smoke-03.png",
+          "kenney-spark-07.png"
+        ]
+      },
+      {
+        "source": "https://github.com/Housz/ThreeVolumetricFire",
+        "author": "Housz",
+        "license": "MIT",
+        "files": [
+          "nzw.png",
+          "firetex.png"
+        ]
+      }
+    ],
+    "path": "assets/vfx/ancient/",
+    "code": "original runtime components; no upstream shader code imported"
+  },
   "localQaSaphira": {
     "id": "saphira-h12-local-qa",
     "status": "user-authorized-candidate-local-only",

@@ -1,7 +1,7 @@
 import {bindOwnerGuide} from "./core/owner-expedition-guide.mjs?v=owner-guide-3";
 import {createDrogonEncounterFX} from "./core/drogon-encounter.mjs?v=drogon-roar-1";
 import {ownerExpeditionAuthorized,ownerExpeditionInvite,clearOwnerExpeditionInvite} from "./core/owner-expedition.mjs?v=owner-expedition-1";
-import {attachAncientMagic} from "./magic/ancient-magic.js?v=ancient-magic-1";
+import {attachAncientMagic} from "./magic/ancient-magic.js?v=spell-cinema-glide-1";
 import {setMobileHudFlags} from "./ui/mobile-hud.mjs?v=mobile-hud-v1";
 import {createSequenceRehearsal,climbQASample,sequenceQACamera} from "./core/black-dragon-sequence-qa.mjs?v=v7-rehearsal-camera-v3";
 import {createRegionalEnvironment,blendRegionalCinema} from "./core/regional-environment.mjs?v=forest-light-parity-v1-cinematic-baseline-v17-20261203";
@@ -18,7 +18,7 @@ import {applyEntryView} from "./core/mobile-entry-guard.mjs?v=mobile-entry-guard
 import {createMobileGpuWarmup} from "./core/mobile-gpu-warmup.mjs?v=mobile-resident-v11-20261203";
 import {createInteriorLightingPreview} from "./core/interior-lighting-preview.js?v=interior-preview-9760b8f";
 import {createGuidedFlight} from "./core/flight-test.js?v=igualda-upper-v1";
-import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach,mountedCameraDistance,mountedLookFrame} from "./core/mounted-flight-pilot.js?v=drogon-speed-1-drogon-orbit-controls-1-saphira-bge-v7-sequence-qa-v1";
+import {createMountedFlightPilot,proxyAirFloor,mountReach,withinMountReach,mountedCameraDistance,mountedLookFrame} from "./core/mounted-flight-pilot.js?v=drogon-planagem-1-drogon-speed-1-drogon-orbit-controls-1-saphira-bge-v7-sequence-qa-v1";
 import {createMountedFlightFX} from "./core/mounted-flight-fx.mjs?v=drogon-speed-1-private-expedition-20261211a";
 import {createLocalWaterReflection} from "./core/local-water-reflection.js?v=day-night-v9-20261202";
 import {createAmbientParticles} from "./core/ambient-particles.js?v=forest-light-parity-v1";
@@ -521,7 +521,7 @@ function requestTestJump(key){
  if(eragon.interactionLocked||interactions.poseState){showNotice("Levante-se antes de saltar para outro lugar.");return false;}
  pendingTestJump=Number(key);return true;
 }
-function handleTestKey(event){const key=testKey(event);if(key!==null&&requestTestJump(key))event.preventDefault();}
+function handleTestKey(event){if(ownerExpedition){if(ancientMagic?.useNumber(event))event.preventDefault();return;}const key=testKey(event);if(key!==null&&requestTestJump(key))event.preventDefault();}
 function handleTestSelect(){const key=Number(jumpSelect.value);jumpSelect.value="";if(key)requestTestJump(key);}
 window.addEventListener("keydown",handleTestKey);
 jumpSelect?.addEventListener("change",handleTestSelect);
@@ -801,7 +801,7 @@ startButton.addEventListener("click", async () => {
     let placement=null,nativeModule=null;
     if(privateSoloCompanionAvailable&&!choice.online&&choice.character==="eragon"&&choice.invite){
       try{
-        const candidate=await import("./player/drogon-private.js?v=drogon-roar-1-drogon-abilities-1-owner-solo-v1");
+        const candidate=await import("./player/drogon-private.js?v=drogon-planagem-1-drogon-roar-1-drogon-abilities-1-owner-solo-v1");
         const floorSafe=(p,r)=>{
           const out=safeTestPoint(city,collisionWorld,p,r);if(!out||r<30)return out;
           const clear=recall?.clear(out.x,out.z,false,r)===true;
@@ -893,7 +893,7 @@ startButton.addEventListener("click", async () => {
     const ready=()=>started&&input.enabled&&!document.hidden&&!quickMenu.open()&&!isOnline()&&selectedRider==="eragon";
     ancientMagic=attachAncientMagic(THREE,{
       app:document.getElementById("app"),hud:document.getElementById("vitals-hud"),scene,city,actor:eragon,resources:vitals,input,
-      region:ownerExpedition?"palancar":currentRegion.id,low:mobileQuality,notify:showNotice,ready,
+      region:ownerExpedition?"palancar":currentRegion.id,cinematic:ownerExpedition,low:mobileQuality,notify:showNotice,ready,
       allowed:()=>{const a=combat?.actors.get("eragon");return ready()&&eragon.grounded&&!eragon.interactionLocked&&!eragon.pose&&!interactions.poseState&&!guidedFlight.active&&!mountedFlightPilot?.active&&!a?.guarding&&!a?.pending&&!a?.motion&&!combat?.animationLocked(a)&&!inventory.torchEquipped&&!inventory.torchBusy&&vitals.ratio("eragon")>0;},
       canReach:(from,to)=>canReachInterior(city?.interiorZones||[],from,to,"talk"),
       safe:(point,radius)=>safeTestPoint(city,collisionWorld,point,radius)
