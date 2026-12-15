@@ -100,7 +100,7 @@ const interiorPreview=!eastPreview&&new URLSearchParams(location.search).get("in
 const saphiraLocalQA=!eastPreview&&new URLSearchParams(location.search).get("saphiraPreview")==="1";
 let saphiraPreviewController=null;
 let motionLabPanel=null;
-let privateSaphiraAvailable=false,serverSaphiraVersion=null,nativeSaphiraFactory=null,nativeSaphiraInstance=null,nativeSaphiraPlacement=null;
+let privateSoloCompanionAvailable=false,privateSaphiraAvailable=false,serverSaphiraVersion=null,nativeSaphiraFactory=null,nativeSaphiraInstance=null,nativeSaphiraPlacement=null;
 const interiorLighting=createInteriorLightingPreview(THREE,scene,interiorPreview);
 // Blue fallback remains visible until the cloud panorama has loaded.
 scene.background = new THREE.Color(0x91b7d0);
@@ -339,7 +339,7 @@ function proxyFlightButtons(active){
 }
 function installMountedFlightPilot(){
  interactions.unregisterSource("proxy-mounted-flight");mountedFlightPilot=null;mountCommand=null;mountAccess=null;
- const v6=["BlackDragonV6","BlackDragonV7"].includes(nativeSaphiraInstance?.capabilities.version);
+ const v6=["BlackDragonV6","BlackDragonV7","DrogonPrivate"].includes(nativeSaphiraInstance?.capabilities.version);
  const native=nativeSaphiraInstance?.capabilities?.mountPilot===true&&(!v6||!isOnline());
  if(saphiraLocalQA||interiorPreview||(eastLinkQA&&(!mountedEastQA||!native||nativeSaphiraInstance.capabilities.version!=="BlackDragonV7"))||!saphira?.root||(!native&&!publicSolo))return;
  const sequenceQA=nativeSaphiraInstance?.capabilities.sequenceQA===true&&!isOnline(),motionQA=nativeSaphiraInstance?.capabilities.motionQA===true&&!isOnline();
@@ -402,7 +402,7 @@ function installMountedFlightPilot(){
  });
  mountAccess=()=>({native,reason:mountedFlightPilot.active?null:reason(),distance:Math.hypot(eragon.root.position.x-root.position.x,eragon.root.position.z-root.position.z),reach:mountReach(reachRadius,native),flightMode:nativeSaphiraInstance?.capabilities.flightMode||null});
  mountCommand=()=>{if(mountedFlightPilot.active)return mountedFlightPilot.exit();const blocked=reason();if(blocked){showNotice(blocked);return false;}return mountedFlightPilot.mount();};
- const targets=[{id:"flight-pilot-mount-near",action:"mount",label:"Montaria experimental",shortLabel:"MONTAR",prompt:native?"Montar Saphira · teste · E":"Montar · teste com proxy · E",getPosition:()=>root.position,maxDistance:mountReach(reachRadius,native),priority:1,isAvailable:allowed,perform:()=>mountCommand()}];
+ const targets=[{id:"flight-pilot-mount-near",action:"mount",label:"Montaria experimental",shortLabel:"MONTAR",prompt:nativeSaphiraInstance?.capabilities.version==="DrogonPrivate"?"Montar Drogon · E":native?"Montar Saphira · teste · E":"Montar · teste com proxy · E",getPosition:()=>root.position,maxDistance:mountReach(reachRadius,native),priority:1,isAvailable:allowed,perform:()=>mountCommand()}];
  targets.push({id:"flight-pilot-land",action:"dismount",label:"Pousar",shortLabel:"POUSAR",prompt:"Pousar · E",getPosition:()=>eragon.root.position,maxDistance:1,priority:100,isAvailable:()=>mountedFlightPilot.active&&!mountedFlightPilot.grounded,perform:()=>mountedFlightPilot.exit()});
  targets.push({id:"flight-pilot-dismount",action:"dismount",label:"Desmontar",shortLabel:"SAIR",prompt:"Desmontar · E",getPosition:()=>eragon.root.position,maxDistance:1,priority:100,isAvailable:()=>mountedFlightPilot.active&&mountedFlightPilot.grounded,perform:()=>mountedFlightPilot.exit()});
  interactions.replaceSource("proxy-mounted-flight",targets);
@@ -744,6 +744,7 @@ async function prepareWorld() {
     const access=companionAccess({eastPreview,interiorPreview,saphiraLocalQA,serverStatus,publicSolo,privateSolo});
     onlineAvailable=!publicSolo&&!privateSolo&&access.online;privateSaphiraAvailable=!publicSolo&&access.privateSaphira;
     serverSaphiraVersion=serverStatus?.saphiraVersion||null;
+    privateSoloCompanionAvailable=serverStatus?.privateSoloCompanion===true&&privateSolo&&!publicSolo&&!privateV24&&!eastPreview&&!mountedEastQA&&!saphiraLocalQA&&location.origin==="https://elea-private-pilot-uom8.onrender.com"&&new URLSearchParams(location.search).get("drogon")!=="0";
     if(nativeGameRequired&&!privateSaphiraAvailable)throw Error("Servidor privado de Saphira indisponível. Recarregue para tentar novamente; o jogo não iniciará com o marcador cinza.");
     if(!publicSolo&&(onlineAvailable||privateSaphiraAvailable))lobby.show({privateSaphira:privateSaphiraAvailable,onlineAllowed:onlineAvailable,publicSolo});
     registerTestDestinations();
@@ -790,7 +791,33 @@ startButton.addEventListener("click", async () => {
   if(!mobileQuality)void audio.unlock().catch(error=>console.warn("Audio unavailable:",error));
   try{
     let placement=null,nativeModule=null;
-    if(!publicSolo&&privateSaphiraAvailable){
+    if(privateSoloCompanionAvailable&&!choice.online&&choice.character==="eragon"&&choice.invite){
+      try{
+        const candidate=await import("./player/drogon-private.js?v=owner-solo-v1");
+        const floorSafe=(p,r)=>{
+          const out=safeTestPoint(city,collisionWorld,p,r);if(!out||r<30)return out;
+          const clear=recall?.clear(out.x,out.z,false,r)===true;
+          const unoccupied=!(npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-out.x,a.group.position.z-out.z)<r+a.radius+5);
+          const air=proxyAirFloor({heightAt:city.heightAt,bounds:city.regionBounds,colliders:city.colliders||[]},out.x,out.z,Math.max(28,r));
+          return clear&&unoccupied&&Number.isFinite(air)?out:null;
+        };
+        const review=await candidate.loadPrivateDrogon(THREE,{actor:saphira,city,origin:eragon.root.position,safePoint:floorSafe,invite:choice.invite});
+        if(disposed){review.instance.dispose();return;}
+        nativeSaphiraInstance=review.instance;
+        recall?.configure(review.instance.capabilities.recallConfig);
+        defense?.reset();
+        eragon.root.position.set(review.placement.player.x,review.placement.player.y,review.placement.player.z);
+        eragon.grounded=true;
+        cameraYaw=Math.atan2(review.placement.player.x-review.placement.ground.x,review.placement.player.z-review.placement.ground.z);
+        eragon.root.rotation.y=cameraYaw;cameraPitch=.16;updateCamera(.016,true);
+        interactions.unregisterSource("fauna-survival");
+        installMountedFlightPilot();
+      }catch(e){
+        nativeSaphiraInstance?.dispose();nativeSaphiraInstance=null;
+        // A different invite, disabled feature, unavailable asset or absent clearing keeps stock Saphira.
+      }
+    }
+    if(!nativeSaphiraInstance&&!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       if(mobileQuality)setLoading(100,"PREPARANDO SAPHIRA","Carregando Saphira","Conferindo seu convite e carregando o dragão. A próxima etapa é abrir o mundo.");
       lobby.status(privateV24?"Carregando Saphira V24 · QA solo privado…":serverSaphiraVersion==="V24"?"Carregando Saphira V24…":serverSaphiraVersion==="BlackDragonV7"?"Carregando Saphira V7 · movimentos BGE · Dennis Haupt…":serverSaphiraVersion==="BlackDragonV6"?"Carregando Saphira Black Dragon V6 · Dennis Haupt…":"Carregando Saphira do servidor…");
@@ -1125,7 +1152,7 @@ function animate() {
   mountedFlightFX?.update(dt,mountedMotion,flightSpeedFxEnabled&&!quickMenu.open());
   const nativeVersion=nativeSaphiraInstance?.capabilities.version;
   nativeSaphiraInstance?.setRecallState(mountedMotion?mountedFlightPilot.flightState:(recall?.state||"idle"),
-   ["BlackDragonV6","BlackDragonV7"].includes(nativeVersion)&&mountedMotion
+   ["BlackDragonV6","BlackDragonV7","DrogonPrivate"].includes(nativeVersion)&&mountedMotion
     ?{mounted:true,transition:["mounting","dismounting"].includes(mountedMotion.phase),phase:mountedMotion.phase,
      speed:mountedMotion.speed,vertical:mountedMotion.vertical,visualState:mountedMotion.visualState,wingRate:mountedMotion.wingRate,
      ...mountedFlightPilot.attitude,height:saphira.root.position.y-city.heightAt(saphira.root.position.x,saphira.root.position.z)}
