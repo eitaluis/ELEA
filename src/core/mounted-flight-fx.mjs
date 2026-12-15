@@ -8,7 +8,7 @@ export function flightSpeedFXLevel(motion,options={}){
  if(!enabled||reduced||motion?.phase!=="airborne")return 0;
  const speed=Number.isFinite(motion.speed)?motion.speed:0,fall=Number.isFinite(motion.vertical)?-motion.vertical:0;
  if(speed<=48)return 0;
- const drive=smooth(speed,52,110),dive=smooth(fall,12,42)*smooth(speed,54,98);
+ const drive=smooth(speed,52,motion.freeOrbit?(motion.boostCap||135):110),dive=smooth(fall,12,42)*smooth(speed,54,98);
  return clamp(.78*drive+.28*dive)*(mobile?.20:.31);
 }
 const rays=[[20,151,1.4],[59,86,1.0],[84,212,1.9],[126,105,1.2],[163,177,1.0],
@@ -68,6 +68,14 @@ export function createMountedFlightFX({canvas,mobile=false,motionPreference=null
   level+=(target-level)*(1-Math.exp(-(target>level?5:7.5)*dt));
   if(level<.004){if(!host.hidden)reset();return level;}
   const tick=mobile?.076:.048;
+  if(motion.freeOrbit&&Number.isFinite(motion.flowSide)){
+   // Orbit never steers. Bias the fading edge echo according to apparent movement.
+   const side=clamp(motion.flowSide,-1,1),factor=mobile?.22:.40;
+   host.style.setProperty("--mount-speed-left",String(1+factor*side));
+   host.style.setProperty("--mount-speed-right",String(1-factor*side));
+  }else{
+   host.style.removeProperty("--mount-speed-left");host.style.removeProperty("--mount-speed-right");
+  }
   if(host.hidden||spent>=tick){
    const quant=Math.round(level*200)/200;
    spent=0;

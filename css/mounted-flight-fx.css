@@ -25,3 +25,6 @@
 @media print{.mount-speed-fx{display:none!important}}
 
 #app:has(dialog[open]) > .mount-speed-fx{visibility:hidden}
+
+.mount-speed-fx__rail:not(.mount-speed-fx__rail--right){opacity:calc(var(--mount-speed-alpha)*var(--mount-speed-left,1))}
+.mount-speed-fx__rail--right{opacity:calc(var(--mount-speed-alpha)*var(--mount-speed-right,1))}
