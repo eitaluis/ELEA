@@ -61,6 +61,7 @@ export function createApi({invites,origins,now,ttl,privateSaphira=null,privateDr
         if(entry.count>20)throw new RoomError(429,"Muitas tentativas. Tente mais tarde.");
         const body=await readJson(req);
         if(path===DROGON_PATH){
+          if(body.part==="expedition"){send(res,200,privateDrogon.authorizeExpedition(body));return;}
           const bytes=await privateDrogon.load(body);
           if(res.destroyed)return;
           res.writeHead(200,{"Content-Type":"model/gltf-binary","Content-Length":bytes.length,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"});

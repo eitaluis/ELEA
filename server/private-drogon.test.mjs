@@ -48,3 +48,23 @@ test("content tampering fails closed and can retry without accepting the wrong f
  const request={invite:invites[0],mode:"solo",part:"model"};
  await a.rejects(()=>svc.load(request),{status:503});a.deepEqual(await svc.load(request),bytes);
 });
+
+test("preflight authorizes only configured owner on existing private solo endpoint; never downloads a GLB",async()=>{
+ for(const enabled of [false,true]){
+  let downloads=0;
+  const privateDrogon=createPrivateDrogon({invites,config:drogonConfig({...env,ELEA_OWNER_EXPEDITION_ENABLED:enabled?"1":""}),fetcher:()=>{downloads++;throw Error("Unexpected asset fetch");}});
+  const server=createApi({invites,origins:[origin,pages],privateDrogon});server.listen(0,"127.0.0.1");await once(server,"listening");
+  const url="http://127.0.0.1:"+server.address().port+DROGON_PATH;
+  const body={part:"expedition",mode:"solo",invite:invites[0]};
+  const request=(from=origin,fixture={})=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json",...(from?{Origin:from,"Sec-Fetch-Site":"same-origin"}:{})},body:JSON.stringify({...body,...fixture})});
+  try{
+   for(const [from,entry] of [[pages,{}],[null,{}],[origin,{invite:invites[1]}],[origin,{invite:invites[2]}],[origin,{mode:"online"}]]){
+    const res=await request(from,entry);a.equal(res.status,404);a.equal(res.headers.get("access-control-allow-origin")===pages,false);
+   }
+   const own=await request();
+   a.equal(own.status,enabled?200:404);
+   if(enabled){a.deepEqual(await own.json(),{ownerExpedition:true});a.match(own.headers.get("cache-control"),/no-store/);a.equal(own.headers.get("cross-origin-resource-policy"),"same-origin");}
+   a.equal(downloads,0);
+  }finally{server.closeAllConnections();server.close();}
+ }
+});

@@ -13,7 +13,7 @@ export function drogonConfig(env=process.env){
  const ref=env.ELEA_DROGON_PRIVATE_REF;
  const slot=env.ELEA_DROGON_OWNER_SLOT;
  if(env.ELEA_DROGON_PRIVATE_ENABLED!=="1"||slot!=="1"||env.RENDER_EXTERNAL_URL!==renderOrigin||!/^eitaluis\/elea-assets$/i.test(env.ELEA_SAPHIRA_PRIVATE_REPO||"")||!env.ELEA_SAPHIRA_PRIVATE_TOKEN||!/^[0-9a-f]{40}$/i.test(ref||""))return null;
- return {origin:renderOrigin,ref,token:env.ELEA_SAPHIRA_PRIVATE_TOKEN,slot:1};
+ return {origin:renderOrigin,ref,token:env.ELEA_SAPHIRA_PRIVATE_TOKEN,slot:1,allowExpedition:env.ELEA_OWNER_EXPEDITION_ENABLED==="1"};
 }
 export function createPrivateDrogon({invites,config,fetcher=fetch,files=manifest}){
  if(!config||config.slot!==1)return null;
@@ -29,12 +29,19 @@ export function createPrivateDrogon({invites,config,fetcher=fetch,files=manifest
   if(size!==meta.size||size<12||digest(bytes).toString("hex")!==meta.sha||bytes.readUInt32LE(0)!==0x46546c67||bytes.readUInt32LE(4)!==2||bytes.readUInt32LE(8)!==size)throw new RoomError(503,"Modelo privado incompatível.");
   return bytes;
  }
- return {origin:config.origin,async load({invite,mode,part}={}){
-  if(mode!=="solo"||!Object.hasOwn(files,part))throw new RoomError(404,"Rota inexistente.");
+ function authorize(invite,mode){
+  if(mode!=="solo")throw new RoomError(404,"Rota inexistente.");
   if(!validInvite(invite))throw new RoomError(403,"Convite não autorizado.");
   const h=digest(invite),slot=hashes.findIndex(x=>timingSafeEqual(x,h))+1;
   if(!slot)throw new RoomError(403,"Convite não autorizado.");
   if(slot!==config.slot)throw new RoomError(404,"Rota inexistente.");
+ }
+ return {origin:config.origin,authorizeExpedition({invite,mode}={}){
+  if(!config.allowExpedition)throw new RoomError(404,"Rota inexistente.");
+  authorize(invite,mode);return {ownerExpedition:true};
+ },async load({invite,mode,part}={}){
+  if(!Object.hasOwn(files,part))throw new RoomError(404,"Rota inexistente.");
+  authorize(invite,mode);
   if(!cache.has(part))cache.set(part,download(part).catch(e=>{cache.delete(part);throw e instanceof RoomError?e:new RoomError(503,"Modelo privado indisponível.");}));
   return cache.get(part);
  }};

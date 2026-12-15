@@ -1,6 +1,6 @@
 // Reversible QA extension of the existing woodland; not canonical distances.
 import {sampleTerrainHeight} from "../terrain-prototype.mjs?v=east-forest-v1";
-import {createOsilonPlan,OSILON_BOUNDS} from "./osilon-layout.mjs?v=osilon-site-qa-v1";
+import {createOsilonPlan,OSILON_BOUNDS} from "./osilon-layout.mjs?v=osilon-terraces-v1";
 export const FIRST_INTERIOR_BOUNDS=Object.freeze([192,-192,576,192]);
 export const SECOND_INTERIOR_BOUNDS=Object.freeze([576,-192,960,192]);
 export const INTERIOR_BOUNDS=Object.freeze([192,-192,1344,192]);
@@ -45,7 +45,7 @@ export function extendInteriorData(options){
  const first=createInteriorData(options),boundary=FIRST_INTERIOR_BOUNDS[2],offset=(boundary-X0)/STEP;
  const next=createInteriorData({...options,bounds:SECOND_INTERIOR_BOUNDS,edgeHeight:first.heightAt,existingTrees:[...options.existingTrees,...first.trees],seed:914036,spawnXs:[588,864],keyStart:58,labels:["Continuidade do interior","Floresta profunda"],shortLabels:["Continuidade do interior","Floresta profunda"]});
  const osilon=createOsilonPlan(options.trail),end=SECOND_INTERIOR_BOUNDS[2],offset2=(end-X0)/STEP;
- const site=createInteriorData({...options,bounds:OSILON_BOUNDS,edgeHeight:next.heightAt,existingTrees:[...options.existingTrees,...first.trees,...next.trees],seed:914037,spawnXs:[972,1176,1248],keyStart:60,labels:["Aproximação de Osilon","Limite da clareira de Osilon","Osilon · núcleo reservado"],shortLabels:["Aproximação de Osilon","Clareira de Osilon","Osilon · núcleo QA"],regionLabel:"Osilon · implantação técnica",excludeTree:osilon.excludeTree,gradeGround:osilon.gradeGround});
+ const site=createInteriorData({...options,bounds:OSILON_BOUNDS,edgeHeight:next.heightAt,existingTrees:[...options.existingTrees,...first.trees,...next.trees],seed:914037,spawnXs:[972,1176,1248],keyStart:60,labels:["Aproximação de Osilon","Limite da clareira de Osilon","Osilon · Bairro da Ramagem"],shortLabels:["Aproximação de Osilon","Clareira de Osilon","Bairro da Ramagem"],regionLabel:"Osilon",excludeTree:osilon.excludeTree,gradeGround:osilon.gradeGround});
  return {heightAt:(x,z)=>x<=boundary?first.heightAt(x,z):x<=end?next.heightAt(x,z):site.heightAt(x,z),at:(i,j)=>i<=offset?first.at(i,j):i<=offset2?next.at(i-offset,j):site.at(i-offset2,j),trees:[...first.trees,...next.trees,...site.trees],roadPoints:[...first.roadPoints,...next.roadPoints.slice(1),...site.roadPoints.slice(1)],destinations:[...first.destinations,...next.destinations,...site.destinations],stage1Trees:first.trees.length,stage2Trees:next.trees.length,stage3Trees:site.trees.length,osilon};
 }
 export function buildInteriorSurfaces(T,root,material,data,color){

@@ -24,7 +24,7 @@ export async function loadPrivateDrogon(T,{actor,city,origin,safePoint,invite}){
  const originals=actor.root.children.map(n=>[n,n.visible]),previous=actor.root.position.clone();
  root.name="Drogon adulto";visual.scale.setScalar(.85);visual.rotation.y=Math.PI/2;root.add(visual);
  const find=s=>base.animations.find(c=>c.name.endsWith(s)),side=n=>aux.animations.find(c=>c.name===n);
- const clips={idle:find("_Battle_Stand"),walk:find("_Battle_Walk"),takeoff:find("_Battle_Up"),fly:side("Sanct_Cruise"),glide:side("Sanct_Soar"),hover:side("Sanct_Hover"),land:find("_Battle_Down02"),fire:side("Sanct_Breathe"),fireAir:side("Sanct_BreatheAir"),bite:side("Sanct_PickUp"),fast:side("Sanct_Speed"),left:side("Sanct_BankL"),right:side("Sanct_BankR"),rise:side("Sanct_Rise"),drop:side("Sanct_Drop"),dive:side("Sanct_Dive")};
+ const clips={idle:find("_Battle_Stand"),walk:find("_Battle_Walk"),takeoff:find("_Battle_Up"),fly:side("Sanct_Cruise"),glide:side("Sanct_Soar"),hover:side("Sanct_Hover"),land:find("_Battle_Down02"),fire:side("Sanct_Breathe"),fireAir:side("Sanct_BreatheAir"),bite:side("Sanct_PickUp"),roar:find("_Neutural_Roar"),fast:side("Sanct_Speed"),left:side("Sanct_BankL"),right:side("Sanct_BankR"),rise:side("Sanct_Rise"),drop:side("Sanct_Drop"),dive:side("Sanct_Dive")};
  if(Object.values(clips).some(c=>!c?.tracks?.length))throw Error("Clipe de revisão faltando.");
  const meshes=[],names=new Set();let spine,jaw,jawEnd,head;
  visual.traverse(n=>{names.add(n.name);if(n.name==="B_Face_Jaw_00_0160")jaw=n;if(n.name==="B_Face_Jaw_00_end_0276")jawEnd=n;if(n.name==="Bip001-Head_0159")head=n;if(n.isSkinnedMesh){meshes.push(n);n.frustumCulled=false;}if(n.name.replace(/[^a-z0-9]/gi,"").toLowerCase()==="bip002spine3011")spine=n;});
@@ -34,11 +34,12 @@ export async function loadPrivateDrogon(T,{actor,city,origin,safePoint,invite}){
   if(!names.has(name))throw Error("Hierarquia auxiliar incompatível: "+name);
  }
  const mixer=new T.AnimationMixer(visual),acts=Object.fromEntries(Object.entries(clips).map(([key,c])=>[key,mixer.clipAction(c)]));
+ let roarPending=false,roarWait=0,roarAge=0,roarCount=0,roarCooldown=0;
  let action,alt=0,mounted=false,phase="idle",lastAbility=null,beat=0,beatKey=null,beatIndex=0,actionAge=0;const abilities=createDrogonAbilityClock();
  function play(key,t=0,rate=1){
   if(key!==action){const old=acts[action],next=acts[key];next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(old)old.crossFadeTo(next,.29,false);action=key;actionAge=0;}
   acts[key].setEffectiveTimeScale(rate);
-  if(["takeoff","land","fire","fireAir","bite"].includes(key)){const a=acts[key];a.paused=true;a.time=clips[key].duration*T.MathUtils.clamp(t,0,.998);}
+  if(["takeoff","land","fire","fireAir","bite","roar"].includes(key)){const a=acts[key];a.paused=true;a.time=clips[key].duration*T.MathUtils.clamp(t,0,.998);}
  }
  function updateSkin(){root.updateWorldMatrix(true,false);root.updateMatrixWorld(true);for(const m of meshes)m.skeleton.update();}
  play("idle");mixer.update(0);updateSkin();
@@ -86,11 +87,17 @@ export async function loadPrivateDrogon(T,{actor,city,origin,safePoint,invite}){
  const seat=(out=new T.Vector3())=>{updateSkin();support.mesh.getVertexPosition(support.index,out);return support.mesh.localToWorld(out);};
  return {placement,instance:{
   capabilities:{version,radius,mountPilot:true,groundGait:true,abilities:true,recall:true,recallConfig:nativeRecallConfig(radius),flightMode:"private-authored-motions"},
-  preparePilotSeat(){mounted=seat().toArray().every(Number.isFinite);return mounted;},pilotSeatPoint:out=>mounted?seat(out):null,releasePilotSeat(){mounted=false;abilities.stop();lastAbility=null;root.rotation.set(0,0,0);play("idle");},mountAssistActive:()=>false,
+  preparePilotSeat(){mounted=seat().toArray().every(Number.isFinite);roarPending=mounted&&roarCooldown<=0;roarWait=roarAge=0;return mounted;},pilotSeatPoint:out=>mounted?seat(out):null,releasePilotSeat(){mounted=false;roarPending=false;roarAge=roarWait=0;abilities.stop();lastAbility=null;root.rotation.set(0,0,0);play("idle");},mountAssistActive:()=>false,
   setRecallState(state,m){
    phase=m?.phase||"idle";alt=Number(m?.height)||0;root.rotation.set(m?.mounted?(m.bank||0):0,0,m?.mounted?(m.pitch||0):0,"ZYX");
    if(!["airborne","grounded"].includes(phase))abilities.stop();
    const current=abilities.snapshot().casting;
+   const canRoar=phase==="grounded"&&m?.mounted&&m.visualState==="idle"&&!current;
+   if(!canRoar){
+    if(phase!=="mounting"){roarPending=false;roarAge=roarWait=0;}
+   }else if(roarAge>0){
+    play("roar",T.MathUtils.lerp(.385,.755,T.MathUtils.clamp(roarAge/3.15,0,1)));return true;
+   }
    if(current&&m?.mounted){const key=current.kind==="fire"?(current.airborne?"fireAir":"fire"):"bite";play(key,current.time/DROGON_ABILITIES[current.kind].lock);return true;}
    if(!m?.mounted)play(state==="fly"?"fly":state==="hold"?"hover":"idle");
    else if(m.phase==="grounded")play(["walk","run"].includes(m.visualState)?"walk":"idle",0,m.visualState==="run"?1.72:1);
@@ -111,6 +118,16 @@ export async function loadPrivateDrogon(T,{actor,city,origin,safePoint,invite}){
   mouthPose,
   update(dt){
    mixer.update(dt);actionAge+=dt;
+   roarCooldown=Math.max(0,roarCooldown-dt);
+   if(roarPending&&phase==="grounded"&&action==="idle"){
+    roarWait+=dt;
+    if(roarWait>=.66){roarPending=false;roarAge=.001;roarCooldown=35;}
+   }
+   if(action==="roar"&&roarAge>0){
+    const before=roarAge;roarAge+=dt;
+    if(before<.90&&roarAge>=.90)roarCount++;
+    if(roarAge>=3.15)roarAge=0;
+   }
    if(beatKey!==action){beatKey=action;beatIndex=0;}
    const pulse={fly:2,fast:2,left:2,right:2,rise:2,hover:2}[action];
    if(!mounted||!pulse)return;
@@ -118,7 +135,7 @@ export async function loadPrivateDrogon(T,{actor,city,origin,safePoint,invite}){
    const index=Math.floor((actionAge+clips[action].duration/pulse*.11)/(clips[action].duration/pulse));
    if(index>beatIndex){beat+=index-beatIndex;beatIndex=index;}
   },
-  wingbeat:()=>beat,
+  wingbeat:()=>beat,roarCue:()=>roarCount,
   inspectMountRig:()=>({version,vertex:support.index,bone:spine.name,muzzle:[lower.index,upper.index],private:true,releaseAllowed:false}),
   snapshot:()=>({version,animation:action,clip:clips[action].name,abilities:{...abilities.snapshot(),active:lastAbility?.active||false},alt,mounted,private:true,clipInventory:{model:base.animations.length,pack:aux.animations.length,active:Object.keys(clips).length},sha:files.model}),
   dispose(){mixer.stopAllAction();mixer.uncacheRoot(visual);root.removeFromParent();const dispose=new Set();visual.traverse(n=>{if(n.geometry)dispose.add(n.geometry);if(n.skeleton)dispose.add(n.skeleton);for(const m of [].concat(n.material??[])){dispose.add(m);for(const v of Object.values(m))if(v?.isTexture)dispose.add(v);}});for(const x of dispose)x.dispose();for(const [n,b] of originals)n.visible=b;actor.root.position.copy(previous);}

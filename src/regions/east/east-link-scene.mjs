@@ -1,3 +1,5 @@
+import {ownerFlightCourse} from "../../core/owner-expedition-guide.mjs?v=owner-guide-3";
+import {createOsilonPlan} from "./du-weldenvarden-west/osilon-layout.mjs?v=osilon-terraces-1";
 // Explicit solo technical preview. Neither the provisional atlas placement nor
 // the open corridor is production art. Reuse the actual regional scene factories.
 import {makeEastLinkFlight} from "./east-link-flight.mjs?v=east-edge-continuity-v1";
@@ -6,11 +8,11 @@ import {createNearbyGroundCover} from "../../core/nearby-ground-cover.mjs?v=east
 import {createPlainsCoverSampler,createPlainsStoneSampler,approachCoverDensity} from "./plains-cover.mjs?v=east-horizon-qa-v1";
 import {PLAINS_LENGTH,PLAINS_STEP} from "./northern-plains.mjs?v=plains-exit-qa-v1";
 import {createEleaScene as createWest} from "../palancar/elea/scene.js?v=boot-decorative-rock-v17-20261211-therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-ristvak-summit-v1-20261204-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-elea-mobile-v19-20261211b";
-import {extendedHeightAt as forestHeight,interiorHeightAt,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=osilon-site-qa-v1-osilon-pack-a-qa-v1-east-mounted-solo-v1";
+import {extendedHeightAt as forestHeight,interiorHeightAt,trail,createEleaScene as createForest} from "./du-weldenvarden-west/scene.js?v=osilon-terraces-1";
 import {FOREST_ORIGIN,FOREST_BOUNDS,FOREST_QA_BOUNDS} from "./du-weldenvarden-west/region-definition.mjs?v=osilon-site-qa-v1";
 const inside=(b,x,z)=>x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3];
 const midpoint=a=>(a[0]+a[1])/2;
-export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler,forestOrigin=FOREST_ORIGIN,forestBounds=FOREST_BOUNDS,lowMemory=false,mountedEastQA=false,notify=()=>{},registerFoliage=()=>{}}){
+export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler,forestOrigin=FOREST_ORIGIN,forestBounds=FOREST_BOUNDS,lowMemory=false,mountedEastQA=false,ownerExpedition=false,notify=()=>{},registerFoliage=()=>{}}){
  const wb=west.regionBounds,start=wb[3]-PLAINS_LENGTH;
  const plains={bounds:[wb[0],start,wb[2],wb[3]],zs:Array.from({length:PLAINS_LENGTH/PLAINS_STEP+1},(_,i)=>start+i*PLAINS_STEP),heightAt:west.heightAt};
  const link=createEastLink({plains,forest:{bounds:forestBounds,heightAt:forestSampler},forestOrigin});
@@ -44,6 +46,13 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
  const routePoints=link.xs.map(x=>[x,midpoint(link.crossSection(x))]);
  const routeMeters=routePoints.reduce((sum,p,i)=>i?sum+Math.hypot(p[0]-routePoints[i-1][0],p[1]-routePoints[i-1][1]):0,0);
  const colliders=[...west.colliders],destinations=[...west.testDestinations],features=[...west.mapFeatures,{kind:"qa-route",points:routePoints}],points=[...(west.pointsOfInterest||[])];
+ const ownerCourse=ownerExpedition?(()=>{
+  const osilon=createOsilonPlan(trail),target=link.east.toWorld([osilon.x,0,osilon.z]);
+  const course=ownerFlightCourse(link,target);
+  points.push({id:"owner-east-gate",name:"Planícies · virada para o corredor leste",position:[course.west.x,west.heightAt(course.west.x,course.west.z),course.west.z],technical:true},
+   {id:"owner-osilon-arrival",name:"Osilon · clareira de chegada",position:target,technical:true});
+  return course;
+ })():null;
  const status={mode:"solo-technical-preview",productionEnabled:false,walkRoute:{kind:"qa-route",meters:routeMeters,eastWestMeters:link.length,canonical:false,road:false,from:"plains-east-edge",to:"forest-west-edge"},forest:"unloaded",revision:0,sector:"palancar",resident:[],total:link.cells,forestError:null,environment:"spatial blend to existing forest profile",forestAtmosphereWeight:0,forestFogWeight:0,coverFadeMeters:480,groundCover:{status:cover?"approved-meadow-models":"source-unavailable",material:assets?.meadowMaterial?"approved-meadow-pbr":"existing-road-fallback",residentCells:0,instances:0},stoneCover:{status:stones?"approved-rock-models":"source-unavailable",residentCells:0,instances:0},companion:mountedEastQA?"private solo mounted candidate":"shared existing solo companion; no mounted flight validation"};
  const bounds=[wb[0],Math.min(wb[1],fb[1]),fb[2],Math.max(wb[3],fb[3])];
  function sectorAt(x,z){
@@ -84,6 +93,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
     for(const d of nextDestinations)keys.add(d.key);
     features.push(...candidate.mapFeatures.map(f=>link.east.worldFeature(f)));
     points.push(...nextDestinations.map(d=>({id:d.id,name:d.label,position:d.position})));
+    for(const p of candidate.pointsOfInterest||[])if(p.id?.startsWith("osilon-")&&!points.some(q=>q.id===p.id))points.push({...p,position:link.east.toWorld(p.position)});
     forest=candidate;
     forestColliders=nextColliders;
     if(mountedEastQA)for(const site of candidate.companionLandingSites||[]){
@@ -123,7 +133,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
   if(forest){
    forest.root.visible=p.x>link.x1-7200;
    const v=link.east.toLocal([p.x,p.y,p.z]);
-   forest.update(dt,{...context,player:{root:{position:{x:v[0],y:v[1],z:v[2]}}}});
+   forest.update(dt,{...context,worldPlayer:context.player,player:{root:{position:{x:v[0],y:v[1],z:v[2]}}}});
   }
  }
  const audio={...west.audioProfile,
@@ -132,7 +142,7 @@ export function mountEastLink({T,worldRoot,root,west,forestFactory,forestSampler
    if(s==="forest"&&forest){const p=link.east.toLocal([x,0,z]);return forest.audioProfile.acousticAt(p[0],p[2]);}return {canopy:0,exposure:1,zone:"open"};},
   waterAt(x,z,y){return sectorAt(x,z)==="palancar"?west.audioProfile?.waterAt?.(x,z,y)||null:null;}
  };
- return {...west,id:"east-link-qa",version:"0.1.0-runtime-technical-preview",root,colliders,testDestinations:destinations,pointsOfInterest:points,mapFeatures:features,regionBounds:bounds,heightAt,sectorAt,audioProfile:audio,mountedFlightCanopyAt:mountedEastQA?flightCanopyAt:null,mountedFlightCollidersAt:mountedEastQA?flightCollidersAt:null,
+ return {...west,id:"east-link-qa",version:"0.1.0-runtime-technical-preview",root,colliders,testDestinations:destinations,pointsOfInterest:points,mapFeatures:features,regionBounds:bounds,heightAt,sectorAt,audioProfile:audio,ownerFlightCourse:ownerCourse,mountedFlightCanopyAt:mountedEastQA?flightCanopyAt:null,mountedFlightCollidersAt:mountedEastQA?flightCollidersAt:null,
   // This is not the guided-flight / private dragon test. Preserve existing
   // actors, stacked supports, NPC state, time, inventory, interactions.
   environmentTransition(){return {target:forest?.environmentProfile||null,weight:status.forestAtmosphereWeight,fogWeight:status.forestFogWeight,targetBase:(forest?.spawnPoints?.[0]?.position?.[1]??0)+forestOrigin[1]};},get flightTestRoute(){return flightRoute;},assetStatus:{...west.assetStatus,eastLinkQA:status},update,
@@ -145,6 +155,6 @@ export async function createEleaScene(context){
  try{
   west=await createWest({...context,worldRoot:root});
   return mountEastLink({T,worldRoot:context.worldRoot,root,west,forestSampler:context.extendForestQA?interiorHeightAt:forestHeight,forestBounds:context.extendForestQA?FOREST_QA_BOUNDS:FOREST_BOUNDS,
-   forestFactory:()=>createForest({...context,worldRoot:root,onProgress:()=>{},sharedGround:{material:west.sharedLandscapeAssets?.meadowMaterial,origin:FOREST_ORIGIN,meadowFactory:west.sharedLandscapeAssets?.meadowAvailable?west.sharedLandscapeAssets.createMeadowField:null}}),lowMemory:context.lowMemory,mountedEastQA:context.mountedEastQA,notify:context.notify,registerFoliage:context.registerFoliage});
+   forestFactory:()=>createForest({...context,worldRoot:root,onProgress:()=>{},sharedGround:{material:west.sharedLandscapeAssets?.meadowMaterial,origin:FOREST_ORIGIN,meadowFactory:west.sharedLandscapeAssets?.meadowAvailable?west.sharedLandscapeAssets.createMeadowField:null}}),lowMemory:context.lowMemory,mountedEastQA:context.mountedEastQA,ownerExpedition:context.ownerExpedition,notify:context.notify,registerFoliage:context.registerFoliage});
  }catch(e){west?.dispose();context.worldRoot.remove(root);throw e;}
 }

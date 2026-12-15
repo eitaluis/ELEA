@@ -18,7 +18,8 @@ export function createLobby({startButton}){
       panel.hidden=false;select.hidden=mode.hidden=!onlineAllowed;
       panel.dataset.entryMode=onlineAllowed?"multiplayer-options":"solo";
       legend.textContent=onlineAllowed?"Escolha seu Cavaleiro · teste multiplayer":options.publicSolo?"Modo solo · autorização de Saphira":"Solo privado · Eragon e Saphira";
-      invite.hidden=!privateSaphira&&mode.value!=="online";
+      invite.hidden=!!options.ownerExpedition||!privateSaphira&&mode.value!=="online";
+      if(options.ownerExpedition){legend.textContent="Solo privado · expedição a Osilon";status.textContent="Convite verificado. Drogon e o grimório serão carregados.";return;}
       status.textContent=privateSaphira?(onlineAllowed?"Saphira é carregada automaticamente com seu convite. Outros dragões são provisórios.":"Seu convite autoriza Saphira. Você jogará sozinho."):"Modelos de Arya, Murtagh e dragões são provisórios.";},
     values(){return {character:onlineAllowed?select.value:"eragon",online:onlineAllowed&&mode.value==="online",invite:invite.value.trim()};},
     busy(value){select.disabled=mode.disabled=value||!onlineAllowed;invite.disabled=startButton.disabled=value;},

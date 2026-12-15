@@ -1,11 +1,12 @@
+import {osilonTerraceTrees,osilonTerraceElevation} from "./osilon-terraces.mjs?v=1";
 // Osilon: scale and walking QA only. No canonical survey or approved architecture.
 export const OSILON_BOUNDS=Object.freeze([960,-192,1344,192]);
 export function createOsilonPlan(trail){
  const x=1248,z=trail(x),radius=64;
  const plots=[[-26,-27],[26,-27],[-26,27],[26,27]].map(([dx,dz],i)=>({id:"osilon-reservation-"+(i+1),x:x+dx,z:z+dz,width:10,depth:8,height:5}));
  const paths=[-1,1].map(sign=>[[x,z],[x,z+sign*44],[x-42,z+sign*44]]).concat([-1,1].map(sign=>[[x,z+sign*44],[x+42,z+sign*44]]));
- return {x,z,radius,plots,paths,excludeTree:(tx,tz,r)=>Math.hypot(tx-x,tz-z)<radius+4.3*r,
-   gradeGround:(tx,tz,y)=>{const t=Math.max(0,Math.min(1,(radius+12-Math.hypot(tx-x,tz-z))/30));return y*(1-t*t*(3-2*t));}};
+ return {x,z,radius,plots,paths,excludeTree:(tx,tz,r)=>Math.hypot(tx-x,tz-z)<radius+4.3*r||osilonTerraceTrees(tx-x,tz-z,r),
+   gradeGround:(tx,tz,y)=>{const t=Math.max(0,Math.min(1,(radius+12-Math.hypot(tx-x,tz-z))/30));return osilonTerraceElevation(tx-x,tz-z,y*(1-t*t*(3-2*t)));}};
 }
 export function osilonPlotColliders(plan){return plan.plots.map(p=>({minX:p.x-p.width/2,maxX:p.x+p.width/2,minZ:p.z-p.depth/2,maxZ:p.z+p.depth/2}));}
 export function buildOsilonQA(T,root,plan,heightAt){

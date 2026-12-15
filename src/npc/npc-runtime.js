@@ -32,6 +32,9 @@ const MODEL_URLS = {
 export class NpcRuntime {
   constructor(THREE, parent, population, options = {}) {
     this.T = THREE;
+    this.modelUrls=options.modelUrls||MODEL_URLS;
+    this.regionalVisuals=options.modelUrls!=null;
+    this.prepareAmbientClips=options.prepareAmbientClips;this.prepareAmbientVisual=options.prepareAmbientVisual;
     this.population = population || { actors: [] };
     this.lowMemory = options.lowMemory === true;
     this.onVisualProgress=options.onVisualProgress||(()=>{});this.humanClipStatus={};
@@ -211,13 +214,13 @@ export class NpcRuntime {
 
   async _loadVisuals(origin) {
     const loader = new GLTFLoader();
-    const entries = Object.entries(MODEL_URLS),errors=[];
+    const entries = Object.entries(this.modelUrls),errors=[];
     const residents=this.actors.filter(a=>!a.animal&&!a.encounter);
     if(this.deferResidentModels&&origin){
       const localOrigin=this.root.worldToLocal(origin.clone());
       const distanceByKey=new Map();
       for(const actor of residents){
-        const key=MODEL_URLS[actor.definition.visualKey]?actor.definition.visualKey:"workerMale";
+        const key=this.modelUrls[actor.definition.visualKey]?actor.definition.visualKey:"workerMale";
         const d=actor.group.position.distanceToSquared(localOrigin);
         distanceByKey.set(key,Math.min(distanceByKey.get(key)??Infinity,d));
       }
@@ -232,7 +235,7 @@ export class NpcRuntime {
       let gltf;
       try{gltf=await withResourceDeadline(()=>loader.loadAsync(url),{ms:25000,label:"NPC "+key,onLate:v=>this._disposeModel(v)});}
       catch(error){
-        if(!this.deferResidentModels)throw error;
+        if(!this.deferResidentModels&&!this.regionalVisuals)throw error;
         errors.push({key,message:String(error.message||error)});
         this.onVisualProgress(key,"unavailable");
         return null;
@@ -240,15 +243,15 @@ export class NpcRuntime {
       this.onVisualProgress(key,"rig");
       if(this.disposed){this._disposeModel(gltf);return key;}
       if(this.lowMemory)this.textureBudgets[key]=limitModelTextures(gltf.scene,MOBILE_RESOURCES.actorTexture);
-      const rig=await verifyRig(gltf,key);
+      const rig=this.regionalVisuals?{ok:false,reason:"regional ambient rig with bundled clips"}:await verifyRig(gltf,key);
       if(this.disposed){this._disposeModel(gltf);return key;}
       this.rigCompatibility.set(key,rig);
       // Retain only the shared visual/animations; GLTFParser caches hold the original GLB buffers.
-      this.modelLibrary.set(key,{scene:gltf.scene,animations:gltf.animations});
+      this.modelLibrary.set(key,{scene:gltf.scene,animations:this.prepareAmbientClips?.(this.T,gltf)||gltf.animations});
       if(rig.ok&&!this.lowMemory){this.onVisualProgress(key,"action-clips");this.combatClips.set(key,(await this._loadBatch([COMBAT_CLIP_URLS[key],WORK_CLIP_URLS[key]],u=>loadCombatClips(this.T,u,{timeoutMs:12000}))).flat());}
       if(rig.ok&&this.lowMemory)this.humanClipStatus[key]="deferred";
       if(this.deferResidentModels)for(const actor of residents){
-        const visualKey=MODEL_URLS[actor.definition.visualKey]?actor.definition.visualKey:"workerMale";
+        const visualKey=this.modelUrls[actor.definition.visualKey]?actor.definition.visualKey:"workerMale";
         if(visualKey===key)attach(actor,key);
       }
       return key;
@@ -371,6 +374,7 @@ export class NpcRuntime {
   _attachVisual(actor,key,source) {
       const visual = cloneSkinnedModel(source.scene);
       visual.name = "NPC model · " + key;
+      this.prepareAmbientVisual?.(visual,actor.definition,this.labelResources);
       visual.updateMatrixWorld(true);
 
       const bounds = new this.T.Box3().setFromObject(visual);
@@ -389,21 +393,21 @@ export class NpcRuntime {
       });
       const facing = new this.T.Group();
       facing.name = "NPC · facing correction";
-      facing.rotation.y = actor.encounter?(actor.definition.facingYaw??Math.PI):Math.PI;
-      if(actor.encounter)facing.scale.setScalar(actor.definition.heightM/size.y);
+      facing.rotation.y = actor.definition.facingYaw??Math.PI;
+      if(Number.isFinite(actor.definition.heightM))facing.scale.setScalar(actor.definition.heightM/size.y);
       facing.add(visual);
       actor.group.add(facing);
       actor.visual = facing;
       actor.group.userData.visualStatus = "integrated-candidate-model";
       actor.group.userData.modelKey = key;
 
-      if (actor.label) actor.label.position.y = Math.max(1.9, size.y + 0.28);
+      if (actor.label) actor.label.position.y = Math.max(1.9, (actor.definition.heightM||size.y) + 0.28);
       actor.mixer = new this.T.AnimationMixer(visual);
       actor.clips = source.animations || [];
       for (const clip of actor.clips) {
         actor.actions.set(clip.name.toLowerCase(), actor.mixer.clipAction(clip));
       }
-      if(actor.encounter){for(const [alias,name] of Object.entries(actor.definition.clipMap||{})){const action=actor.actions.get(String(name).toLowerCase());if(action)actor.actions.set(alias.toLowerCase(),action);}}
+      if(actor.encounter||actor.definition.clipMap){for(const [alias,name] of Object.entries(actor.definition.clipMap||{})){const action=actor.actions.get(String(name).toLowerCase());if(action)actor.actions.set(alias.toLowerCase(),action);}}
       if(!actor.animal&&!actor.encounter){actor.combatAnimation=new CombatAnimationDriver(this.T,actor,visual);actor.combatAnimation.install(this.combatClips.get(key)||[]);}
       this._setAnimation(actor, "Idle", 0);
   }
@@ -757,7 +761,7 @@ export class NpcRuntime {
     }
 
     const task=ca&&!actor.moving&&actor.route[actor.routeIndex]===node&&node.mode==="work"&&["work-harvest","work-plant"].includes(node.activity)&&!ca.equipment&&actor.combatAnimation?.clips.has(node.activity)?{key:node.activity,serial:"route:"+actor.routeIndex+":"+node.activity,duration:null,loop:true}:null;
-    if(!actor.combatAnimation?.sync(ca,combat?.time||0,task))this._setAnimation(actor, actor.moving ? "Walk" : actor.state==="graze"?"Graze":actor.state==="peck"?"Peck":"Idle");
+    if(!actor.combatAnimation?.sync(ca,combat?.time||0,task))this._setAnimation(actor, actor.moving ? "Walk" : actor.state==="graze"?"Graze":actor.state==="peck"?"Peck":actor.actions.has(String(actor.state).toLowerCase())?actor.state:"Idle");
     actor.mixer?.update(dt);
     p.y = this.heightAt(p.x, p.z) + (node.terrain === true ? 0.04 : 0.14);
     const atStation=!actor.animal&&!actor.moving&&actor.route[actor.routeIndex]===node&&node.station&&Math.abs(Math.atan2(Math.sin(actor.group.rotation.y-(node.yaw||0)),Math.cos(actor.group.rotation.y-(node.yaw||0))))<.08;
@@ -829,6 +833,7 @@ export class NpcRuntime {
         name: actor.definition.displayName || actor.definition.id,
         visualKey: actor.group.userData.modelKey || actor.definition.visualKey || "workerMale",
         state: actor.state,
+        activeClip:actor.activeAction?.getClip()?.name||null,
         actionAnimation:actor.combatAnimation?.snapshot().playing||null,
         kind:actor.encounter?"encounter":actor.animal?"animal":"human", species:actor.definition.species||null,
         health:actor.life.health,maxHealth:actor.life.maxHealth,fear:actor.life.fear,dead:actor.life.dead,consumed:actor.life.consumed,

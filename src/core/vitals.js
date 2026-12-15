@@ -11,6 +11,7 @@ function clamp(value, min, max) {
 export class VitalsController {
   constructor(overrides = {}) {
     this.elapsed = 0;
+    this.maxForegroundStep=clamp(Number(overrides.maxForegroundStep)||.1,.1,.2);
     this.resources = {};
     for (const key of Object.keys(DEFAULTS)) {
       const config = { ...DEFAULTS[key], ...(overrides[key] || {}) };
@@ -35,8 +36,10 @@ export class VitalsController {
   damage(entity, amount, source = null) {
     const key = this._key(entity);
     const resource = key && this.resources[key];
-    const value = Number(amount);
-    if (!resource || key === "magic" || !Number.isFinite(value) || value <= 0) return 0;
+    const requested=Number(amount);
+    if (!resource || key === "magic" || resource.current<=0 || !Number.isFinite(requested) || requested<=0) return 0;
+    const value=key==="eragon"&&this.damageModifier?this.damageModifier(key,requested):requested;
+    if(!Number.isFinite(value)||value<=0)return 0;
     const applied = Math.min(resource.current, value);
     if (applied <= 0) return 0;
     resource.current = clamp(resource.current - applied, 0, resource.max);
@@ -78,7 +81,7 @@ export class VitalsController {
 
   ratio(entity){const r=this.resources[this._key(entity)];return r?clamp(r.current/r.max,0,1):1;}
   update(deltaSeconds) {
-    const dt=clamp(Number(deltaSeconds)||0,0,.1);
+    const dt=clamp(Number(deltaSeconds)||0,0,this.maxForegroundStep);
     const before=this.elapsed;this.elapsed+=dt;
     for(const [key,resource] of Object.entries(this.resources)){
       if(resource.current>=resource.max||(key!=="magic"&&resource.current<=0))continue;

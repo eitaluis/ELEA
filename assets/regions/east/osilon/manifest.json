@@ -1,7 +1,36 @@
 {
   "schemaVersion": 1,
   "approval": "Pacote A — approved in project conversation; technical donor study, not final design",
-  "assets": [],
+  "assets": [
+    {
+      "id": "bark_brown_01",
+      "source": "https://polyhaven.com/a/bark_brown_01",
+      "license": "CC0-1.0",
+      "files": [
+        {
+          "name": "bark_brown_01_diff.jpg",
+          "bytes": 98086,
+          "sha256": "df5749ac83bbc81e3980db45a31638f3efd51070960797cf08a1989cd869c829",
+          "encoding": "JPEG, resized to 512 squared from Poly Haven 1K source",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_01/bark_brown_01_diff_1k.jpg"
+        },
+        {
+          "name": "bark_brown_01_nor_gl.jpg",
+          "bytes": 196739,
+          "sha256": "5dc3cb8e0b6a7659870ea88ef0b77140c6e8c40faea4feb9e6659ca73ca88106",
+          "encoding": "JPEG, resized to 512 squared from Poly Haven 1K source",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_01/bark_brown_01_nor_gl_1k.jpg"
+        },
+        {
+          "name": "bark_brown_01_rough.jpg",
+          "bytes": 32519,
+          "sha256": "2e5c18112eca655f8bac74806d517806e44359acbbff87ae387704aa57696758",
+          "encoding": "JPEG, resized to 512 squared from Poly Haven 1K source",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_01/bark_brown_01_rough_1k.jpg"
+        }
+      ]
+    }
+  ],
   "pending": [
     {
       "id": "moss_wood",
@@ -11,11 +40,6 @@
     {
       "id": "roof_planks",
       "source": "https://polyhaven.com/a/roof_planks",
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "bark_brown_01",
-      "source": "https://polyhaven.com/a/bark_brown_01",
       "license": "CC0-1.0"
     }
   ],
@@ -45,6 +69,20 @@
       "source": "https://sketchfab.com/3d-models/fantasy-tree-ec156d5983c141b19cc566b0b5d650a6",
       "license": "CC BY (exact version to verify with download)",
       "reason": "official authenticated download unavailable in current session; retain attribution, no substitute"
+    }
+  ],
+  "characters": [
+    {
+      "id": "elf-osilon",
+      "file": "elf-osilon.glb",
+      "author": "Quaternius",
+      "source": "https://quaternius.com/packs/ultimatedanimatedcharacter",
+      "original": "https://drive.google.com/file/d/1OBeMqrUwJ7X9gFjEVEWA_1g_i6dEL9hR/view",
+      "license": "CC0-1.0",
+      "sourceSHA256": "f1f480b79f274a20e414eaa0a2c76bd2aa40ac8e29f1178d6208af74cc69eb88",
+      "sha256": "3dcad810160a27e5fab7b33b75723995b552ad1ca7b2afc4d29c43f370f80762",
+      "bytes": 613264,
+      "changes": "Repackaged with 7 original animation clips. Runtime clones recolored cloth materials and adds Watch, Inspect and Greet gesture loops."
     }
   ]
 }

@@ -6,7 +6,7 @@ const AUDIO_PROTOTYPE="recorded-biome-and-spatial-fauna";
 const weatherBank={"weather.rain.open":"rain-open","weather.rain.leaves":"rain-leaves","weather.rain.shelter":"rain-shelter"};
 const weatherBeds=Object.keys(weatherBank);
 const thunderBank={"weather.thunder.distant":"thunder-distant","weather.thunder.rolling":"thunder-rolling"};
-const dragonCues=new Set(["dragon.wingbeat","dragon.takeoff","dragon.land","dragon.step","dragon.breath","dragon.growl","dragon.roar","dragon.bite","dragon.fire"]);
+const dragonCues=new Set(["dragon.wingbeat","dragon.takeoff","dragon.land","dragon.step","dragon.breath","dragon.growl","dragon.roar","dragon.drogonRoar","dragon.bite","dragon.fire"]);
 const natureBank={"ambience.river":"river","ambience.waterfall":"waterfall","ambience.flock":"flock","ambience.wind":"wind","ambience.leaves":"leaves","ambience.forestBirds":"forest-birds"};
 // Local actor vocalizations use conservative, distinct acoustic profiles.
 const animalProfiles=Object.freeze({

@@ -1,10 +1,10 @@
 import {createDrogonEmbers,drogonConeTargets,DROGON_ABILITIES} from "./drogon-abilities.mjs?v=drogon-abilities-1";
 // The existing owner-only loaded actor is the sole enable switch.
 export function createDrogonEncounterFX({T,scene,audio,lowMemory=false,world=()=>null,combat=()=>null}){
- let flame=null,preload=null,lastWing=0;
- const stats={fire:0,bite:0,lastDamage:0,wingbeats:0,assets:[]};
+ let flame=null,preload=null,lastWing=0,lastRoar=0;
+ const stats={fire:0,bite:0,roar:0,lastDamage:0,wingbeats:0,assets:[]};
  function samples(){if(preload||!audio.context)return;
-  preload=Promise.allSettled(Object.entries({"dragon.fire":"drogon-fire","dragon.bite":"drogon-bite","dragon.wingbeat":"drogon-wingbeat"}).map(async ([key,name])=>{
+  preload=Promise.allSettled(Object.entries({"dragon.fire":"drogon-fire","dragon.bite":"drogon-bite","dragon.drogonRoar":"drogon-roar","dragon.wingbeat":"drogon-wingbeat"}).map(async ([key,name])=>{
    if(await audio.registerSample(key,new URL("../../assets/audio/drogon/"+name+".ogg",import.meta.url).href))stats.assets.push(key);
   }));
  }
@@ -26,6 +26,8 @@ export function createDrogonEncounterFX({T,scene,audio,lowMemory=false,world=()=
   samples();
   const sample=instance.abilityFrame(dt);
   const wing=instance.wingbeat?.()??0;
+  const roar=instance.roarCue?.()??0;
+  if(roar>lastRoar){lastRoar=roar;if(audio.emit("dragon.drogonRoar",{position:instance.mouthPose(false).origin,volume:.85,actorId:"drogon"}))stats.roar++;}
   if(wing>lastWing){lastWing=wing;if(audio.emit("dragon.wingbeat",{position:instance.mouthPose(false).origin,volume:.52,actorId:"drogon"}))stats.wingbeats++;}
   if(!sample||(!sample.active&&!sample.impact)){flame?.update(null);return;}
   const {origin,direction}=instance.mouthPose(sample.airborne),cfg=DROGON_ABILITIES[sample.kind];

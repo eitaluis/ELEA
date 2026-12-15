@@ -52,7 +52,7 @@ Modelo: 52 clipes. Pacote de animação: 26 clipes. Todos mantidos na origem; ne
 | Modelo | `DaenerysDragon_Death` | Catálogo; sem evento de jogo validado (cena, contexto diferente ou redundância). |
 | Modelo | `DaenerysDragon_Death01` | Catálogo; sem evento de jogo validado (cena, contexto diferente ou redundância). |
 | Modelo | `DaenerysDragon_Neutural_BackKick` | Catálogo; sem evento de jogo validado (cena, contexto diferente ou redundância). |
-| Modelo | `DaenerysDragon_Neutural_Roar` | Catálogo; sem evento de jogo validado (cena, contexto diferente ou redundância). |
+| Modelo | `DaenerysDragon_Neutural_Roar` | rugido contextual após montar e ficar em solo, cancelado ao sair, atacar ou partir; trecho central do clipe de 11,25s. |
 | Modelo | `DaenerysDragon_Neutural_Watch` | Catálogo; sem evento de jogo validado (cena, contexto diferente ou redundância). |
 | Modelo | `DaenerysDragon_Spawn` | Catálogo; sem evento de jogo validado (cena, contexto diferente ou redundância). |
 | Modelo | `DaenerysDragon_Spawn01` | Catálogo; sem evento de jogo validado (cena, contexto diferente ou redundância). |
@@ -82,3 +82,7 @@ Modelo: 52 clipes. Pacote de animação: 26 clipes. Todos mantidos na origem; ne
 | Pacote | `Sanct_Sleep` | Catálogo; sem evento de jogo validado (cena, contexto diferente ou redundância). |
 | Pacote | `Sanct_Soar` | planagem |
 | Pacote | `Sanct_Speed` | aceleração acima de 103 m/s |
+
+## Rugido contextual
+
+O clipe não tinha áudio. Gravação [DRAGON_ROAR.wav, JoelAudio](https://freesound.org/people/JoelAudio/sounds/85568/), CC0; recodificada em Ogg mono 24 kHz, com filtragem leve e fades. O rugido não causa dano e não altera a física. Não ocupa botão.

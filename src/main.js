@@ -1,4 +1,7 @@
-import {createDrogonEncounterFX} from "./core/drogon-encounter.mjs?v=drogon-abilities-1";
+import {bindOwnerGuide} from "./core/owner-expedition-guide.mjs?v=owner-guide-3";
+import {createDrogonEncounterFX} from "./core/drogon-encounter.mjs?v=drogon-roar-1";
+import {ownerExpeditionAuthorized,ownerExpeditionInvite,clearOwnerExpeditionInvite} from "./core/owner-expedition.mjs?v=owner-expedition-1";
+import {attachAncientMagic} from "./magic/ancient-magic.js?v=ancient-magic-1";
 import {setMobileHudFlags} from "./ui/mobile-hud.mjs?v=mobile-hud-v1";
 import {createSequenceRehearsal,climbQASample,sequenceQACamera} from "./core/black-dragon-sequence-qa.mjs?v=v7-rehearsal-camera-v3";
 import {createRegionalEnvironment,blendRegionalCinema} from "./core/regional-environment.mjs?v=forest-light-parity-v1-cinematic-baseline-v17-20261203";
@@ -34,26 +37,27 @@ import {CompanionRecall} from "./core/companion-recall.js?v=saphira-v24-ground-m
 import {createReactiveWorld} from "./core/reactive-world.js?v=west-behavior-v2-20261202-torch-v1";
 import {PrivateSession} from "./multiplayer/client.mjs?v=saphira-v24-private-presence-v1-20261204";
 import {RemoteActors,selectLocalActor} from "./multiplayer/actors.mjs?v=inventory-shared-v1-20261203-torch-v1";
-import {createLobby} from "./multiplayer/lobby.mjs?v=elea-ui-a-v1-20261203";
+import {createLobby} from "./multiplayer/lobby.mjs?v=owner-expedition-1-elea-ui-a-v1-20261203";
 import { RiderInventory } from "./core/rider-inventory.js?v=inventory-shared-v1-20261203-torch-v1";
 import {mapDirectoryMetadata} from "./regions/map-directory.mjs?v=map-directory-v1-20261203-map-atlas-v2-20261203-map-atlas-frames-v3-20261203";
 import { bindQuickMenu } from "./ui/quick-menu.js?v=ristvak-inspection-v1-20261204-east-walk-trace-v1-flight-map-v1-bge-v7-mobile-hud-v1";
 import {inspectionLevels} from "./core/interior-inspection.mjs?v=ristvak-inspection-v1-20261204";
-import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=east-mounted-solo-v1-boot-decorative-rock-v17-20261211-therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-east-walk-trace-v1-forest-depth-v2-ristvak-summit-v1-20261204-osilon-site-qa-v1-osilon-pack-a-qa-v1-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-elea-mobile-v19-20261211b-forest-cache-sync-20261211c";
+import {activeRegion,otherRegion,connectedRegionPreview,previewURL,regionPreviewAllowed,FOREST,EAST_LINK_QA} from "./core/region-preview.mjs?v=owner-guide-3-owner-expedition-1-osilon-terraces-1-east-mounted-solo-v1-boot-decorative-rock-v17-20261211-therinsford-bridge-v1-20261204-village-lights-v1-20261204-therinsford-homes-v1-20261204-village-light-batching-20261204-east-walk-trace-v1-forest-depth-v2-ristvak-summit-v1-20261204-osilon-site-qa-v1-osilon-pack-a-qa-v1-mobile-view-stream-v13-20261210-boot-critical-path-v14-20261210-elea-mobile-v19-20261211b-forest-cache-sync-20261211c";
 import {roomAt,indoorFrame,exteriorRoomLimit,canReachInterior,indoorHeadroom} from "./core/interior-camera.js?v=stacked-surfaces-v1-20261202";
 import {safeTestPoint,testKey,shortcutLabel,elevatedTestView} from "./core/test-travel.js?v=utgard-view-v2-20261202";
 import { InputController } from "./core/input.js?v=drogon-abilities-1-saphira-flight-control-v2-mobile-ground-camera-v1-carter-ground-v2";
-import { WorldAudio } from "./core/world-audio.js?v=fauna-recordings-v2-20261204-regional-flight-foley-only-20261211b";
+import { WorldAudio } from "./core/world-audio.js?v=drogon-roar-1-fauna-recordings-v2-20261204-regional-flight-foley-only-20261211b";
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
-import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201";
+import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201-magic-1";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
 import { EragonActor } from "./player/eragon.js?v=mobile-renderer-2-integrated-20261203-v6-solo-pilot-v5-elea-mobile-v19-20261211b-carter-ground-v2";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=stacked-surfaces-v1-20261202";
 import { NpcRuntime } from "./npc/npc-runtime.js?v=desktop-startup-v1-20261203-fire-contact-pilot1-mobile-responsiveness-v16";
 
-const integratedFlightQA=privateIntegratedFlightRequested(location.href);
-const mountedEastQA=privateEastMountedRequested(location.href);
+const ownerExpedition=ownerExpeditionAuthorized();
+const integratedFlightQA=ownerExpedition||privateIntegratedFlightRequested(location.href);
+const mountedEastQA=ownerExpedition||privateEastMountedRequested(location.href);
 const currentRegion=activeRegion(location.search,{mountedEastQA});
 const eastPreview=currentRegion.id===FOREST;
 const eastLinkQA=currentRegion.id===EAST_LINK_QA;
@@ -252,7 +256,9 @@ function networkStatus(status,count){
   const el=document.getElementById("multiplayer-status");
   if(el){el.hidden=false;el.textContent=status==="online"?`Sessão privada · ${count}/3`:"Reconectando…";}
 }
-const vitals = new VitalsController();
+const ancientMagicRequested=ownerExpedition||new URLSearchParams(location.search).get("ancientMagic")==="1";
+const vitals = new VitalsController(ancientMagicRequested?{eragon:{regenerationPerSecond:4,regenerationDelay:1.6},magic:{regenerationPerSecond:8,regenerationDelay:.95},maxForegroundStep:.2}:{});
+let ancientMagic=null,ownerGuide=null;
 const vitalsHud = new VitalsHud(document.getElementById("vitals-hud"),document.getElementById("injury-edge"));
 const interactions = new InteractionSystem({
   promptElement: document.getElementById("interaction-prompt"),
@@ -300,7 +306,7 @@ function updateWestPack(){
   const session=multiplayer,controller=new AbortController();westPackAbort=controller;
   void westPackModule.loadPrivateWest({session,city,npcs,signal:controller.signal}).catch(error=>{if(!controller.signal.aborted)console.warn('Optional west encounter pack:',error.message);});
 }
-let combat=null,recall=null,defense=null,equipment=null,mountedFlightPilot=null,mountCommand=null,mountAccess=null;
+let combat=null,recall=null,defense=null,equipment=null,mountedFlightPilot=null,mountCommand=null,mountAccess=null,ownerLandingClear=null;
 const companionActive=()=>started&&input.enabled&&selectedRider==="eragon"&&!mountedFlightPilot?.active&&!guidedFlight.active&&!saphiraLocalQA&&!interiorPreview&&!document.hidden&&(!isOnline()||!!nativeSaphiraInstance);
 const reactiveActive=()=>companionActive()&&!isOnline();
 const companionReady=()=>!!nativeSaphiraInstance?nativeSaphiraInstance.capabilities?.recall===true:saphira?.stats?.status==="temporary-neutral-proxy";
@@ -343,14 +349,14 @@ function installMountedFlightPilot(){
  const freeOrbit=nativeSaphiraInstance?.capabilities.version==="DrogonPrivate";
  const v6=["BlackDragonV6","BlackDragonV7","DrogonPrivate"].includes(nativeSaphiraInstance?.capabilities.version);
  const native=nativeSaphiraInstance?.capabilities?.mountPilot===true&&(!v6||!isOnline());
- if(saphiraLocalQA||interiorPreview||(eastLinkQA&&(!mountedEastQA||!native||nativeSaphiraInstance.capabilities.version!=="BlackDragonV7"))||!saphira?.root||(!native&&!publicSolo))return;
+ if(saphiraLocalQA||interiorPreview||(eastLinkQA&&(!mountedEastQA||!native||nativeSaphiraInstance.capabilities.version!=="BlackDragonV7"&&!(ownerExpedition&&nativeSaphiraInstance.capabilities.version==="DrogonPrivate")))||!saphira?.root||(!native&&!publicSolo))return;
  const sequenceQA=nativeSaphiraInstance?.capabilities.sequenceQA===true&&!isOnline(),motionQA=nativeSaphiraInstance?.capabilities.motionQA===true&&!isOnline();
  const root=saphira.root,groundRadius=native?nativeSaphiraInstance.capabilities.radius:5.8,airRadius=native?Math.max(v6?28:44,groundRadius):5.8,sideDistance=native?groundRadius+2:7;
  const occupied=(x,z,r)=>(npcs?.actors||[]).some(a=>!a.life.dead&&Math.hypot(a.group.position.x-x,a.group.position.z-z)<r+a.radius)||[...(remoteActors?.peers.values()||[])].some(p=>Math.hypot(p.rider.root.position.x-x,p.rider.root.position.z-z)<r+.34||Math.hypot(p.dragon.root.position.x-x,p.dragon.root.position.z-z)<r+6);
  const flightCanopy=(x,z,r)=>city.mountedFlightCanopyAt?.(x,z,r)??-Infinity;
  const flightFloor=(x,z)=>{const floor=proxyAirFloor({heightAt:city.heightAt,bounds:city.regionBounds,colliders:city.mountedFlightCollidersAt?.(x,z,airRadius)||city.colliders||[]},x,z,airRadius);return Number.isFinite(floor)?Math.max(floor,flightCanopy(x,z,airRadius)+20):null;};
  const groundBlockReason=(x,z)=>{if(mountedEastQA&&Number.isFinite(flightCanopy(x,z,airRadius)))return "há copas no raio de pouso; procure uma clareira.";if(recall?.clear(x,z,false,groundRadius)!==true)return `terreno, limites ou colisores dentro do raio de segurança (${groundRadius.toFixed(1)} m).`;if(occupied(x,z,groundRadius))return "há personagens ou criaturas na área de pouso.";return null;};
-  const clearGround=(x,z)=>groundBlockReason(x,z)===null;
+  const clearGround=(x,z)=>groundBlockReason(x,z)===null;if(ownerExpedition)ownerLandingClear=clearGround;
  const reachRadius=native?Math.max(v6?36:0,groundRadius,airRadius):groundRadius;
  const nearby=()=>withinMountReach(eragon.root.position,root.position,reachRadius,native);
  const flank=()=>{if(!sequenceQA)return null;const p=nativeSaphiraInstance.sequencePoint([2.25,0,-.95]);if(!p)return null;const out=safeTestPoint(city,collisionWorld,[p.x,city.heightAt(p.x,p.z),p.z],.34);return out&&!occupied(out.x,out.z,.8)&&Math.abs(out.y-root.position.y)<.3?out:null;};
@@ -618,7 +624,7 @@ async function prepareWorld() {
       lowMemory:mobileQuality,
       deferDecorativeAssets:deferResidentModels&&!eastPreview&&!eastLinkQA,
       skipHdrMetadata:mobileDevice&&graphics.safe&&!eastPreview&&!eastLinkQA,
-      extendForestQA:mountedEastQA||publicSolo&&(eastPreview||eastLinkQA),mountedEastQA,
+      extendForestQA:mountedEastQA||publicSolo&&(eastPreview||eastLinkQA),mountedEastQA,ownerExpedition,
       interiorPreview,
       player: eragon,
       renderer,
@@ -746,9 +752,9 @@ async function prepareWorld() {
     const access=companionAccess({eastPreview,interiorPreview,saphiraLocalQA,serverStatus,publicSolo,privateSolo});
     onlineAvailable=!publicSolo&&!privateSolo&&access.online;privateSaphiraAvailable=!publicSolo&&access.privateSaphira;
     serverSaphiraVersion=serverStatus?.saphiraVersion||null;
-    privateSoloCompanionAvailable=serverStatus?.privateSoloCompanion===true&&privateSolo&&!publicSolo&&!privateV24&&!eastPreview&&!mountedEastQA&&!saphiraLocalQA&&location.origin==="https://elea-private-pilot-uom8.onrender.com"&&new URLSearchParams(location.search).get("drogon")!=="0";
-    if(nativeGameRequired&&!privateSaphiraAvailable)throw Error("Servidor privado de Saphira indisponível. Recarregue para tentar novamente; o jogo não iniciará com o marcador cinza.");
-    if(!publicSolo&&(onlineAvailable||privateSaphiraAvailable))lobby.show({privateSaphira:privateSaphiraAvailable,onlineAllowed:onlineAvailable,publicSolo});
+    privateSoloCompanionAvailable=serverStatus?.privateSoloCompanion===true&&privateSolo&&!publicSolo&&!privateV24&&!eastPreview&&(!mountedEastQA||ownerExpedition)&&!saphiraLocalQA&&location.origin==="https://elea-private-pilot-uom8.onrender.com"&&new URLSearchParams(location.search).get("drogon")!=="0";
+    if(nativeGameRequired&&!privateSaphiraAvailable&&!(ownerExpedition&&privateSoloCompanionAvailable))throw Error("Servidor privado de Saphira indisponível. Recarregue para tentar novamente; o jogo não iniciará com o marcador cinza.");
+    if(!publicSolo&&(onlineAvailable||privateSaphiraAvailable||ownerExpedition))lobby.show({privateSaphira:privateSaphiraAvailable,onlineAllowed:onlineAvailable,publicSolo,ownerExpedition});
     registerTestDestinations();
     bootTimings.readyMs=performance.now()-bootStarted;
     markLoadingPhase(4);
@@ -787,7 +793,7 @@ async function prepareWorld() {
 startButton.addEventListener("click", async () => {
   if(startButton.disabled||joining||disposed||started)return;
   bootJournal.mark("enter-world");
-  const choice=entryChoice(location.href,(onlineAvailable||privateSaphiraAvailable)?lobby.values():{character:"eragon",online:false,invite:""});
+  const choice=entryChoice(location.href,ownerExpedition?{character:"eragon",online:false,invite:ownerExpeditionInvite()}:(onlineAvailable||privateSaphiraAvailable)?lobby.values():{character:"eragon",online:false,invite:""});
   joining=true;lobby.busy(true);
   // Resume the AudioContext within the user gesture on desktop or mobile.
   if(!mobileQuality)void audio.unlock().catch(error=>console.warn("Audio unavailable:",error));
@@ -795,7 +801,7 @@ startButton.addEventListener("click", async () => {
     let placement=null,nativeModule=null;
     if(privateSoloCompanionAvailable&&!choice.online&&choice.character==="eragon"&&choice.invite){
       try{
-        const candidate=await import("./player/drogon-private.js?v=drogon-abilities-1-owner-solo-v1");
+        const candidate=await import("./player/drogon-private.js?v=drogon-roar-1-drogon-abilities-1-owner-solo-v1");
         const floorSafe=(p,r)=>{
           const out=safeTestPoint(city,collisionWorld,p,r);if(!out||r<30)return out;
           const clear=recall?.clear(out.x,out.z,false,r)===true;
@@ -819,6 +825,7 @@ startButton.addEventListener("click", async () => {
         // A different invite, disabled feature, unavailable asset or absent clearing keeps stock Saphira.
       }
     }
+    if(ownerExpedition&&!nativeSaphiraInstance)throw Error("Não foi possível preparar Drogon para a expedição. Tente entrar de novo ou volte ao solo normal.");
     if(!nativeSaphiraInstance&&!publicSolo&&privateSaphiraAvailable){
       if(!choice.invite)throw Error("Informe seu convite individual para carregar Saphira.");
       if(mobileQuality)setLoading(100,"PREPARANDO SAPHIRA","Carregando Saphira","Conferindo seu convite e carregando o dragão. A próxima etapa é abrir o mundo.");
@@ -880,8 +887,19 @@ startButton.addEventListener("click", async () => {
       multiplayer.start(()=>({scene:currentRegion.id,rider:{...actorState(eragon.root),...(mountedFlightPilot?.active&&nativeSaphiraInstance?{mounted:true}:{})},dragon:{...actorState(saphira.root),...(selectedRider==="eragon"&&nativeSaphiraInstance?{animation:nativeSaphiraInstance.snapshot().animation==="fly"?"fly":"idle"}:{})}}));
     }
   }catch(e){motionLabPanel?.remove();motionLabPanel=null;stopOnline();interactions.unregisterSource("saphira-mount-assist");interactions.unregisterSource("proxy-mounted-flight");mountedFlightPilot=null;mountCommand=null;mountAccess=null;nativeSaphiraInstance?.dispose();nativeSaphiraInstance=null;nativeSaphiraFactory?.dispose();nativeSaphiraFactory=null;nativeSaphiraPlacement=null;recall?.configure({radius:5.8,nearDistance:10,rings:[7,10,14,19,25,32,40],walkLimit:16,cruiseHeight:20,headingOffset:Math.PI/2,replanDistance:5,temporaryProxy:true});if(mobileQuality)setLoading(100,"TENTE ENTRAR NOVAMENTE","Entrada disponível","Confira a mensagem abaixo e tente novamente.");lobby.status(e.message);lobby.busy(false);joining=false;return;}
-  lobby.clearInvite();lobby.hide();joining=false;
+  clearOwnerExpeditionInvite();lobby.clearInvite();lobby.hide();joining=false;
   started = true;
+  if(ancientMagicRequested&&!isOnline()&&!interiorPreview&&!saphiraLocalQA&&(!mountedEastQA||ownerExpedition)&&selectedRider==="eragon"){
+    const ready=()=>started&&input.enabled&&!document.hidden&&!quickMenu.open()&&!isOnline()&&selectedRider==="eragon";
+    ancientMagic=attachAncientMagic(THREE,{
+      app:document.getElementById("app"),hud:document.getElementById("vitals-hud"),scene,city,actor:eragon,resources:vitals,input,
+      region:ownerExpedition?"palancar":currentRegion.id,low:mobileQuality,notify:showNotice,ready,
+      allowed:()=>{const a=combat?.actors.get("eragon");return ready()&&eragon.grounded&&!eragon.interactionLocked&&!eragon.pose&&!interactions.poseState&&!guidedFlight.active&&!mountedFlightPilot?.active&&!a?.guarding&&!a?.pending&&!a?.motion&&!combat?.animationLocked(a)&&!inventory.torchEquipped&&!inventory.torchBusy&&vitals.ratio("eragon")>0;},
+      canReach:(from,to)=>canReachInterior(city?.interiorZones||[],from,to,"talk"),
+      safe:(point,radius)=>safeTestPoint(city,collisionWorld,point,radius)
+    });
+  }
+  if(ownerExpedition&&city.ownerFlightCourse)ownerGuide=bindOwnerGuide(document.getElementById("app"),city.ownerFlightCourse);
   audio.setPlaying(true);
   input.enabled = true;
   if (input.mobile) document.body.classList.add("playing-mobile");
@@ -1126,6 +1144,7 @@ function animate() {
     const roomBeforeMove=roomAt(city?.interiorZones,eragon.root.position);
     eragon.setHealthRatio(selectedRider==="eragon"?vitals.ratio("eragon"):1);
     const beforeEastMove=eastLinkQA?{position:eragon.root.position.clone(),grounded:eragon.grounded,verticalVelocity:eragon.verticalVelocity}:null;
+    ancientMagic?.before(dt,controls);
     eragon.update(dt, controls, cameraYaw, city?.heightAt,surfaceNavigation);
     if(!eragon.interactionLocked&&!eragon.navigationHandled)collisionWorld.resolve(eragon.root.position, 0.34);
     // Technical region boundary: prevent walking beyond available terrain.
@@ -1160,11 +1179,19 @@ function animate() {
     }
   }
 
+  ancientMagic?.after(dt);
   frameStage = 'saphira';
   saphira?.update(dt);
   saphiraPreviewController?.update(dt);
   if(!guidedFlight.active&&!mountedFlightPilot?.active)recall?.update(dt);
   const mountedMotion=mountedFlightPilot?.active?mountedFlightPilot.snapshot():null;
+  if(ownerGuide){
+   const p=mountedMotion?saphira.root.position:eragon.root.position;
+   const d=Math.hypot(p.x-city.ownerFlightCourse.osilon.x,p.z-city.ownerFlightCourse.osilon.z);
+   ownerGuide.update({p,yaw:cameraYaw,active:!!mountedMotion,phase:mountedMotion?.phase,forestReady:city.assetStatus.eastLinkQA.forest==="ready",
+    alt:p.y-city.heightAt(p.x,p.z),landingClear:d<16&&mountedMotion?.phase==="airborne"?ownerLandingClear?.(p.x,p.z):null,
+    menu:quickMenu.open()||ancientMagic?.isOpen(),ready:started&&input.enabled&&!document.hidden});
+  }
   const flightSpeedFxEnabled=!!mountedMotion&&(integratedFlightQA||mountedMotion.freeOrbit);
   if(mountedMotion?.freeOrbit)mountedMotion.flowSide=Math.cos(saphira.root.rotation.y-cameraYaw);
   if(flightSpeedFxEnabled&&!mountedFlightFX)mountedFlightFX=createMountedFlightFX({canvas,mobile:mobileQuality||input.mobile});
@@ -1197,7 +1224,7 @@ function animate() {
   updateHostedSolo();
   remoteActors?.update(dt);
   frameStage = 'hud';
-  if(started&&input.enabled&&!quickMenu.open()&&!document.hidden)vitals.update(dt);
+  if(started&&input.enabled&&!quickMenu.open()&&!document.hidden&&!ancientMagic?.isOpen())vitals.update(ancientMagic?Math.min(elapsedReal,.2):dt);
   vitalsHud.update(vitals.snapshot(),dt,started&&selectedRider==="eragon");
   frameStage = 'camera/shadows';
   updateCamera(dt);
@@ -1422,7 +1449,7 @@ window.ELEA_RUNTIME = {
   audio:{snapshot:()=>audio.snapshot(),setVolume:value=>audio.setVolume(value),setMuted:value=>audio.setMuted(value),emit:(type,options)=>audio.emit(type,options),registerSample:(id,url)=>audio.registerSample(id,url)},
   actorDiagnostics: { snapshot: () => ({ eragon: { loaded: eragon.loaded, height: eragon.height, animations: eragon.clips.map((clip) => clip.name) }, saphira: saphira?.stats || null }) },
   environmentDiagnostics: { snapshot: () => city?.assetStatus ? { ...city.assetStatus, regionalEnvironment:{...regionalEnvironment.snapshot(),cinema:regionalCinemaProfile}, rendering:{...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),weather:worldWeather.snapshot(),rainWeather:rainWeather.snapshot(),dayNight:dayNight.snapshot(),fireFixtures:fireFixtures.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot()} } : null },
-  renderDiagnostics: {snapshot:()=>({bootJournal:bootJournal.snapshot(),graphicsStartup:{mode:graphics.mode,safe:graphics.safe,attempts:graphics.attempts},publicSolo,privateSolo,publicSaphira,...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),weather:worldWeather.snapshot(),rainWeather:rainWeather.snapshot(),dayNight:dayNight.snapshot(),fireFixtures:fireFixtures.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot(),mobile:mobileQuality,mobileRenderPolicy:mobileRenderPolicy?.snapshot()||null,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{resources:mobileResourceSnapshot,eragonGeometry:eragon.geometryBudget||null,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,entryFrames,entryElapsed,deferredEntryStarted,residentModels:npcs?.residentModels||null,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray(),clarityFixture:{enabled:privateClarityQA,actualFar:camera.far,canvas:[canvas.width,canvas.height],css:[canvas.clientWidth,canvas.clientHeight],fog:scene.fog?[scene.fog.near,scene.fog.far]:null,environment:qaEnvironmentFog,regional:regionalEnvironment.snapshot().fog,dayNight:dayNight.snapshot().enabled}})},
+  renderDiagnostics: {snapshot:()=>({bootJournal:bootJournal.snapshot(),graphicsStartup:{mode:graphics.mode,safe:graphics.safe,attempts:graphics.attempts},publicSolo,privateSolo,ownerExpedition,publicSaphira,...renderPipeline.snapshot(),livingLight:livingLight.snapshot(),cinematicLook:cinematicLook.snapshot(),worldTime:worldTime.snapshot(),weather:worldWeather.snapshot(),rainWeather:rainWeather.snapshot(),dayNight:dayNight.snapshot(),fireFixtures:fireFixtures.snapshot(),waterReflection:localWaterReflection.snapshot(),ambientParticles:ambientParticles.snapshot(),mobile:mobileQuality,mobileRenderPolicy:mobileRenderPolicy?.snapshot()||null,pixelRatio:renderer.getPixelRatio(),bootTimings:{...bootTimings},memory:{resources:mobileResourceSnapshot,eragonGeometry:eragon.geometryBudget||null,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,eragonTextureBudget:eragon.textureBudget||null,npcResidentModels:npcs?.modelLibrary.size||0},frameStage,renderedFrames,entryFrames,entryElapsed,deferredEntryStarted,residentModels:npcs?.residentModels||null,frameError,contextLost:renderer.getContext().isContextLost(),camera:camera.position.toArray(),cameraDirection:camera.getWorldDirection(new THREE.Vector3()).toArray(),player:eragon.root.position.toArray(),clarityFixture:{enabled:privateClarityQA,actualFar:camera.far,canvas:[canvas.width,canvas.height],css:[canvas.clientWidth,canvas.clientHeight],fog:scene.fog?[scene.fog.near,scene.fog.far]:null,environment:qaEnvironmentFog,regional:regionalEnvironment.snapshot().fog,dayNight:dayNight.snapshot().enabled}})},
   setInteractionAvailable: (available) => input.setInteractionAvailable(available),
   interactions: {
     register: (target, sourceId = "global") => interactions.registerTarget(target, sourceId),
@@ -1434,6 +1461,8 @@ window.ELEA_RUNTIME = {
     getCurrent: () => interactions.getCurrentTarget()
   },
   vitals: resourceApi,
+  ancientMagic: {snapshot:()=>ancientMagic?.snapshot()||null},
+  ownerGuide:{snapshot:()=>ownerGuide?.snapshot()||null},
   actions: {
     eragon: {
       attack: attackNpc,
@@ -1460,6 +1489,8 @@ window.ELEA_RUNTIME = {
     jumpSelect?.removeEventListener('change',handleTestSelect);
     if(jumpPanel)jumpPanel.hidden=true;
     interactions.dispose();
+    ownerGuide?.dispose();ownerGuide=null;
+    ancientMagic?.dispose();ancientMagic=null;
     vitalsHud.dispose();
     audio.dispose();
     eragon.dispose();
