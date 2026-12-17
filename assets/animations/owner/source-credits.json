@@ -1,0 +1,95 @@
+{
+  "pipeline": "Ara3D 0.18.1, rotations only, retargeted to the already shipped Eragon and workerMale rigs",
+  "clips": [
+    {
+      "id": "ninjajump_idle_loop",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/ninjajump_idle_loop.glb",
+      "sourcePage": "https://kinemiq.app/animations/idle-ninja-in-the-air/",
+      "sourceClip": "Armature",
+      "sourceFrames": 61,
+      "sourceLibrary": "Universal Animation Library 2",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "bytes": 225336,
+      "sha256": "83d16145105002a52176a09a4c8b0a793b50d3d0a971256fd24c011ef7b5a014",
+      "embeddedCopyright": null
+    },
+    {
+      "id": "ninjajump_land",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/ninjajump_land.glb",
+      "sourcePage": "https://kinemiq.app/animations/jump-ninja-landing/",
+      "sourceClip": "Armature",
+      "sourceFrames": 39,
+      "sourceLibrary": "Universal Animation Library 2",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "bytes": 167108,
+      "sha256": "b2ca5c0135d280c0802248330bdf375e6c9453836d216bc460813eb2ad361cb1",
+      "embeddedCopyright": null
+    },
+    {
+      "id": "hit_chest",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/hit_chest.glb",
+      "sourcePage": "https://kinemiq.app/animations/hit-to-the-chest/",
+      "sourceClip": "Armature",
+      "sourceFrames": 11,
+      "sourceLibrary": "Universal Animation Library",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "bytes": 93012,
+      "sha256": "6dede573d944fa6c21525e777d706a0939ae7a763811df4e44a652e1c87ea92b",
+      "embeddedCopyright": null
+    },
+    {
+      "id": "spell_start",
+      "packId": "carter-falcon",
+      "author": "Quaternius, Universal Animation Library; distribuída pela KinemIQ",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePage": "https://kinemiq.app/animations/spell-start/",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/spell_simple_enter.glb",
+      "sourceClip": "Armature",
+      "sourceFrames": 17,
+      "glbBytes": 108904,
+      "sha256": "d52e25e1244b60f418739d68319edb0f9bc930140a924da966b86dedbcdd2830",
+      "sourceCopyright": null
+    },
+    {
+      "id": "overhandthrow",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/overhandthrow.glb",
+      "sourcePage": "https://kinemiq.app/animations/action-overhand-throw/",
+      "sourceLibrary": "Universal Animation Library by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 172408,
+      "assetExtras": null
+    },
+    {
+      "id": "protection_block",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/idle_shield_break.glb",
+      "sourcePage": "https://kinemiq.app/animations/block-with-the-shield/",
+      "sourceLibrary": "Universal Animation Library by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 151232,
+      "assetExtras": null
+    },
+    {
+      "id": "counter_give",
+      "author": "Quaternius Universal Animation Library, distributed by KinemIQ",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePage": "https://kinemiq.app/animations/counter-give/",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/counter_give.glb",
+      "sourceClip": "Armature",
+      "sha256": "d6378fba0ed262f90b72f173388c798ee51edd1999da2dc4e734dc404eddcd5c"
+    }
+  ]
+}

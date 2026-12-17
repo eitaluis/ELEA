@@ -5,15 +5,16 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {MOBILE_RESOURCES,uniqueGeometryBytes} from "../core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {limitModelTextures} from "../core/mobile-memory.mjs?v=mobile-residency-v2";
 import {verifyRig} from "../core/rig-compatibility.js?v=eragon-rig-equivalence-v1-20261202";
-import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201";
+import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=owner-motions-1";
 import {COMBAT_CLIP_URLS,WORK_CLIP_URLS} from "../core/combat-animation-catalog.js?v=reactive-clips-20261201";
 import { injuryProfile, InjuryPose } from "../core/injury-feedback.js?v=injury-recovery-20261201";
 
 const ERAGON_MODEL_URL = new URL("../../assets/actors/eragon.glb?v=inheritance-wardrobe-v1", import.meta.url).href;
 
 export class EragonActor {
-  constructor(THREE, scene, {lowMemory=false}={}) {
+  constructor(THREE, scene, {lowMemory=false,ownerAnimations=false}={}) {
     this.lowMemory=lowMemory;
+    this.ownerAnimations=ownerAnimations===true;
     this.THREE = THREE;
     this.scene = scene;
     this.root = new THREE.Group();
@@ -100,6 +101,28 @@ export class EragonActor {
         const urls=[COMBAT_CLIP_URLS.eragon,WORK_CLIP_URLS.eragon];
         if(this.lowMemory){for(const url of urls)this.combatAnimation.install(await loadCombatClips(this.THREE,url));}
         else this.combatAnimation.install((await Promise.all(urls.map(u=>loadCombatClips(this.THREE,u)))).flat());
+      }
+      if(this.ownerAnimations&&this.rigCompatibility.ok){
+        const clips=await loadCombatClips(this.THREE,new URL("../../assets/animations/owner/eragon.json.gz",import.meta.url),{timeoutMs:5000});
+        for(const baked of clips){
+          const tracks=baked.tracks.filter(track=>model.getObjectByName(track.name.split(".")[0])?.isBone);
+          if(!tracks.length)continue;
+          const clip=new this.THREE.AnimationClip(baked.name,baked.duration,tracks);
+          if(clip.name.startsWith("owner-ninja-")){
+            const action=this.mixer.clipAction(clip);
+            if(clip.name==="owner-ninja-land")action.setLoop(this.THREE.LoopOnce,1).clampWhenFinished=true;
+            this.actions.set(clip.name,action);
+          }
+          if(clip.name==="hit")this.combatAnimation.install([clip],true);
+          if(clip.name.startsWith("owner-cast-")||clip.name==="owner-ward")(this.ownerCastingClips??=new Map()).set(clip.name,clip);
+          if(clip.name==="owner-ward"){
+            // Hold the braced end of the approved defensive clip while the existing guard is held.
+            const time=clip.duration*.58;
+            const tracks=clip.tracks.map(track=>{const q=Array.from(track.createInterpolant().evaluate(time));return new this.THREE.QuaternionKeyframeTrack(track.name,[0,1],[...q,...q]);});
+            const guard=new this.THREE.AnimationClip("guard",1,tracks);
+            this.combatAnimation.install([guard],true);
+          }
+        }
       }
       this.blackDragonRiderPose=createBlackDragonRiderPose(this.THREE,this);
       const restGroundHips=model.getObjectByName("Hips")?.position.clone();
@@ -275,11 +298,24 @@ export class EragonActor {
     const armedIdle=this.grounded&&!this.pose&&horizontalSpeed<=.1&&this.combatActor?.equipment?.id==="zarroc"?{key:"armed-idle",serial:"armed-idle",duration:null,loop:true}:null;
     const combatPlaying=this.combatAnimation?.sync(this.combatActor,this.combatTime||0,armedIdle);
     const sprint=!!controls.sprint||touchSprint>.02;
-    if(this.carterGround)this.carterGround=stepCarterGround(this.carterGround,{
+    if(this.carterGround){const previous=this.carterGround;
+      this.carterGround=stepCarterGround(previous,{
       grounded:this.grounded,rising:this.verticalVelocity>0,blocked:combatPlaying||!!this.pose||this.injury.dead,
       speed:horizontalSpeed,sprint,dt
-    });
-    const name=this.carterGround?.name,oneShot=name==="carter-jump"||name==="carter-land";
+      });
+      const ground=this.carterGround;
+      if(ground.air&&this.actions.has("owner-ninja-air")){
+        ground.airTime=(previous.airTime||0)+dt;
+        if(ground.airTime>.19)ground.name="owner-ninja-air";
+      }
+      if(ground.name==="carter-land"&&this.actions.has("owner-ninja-land")){
+        if(previous.air)ground.ownerLanding=.56;
+        else ground.ownerLanding=Math.max(0,(previous.ownerLanding||0)-dt);
+        if(ground.ownerLanding>0)ground.name="owner-ninja-land";
+        else ground.landing=0,ground.name=null;
+      }
+    }
+    const name=this.carterGround?.name,oneShot=name==="carter-jump"||name==="carter-land"||name?.startsWith("owner-ninja-");
     if(combatPlaying){
       this.carterGait?.release();
     }else if(this.carterGait&&!this.pose&&!this.injury.dead&&!oneShot){
@@ -288,7 +324,7 @@ export class EragonActor {
       this.carterGait?.release(this.activeAction);
       if(oneShot){
         this._setAnimation(name);
-        this.activeAction?.setEffectiveTimeScale(name==="carter-jump"?1.12:1);
+        this.activeAction?.setEffectiveTimeScale(name==="carter-jump"?1.12:name==="owner-ninja-land"?this.activeAction.getClip().duration/.56:1);
       }else{
         this._setAnimation(this.pose||horizontalSpeed<=.1?"Idle":sprint?"Run":"Walk");
         this.activeAction?.setEffectiveTimeScale(horizontalSpeed>.1?this.injury.cadence:1);

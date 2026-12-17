@@ -1,6 +1,6 @@
 import {createCastEngine} from "./ancient-spells.mjs?v=school-1";
 import {createAncientSchool} from "./ancient-school.js?v=spell-cinema-1";
-import {createCastingPose} from "./casting-pose.js?v=school-1";
+import {createCastingPose} from "./casting-pose.js?v=owner-motions-1";
 import {createGrimoire} from "./grimoire.js?v=spell-cinema-1";
 const inView=(a,b,colliders)=>{
  for(const c of colliders||[]){

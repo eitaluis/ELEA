@@ -1,7 +1,7 @@
 import {bindOwnerGuide} from "./core/owner-expedition-guide.mjs?v=owner-guide-3";
 import {createDrogonEncounterFX} from "./core/drogon-encounter.mjs?v=drogon-roar-1";
 import {ownerExpeditionAuthorized,ownerExpeditionInvite,clearOwnerExpeditionInvite} from "./core/owner-expedition.mjs?v=owner-expedition-1";
-import {attachAncientMagic} from "./magic/ancient-magic.js?v=spell-cinema-glide-1";
+import {attachAncientMagic} from "./magic/ancient-magic.js?v=owner-motions-1";
 import {setMobileHudFlags} from "./ui/mobile-hud.mjs?v=mobile-hud-v1";
 import {createSequenceRehearsal,climbQASample,sequenceQACamera} from "./core/black-dragon-sequence-qa.mjs?v=v7-rehearsal-camera-v3";
 import {createRegionalEnvironment,blendRegionalCinema} from "./core/regional-environment.mjs?v=forest-light-parity-v1-cinematic-baseline-v17-20261203";
@@ -50,10 +50,10 @@ import { WorldAudio } from "./core/world-audio.js?v=drogon-roar-1-fauna-recordin
 import { InteractionSystem } from "./core/interactions.js?v=interaction-guard-mount-v1-20261202";
 import { VitalsController } from "./core/vitals.js?v=injury-recovery-20261201-magic-1";
 import { VitalsHud } from "./ui/vitals-hud.js?v=regional-hud-20261201";
-import { EragonActor } from "./player/eragon.js?v=mobile-renderer-2-integrated-20261203-v6-solo-pilot-v5-elea-mobile-v19-20261211b-carter-ground-v2";
+import { EragonActor } from "./player/eragon.js?v=owner-motions-1";
 import { createSaphira } from "./player/saphira.js?v=elea-clean-proxy-20261130b";
 import { CollisionWorld } from "./core/collision.js?v=stacked-surfaces-v1-20261202";
-import { NpcRuntime } from "./npc/npc-runtime.js?v=desktop-startup-v1-20261203-fire-contact-pilot1-mobile-responsiveness-v16";
+import { NpcRuntime } from "./npc/npc-runtime.js?v=owner-motions-1";
 
 const ownerExpedition=ownerExpeditionAuthorized();
 const integratedFlightQA=ownerExpedition||privateIntegratedFlightRequested(location.href);
@@ -165,7 +165,7 @@ async function applyEnvironmentProfile(profile) {
   return await environmentSky.apply(profile);
 }
 
-const eragon = new EragonActor(THREE, scene,{lowMemory:mobileQuality});
+const eragon = new EragonActor(THREE, scene,{lowMemory:mobileQuality,ownerAnimations:ownerExpedition});
 const lobby=createLobby({startButton});
 let multiplayer=null,remoteActors=null,selectedRider="eragon",joining=false,disposed=false,onlineAvailable=false;
 const openDoors=new Set();
@@ -652,7 +652,7 @@ async function prepareWorld() {
         colliders: city.colliders || [],
         getActionObjects: city.getNpcActionObjects,
         lowMemory: mobileQuality,
-        deferResidentModels,
+        deferResidentModels,ownerCounter:ownerExpedition,
         onVisualProgress:(key,stage)=>{if(mobileQuality&&!deferResidentModels){bootJournal.mark("npc-models",{key,stage});setLoading(94,"HABITANTES: "+key,"Preparando sua jornada",stage==="rig"?"Verificando rig":stage==="attach"?"Posicionando habitantes":"Carregando modelo básico");}},
         heightAt: city.heightAt,
         visibleDistance: city.npcPopulation.settings?.visibleDistance,
@@ -1385,6 +1385,7 @@ window.addEventListener("elea:interact", (event) => {
   if(multiplayer&&target&&!["sit","lie-down","__pose-exit"].includes(target.action)&&!(nativeSaphiraInstance?.capabilities.mountPilot&&["mount","dismount"].includes(target.action)&&target.id.startsWith("flight-pilot-"))){showNotice("Interação indisponível no piloto online.");return;}
   const played = interactions.activate(actionContext);
   if(played!==false&&target){
+    if(ownerExpedition&&!isOnline()&&target.id==="sloan-counter-inspect")void npcs?.playCounterGive(eragon.root.position.clone());
     const type=target.action==="door.open"||target.action==="door.toggle"?"interaction.door":target.action==="sit"||target.action==="lie-down"?"interaction.furniture":"interaction.object";
     audio.emit(type,{position:target.position||eragon.root.position});
   }

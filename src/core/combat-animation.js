@@ -1,5 +1,5 @@
 // Shared semantic animation bridge. Only verified, retargeted bone clips are accepted.
-export const ACTION_NAMES=Object.freeze(["attack-unarmed","attack-armed","attack-cross","attack-hook","block-armed","social","guard","dodge","hit","death","pickup","armed-idle","work-harvest","work-plant"]);
+export const ACTION_NAMES=Object.freeze(["attack-unarmed","attack-armed","attack-cross","attack-hook","block-armed","social","guard","dodge","hit","death","pickup","armed-idle","work-harvest","work-plant","owner-counter-give"]);
 export function actionState(actor,time,routine=null){
   if(!actor)return routine;
   if(actor.mode==="dead")return {key:"death",serial:"death",duration:null,hold:true};
@@ -35,9 +35,9 @@ export class CombatAnimationDriver {
   constructor(THREE,owner,root){
     this.T=THREE;this.owner=owner;this.root=root;this.clips=new Map();this.active=null;this.serial=null;this.missing=new Set();
   }
-  install(clips=[]){
+  install(clips=[],replace=false){
     for(const clip of clips){
-      if(!validateClip(this.T,clip,this.root)||this.clips.has(clip.name))continue;
+      if(!validateClip(this.T,clip,this.root)||(!replace&&this.clips.has(clip.name)))continue;
       this.clips.set(clip.name,this.owner.mixer.clipAction(clip));
     }
     return [...this.clips.keys()];

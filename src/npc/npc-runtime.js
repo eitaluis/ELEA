@@ -5,7 +5,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {MOBILE_RESOURCES} from "../core/mobile-render-resources.mjs?v=mobile-renderer-2-residency-20261203";
 import {limitModelTextures,nearbySpecies,distantResidentSpecies} from "../core/mobile-memory.mjs?v=mobile-residency-v3";
 import {verifyRig} from "../core/rig-compatibility.js?v=eragon-rig-equivalence-v1-20261202";
-import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=reactive-clips-20261201-mobile-npc-entry-v15-20261210";
+import {CombatAnimationDriver,loadCombatClips} from "../core/combat-animation.js?v=owner-motions-1";
 import {COMBAT_CLIP_URLS,WORK_CLIP_URLS} from "../core/combat-animation-catalog.js?v=reactive-clips-20261201";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
 import { FAUNA_PROFILES, makeLife, harm, consume, injurySpeed, assessFear } from "./survival.js?v=birds-v1";
@@ -36,6 +36,7 @@ export class NpcRuntime {
     this.regionalVisuals=options.modelUrls!=null;
     this.prepareAmbientClips=options.prepareAmbientClips;this.prepareAmbientVisual=options.prepareAmbientVisual;
     this.population = population || { actors: [] };
+    this.ownerCounter=options.ownerCounter===true;
     this.lowMemory = options.lowMemory === true;
     this.onVisualProgress=options.onVisualProgress||(()=>{});this.humanClipStatus={};
     this.mobileFaunaLoaded=new Set();this.mobileFaunaFailed=new Set();this.mobileVisualBusy=false;this.mobileVisualClock=0;this.mobileStreaming=false;this.textureBudgets={};this.mobileEvictions=0;
@@ -692,12 +693,28 @@ export class NpcRuntime {
     actor.dwell = Math.max(0.5, node.dwell || 6);
   }
 
+  async playCounterGive(player){
+    if(!this.ownerCounter)return false;
+    const actor=this.actors.find(a=>a.definition.id==="sloan"),T=this.T;
+    if(!actor?.visual||!actor.combatAnimation||actor.group.userData.modelKey!=="workerMale")return false;
+    const eligible=()=>{
+      const p=actor.group.getWorldPosition(new T.Vector3());
+      return !actor.life.dead&&!actor.life.threat&&!actor.moving&&!actor.counterGesture&&actor.group.visible&&Math.abs(player.y-p.y)<1.3&&player.distanceTo(p)<2.7;
+    };
+    if(!eligible())return false;
+    const clips=await(this.counterPack??=loadCombatClips(T,new URL("../../assets/animations/owner/sloan.json.gz",import.meta.url),{timeoutMs:5000}));
+    if(!eligible()||!actor.combatAnimation.install(clips).includes("owner-counter-give"))return false;
+    actor.counterGesture={point:player.clone(),left:clips[0].duration};
+    return true;
+  }
+
   _tickActor(actor, dt, threats=[],combat=null,night=false) {
     restoreStationPose(actor);actor.fireWork?.restorePose();
     let perceived=null;
     if(actor.definition.bird){perceived=actor.life.dead?"dead":this._perceive(actor,dt,threats);if(tickBird(this,actor,dt,perceived,night))return;}
     const ca=combat?.actors.get(actor.definition.id);
     if(actor.life.dead){
+      actor.counterGesture=null;
       releaseStation(actor,"death");cancelNpcFire(actor,"death");
       if(!actor.deathPosed&&ca?.mode==="dead"&&actor.combatAnimation?.sync(ca,combat.time)){actor.mixer?.update(dt);if(actor.label)actor.label.visible=false;}
       else if(!actor.deathPosed&&actor.combatAnimation?.active?.getClip().name!=="death")this._deathPose(actor);
@@ -705,6 +722,7 @@ export class NpcRuntime {
     }
     const intent=ca&&!actor.animal?combat.npcIntent(ca.id):null;
     if(intent){
+      actor.counterGesture=null;
       releaseStation(actor,"combat");cancelNpcFire(actor,"combat");this._cancelTransport(actor,"combat");actor.state=intent.mode;actor.moving=false;
       const p=actor.group.position;
       if(intent.speed&&Number.isFinite(intent.dx)&&Number.isFinite(intent.dz)){
@@ -712,6 +730,16 @@ export class NpcRuntime {
         if(combat.moveClear(ca,x,z)&&!this._blocked(actor,x,z)){p.x=x;p.z=z;p.y=this.heightAt(x,z)+.04;actor.moving=true;this._face(actor,intent.dx,intent.dz,dt);}
       }
       if(!actor.combatAnimation?.sync(ca,combat.time))this._setAnimation(actor,actor.moving?"Run":"Idle");actor.mixer?.update(dt);return;
+    }
+    const gesture=actor.counterGesture;
+    if(gesture){
+      gesture.left-=dt;
+      if(gesture.left>0&&!actor.life.threat&&actor.combatAnimation.sync(null,0,{key:"owner-counter-give",serial:gesture})){
+        const p=actor.group.getWorldPosition(new this.T.Vector3());
+        this._face(actor,gesture.point.x-p.x,gesture.point.z-p.z,dt);
+        actor.mixer?.update(dt);return;
+      }
+      actor.counterGesture=null;
     }
     const currentAction=actor.combatAnimation?.active?.getClip().name;
     if(currentAction&&(!["work-harvest","work-plant"].includes(currentAction)||actor.life.threat||actor.definition.transportTask||!ca))actor.combatAnimation.sync(null,0);
